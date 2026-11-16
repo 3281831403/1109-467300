@@ -3057,3 +3057,45 @@ You can uninstall packages that were installed using ``sqlite-utils install`` wi
     sqlite-utils uninstall beautifulsoup4
 
 Use ``-y`` to skip the request for confirmation.
+
+.. _cli_reconcile:
+
+Reconciling two copies of a table
+=================================
+
+The ``reconcile`` command compares one table in two database files without
+trusting row positions. It walks both sides in key order using the declared
+primary key (including compound keys), splits the key space on actual keys,
+and emits a checklist of ranges:
+
+- ``equal`` ranges have matching row counts and a SHA-256 hash of every row's
+  keys, values and SQLite storage types - their business values are never
+  read again.
+- ``uncertain`` ranges need more evidence: pass ``--refine`` to keep
+  subdividing them, or ``--diff`` to read the raw rows instead.
+- ``different`` ranges contain keys that exist on only one side.
+
+.. code-block:: bash
+
+    sqlite-utils reconcile left.db right.db trees --chunk-size 1000
+
+The output is JSON and includes the ``left_snapshot_id`` and
+``right_snapshot_id`` each summary was generated from. A snapshot id changes
+when the table data changes, so stale summaries from a swapped read snapshot
+are refused instead of being mixed with fresh evidence.
+
+Use ``--refine N`` to subdivide every uncertain range until each covers at
+most ``N`` rows on the larger side, and ``--diff`` to additionally output the
+exact added, removed and changed rows (with their storage types) for every
+non-equal range:
+
+.. code-block:: bash
+
+    sqlite-utils reconcile left.db right.db trees --refine 1 --diff
+
+NULL, BLOB and the distinction between storage classes such as ``INTEGER 1``
+and ``TEXT '1'`` are preserved throughout. Pass ``--nl`` for
+newline-delimited JSON instead of a single JSON document.
+
+.. note::
+    In Python: :ref:`reconcile_table_ranges() <python_api_reconcile>`  CLI reference: :ref:`sqlite-utils reconcile <cli_ref_reconcile>`

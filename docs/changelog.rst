@@ -4,6 +4,11 @@
  Changelog
 ===========
 
+Unreleased
+----------
+
+- New ``sqlite_utils.reconcile`` module and ``sqlite-utils reconcile`` command for key-range based reconciliation of a table across two databases. Ranges are split on actual primary-key values (including compound keys) rather than row positions, so an inserted or deleted row cannot misalign later ranges. Checklists are subdivisable, proven-equal ranges are never re-read, every summary is bound to a read snapshot id so stale summaries cannot be mixed after a snapshot swap, and SQLite storage types, NULL and BLOB values are preserved.
+
 .. _v4_2_1:
 
 4.2.1 (2026-08-13)

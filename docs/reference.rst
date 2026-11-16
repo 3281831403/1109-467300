@@ -115,3 +115,14 @@ sqlite_utils.utils.flatten
 --------------------------
 
 .. autofunction:: sqlite_utils.utils.flatten
+
+sqlite_utils.reconcile
+======================
+
+Key-range based reconciliation between two SQLite tables. Ranges are keyed on
+actual primary-key values rather than row positions, so inserted or deleted
+rows cannot misalign later ranges.
+
+.. automodule:: sqlite_utils.reconcile
+   :members:
+   :undoc-members:

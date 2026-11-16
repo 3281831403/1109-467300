@@ -67,6 +67,7 @@ This page lists the ``--help`` for every ``sqlite-utils`` CLI sub-command.
         "create-spatial-index": "cli_spatialite_indexes",
         "install": "cli_install",
         "uninstall": "cli_uninstall",
+        "reconcile": "cli_reconcile",
     }
     commands.sort(key = lambda command: go_first.index(command) if command in go_first else 999)
     cog.out("\n")
@@ -1245,6 +1246,39 @@ See :ref:`cli_dump`.
     Options:
       --load-extension TEXT  Path to SQLite extension, with optional :entrypoint
       -h, --help             Show this message and exit.
+
+
+.. _cli_ref_reconcile:
+
+reconcile
+=========
+
+See :ref:`cli_reconcile`.
+
+::
+
+    Usage: sqlite-utils reconcile [OPTIONS] LEFT_PATH RIGHT_PATH TABLE
+
+      Reconcile one table across two SQLite databases using key-range summaries
+
+      Ranges are ordered by the declared primary key and split on actual keys, not
+      row offsets, so an inserted or deleted row cannot misalign later ranges. Equal
+      ranges are never re-read; uncertain ranges carry snapshot ids and can be
+      subdivided. Storage types, NULL and BLOB are preserved.
+
+      Example:
+
+          sqlite-utils reconcile left.db right.db trees --chunk-size 1000
+
+    Options:
+      --chunk-size INTEGER  Maximum number of keys per initial range, using the
+                            union of keys from both sides
+      --refine INTEGER      Subdivide uncertain ranges until each covers at most
+                            this many rows on the larger side
+      --diff                Read raw rows in every uncertain range and output exact
+                            added/removed/changed rows
+      --nl                  Output newline-delimited JSON
+      -h, --help            Show this message and exit.
 
 
 .. _cli_ref_add_column:

@@ -3479,6 +3479,83 @@ We can then apply those types to our new table using the :ref:`table.transform()
     #    "name" TEXT
     # );
 
+.. _python_api_reconcile:
+
+Reconciling two copies of a table
+=================================
+
+Two SQLite feature stores often share most of their rows but differ by a
+handful of inserted, deleted or updated keys. Hashing fixed thousand-row
+positions does not work here: one row inserted at the beginning shifts every
+later position, so every segment would look different even though only one
+row changed. The :mod:`sqlite_utils.reconcile` module instead compares the
+two sides over the *actual overlapping key intervals*, ordered by the
+declared primary key (including compound keys, in declaration order).
+
+Start with :func:`~sqlite_utils.reconcile.reconcile_table_ranges`, which walks
+the union of both sides' keys in chunks and returns a
+:class:`~sqlite_utils.reconcile.KeyRangeChecklist`:
+
+.. code-block:: python
+
+    from sqlite_utils import Database
+    from sqlite_utils.reconcile import KeyRange, reconcile_table_ranges, diff_key_range
+
+    left = Database("left.db")
+    right = Database("right.db")
+    checklist = reconcile_table_ranges(left["trees"], right["trees"], chunk_size=1000)
+    for item in checklist.items:
+        print(item.status, item.range, item.detail)
+
+Each item is one of:
+
+- ``equal`` - matching row count and content hash; the business values are
+  never fetched again for this range.
+- ``different`` - keys exist on only one side.
+- ``uncertain`` - counts or hashes disagree, or the evidence is insufficient;
+  subdivide the range instead of reading every row.
+
+An uncertain item can be split into smaller key intervals with
+:meth:`~sqlite_utils.reconcile.KeyRangeChecklist.subdivide`, or recursively
+narrowed with :meth:`~sqlite_utils.reconcile.KeyRangeChecklist.refine` until
+each leaf covers at most a chosen number of rows. When an interval has been
+narrowed far enough, :func:`~sqlite_utils.reconcile.diff_key_range` reads the
+raw rows once and returns the exact ``added``, ``removed`` and ``changed``
+rows, including the first and last key actually read from each side:
+
+.. code-block:: python
+
+    leaves = checklist.refine(max_row_count=1)
+    for item in leaves:
+        if item.status != "equal":
+            exact = diff_key_range(
+                left["trees"],
+                right["trees"],
+                item.range,
+                left_snapshot_id=checklist.left_snapshot_id,
+                right_snapshot_id=checklist.right_snapshot_id,
+            )
+            for difference in exact.differences:
+                print(difference.kind, difference.key)
+
+Every summary carries a ``snapshot_id`` from
+:func:`~sqlite_utils.reconcile.snapshot_id` identifying the read it came from.
+If a side has changed since that id was recorded - including swapping in a
+different read snapshot - the next read raises
+:class:`~sqlite_utils.reconcile.SnapshotMismatchError` rather than mixing old
+and new evidence.
+
+Values are compared with their SQLite storage class via
+:class:`~sqlite_utils.reconcile.TypedValue` and ``typeof()``, so ``NULL``,
+BLOB, and differences such as ``INTEGER 1`` versus ``TEXT '1'`` are never
+confused. Checklists, summaries and diffs all have ``to_json()`` /
+``from_json()`` methods, with BLOB values encoded as base64, so a run can be
+persisted and resumed by passing explicit :class:`~sqlite_utils.reconcile.KeyRange`
+intervals back into :func:`~sqlite_utils.reconcile.reconcile_table_ranges`.
+
+.. note::
+    In the CLI: :ref:`sqlite-utils reconcile <cli_reconcile>`
+
 .. _python_api_gis:
 
 SpatiaLite helpers

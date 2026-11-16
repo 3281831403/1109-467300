@@ -478,6 +478,98 @@ def dump(path, load_extension):
         click.echo(line)
 
 
+@cli.command(name="reconcile")
+@click.argument(
+    "left_path",
+    type=click.Path(exists=True, file_okay=True, dir_okay=False, allow_dash=False),
+    required=True,
+)
+@click.argument(
+    "right_path",
+    type=click.Path(exists=True, file_okay=True, dir_okay=False, allow_dash=False),
+    required=True,
+)
+@click.argument("table")
+@click.option(
+    "--chunk-size",
+    type=int,
+    default=1000,
+    help="Maximum number of keys per initial range, using the union of keys from both sides",
+)
+@click.option(
+    "--refine",
+    type=int,
+    default=None,
+    help="Subdivide uncertain ranges until each covers at most this many rows on the larger side",
+)
+@click.option(
+    "--diff",
+    is_flag=True,
+    default=False,
+    help="Read raw rows in every uncertain range and output exact added/removed/changed rows",
+)
+@click.option("--nl", is_flag=True, default=False, help="Output newline-delimited JSON")
+def reconcile(left_path, right_path, table, chunk_size, refine, diff, nl):
+    """Reconcile one table across two SQLite databases using key-range summaries
+
+    Ranges are ordered by the declared primary key and split on actual keys,
+    not row offsets, so an inserted or deleted row cannot misalign later
+    ranges. Equal ranges are never re-read; uncertain ranges carry snapshot
+    ids and can be subdivided. Storage types, NULL and BLOB are preserved.
+
+    Example:
+
+    \b
+        sqlite-utils reconcile left.db right.db trees --chunk-size 1000
+    """
+    from .reconcile import KeyRange, diff_key_range, reconcile_table_ranges
+
+    if chunk_size < 1:
+        raise click.ClickException("--chunk-size must be at least 1")
+    left_db = sqlite_utils.Database(left_path)
+    right_db = sqlite_utils.Database(right_path)
+    _register_db_for_cleanup(left_db)
+    _register_db_for_cleanup(right_db)
+    if table not in left_db.table_names():
+        raise click.ClickException(f"Table {table} does not exist in {left_path}")
+    if table not in right_db.table_names():
+        raise click.ClickException(f"Table {table} does not exist in {right_path}")
+    checklist = reconcile_table_ranges(
+        left_db[table], right_db[table], chunk_size=chunk_size
+    )
+    items = checklist.refine(refine) if refine is not None else checklist.items
+    payload: dict[str, Any] = {
+        "table": checklist.table,
+        "key_columns": list(checklist.key_columns),
+        "left_snapshot_id": checklist.left_snapshot_id,
+        "right_snapshot_id": checklist.right_snapshot_id,
+        "schema_warnings": checklist.schema_warnings,
+        "items": [item.to_json() for item in items],
+    }
+    if diff:
+        payload["diffs"] = []
+        for item in items:
+            if item.status == "equal":
+                continue
+            range_diff = diff_key_range(
+                left_db[table],
+                right_db[table],
+                item.range,
+                left_snapshot_id=checklist.left_snapshot_id,
+                right_snapshot_id=checklist.right_snapshot_id,
+            )
+            payload["diffs"].append(range_diff.to_json())
+    if nl:
+        for item in payload["items"]:
+            click.echo(json.dumps(item, default=str))
+        if diff:
+            for range_diff in payload["diffs"]:
+                for difference in range_diff["differences"]:
+                    click.echo(json.dumps(difference, default=str))
+    else:
+        click.echo(json.dumps(payload, indent=2, default=str))
+
+
 @cli.command(name="add-column")
 @click.argument(
     "path",
