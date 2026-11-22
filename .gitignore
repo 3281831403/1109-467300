@@ -1,0 +1,15 @@
+*.egg-info/
+*.pyc
+docs/build
+build/
+dist/
+*.idx
+*.dat
+include
+lib
+.coverage
+.tox
+wheelhouse
+.vscode/
+*venv*
+*.lock
