@@ -1,0 +1,8 @@
+---
+parallel: true
+ruby_version: 2.3
+ignore:
+  - '*.gemspec'
+  - 'pkg/**/*'
+  - Rakefile:
+      - Layout/HeredocIndentation
