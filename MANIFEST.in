@@ -1,0 +1,7 @@
+prune build
+prune docs/_build
+prune docs/api
+prune .github
+exclude .gitignore
+exclude .readthedocs.yml
+global-exclude *.pyc *.o
