@@ -1,0 +1,13 @@
+codecov
+coverage
+flake8
+black
+isort
+collective.checkdocs
+pygments
+moban
+moban_jinja2_github
+pytest
+pyexcel
+psutil
+pyexcel-xls
