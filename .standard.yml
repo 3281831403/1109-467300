@@ -1,0 +1,11 @@
+---
+parallel: true
+ruby_version: 3.1
+
+ignore:
+  - '*.gemspec'
+  - pkg/**/*
+
+# plugins:
+#   - standard-minitest
+#   - standard-thread_safety
