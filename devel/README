@@ -1,0 +1,36 @@
+This directory contains files that are relevant for development
+of bitarray, as well as additional tests and verifications.
+
+
+test_*.py
+    The standard tests in bitarray/test_*.py are fast and cover public,
+    externally observable behavior.  Additional tests in this directory
+    include:
+      * slow tests and stress tests
+      * tests requiring a debug build
+      * tests of internal implementation details
+      * experiments verifying design assumptions
+
+
+copy_n.py
+    Illustrate how copy_n() in _bitarray.c works.  This is essentially
+    a Python implementation of copy_n() with output of the different stages
+    of the bitarray we copy into.
+
+
+random/
+    development files for statistical tests
+
+
+resize/
+    Things to study the bitarray resize function, including the growth
+    pattern it creates and tests for the current implementation.
+
+
+shift_r8.c
+    C program is to illustrate and document shift_r8()
+
+
+tricks.py
+    Some little tricks and verifications for some code which is used
+    mostly in the C implementation of bitarray.

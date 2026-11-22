@@ -1,0 +1,39 @@
+PYTHON=python
+
+.PHONY: build test install doc mypy clean
+
+
+build:
+	$(PYTHON) setup.py build_ext --inplace
+
+
+test: build
+	$(PYTHON) setup.py test
+
+
+install:
+	$(PYTHON) -m pip install -vv .
+
+
+doc: build
+	$(PYTHON) update_doc.py
+	$(PYTHON) setup.py sdist
+	twine check dist/*
+
+
+mypy:
+	mypy bitarray/bitfields.py
+	mypy bitarray/*.pyi
+	mypy bitarray/test_*.py
+	mypy examples/*.py
+	mypy examples/huffman/*.py
+	mypy examples/sparse/*.py
+
+
+clean:
+	rm -rf build dist
+	rm -f bitarray/*.o bitarray/*.so
+	rm -rf *.egg-info
+	rm -rf */__pycache__ examples/*/__pycache__
+	rm -rf .mypy_cache bitarray/.mypy_cache
+	rm -rf examples/.mypy_cache examples/*/.mypy_cache
