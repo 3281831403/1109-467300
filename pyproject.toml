@@ -1,0 +1,113 @@
+[project]
+name = "pyvcd"
+version = "0.5.2.dev0"
+description = "Value change dump (VCD) file support for Python"
+readme = "README.rst"
+authors = [
+    { name = "Peter Grayson", email = "pete@jpgrayson.net" }
+]
+license = "MIT"
+license-files = ["LICENSE.txt"]
+requires-python = ">=3.10"
+dependencies = [
+    'typing_extensions; python_version < "3.12"',
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+
+[project.urls]
+Homepage = "http://pyvcd.readthedocs.io/en/latest/"
+Download = "https://github.com/SanDisk-Open-Source/pyvcd"
+Repository = "https://github.com/SanDisk-Open-Source/pyvcd"
+
+[build-system]
+requires = ["uv_build>=0.9.13,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "vcd"
+source-include = [
+    "CHANGELOG.rst",
+    "Makefile",
+    "docs/**",
+    "tests/**",
+    "tox.ini",
+]
+source-exclude = [
+    "docs/_build/**",
+]
+
+[dependency-groups]
+test = [
+    "pytest>=9",
+    "pytest-cov>=2.0",
+]
+lint = ["ruff>=0.8.0"]
+type = [
+    "basedpyright; implementation_name == 'cpython'",
+    "mypy>=0.770; implementation_name == 'cpython'",
+]
+docs = [
+    "sphinx>=7",
+    "sphinx-rtd-theme>=1.3",
+]
+dev = [
+    {include-group = "test"},
+    {include-group = "lint"},
+    {include-group = "type"},
+    {include-group = "docs"},
+    "tox>=4",
+    "tox-uv>=1",
+]
+
+[tool.pytest]
+addopts = ["--doctest-glob=*.rst"]
+
+[tool.mypy]
+files = ["src/vcd"]
+python_version = "3.10"
+
+[tool.basedpyright]
+include = ["src/vcd", "tests"]
+pythonVersion = "3.10"
+# Variable is generic in its value type; code handling variables of every type
+# has to name that.
+reportExplicitAny = false
+
+[tool.ruff.lint]
+ignore = [
+    "E501",  # Line too long, handled by the formatter
+]
+select = [
+    "E",  # pycodestyle errors
+    "F",  # pyflakes
+    "FA",  # flake8-future-annotations
+    "I",  # isort
+    "UP",  # pyupgrade
+    "W",  # pycodestyle warnings
+]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["vcd"]
+
+[tool.coverage.paths]
+source = ["src/vcd", "*/site-packages/vcd"]
