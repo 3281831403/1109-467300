@@ -1,0 +1,59 @@
+# Byte-compiled files and caches
+__pycache__/
+*.py[cod]
+*.so
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv*/
+.conda*/
+.tox/
+.python-version
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# Coverage and test reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.lcov
+junit*.xml
+
+# Docs
+docs/_build/
+docs/api/
+docs/_rst/
+docs/html/
+site/
+
+# Editors and OS files
+.idea/
+.vscode/
+.project
+.pydevproject
+.settings/
+.ropeproject
+tags
+*~
+.*.swp
+.DS_Store
+*/.ipynb_checkpoints/
+
+# Claude Code (local only)
+.claude/worktrees/
+.claude/settings.local.json
+
+# Temporary files
+*.orig
+*.bak
+*.log
+*.pot
