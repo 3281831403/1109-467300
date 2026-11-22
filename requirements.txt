@@ -1,0 +1,3 @@
+setuptools
+numpy
+h5py>=3.3
