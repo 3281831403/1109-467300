@@ -1,0 +1,9 @@
+# ipykernel
+# jupyter_client
+# lxml
+natsort
+# seaborn
+janitor_rs
+pandas_flavor
+multipledispatch
+scipy
