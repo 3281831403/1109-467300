@@ -1,0 +1,178 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "type": "SoftwareSourceCode",
+  "author": [
+    {
+      "type": "Person",
+      "familyName": "Dale",
+      "givenName": "Darren"
+    },
+    {
+      "id": "http://orcid.org/0000-0002-4793-7541",
+      "type": "Person",
+      "email": "andrew.davison@cnrs.fr",
+      "familyName": "Davison",
+      "givenName": "Andrew P."
+    },
+    {
+      "type": "Person",
+      "givenName": "Bjorn",
+      "alternateName": "@bjodah"
+    },
+    {
+      "type": "Person",
+      "familyName": "McKenzie",
+      "givenName": "Zach"
+    },
+    {
+      "type": "Person",
+      "familyName": "Mankoff",
+      "givenName": "Ken"
+    },
+    {
+      "type": "Person",
+      "familyName": "Wimmer",
+      "givenName": "Thomas"
+    },
+    {
+      "type": "Person",
+      "familyName": "Salvatier",
+      "givenName": "John"
+    },
+    {
+      "type": "Person",
+      "familyName": "N.",
+      "givenName": "Takumasa",
+      "alternateName": "@n-takumasa"
+    },
+    {
+      "type": "Person",
+      "familyName": "Falck",
+      "givenName": "Rob"
+    },
+    {
+      "type": "Person",
+      "familyName": "Delley",
+      "givenName": "Yves"
+    },
+    {
+      "type": "Person",
+      "familyName": "van Kemenade",
+      "givenName": "Hugo"
+    },
+    {
+      "type": "Person",
+      "familyName": "Gerkin",
+      "givenName": "Richard C."
+    },
+    {
+      "type": "Person",
+      "familyName": "Wagenaar",
+      "givenName": "Daniel"
+    },
+    {
+      "type": "Person",
+      "familyName": "Konradi",
+      "givenName": "Peter"
+    },
+    {
+      "type": "Person",
+      "familyName": "May",
+      "givenName": "Ryan"
+    },
+    {
+      "type": "Person",
+      "familyName": "Scheltienne",
+      "givenName": "Mathieu"
+    },
+    {
+      "type": "Person",
+      "familyName": "McCloy",
+      "givenName": "Daniel"
+    },
+    {
+      "type": "Person",
+      "familyName": "Wilson",
+      "givenName": "Andy"
+    },
+    {
+      "type": "Person",
+      "alternateName": "@dotlambda"
+    },
+    {
+      "type": "Person",
+      "familyName": "Pfabe",
+      "givenName": "Johannes"
+    },
+    {
+      "type": "Person",
+      "familyName": "Senkbeil",
+      "givenName": "Ryan"
+    },
+    {
+      "type": "Person",
+      "familyName": "Gates",
+      "givenName": "Tim"
+    },
+    {
+      "type": "Person",
+      "familyName": "Górny",
+      "givenName": "Michał"
+    },
+    {
+      "type": "Person",
+      "alternateName": "@jadoro"
+    },
+    {
+      "type": "Person",
+      "familyName": "Kemetmüller",
+      "givenName": "Josef"
+    },
+    {
+      "type": "Person",
+      "familyName": "Sechet",
+      "givenName": "Olivier"
+    },
+    {
+      "type": "Person",
+      "alternateName": "@lumbric"
+    },
+    {
+      "type": "Person",
+      "familyName": "Yoshikawa",
+      "givenName": "Takashi"
+    },
+    {
+      "type": "Person",
+      "familyName": "Jones",
+      "givenName": "Peter"
+    },
+    {
+      "type": "Person",
+      "familyName": "Nelson",
+      "givenName": "Mark"
+    },
+    {
+      "type": "Person",
+      "familyName": "Kaiser",
+      "givenName": "Jakob"
+    }
+  ],
+  "codeRepository": "https://github.com/python-quantities/python-quantities",
+  "dateCreated": "2008-12-01",
+  "dateModified": "2026-01-16",
+  "datePublished": "2009-10-13",
+  "description": "A Python package for handling physical quantities.\n\nQuantities is designed to handle arithmetic and conversions of physical quantities, which have a magnitude, dimensionality specified by various units, and possibly an uncertainty. Quantities builds on the popular NumPy library and is designed to work with NumPy ufuncs, many of which are already supported.",
+  "downloadUrl": "https://files.pythonhosted.org/packages/aa/50/19194d2cf428239ecbda876d81bbfddb76697a248c5a7478ae83d0b98fee/quantities-0.16.4.tar.gz",
+  "license": "https://spdx.org/licenses/BSD-3-Clause",
+  "name": "quantities",
+  "operatingSystem": ["Linux", "Windows", "macOS"],
+  "programmingLanguage": "Python 3",
+  "relatedLink": "https://python-quantities.readthedocs.io/",
+  "releaseNotes": "https://github.com/python-quantities/python-quantities/blob/master/CHANGES.rst",
+  "softwareRequirements": "https://pypi.org/project/numpy/",
+  "version": "0.16.4",
+  "continuousIntegration": "https://github.com/python-quantities/python-quantities/actions",
+  "developmentStatus": "active",
+  "issueTracker": "https://github.com/python-quantities/python-quantities/issues"
+}
