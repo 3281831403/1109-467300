@@ -1,0 +1,21 @@
+*.py[co]
+*.sw[op]
+*~
+.coverage
+.venv/
+.project
+.pydevproject
+.settings
+MANIFEST
+build
+cover
+dist
+docs/_build
+site/
+lib/PyLD.egg-info
+profiler
+tests/test_caching.py
+tests/data/test_caching.json
+
+# Local version file for pyenv
+.python-version
