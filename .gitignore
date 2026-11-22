@@ -1,0 +1,8 @@
+*.egg-info
+*.eggs
+*.pyc
+.coverage
+.tox
+/build
+/dist
+.python-version
