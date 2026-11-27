@@ -1,0 +1,73 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: f368fb366ff7f2f808dd324b83a6d32267799e19  # frozen: v0.17.2
+    hooks:
+      - id: ruff-check
+        args: [ --fix ]
+      - id: ruff-format
+
+  - repo: https://github.com/henryiii/flake8-lazy
+    rev: 2db69f40494cc912ede966160695ede82eb6ebac  # frozen: v0.10.1
+    hooks:
+      - id: flake8-lazy
+        files: ^src/
+        args: [--apply, set]
+
+  - repo: https://github.com/pre-commit/pygrep-hooks
+    rev: 3a6eb0fadf60b3cccfd80bad9dbb6fae7e47b316  # frozen: v1.10.0
+    hooks:
+    - id: rst-backticks
+    - id: rst-directive-colons
+    - id: rst-inline-touching-normal
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: 2834ec6639549dd6796205c8f011dedcd587288b  # frozen: v2.4.0
+    hooks:
+      - id: mypy
+        exclude: '^(docs)'
+        args: []
+        additional_dependencies: &type_deps
+          - hypothesis
+          - 'nox>=2026.10.20'
+          - pytest
+          - tomli
+          - tomli_w
+          - 'typing_extensions>=4.16.0'
+          - httpx
+
+  - repo: https://github.com/crate-ci/typos
+    rev: 7f9d0819ca1c008ade73f4b41fa9d258d48f605b  # frozen: v1.51.1
+    hooks:
+      - id: typos
+        args: []
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c92afdf2c6ca336aaa8f39e2bd8d48f62dbd8e1f  # frozen: v1.31.1
+    hooks:
+      - id: zizmor
+        files: "^\\.github"
+        args: [--persona=auditor]
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0494aa7fa1314e98913a41227d8f0a515b2c1049  # frozen: 0.38.2
+    hooks:
+      - id: check-dependabot
+      - id: check-github-workflows
+
+  - repo: local
+    hooks:
+      - id: check-frozen-revs
+        name: Check frozen pre-commit revs match tags
+        entry: python tasks/check_frozen_revs.py
+        language: python
+        files: ^\.pre-commit-config\.yaml$
+        additional_dependencies: ['ruamel.yaml']
