@@ -1,0 +1,27 @@
+inherit_mode:
+  merge:
+    - Exclude
+
+require:
+  - standard
+  - standard-custom
+  - standard-performance
+  - rubocop-performance
+  - rubocop-minitest
+  - rubocop-packaging
+  - rubocop-rake
+
+inherit_gem:
+  standard: config/base.yml
+  standard-custom: config/base.yml
+  standard-performance: config/base.yml
+
+AllCops:
+  Exclude:
+    - ".*/**/*"
+    - "tmp/**/*"
+  SuggestExtensions: false
+  TargetRubyVersion: 3.2
+
+Style/Documentation:
+  Enabled: false
