@@ -1,0 +1,4 @@
+build/generated
+.bundle
+.ruby-version
+Gemfile.lock
