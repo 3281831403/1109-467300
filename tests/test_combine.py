@@ -26,7 +26,6 @@ async def test_chain(assert_run, assert_cleanup):
 
 
 class ThrowsInEquality:
-
     def __eq__(self, other):
         raise Exception("We should not reach this!")
 
@@ -368,4 +367,173 @@ async def test_ziplatest(assert_run, assert_cleanup):
 
     # Empty ziplatest (issue #95)
     xs = stream.ziplatest()
+    await assert_run(xs, [])
+
+
+def _scheduled(events):
+    """Turn (delay, event) pairs into a deterministic asynchronous sequence."""
+
+    async def agen():
+        for delay, event in events:
+            await asyncio.sleep(delay)
+            yield event
+
+    return agen()
+
+
+@pytest.mark.asyncio
+async def test_sampleat(assert_run, assert_cleanup):
+    R = stream.Reading
+    lane = stream.LaneResult
+    status = stream.LaneStatus
+
+    # Full scenario: over-limit batch, rejected confirmations, resend,
+    # carried-over readings and an unconfirmed final report
+    with assert_cleanup():
+        electricity = _scheduled(
+            [
+                (1, stream.Batch(1, adds=[R("e1", 1, 8, 800)])),
+                (1, stream.Confirmation(10)),
+                (1, stream.Confirmation(13)),
+                (1, stream.Confirmation(20)),
+                (1, stream.Confirmation(25)),
+            ]
+        )
+        flow_batch_3 = stream.Batch(
+            3, adds=[R("f5", 1, 22, 220)], retimes=[stream.Retime("f3", 1, 14)]
+        )
+        flow = _scheduled(
+            [
+                (
+                    1,
+                    stream.Batch(
+                        1,
+                        adds=[
+                            R("f1", 1, 6, 60),
+                            R("f2", 1, 9, 90),
+                            R("f3", 1, 12, 120),
+                        ],
+                    ),
+                ),
+                (
+                    1,
+                    stream.Batch(
+                        2,
+                        adds=[R("f4", 1, 17, 170)],
+                        retractions=[stream.Retraction("f2", 1)],
+                    ),
+                ),
+                (1, flow_batch_3),
+                (1, stream.Confirmation(13)),
+                (1, stream.Confirmation(12)),
+                (1, stream.Confirmation(10)),
+                (1, flow_batch_3),
+                (1, stream.Confirmation(13)),
+                (1, stream.Confirmation(20)),
+            ]
+        )
+        zs = stream.sampleat(electricity, flow, times=[10, 13, 20, 25], limits=3)
+        expected = [
+            # The batch would leave 4 pending readings for a limit of 3
+            stream.BatchRejected(1, 3, stream.RejectReason.OVER_LIMIT),
+            # Confirmations must stop strictly before time 12 while the batch is pending
+            stream.ConfirmationRejected(1, 13),
+            stream.ConfirmationRejected(1, 12),
+            stream.Report(
+                10,
+                (
+                    lane(status.READING, R("e1", 1, 8, 800)),
+                    lane(status.READING, R("f1", 1, 6, 60)),
+                ),
+            ),
+            stream.Report(
+                13,
+                (
+                    lane(status.READING, R("e1", 1, 8, 800)),
+                    lane(status.READING, R("f1", 1, 6, 60)),
+                ),
+            ),
+            stream.Report(
+                20,
+                (
+                    lane(status.READING, R("e1", 1, 8, 800)),
+                    lane(status.READING, R("f4", 1, 17, 170)),
+                ),
+            ),
+            # Flow ended without confirming 25, even though a reading at 22 exists
+            stream.Report(
+                25,
+                (
+                    lane(status.READING, R("e1", 1, 8, 800)),
+                    lane(status.UNCONFIRMED),
+                ),
+            ),
+        ]
+        await assert_run(zs, expected)
+
+    assert expected[3].confirmed and expected[3].missing == ()
+    assert not expected[6].confirmed and expected[6].missing == (1,)
+
+    # The order of the confirmations for a given report time does not matter
+    for delays in [(1, 2), (2, 1)]:
+        with assert_cleanup():
+            xs = _scheduled(
+                [
+                    (1, stream.Batch(1, adds=[R("a", 1, 3, "A")])),
+                    (delays[0], stream.Confirmation(10)),
+                ]
+            )
+            ys = _scheduled(
+                [
+                    (1, stream.Batch(1, adds=[R("b", 1, 4, "B")])),
+                    (delays[1], stream.Confirmation(10)),
+                ]
+            )
+            await assert_run(
+                stream.sampleat(xs, ys, times=[10]),
+                [
+                    stream.Report(
+                        10,
+                        (
+                            lane(status.READING, R("a", 1, 3, "A")),
+                            lane(status.READING, R("b", 1, 4, "B")),
+                        ),
+                    )
+                ],
+            )
+
+    # Late batches are rejected and confirmed lanes without readings are marked
+    with assert_cleanup():
+        xs = _scheduled(
+            [
+                (1, stream.Batch(1, adds=[R("a", 1, 5, "A")])),
+                (1, stream.Confirmation(10)),
+                (1, stream.Batch(2, adds=[R("b", 1, 7, "B")])),
+                (1, stream.Batch(3, adds=[R("c", 1, 12, "C")])),
+                (1, stream.Confirmation(20)),
+            ]
+        )
+        ys = _scheduled([(1, stream.Confirmation(10)), (4, stream.Confirmation(20))])
+        zs = stream.sampleat(xs, ys, times=[10, 20], limits=[None, None])
+        await assert_run(
+            zs,
+            [
+                stream.Report(
+                    10,
+                    (lane(status.READING, R("a", 1, 5, "A")), lane(status.NO_READING)),
+                ),
+                stream.BatchRejected(0, 2, stream.RejectReason.LATE),
+                stream.Report(
+                    20,
+                    (lane(status.READING, R("c", 1, 12, "C")), lane(status.NO_READING)),
+                ),
+            ],
+        )
+
+    # Empty sampleat
+    xs = stream.sampleat(times=[10])
+    await assert_run(xs, [])
+
+    # No report time
+    xs = stream.sampleat(stream.iterate([stream.Confirmation(10)]), times=[])
     await assert_run(xs, [])

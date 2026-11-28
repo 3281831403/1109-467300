@@ -24,6 +24,7 @@ map = stream.map.pipe
 merge = stream.merge.pipe
 print = stream.print.pipe
 reduce = stream.reduce.pipe
+sampleat = stream.sampleat.pipe
 skip = stream.skip.pipe
 skiplast = stream.skiplast.pipe
 smap = stream.smap.pipe

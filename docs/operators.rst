@@ -121,6 +121,8 @@ Combination operators
 
 .. autofunction:: ziplatest
 
+.. autofunction:: sampleat
+
 
 Aggregatation operators
 -----------------------
