@@ -1,0 +1,83 @@
+{
+  "version": "2.0",
+  "metadata": {
+    "apiVersion": "2026-01-01",
+    "endpointPrefix": "feedquery",
+    "jsonVersion": "1.1",
+    "protocol": "query",
+    "serviceFullName": "Feed Query Receipt Service",
+    "serviceId": "FEQ",
+    "signatureVersion": "v4",
+    "signingName": "feedquery",
+    "targetPrefix": "FeedQueryService",
+    "uid": "feed-query-2026-01-01"
+  },
+  "operations": {
+    "CollectFeed": {
+      "name": "CollectFeed",
+      "http": {
+        "method": "POST",
+        "requestUri": "/"
+      },
+      "input": {
+        "shape": "CollectFeedInput"
+      },
+      "output": {
+        "shape": "CollectFeedOutput"
+      }
+    }
+  },
+  "shapes": {
+    "CollectFeedInput": {
+      "type": "structure",
+      "members": {
+        "Primary": {
+          "shape": "Feed",
+          "locationName": "feed"
+        },
+        "Backup": {
+          "shape": "Feed",
+          "locationName": "feed"
+        }
+      }
+    },
+    "CollectFeedOutput": {
+      "type": "structure",
+      "members": {
+        "Status": {
+          "shape": "String"
+        }
+      }
+    },
+    "Feed": {
+      "type": "structure",
+      "members": {
+        "Entries": {
+          "shape": "FeedEntryList",
+          "locationName": "entries"
+        }
+      }
+    },
+    "FeedEntryList": {
+      "type": "list",
+      "member": {
+        "shape": "FeedEntry"
+      }
+    },
+    "FeedEntry": {
+      "type": "structure",
+      "members": {
+        "Qty": {
+          "shape": "Integer",
+          "locationName": "qty"
+        }
+      }
+    },
+    "Integer": {
+      "type": "integer"
+    },
+    "String": {
+      "type": "string"
+    }
+  }
+}

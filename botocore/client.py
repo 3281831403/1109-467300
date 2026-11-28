@@ -10,6 +10,7 @@
 # distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
+import contextlib
 import logging
 
 from botocore import (
@@ -50,6 +51,11 @@ from botocore.httpchecksum import (
 )
 from botocore.model import ServiceModel
 from botocore.paginate import Paginator
+from botocore.receipt import (
+    RequestReceiptRecorder,
+    RequestReceipts,
+    receipt_tracer_context,
+)
 from botocore.retries import adaptive, standard
 from botocore.useragent import UserAgentString, register_feature_id
 from botocore.utils import (
@@ -940,6 +946,9 @@ class BaseClient:
         self._cache = {}
         self._loader = loader
         self._client_config = client_config
+        self._request_receipts = None
+        if getattr(self._client_config, 'enable_request_receipts', False):
+            self._request_receipts = RequestReceipts()
         self.meta = ClientMeta(
             event_emitter,
             self._client_config,
@@ -947,6 +956,7 @@ class BaseClient:
             service_model,
             self._PY_TO_OP_NAME,
             partition,
+            request_receipts=self._request_receipts,
         )
         self._exceptions_factory = exceptions_factory
         self._exceptions = None
@@ -1031,6 +1041,12 @@ class BaseClient:
             'unsigned_payload': operation_model.unsigned_payload,
             'auth_options': self._service_model.metadata.get('auth'),
         }
+        receipt_recorder = None
+        if self._request_receipts is not None:
+            receipt_recorder = self._request_receipts.new_recorder()
+            request_context[RequestReceiptRecorder.CONTEXT_KEY] = (
+                receipt_recorder
+            )
 
         api_params = self._emit_api_params(
             api_params=api_params,
@@ -1048,13 +1064,18 @@ class BaseClient:
             # Pass arbitrary endpoint info with the Request
             # for use during construction.
             request_context['endpoint_properties'] = properties
-        request_dict = self._convert_to_request_dict(
-            api_params=api_params,
-            operation_model=operation_model,
-            endpoint_url=endpoint_url,
-            context=request_context,
-            headers=additional_headers,
-        )
+        if receipt_recorder is not None:
+            receipt_context = receipt_tracer_context(receipt_recorder.tracer)
+        else:
+            receipt_context = contextlib.nullcontext()
+        with receipt_context:
+            request_dict = self._convert_to_request_dict(
+                api_params=api_params,
+                operation_model=operation_model,
+                endpoint_url=endpoint_url,
+                context=request_context,
+                headers=additional_headers,
+            )
         resolve_checksum_context(request_dict, operation_model, api_params)
 
         service_id = self._service_model.service_id.hyphenize()
@@ -1392,6 +1413,7 @@ class ClientMeta:
         service_model,
         method_to_api_mapping,
         partition,
+        request_receipts=None,
     ):
         self.events = events
         self._client_config = client_config
@@ -1399,6 +1421,7 @@ class ClientMeta:
         self._service_model = service_model
         self._method_to_api_mapping = method_to_api_mapping
         self._partition = partition
+        self.request_receipts = request_receipts
 
     @property
     def service_model(self):

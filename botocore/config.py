@@ -299,6 +299,15 @@ class Config:
         auth scheme names used to determine the client's auth scheme preference.
 
         Defaults to None.
+
+    :type enable_request_receipts: bool
+    :param enable_request_receipts: Whether the client should keep a receipt
+        for every transport attempt recording the business parameter path and
+        origin of each serialized value. Receipts are available through
+        ``client.meta.request_receipts`` and only cover attempts that were
+        actually handed to the transport layer.
+
+        Defaults to False.
     """
 
     OPTION_DEFAULTS = OrderedDict(
@@ -333,6 +342,7 @@ class Config:
             ('response_checksum_validation', None),
             ('account_id_endpoint_mode', None),
             ('auth_scheme_preference', None),
+            ('enable_request_receipts', False),
         ]
     )
 

@@ -49,8 +49,9 @@ import struct
 from xml.etree import ElementTree
 
 from botocore import validate
-from botocore.compat import formatdate
+from botocore.compat import formatdate, urlsplit
 from botocore.exceptions import ParamValidationError
+from botocore.receipt import get_active_receipt_tracer
 from botocore.useragent import register_feature_id
 from botocore.utils import (
     has_header,
@@ -80,6 +81,7 @@ def create_serializer(
     protocol_name,
     include_validation=True,
     timestamp_precision=TIMESTAMP_PRECISION_DEFAULT,
+    receipt_tracer=None,
 ):
     """Create a serializer for the given protocol.
     :param protocol_name: The protocol name to create a serializer for.
@@ -93,11 +95,15 @@ def create_serializer(
         - 'legacy': Behavior prior to sub-second Unix timestamp support.
           Microseconds for ISO timestamps, seconds for Unix and RFC
     :type timestamp_precision: str
+    :param receipt_tracer: Optional tracer that records the business
+        parameter path behind every serialized value.  When omitted the
+        serializers behave exactly as before.
     :return: A serializer instance for the given protocol.
     """
     # TODO: Unknown protocols.
     serializer = SERIALIZERS[protocol_name](
-        timestamp_precision=timestamp_precision
+        timestamp_precision=timestamp_precision,
+        receipt_tracer=receipt_tracer,
     )
     if include_validation:
         validator = validate.ParamValidator()
@@ -114,12 +120,37 @@ class Serializer:
     MAP_TYPE = dict
     DEFAULT_ENCODING = 'utf-8'
 
-    def __init__(self, timestamp_precision=TIMESTAMP_PRECISION_DEFAULT):
+    def __init__(
+        self,
+        timestamp_precision=TIMESTAMP_PRECISION_DEFAULT,
+        receipt_tracer=None,
+    ):
         if timestamp_precision not in TIMESTAMP_PRECISION_OPTIONS:
             raise ValueError(
                 f"Invalid timestamp precision found while creating serializer: {timestamp_precision}"
             )
         self._timestamp_precision = timestamp_precision
+        self._explicit_receipt_tracer = receipt_tracer
+
+    @property
+    def _receipt_tracer(self):
+        # The explicit tracer supports callers that construct serializers
+        # directly; clients instead bind the per-call tracer through a
+        # context variable so a single serializer instance stays thread safe.
+        if self._explicit_receipt_tracer is not None:
+            return self._explicit_receipt_tracer
+        return get_active_receipt_tracer()
+
+    def _business_path(self, name, index=None):
+        # Build a business parameter path such as ``Backup.Entries[0].Qty``.
+        if index is None:
+            return name
+        return f'{name}[{index}]'
+
+    def _join_business_path(self, prefix, name):
+        if not prefix:
+            return name
+        return f'{prefix}.{name}'
 
     def serialize_to_request(self, parameters, operation_model):
         """Serialize parameters into an HTTP request.
@@ -313,7 +344,14 @@ class QuerySerializer(Serializer):
 
         return serialized
 
-    def _serialize(self, serialized, value, shape, prefix=''):
+    def _set_value(self, serialized, prefix, value, business_path):
+        serialized[prefix] = value
+        if self._receipt_tracer is not None and business_path:
+            self._receipt_tracer.record_body(prefix, business_path)
+
+    def _serialize(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         # serialized: The dict that is incrementally added to with the
         #             final serialized parameters.
         # value: The current user input value.
@@ -321,26 +359,45 @@ class QuerySerializer(Serializer):
         #        input.
         # prefix: The incrementally built up prefix for the serialized
         #         key (i.e Foo.bar.members.1).
+        # business_path: The incrementally built up path of the business
+        #                parameter the value came from.
         method = getattr(
             self,
             f'_serialize_type_{shape.type_name}',
             self._default_serialize,
         )
-        method(serialized, value, shape, prefix=prefix)
+        method(
+            serialized,
+            value,
+            shape,
+            prefix=prefix,
+            business_path=business_path,
+        )
 
-    def _serialize_type_structure(self, serialized, value, shape, prefix=''):
+    def _serialize_type_structure(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         members = shape.members
         for key, value in value.items():
             member_shape = members[key]
             member_prefix = self._get_serialized_name(member_shape, key)
             if prefix:
                 member_prefix = f'{prefix}.{member_prefix}'
-            self._serialize(serialized, value, member_shape, member_prefix)
+            member_business_path = self._join_business_path(business_path, key)
+            self._serialize(
+                serialized,
+                value,
+                member_shape,
+                member_prefix,
+                member_business_path,
+            )
 
-    def _serialize_type_list(self, serialized, value, shape, prefix=''):
+    def _serialize_type_list(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         if not value:
             # The query protocol serializes empty lists.
-            serialized[prefix] = ''
+            self._set_value(serialized, prefix, '', business_path)
             return
         if self._is_shape_flattened(shape):
             list_prefix = prefix
@@ -354,9 +411,20 @@ class QuerySerializer(Serializer):
         for i, element in enumerate(value, 1):
             element_prefix = f'{list_prefix}.{i}'
             element_shape = shape.member
-            self._serialize(serialized, element, element_shape, element_prefix)
+            element_business_path = self._business_path(
+                business_path, index=i - 1
+            )
+            self._serialize(
+                serialized,
+                element,
+                element_shape,
+                element_prefix,
+                element_business_path,
+            )
 
-    def _serialize_type_map(self, serialized, value, shape, prefix=''):
+    def _serialize_type_map(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         if self._is_shape_flattened(shape):
             full_prefix = prefix
         else:
@@ -372,29 +440,56 @@ class QuerySerializer(Serializer):
             self._serialize(serialized, key, key_shape, key_prefix)
             self._serialize(serialized, value[key], value_shape, value_prefix)
 
-    def _serialize_type_blob(self, serialized, value, shape, prefix=''):
+    def _serialize_type_blob(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         # Blob args must be base64 encoded.
-        serialized[prefix] = self._get_base64(value)
-
-    def _serialize_type_timestamp(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = self._convert_timestamp_to_str(
-            value, shape.serialization.get('timestampFormat')
+        self._set_value(
+            serialized, prefix, self._get_base64(value), business_path
         )
 
-    def _serialize_type_boolean(self, serialized, value, shape, prefix=''):
+    def _serialize_type_timestamp(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
+        self._set_value(
+            serialized,
+            prefix,
+            self._convert_timestamp_to_str(
+                value, shape.serialization.get('timestampFormat')
+            ),
+            business_path,
+        )
+
+    def _serialize_type_boolean(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         if value:
-            serialized[prefix] = 'true'
+            self._set_value(serialized, prefix, 'true', business_path)
         else:
-            serialized[prefix] = 'false'
+            self._set_value(serialized, prefix, 'false', business_path)
 
-    def _default_serialize(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = value
+    def _default_serialize(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
+        self._set_value(serialized, prefix, value, business_path)
 
-    def _serialize_type_float(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = self._handle_float(value)
+    def _serialize_type_float(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
+        self._set_value(
+            serialized, prefix, self._handle_float(value), business_path
+        )
 
-    def _serialize_type_double(self, serialized, value, shape, prefix=''):
-        self._serialize_type_float(serialized, value, shape, prefix)
+    def _serialize_type_double(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
+        self._serialize_type_float(
+            serialized,
+            value,
+            shape,
+            prefix=prefix,
+            business_path=business_path,
+        )
 
 
 class EC2Serializer(QuerySerializer):
@@ -420,11 +515,22 @@ class EC2Serializer(QuerySerializer):
         else:
             return default_name
 
-    def _serialize_type_list(self, serialized, value, shape, prefix=''):
+    def _serialize_type_list(
+        self, serialized, value, shape, prefix='', business_path=''
+    ):
         for i, element in enumerate(value, 1):
             element_prefix = f'{prefix}.{i}'
             element_shape = shape.member
-            self._serialize(serialized, element, element_shape, element_prefix)
+            element_business_path = self._business_path(
+                business_path, index=i - 1
+            )
+            self._serialize(
+                serialized,
+                element,
+                element_shape,
+                element_prefix,
+                element_business_path,
+            )
 
 
 class JSONSerializer(Serializer):
@@ -458,15 +564,38 @@ class JSONSerializer(Serializer):
 
         return serialized
 
-    def _serialize(self, serialized, value, shape, key=None):
+    def _serialize(
+        self,
+        serialized,
+        value,
+        shape,
+        key=None,
+        business_path='',
+        wire_path='',
+    ):
         method = getattr(
             self,
             f'_serialize_type_{shape.type_name}',
             self._default_serialize,
         )
-        method(serialized, value, shape, key)
+        method(
+            serialized,
+            value,
+            shape,
+            key,
+            business_path=business_path,
+            wire_path=wire_path,
+        )
 
-    def _serialize_type_structure(self, serialized, value, shape, key):
+    def _serialize_type_structure(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
         if shape.is_document_type:
             serialized[key] = value
         else:
@@ -476,54 +605,164 @@ class JSONSerializer(Serializer):
                 # of the passed in serialized dict.  We'll then add
                 # all the structure members as key/vals in the new serialized
                 # dictionary we just created.
+                if (
+                    self._receipt_tracer is not None
+                    and wire_path
+                    and key in serialized
+                ):
+                    # A later structure serialized to the same JSON member
+                    # (for example the backup feed overwriting the primary
+                    # feed) replaces everything recorded beneath it.
+                    self._receipt_tracer.mark_body_prefix_suppressed(wire_path)
                 new_serialized = self.MAP_TYPE()
                 serialized[key] = new_serialized
                 serialized = new_serialized
             members = shape.members
             for member_key, member_value in value.items():
                 member_shape = members[member_key]
+                wire_key = member_key
                 if 'name' in member_shape.serialization:
-                    member_key = member_shape.serialization['name']
+                    wire_key = member_shape.serialization['name']
+                member_business_path = self._join_business_path(
+                    business_path, member_key
+                )
+                member_wire_path = wire_key
+                if wire_path:
+                    member_wire_path = f'{wire_path}.{wire_key}'
                 self._serialize(
-                    serialized, member_value, member_shape, member_key
+                    serialized,
+                    member_value,
+                    member_shape,
+                    wire_key,
+                    business_path=member_business_path,
+                    wire_path=member_wire_path,
                 )
 
-    def _serialize_type_map(self, serialized, value, shape, key):
+    def _serialize_type_map(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
         map_obj = self.MAP_TYPE()
         serialized[key] = map_obj
         for sub_key, sub_value in value.items():
             self._serialize(map_obj, sub_value, shape.value, sub_key)
 
-    def _serialize_type_list(self, serialized, value, shape, key):
+    def _serialize_type_list(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
         list_obj = []
+        if self._receipt_tracer is not None and wire_path:
+            # A later container serialized to the same JSON member replaces
+            # the earlier one (for example the backup feed overwriting the
+            # primary feed).
+            self._receipt_tracer.mark_body_prefix_suppressed(wire_path)
         serialized[key] = list_obj
-        for list_item in value:
+        for index, list_item in enumerate(value):
             wrapper = {}
             # The JSON list serialization is the only case where we aren't
             # setting a key on a dict.  We handle this by using
             # a __current__ key on a wrapper dict to serialize each
             # list item before appending it to the serialized list.
-            self._serialize(wrapper, list_item, shape.member, "__current__")
+            item_business_path = self._business_path(
+                business_path, index=index
+            )
+            item_wire_path = f'{wire_path}[{index}]'
+            self._serialize(
+                wrapper,
+                list_item,
+                shape.member,
+                "__current__",
+                business_path=item_business_path,
+                wire_path=item_wire_path,
+            )
             list_obj.append(wrapper["__current__"])
 
-    def _default_serialize(self, serialized, value, shape, key):
+    def _default_serialize(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
         serialized[key] = value
+        if self._receipt_tracer is not None and wire_path and business_path:
+            self._receipt_tracer.record_body(wire_path, business_path)
 
-    def _serialize_type_timestamp(self, serialized, value, shape, key):
-        serialized[key] = self._convert_timestamp_to_str(
+    def _serialize_type_timestamp(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
+        serialized_value = self._convert_timestamp_to_str(
             value, shape.serialization.get('timestampFormat')
         )
+        serialized[key] = serialized_value
+        if self._receipt_tracer is not None and wire_path and business_path:
+            self._receipt_tracer.record_body(wire_path, business_path)
 
-    def _serialize_type_blob(self, serialized, value, shape, key):
-        serialized[key] = self._get_base64(value)
+    def _serialize_type_blob(
+        self,
+        serialized,
+        value,
+        shape,
+        key,
+        business_path='',
+        wire_path='',
+    ):
+        serialized_value = self._get_base64(value)
+        serialized[key] = serialized_value
+        if self._receipt_tracer is not None and wire_path and business_path:
+            self._receipt_tracer.record_body(wire_path, business_path)
 
-    def _serialize_type_float(self, serialized, value, shape, prefix=''):
+    def _serialize_type_float(
+        self,
+        serialized,
+        value,
+        shape,
+        prefix='',
+        business_path='',
+        wire_path='',
+    ):
         if isinstance(value, decimal.Decimal):
             value = float(value)
         serialized[prefix] = self._handle_float(value)
+        if self._receipt_tracer is not None and wire_path and business_path:
+            self._receipt_tracer.record_body(wire_path, business_path)
 
-    def _serialize_type_double(self, serialized, value, shape, prefix=''):
-        self._serialize_type_float(serialized, value, shape, prefix)
+    def _serialize_type_double(
+        self,
+        serialized,
+        value,
+        shape,
+        prefix='',
+        business_path='',
+        wire_path='',
+    ):
+        self._serialize_type_float(
+            serialized,
+            value,
+            shape,
+            prefix,
+            business_path=business_path,
+            wire_path=wire_path,
+        )
 
 
 class CBORSerializer(Serializer):
@@ -812,8 +1051,14 @@ class BaseRestSerializer(Serializer):
                 # Don't serialize any parameter with a None value.
                 continue
             self._partition_parameters(
-                partitioned, param_name, param_value, shape_members
+                partitioned,
+                param_name,
+                param_value,
+                shape_members,
+                business_path=param_name,
             )
+        if self._receipt_tracer is not None:
+            self._record_fixed_query(operation_model, partitioned)
         serialized['url_path'] = self._render_uri_template(
             operation_model.http['requestUri'], partitioned['uri_path_kwargs']
         )
@@ -854,6 +1099,21 @@ class BaseRestSerializer(Serializer):
                     params[template_param]
                 )
         return uri_template.format(**encoded_params)
+
+    def _record_fixed_query(self, operation_model, partitioned):
+        # The operation's requestUri can carry a fixed query string, for
+        # example ``/warehouses/{warehouse}?tag=x``. These items precede any
+        # query params supplied by the caller.
+        request_uri = operation_model.http['requestUri']
+        fixed_query = urlsplit(request_uri).query
+        positions = {}
+        for pair in fixed_query.split('&'):
+            if not pair:
+                continue
+            key = pair.split('=', 1)[0]
+            index = positions.get(key, 0)
+            positions[key] = index + 1
+            self._receipt_tracer.record_fixed_query(key, index)
 
     def _serialize_payload(
         self, partitioned, parameters, serialized, shape, shape_members
@@ -918,7 +1178,12 @@ class BaseRestSerializer(Serializer):
         return body
 
     def _partition_parameters(
-        self, partitioned, param_name, param_value, shape_members
+        self,
+        partitioned,
+        param_name,
+        param_value,
+        shape_members,
+        business_path='',
     ):
         # This takes the user provided input parameter (``param``)
         # and figures out where they go in the request dict.
@@ -932,20 +1197,52 @@ class BaseRestSerializer(Serializer):
                 param_value, member
             )
             partitioned['uri_path_kwargs'][key_name] = uri_path_value
+            if self._receipt_tracer is not None:
+                self._receipt_tracer.record_uri(key_name, business_path)
         elif location == 'querystring':
             if isinstance(param_value, dict):
                 partitioned['query_string_kwargs'].update(param_value)
             elif member.type_name == 'list':
-                new_param = [
-                    self._get_uri_and_query_string_value(value, member.member)
-                    for value in param_value
-                ]
+                if not param_value:
+                    # Empty query lists are omitted from the wire, but they
+                    # still claim the query key: any items an earlier list
+                    # parameter contributed to the same key are dropped, and
+                    # the receipt records that this parameter overrode them
+                    # without emitting an item of its own.
+                    partitioned['query_string_kwargs'].pop(key_name, None)
+                    if self._receipt_tracer is not None:
+                        self._receipt_tracer.record_empty_query_list(
+                            key_name, business_path
+                        )
+                    return
+                if self._receipt_tracer is not None:
+                    self._receipt_tracer.begin_query_list(
+                        key_name, business_path
+                    )
+                new_param = []
+                for index, value in enumerate(param_value):
+                    new_param.append(
+                        self._get_uri_and_query_string_value(
+                            value, member.member
+                        )
+                    )
+                    if self._receipt_tracer is not None:
+                        item_business_path = self._business_path(
+                            business_path, index=index
+                        )
+                        self._receipt_tracer.record_query_item(
+                            key_name, index, item_business_path
+                        )
                 partitioned['query_string_kwargs'][key_name] = new_param
             else:
                 new_param = self._get_uri_and_query_string_value(
                     param_value, member
                 )
                 partitioned['query_string_kwargs'][key_name] = new_param
+                if self._receipt_tracer is not None:
+                    self._receipt_tracer.record_query_item(
+                        key_name, 0, business_path
+                    )
         elif location == 'header':
             shape = shape_members[param_name]
             if not param_value and shape.type_name == 'list':

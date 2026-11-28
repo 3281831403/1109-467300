@@ -1,0 +1,109 @@
+{
+  "version": "2.0",
+  "metadata": {
+    "apiVersion": "2026-01-01",
+    "endpointPrefix": "feedrest",
+    "jsonVersion": "1.1",
+    "protocol": "rest-json",
+    "serviceFullName": "Feed Rest JSON Receipt Service",
+    "serviceId": "FER",
+    "signatureVersion": "v4",
+    "signingName": "feedrest",
+    "targetPrefix": "FeedRestService",
+    "uid": "feed-rest-2026-01-01"
+  },
+  "operations": {
+    "CollectFeed": {
+      "name": "CollectFeed",
+      "http": {
+        "method": "POST",
+        "requestUri": "/warehouses/{warehouse}?tag=x"
+      },
+      "input": {
+        "shape": "CollectFeedInput"
+      },
+      "output": {
+        "shape": "CollectFeedOutput"
+      }
+    }
+  },
+  "shapes": {
+    "CollectFeedInput": {
+      "type": "structure",
+      "members": {
+        "Warehouse": {
+          "shape": "String",
+          "location": "uri",
+          "locationName": "warehouse"
+        },
+        "Primary": {
+          "shape": "Feed",
+          "locationName": "feed"
+        },
+        "Backup": {
+          "shape": "Feed",
+          "locationName": "feed"
+        },
+        "MainTags": {
+          "shape": "TagList",
+          "location": "querystring",
+          "locationName": "tag"
+        },
+        "SpareTags": {
+          "shape": "TagList",
+          "location": "querystring",
+          "locationName": "tag"
+        },
+        "ClearTags": {
+          "shape": "TagList",
+          "location": "querystring",
+          "locationName": "tag"
+        }
+      }
+    },
+    "CollectFeedOutput": {
+      "type": "structure",
+      "members": {
+        "Status": {
+          "shape": "String"
+        }
+      }
+    },
+    "Feed": {
+      "type": "structure",
+      "members": {
+        "Entries": {
+          "shape": "FeedEntryList",
+          "locationName": "entries"
+        }
+      }
+    },
+    "FeedEntryList": {
+      "type": "list",
+      "member": {
+        "shape": "FeedEntry"
+      }
+    },
+    "FeedEntry": {
+      "type": "structure",
+      "members": {
+        "Qty": {
+          "shape": "Integer",
+          "locationName": "qty"
+        }
+      }
+    },
+    "TagList": {
+      "type": "list",
+      "member": {
+        "shape": "String"
+      }
+    },
+    "Integer": {
+      "type": "integer"
+    },
+    "String": {
+      "type": "string"
+    }
+  }
+}

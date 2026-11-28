@@ -27,6 +27,7 @@ from botocore.history import get_global_history_recorder
 from botocore.hooks import first_non_none_response
 from botocore.httpchecksum import handle_checksum_body
 from botocore.httpsession import URLLib3Session
+from botocore.receipt import RequestReceiptRecorder
 from botocore.response import StreamingBody
 from botocore.utils import (
     get_environ_proxies,
@@ -127,6 +128,7 @@ class Endpoint:
                     operation_model.has_event_stream_output,
                 ]
             )
+            self._start_receipt_attempt(request)
             service_id = operation_model.service_model.service_id.hyphenize()
             event_name = f'request-created.{service_id}.{operation_model.name}'
             self._event_emitter.emit(
@@ -136,6 +138,19 @@ class Endpoint:
             )
         prepared_request = self.prepare_request(request)
         return prepared_request
+
+    def _start_receipt_attempt(self, request):
+        recorder = request.context.get(RequestReceiptRecorder.CONTEXT_KEY)
+        if recorder is None:
+            return
+        receipt = recorder.start_attempt()
+        request.context[RequestReceiptRecorder.CURRENT_RECEIPT_KEY] = receipt
+
+    def _mark_receipt_sent(self, request):
+        recorder = request.context.get(RequestReceiptRecorder.CONTEXT_KEY)
+        if recorder is None:
+            return
+        recorder.mark_sent(url=request.url)
 
     def _encode_headers(self, headers):
         # In place encoding of headers to utf-8 if they are unicode.
@@ -279,6 +294,11 @@ class Endpoint:
             http_response = first_non_none_response(responses)
             if http_response is None:
                 http_response = self._send(request)
+            # The attempt was accepted by the transport (a before-send stub
+            # or the real HTTP session) and returned a response, so it now
+            # qualifies for a sent receipt. Attempts that raise before this
+            # point stay unsent.
+            self._mark_receipt_sent(request)
         except HTTPClientError as e:
             return (None, e)
         except Exception as e:

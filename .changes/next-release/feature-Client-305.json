@@ -1,0 +1,5 @@
+{
+  "type": "feature",
+  "category": "Client",
+  "description": "Add optional request receipts that record the business parameter path and origin (input, fixed query, or gateway rule) of every serialized value, with one receipt per transport attempt exposed through ``client.meta.request_receipts``"
+}

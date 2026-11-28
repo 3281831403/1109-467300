@@ -324,6 +324,9 @@ class ClientArgsCreator:
                 ),
                 account_id_endpoint_mode=client_config.account_id_endpoint_mode,
                 auth_scheme_preference=client_config.auth_scheme_preference,
+                enable_request_receipts=(
+                    client_config.enable_request_receipts
+                ),
                 s3_disable_express_session_auth=(
                     client_config.s3.get('disable_s3_express_session_auth')
                     if client_config.s3 is not None
