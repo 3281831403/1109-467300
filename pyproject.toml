@@ -285,9 +285,19 @@ ignore = [
 ]
 
 "src/*/*.pyi" = ["ALL"] # TODO
+"src/attr/handover.py" = [
+  "RUF001",  # full-width punctuation in Chinese strings is intentional
+  "RUF002",  # Chinese docstrings
+  "RUF003",  # Chinese comments
+]
 "tests/test_annotations.py" = [
     "FA100",
     "UP045",   # need old-school type annotations for some asserts
+]
+"tests/test_handover.py" = [
+  "RUF001",  # full-width punctuation in Chinese strings is intentional
+  "RUF002",  # Chinese docstrings
+  "RUF003",  # Chinese comments
 ]
 "typing_tests/*" = [
   "E741",   # ambiguous variable names don't matter in type checks
