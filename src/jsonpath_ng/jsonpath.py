@@ -45,6 +45,62 @@ class JSONPath:
     def find_or_create(self, data: typing.Any) -> list[DatumInContext]:
         return self.find(data)
 
+    def find_page(
+        self,
+        data: typing.Any = None,
+        page_size: int | None = None,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        """Return one page of matches; see :func:`jsonpath_ng.find_page`."""
+
+        from jsonpath_ng.pagination import find_page
+
+        return find_page(self, data, page_size, **kwargs)
+
+    def find_pages(
+        self,
+        data: typing.Any = None,
+        page_size: int = 100,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        """Return a stateful pager; see :func:`jsonpath_ng.find_pages`."""
+
+        from jsonpath_ng.pagination import find_pages
+
+        return find_pages(self, data, page_size, **kwargs)
+
+    def find_paginated(
+        self,
+        data: typing.Any = None,
+        page_size: int = 100,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        return self.find_pages(data, page_size, **kwargs)
+
+    def find_paged(
+        self,
+        data: typing.Any = None,
+        page_size: int = 100,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        return self.find_pages(data, page_size, **kwargs)
+
+    def page(
+        self,
+        data: typing.Any = None,
+        page_size: int | None = None,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        return self.find_page(data, page_size, **kwargs)
+
+    def paginate(
+        self,
+        data: typing.Any = None,
+        page_size: int = 100,
+        **kwargs: typing.Any,
+    ) -> typing.Any:
+        return self.find_pages(data, page_size, **kwargs)
+
     def update(self, data: typing.Any, val: typing.Any) -> typing.Any:
         """
         Returns `data` with the specified path replaced by `val`. Only updates

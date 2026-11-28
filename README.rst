@@ -299,6 +299,51 @@ Loading json data from file
     with open('myfile.json') as f:
         d = json.load(f)
 
+Paginating matches
+------------------
+
+Large documents can be read in batches without changing the meaning of a query.
+The pages of a version, concatenated, contain exactly the matches that
+``find()`` returns for that version, including duplicates and their order.
+
+..  code:: pycon
+
+    >>> from jsonpath_ng import find_page, parse
+    >>> expr = parse("$..id")
+    >>> page = find_page(expr, [{"id": 7}, {"id": 7}], page_size=1)
+    >>> [match.value for match in page]
+    [7]
+    >>> page.receipt.save("receipt.json")
+
+A later process can restore the receipt and continue. Matches returned by a
+resumed page keep their real parent context in ``match.context``.
+
+..  code:: pycon
+
+    >>> from jsonpath_ng import PageReceipt, resume_page
+    >>> receipt = PageReceipt.load("receipt.json")
+    >>> page = resume_page(receipt, [{"id": 7}, {"id": 7}])
+    >>> [(match.value, str(match.full_path)) for match in page]
+    [(7, '[1].id')]
+
+Pass a ``VersionedSource`` to pin the document version recorded in a receipt,
+even after the source's ordinary path has moved on:
+
+..  code:: python
+
+    from jsonpath_ng import VersionedSource, find_page
+
+    source = VersionedSource({"G1": first_document, "G2": second_document})
+    first = find_page("$..id", source, page_size=100)
+    source.current = "G2"
+    second = find_page("$..id", source, receipt=first.receipt)
+
+Receipts record the query, the source version or document fingerprint, and a
+JSON-serializable cursor. Resuming rejects a different query, a different
+version, a changed document, or an unavailable source. The cursor records
+positions and paths, so continuing does not re-read subtrees that earlier
+pages already finished.
+
 Contributors
 ------------
 
