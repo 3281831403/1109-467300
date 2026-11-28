@@ -153,6 +153,11 @@ class ValidatedSetter2:
         )
     )
     f: int = attrs.field(on_setattr=gen_on_setattr_hook)
+    g: int = attrs.field(
+        on_setattr=attrs.setters.pipe(
+            attrs.setters.convert, gen_on_setattr_hook
+        )
+    )
 
 
 @attrs.define(eq=True, order=True)

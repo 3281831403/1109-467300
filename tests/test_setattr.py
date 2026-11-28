@@ -645,3 +645,295 @@ class TestSetAttr:
         c.x = "2"
 
         assert 2 == c.x
+
+
+class TestGeneratorPipe:
+    """
+    Generator hooks can be combined with regular hooks in one pipe and
+    corrections spanning several attributes are transactional.
+    """
+
+    def test_pipe_with_generator_plain_hooks_run_before_yield(self):
+        """
+        Regular hooks are part of the chain and their return value is passed
+        to the generator hook; the generator post-yield code runs after the
+        assignment.
+        """
+        calls = []
+
+        def double(instance, attrib, value):
+            calls.append(("double", value))
+
+            return value * 2
+
+        def gen_hook(instance, attrib, value):
+            calls.append(("gen-pre", value))
+            yield value + 1
+            calls.append(("gen-post", instance.x))
+
+        @attr.s
+        class C:
+            x = attr.ib(
+                on_setattr=setters.pipe(double, gen_hook),
+            )
+
+        c = C(1)
+        c.x = 10
+
+        assert 21 == c.x
+        assert [("double", 10), ("gen-pre", 20), ("gen-post", 21)] == calls
+
+    def test_pipe_order_and_last_value_wins(self):
+        """
+        All hooks in the chain see the previous hook's value.
+        """
+        seen = []
+
+        def first(instance, attrib, value):
+            seen.append(("first", value))
+
+            return value + 1
+
+        def gen(instance, attrib, value):
+            seen.append(("gen", value))
+            yield value * 10
+
+        def last(instance, attrib, value):
+            seen.append(("last", value))
+
+            return value + 3
+
+        @attr.s
+        class C:
+            x = attr.ib(on_setattr=setters.pipe(first, gen, last))
+
+        c = C(0)
+        c.x = 1
+
+        assert [("first", 1), ("gen", 2), ("last", 20)] == seen
+        assert 23 == c.x
+
+    def test_generator_pipe_rolls_back_on_rejection(self):
+        """
+        If a generator in the pipe raises after yielding, every attribute
+        written during the assignment is restored.
+        """
+
+        class QualityError(Exception):
+            pass
+
+        def quantity(instance, attrib, value):
+            yield value * 12
+
+        def qc(instance, attrib, value):
+            yield value
+            instance.location = "B-08"
+            raise QualityError
+
+        @attr.s
+        class Receipt:
+            pieces = attr.ib(on_setattr=setters.pipe(quantity, qc))
+            location = attr.ib()
+
+        r = Receipt(2, "A-01")
+
+        with pytest.raises(QualityError):
+            r.pieces = 3
+
+        assert (2, "A-01") == (r.pieces, r.location)
+
+    def test_pipe_generator_exception_before_yield_does_not_set(self):
+        """
+        If a generator in the pipe raises before yielding, nothing is set.
+        """
+
+        def gen(instance, attrib, value):
+            raise ValueError("nope")
+            yield
+
+        @attr.s
+        class C:
+            x = attr.ib(on_setattr=setters.pipe(setters.convert, gen))
+
+        c = C("old")
+
+        with pytest.raises(ValueError, match="nope"):
+            c.x = "new"
+
+        assert "old" == c.x
+
+    def test_pipe_generator_yields_multiple_times(self):
+        """
+        A generator in the pipe may only yield once and the failed
+        transactional assignment is rolled back.
+        """
+
+        def gen(instance, attrib, value):
+            yield value
+            yield value
+
+        @attr.s
+        class C:
+            x = attr.ib(on_setattr=setters.pipe(gen))
+
+        c = C("old")
+
+        with pytest.raises(
+            RuntimeError,
+            match="Generator on_setattr hook yielded more than once",
+        ):
+            c.x = "new"
+
+        assert "old" == c.x
+
+    def test_standalone_generator_behavior_unchanged(self):
+        """
+        A generator that isn't part of a transactional pipe keeps the
+        original behavior: post-yield exceptions do not roll back.
+        """
+
+        def gen(instance, attrib, value):
+            yield value
+            raise RuntimeError("boom")
+
+        @attr.s
+        class C:
+            x = attr.ib(on_setattr=gen)
+
+        c = C("old")
+
+        with pytest.raises(RuntimeError, match="boom"):
+            c.x = "new"
+
+        assert "new" == c.x
+
+    def test_pipe_without_generator_behavior_unchanged(self):
+        """
+        A pipe without generator hooks is still a plain pipe and does not roll
+        back on failure.
+        """
+
+        def boom(instance, attrib, value):
+            raise RuntimeError("boom")
+
+        @attr.s
+        class C:
+            x = attr.ib(on_setattr=setters.pipe(setters.convert, boom))
+
+        c = C("old")
+
+        with pytest.raises(RuntimeError, match="boom"):
+            c.x = "new"
+
+        assert "old" == c.x
+
+
+class TestGeneratorPipeReceipt:
+    """
+    Regression test for a receipt correction that converts a quantity, then
+    moves the same receipt's location before and after the assignment.
+    """
+
+    def _make_receipt(self, *, reject, opened, closed, events):
+        class QualityError(Exception):
+            pass
+
+        def boxes_to_pieces(value):
+            if isinstance(value, str) and value.endswith("箱"):
+                return int(value[:-1]) * 12
+
+            return value
+
+        def quantity(instance, attrib, value):
+            return boxes_to_pieces(value)
+
+        def location_store(instance, attrib, value):
+            opened.append(("location", instance.name, value))
+            try:
+                yield value
+                if value == "B-09":
+                    raise OSError("slot write failed")
+            finally:
+                closed.append(("location", instance.name, value))
+
+        def quality_check(instance, attrib, value):
+            opened.append(("qc", instance.name))
+            try:
+                events.append(("qc-pre", instance.pieces, instance.location))
+                yield value
+                events.append(("qc-post", instance.pieces, instance.location))
+
+                instance.location = "B-08"
+                try:
+                    instance.location = "B-09"
+                except OSError:
+                    events.append(
+                        (
+                            "caught",
+                            instance.pieces,
+                            instance.location,
+                        )
+                    )
+                    instance.location = "B-10"
+
+                if reject:
+                    raise QualityError("QC rejected")
+            finally:
+                closed.append(("qc", instance.name))
+
+        @attr.s
+        class Receipt:
+            name = attr.ib()
+            pieces = attr.ib(
+                converter=boxes_to_pieces,
+                on_setattr=setters.pipe(quantity, quality_check),
+            )
+            location = attr.ib(on_setattr=location_store)
+
+        return Receipt, QualityError
+
+    @pytest.mark.parametrize("reject", [True, False])
+    def test_receipt_correction(self, reject):
+        opened = []
+        closed = []
+        events = []
+
+        Receipt, QualityError = self._make_receipt(
+            reject=reject, opened=opened, closed=closed, events=events
+        )
+
+        receipt = Receipt("R-1", 24, "A-01")
+        other = Receipt("R-2", 24, "X-01")
+
+        if reject:
+            with pytest.raises(QualityError):
+                receipt.pieces = "3箱"
+
+            assert (24, "A-01") == (receipt.pieces, receipt.location)
+        else:
+            receipt.pieces = "3箱"
+
+            assert (36, "B-10") == (receipt.pieces, receipt.location)
+
+        other.location = "C-02"
+
+        assert "C-02" == other.location
+
+        caught = [event for event in events if event[0] == "caught"]
+
+        assert [("caught", 36, "B-08")] == caught
+
+        qc_posts = [event for event in events if event[0] == "qc-post"]
+
+        assert [("qc-post", 36, "A-01")] == qc_posts
+
+        assert sorted(opened) == sorted(closed)
+        assert 1 == sum(
+            1 for entry in closed if entry == ("location", "R-1", "B-09")
+        )
+
+        # The correction can continue after both outcomes.
+        receipt.location = "D-01"
+
+        assert "D-01" == receipt.location
+        assert "C-02" == other.location

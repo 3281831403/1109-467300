@@ -520,6 +520,46 @@ set x to 420
 420
 ```
 
+### Combining Generator Hooks with Other Hooks
+
+Generator hooks can also be combined with regular hooks using `attrs.setters.pipe`.
+In that case, the regular hooks run in order and their value is passed to the next hook; all generator hooks yield exactly once.
+The code after the `yield` of a generator runs after the attribute has been set, in reverse order, so the hook that was entered last is resumed first.
+
+If the pipe contains at least one generator hook, the assignment becomes transactional:
+if any hook raises, every attribute that was modified on the same instance during the assignment is restored to its previous value.
+This makes it possible for a quality-control hook to retry a nested write (for example, moving a location) and still have the entire correction rolled back if quality control rejects it.
+
+```{doctest}
+>>> from attrs import setters
+>>> def boxes(value):
+...     if isinstance(value, str):
+...         return int(value.removesuffix("箱")) * 12
+...     return value
+>>> def quality_check(instance, attribute, value):
+...     yield value
+...     instance.location = "B-08"
+...     try:
+...         instance.location = "B-09"
+...     except OSError:
+...         instance.location = "B-10"
+>>> def location_store(instance, attribute, value):
+...     yield value
+...     if value == "B-09":
+...         raise OSError
+>>> @define
+... class Receipt:
+...     pieces: int = field(
+...         converter=boxes,
+...         on_setattr=setters.pipe(setters.convert, quality_check),
+...     )
+...     location: str = field(on_setattr=location_store)
+>>> receipt = Receipt(24, "A-01")
+>>> receipt.pieces = "3箱"
+>>> receipt.pieces, receipt.location
+(36, 'B-10')
+```
+
 
 (metadata)=
 

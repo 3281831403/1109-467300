@@ -161,6 +161,11 @@ def attrib(
     .. versionchanged:: 26.2.0
        *on_setattr* hooks can now be generator functions to run code before and
        after an attribute is set.
+
+    .. versionchanged:: 26.2.0
+       Generator hooks can be combined with other hooks in
+       `attrs.setters.pipe`; such assignments are rolled back if a hook
+       raises.
     """
     eq, eq_key, order, order_key = _determine_attrib_eq_order(
         cmp, eq, order, True
@@ -1180,6 +1185,7 @@ class _ClassBuilder:
                     a,
                     on_setattr,
                     _lazy_is_generator(on_setattr),
+                    getattr(on_setattr, setters._TRANSACTIONAL, False),
                 )
 
         if not sa_attrs:
@@ -1193,29 +1199,21 @@ class _ClassBuilder:
         # docstring comes from _add_method_dunders
         def __setattr__(self, name, val):
             try:
-                a, hook, is_gen = sa_attrs[name]
+                a, hook, is_gen, transactional = sa_attrs[name]
             except KeyError:
-                _OBJ_SETATTR(self, name, val)
+                setters._setattr_plain(self, name, val)
 
                 return
 
-            if is_gen():
-                gen = hook(self, a, val)
-                nval = next(gen)
-                _OBJ_SETATTR(self, name, nval)
-                try:
-                    next(gen)
-                except StopIteration:
-                    return
-
-                gen.close()
-                msg = "Generator on_setattr hook yielded more than once."
-                raise RuntimeError(msg)
-
-            nval = hook(self, a, val)
-            _OBJ_SETATTR(self, name, nval)
-
-            return
+            setters._run_setattr(
+                self,
+                name,
+                a,
+                hook,
+                is_gen(),
+                transactional,
+                val,
+            )
 
         self._cls_dict["__attrs_own_setattr__"] = True
         self._cls_dict["__setattr__"] = self._add_method_dunders(__setattr__)

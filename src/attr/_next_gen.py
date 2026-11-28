@@ -110,7 +110,10 @@ def define(
 
             If the callable is a generator, it may yield exactly once and runs
             before and after the assignment and its yield value is used as the
-            new value.
+            new value.  If a generator is contained in an
+            `attrs.setters.pipe`, all hooks in the pipe run in order and the
+            assignment becomes transactional: if a hook raises, all attributes
+            changed on the same instance during the assignment are rolled back.
 
             If a list of callables is passed, they're automatically wrapped in
             an `attrs.setters.pipe`.
@@ -334,7 +337,9 @@ def define(
        Added *force_kw_only* to go back to the previous *kw_only* behavior.
     .. versionchanged:: 26.2.0
        *on_setattr* hooks can now be generator functions that yield exactly
-       once.
+       once.  Generator hooks can be combined with other hooks in
+       `attrs.setters.pipe`; such assignments are rolled back if a hook
+       raises.
 
     .. note::
 
@@ -581,7 +586,9 @@ def field(
 
             May be a generator function that yields exactly once and runs
             before and after the assignment and its yield value is used as the
-            new value.
+            new value.  A generator may also be part of an
+            `attrs.setters.pipe`; in that case the assignment is transactional
+            and is rolled back if any hook raises.
 
         alias (str | None):
             Override this attribute's parameter name in the generated
@@ -600,7 +607,9 @@ def field(
        None.
     .. versionchanged:: 26.2.0
        *on_setattr* hooks can now be generator functions that yield exactly
-       once.
+       once.  Generator hooks can be combined with other hooks in
+       `attrs.setters.pipe`; such assignments are rolled back if a hook
+       raises.
 
     .. seealso::
 
