@@ -124,6 +124,14 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
     the sorted table will yield rows from the cache and will not repeat the
     sort operation. To turn off caching, set the `cache` argument to `False`.
 
+    With caching on, a reader is bound to the current batch when it starts
+    reading the header. Readers of the same batch share one read of the
+    source and one sort, even if some of them only consume the header.
+    :meth:`SortView.clearcache` starts a new batch for readers that start
+    afterwards; readers of an earlier batch finish independently, and its
+    cached rows and temporary files stay available until the last of them
+    exits.
+
     """
 
     return SortView(table, key=key, reverse=reverse, buffersize=buffersize,
@@ -236,6 +244,158 @@ def _mergesorted(key=None, reverse=False, *iterables):
         return _heapqmergesorted(key, *iterables)
 
 
+class _SortState(object):
+    """The cached result of sorting one batch.
+
+    A state is created when the first reader starts asking for the header of
+    the current batch. Opening the source and reading the header happen at
+    that point, so every reader that starts then is tied to the same batch,
+    even if the caller changes the upstream source before the data rows are
+    read. The sort itself is deferred until a reader asks for a data row, but
+    is still performed once for all readers of the state.
+
+    """
+
+    def __init__(self, source, key, reverse, buffersize, tempdir):
+        self.source = source
+        self.key = key
+        self.reverse = reverse
+        self.buffersize = buffersize
+        self.tempdir = tempdir
+        self._hdrcache = None
+        self._memcache = None
+        self._filecache = None
+        self._getkey = None
+        self._producer = None
+        self._header_read = False
+        self._empty = False
+        self._complete = False
+        self._error = None
+        self._readers = 0
+        self._owner = True
+        self._closed = False
+
+    def start(self, view):
+        if self._header_read:
+            if self._error is not None:
+                raise self._error
+            return
+        self._header_read = True
+        producer = view._iternocache(self.source, self.key, self.reverse,
+                                     self)
+        try:
+            hdr = next(producer)
+        except StopIteration:
+            self._empty = True
+            self._complete = True
+            return
+        except BaseException as e:
+            try:
+                producer.close()
+            except Exception:
+                pass
+            self._fail(view, e)
+            raise
+        self._producer = producer
+        self._hdrcache = hdr
+
+    def materialize(self, view):
+        if self._error is not None:
+            raise self._error
+        if self._complete:
+            return
+        producer = self._producer
+        if producer is None:
+            self._complete = True
+            return
+        try:
+            # The first data row is yielded only after the whole source has
+            # been read and sorted, so this one step fills the state cache.
+            next(producer)
+        except StopIteration:
+            self._complete = True
+        except BaseException as e:
+            try:
+                producer.close()
+            except Exception:
+                pass
+            self._fail(view, e)
+            raise
+        else:
+            self._complete = True
+        finally:
+            if self._complete:
+                try:
+                    producer.close()
+                except Exception:
+                    pass
+
+    def iterrows(self):
+        if self._memcache is not None:
+            for row in self._memcache:
+                yield tuple(row)
+        elif self._filecache is not None:
+            filecache = self._filecache
+            filenames = list(map(operator.attrgetter('name'), filecache))
+            chunkiters = [_iterchunk(fn) for fn in filenames]
+            rows = _mergesorted(self._getkey, self.reverse, *chunkiters)
+            try:
+                for row in rows:
+                    yield tuple(row)
+            finally:
+                # Close this reader's file handles. The temporary files are
+                # owned by the state and are not deleted here, because other
+                # readers may still be using them.
+                del chunkiters
+                del rows
+
+    def acquire_reader(self):
+        self._readers += 1
+
+    def release_reader(self):
+        self._readers -= 1
+        self._maybe_close()
+
+    def detach_owner(self):
+        self._owner = False
+        self._maybe_close()
+
+    def _fail(self, view, error):
+        self._producer = None
+        self._hdrcache = None
+        self._memcache = None
+        self._filecache = None
+        self._getkey = None
+        # Let later readers of the view retry the batch instead of seeing the
+        # cached header of a sort that never completed.
+        self._error = error
+        if view._generation is self:
+            view._generation = None
+        self._owner = False
+        self._maybe_close()
+
+    def _maybe_close(self):
+        if self._closed or self._owner or self._readers:
+            return
+        self.close()
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        producer = self._producer
+        self._producer = None
+        if producer is not None:
+            try:
+                producer.close()
+            except Exception:
+                pass
+        self._hdrcache = None
+        self._memcache = None
+        self._filecache = None
+        self._getkey = None
+
+
 class SortView(Table):
     def __init__(self, source, key=None, reverse=False, buffersize=None,
                  tempdir=None, cache=True):
@@ -248,60 +408,70 @@ class SortView(Table):
             self.buffersize = buffersize
         self.tempdir = tempdir
         self._cache = cache
+        self._generation = None
         self._hdrcache = None
         self._memcache = None
         self._filecache = None
         self._getkey = None
 
+    def __del__(self):
+        try:
+            state = self._generation
+            self._generation = None
+            if state is not None:
+                state.detach_owner()
+        except Exception:
+            pass
+
     def clearcache(self):
         debug('clear cache')
+        state = self._generation
+        self._generation = None
+        if state is not None:
+            state.detach_owner()
         self._hdrcache = None
         self._memcache = None
         self._filecache = None
         self._getkey = None
 
     def __iter__(self):
-        source = self.source
-        key = self.key
-        reverse = self.reverse
-        if self._cache and self._memcache is not None:
-            return self._iterfrommemcache()
-        elif self._cache and self._filecache is not None:
-            return self._iterfromfilecache()
-        else:
-            return self._iternocache(source, key, reverse)
+        if not self._cache:
+            return self._iternocache(self.source, self.key, self.reverse)
+        return self._itercached()
 
-    def _iterfrommemcache(self):
-        debug('iterate from memory cache')
-        yield tuple(self._hdrcache)
-        for row in self._memcache:
-            yield tuple(row)
-
-    def _iterfromfilecache(self):
-        # create a reference to the filecache here, so cleanup happens in the
-        # correct order
-        filecache = self._filecache
-        filenames = list(map(operator.attrgetter('name'), filecache))
-        debug('iterate from file cache: %r', filenames)
-        yield tuple(self._hdrcache)
-        chunkiters = [_iterchunk(fn) for fn in filenames]
-        rows = _mergesorted(self._getkey, self.reverse, *chunkiters)
+    def _itercached(self):
+        state = self._generation
+        if state is None:
+            state = _SortState(self.source, self.key, self.reverse,
+                               self.buffersize, self.tempdir)
+            self._generation = state
+        state.acquire_reader()
         try:
-            for row in rows:
-                yield tuple(row)
+            state.start(self)
+            if state._empty:
+                return
+            yield tuple(state._hdrcache)
+            state.materialize(self)
+            self._sync_state(state)
+            for row in state.iterrows():
+                yield row
         finally:
-            debug('attempt cleanup from generator')
-            # N.B., need to ensure that any open files are closed **before**
-            # temporary files are deleted, as deletion will fail on Windows
-            # if file is in use (i.e., still open)
-            del chunkiters
-            del rows
-            del filecache
-            debug('exiting generator')
+            state.release_reader()
 
-    def _iternocache(self, source, key, reverse):
+    def _sync_state(self, state):
+        # Keep the historical attributes available to callers and tests, but
+        # do not let a reader of an older batch overwrite the current cache.
+        if self._generation is not state:
+            return
+        self._hdrcache = state._hdrcache
+        self._memcache = state._memcache
+        self._filecache = state._filecache
+        self._getkey = state._getkey
+
+    def _iternocache(self, source, key, reverse, target=None):
         debug('iterate without cache')
-        self.clearcache()
+        if target is None:
+            self.clearcache()
         it = iter(source)
 
         try:
@@ -330,7 +500,11 @@ class SortView(Table):
         if self.buffersize is None or len(rows) < self.buffersize:
             # yes, table fits within sort buffer
 
-            if self._cache:
+            if target is not None:
+                target._hdrcache = hdr
+                target._memcache = rows
+                target._getkey = getkey
+            elif self._cache:
                 debug('caching mem')
                 self._hdrcache = hdr
                 self._memcache = rows
@@ -345,44 +519,68 @@ class SortView(Table):
 
             chunkfiles = []
 
-            while rows:
+            try:
+                while rows:
 
-                # dump the chunk
-                with NamedTemporaryFile(dir=self.tempdir, delete=False,
-                                        mode='wb') as f:
-                    # N.B., we **don't** want the file to be deleted on close,
-                    # but we **do** want the file to be deleted when self
-                    # is garbage collected, or when the program exits. When
-                    # all references to the wrapper are gone, the file should
-                    # get deleted.
-                    wrapper = _NamedTempFileDeleteOnGC(f.name)
-                    debug('created temporary chunk file %s' % f.name)
-                    for row in rows:
-                        pickle.dump(row, f, protocol=-1)
-                    f.flush()
-                    chunkfiles.append(wrapper)
+                    # dump the chunk
+                    with NamedTemporaryFile(dir=self.tempdir, delete=False,
+                                            mode='wb') as f:
+                        # N.B., we **don't** want the file to be deleted on
+                        # close, but we **do** want the file to be deleted
+                        # when self is garbage collected, or when the program
+                        # exits. When all references to the wrapper are gone,
+                        # the file should get deleted.
+                        wrapper = _NamedTempFileDeleteOnGC(f.name)
+                        chunkfiles.append(wrapper)
+                        debug('created temporary chunk file %s' % f.name)
+                        for row in rows:
+                            pickle.dump(row, f, protocol=-1)
+                        f.flush()
 
-                # grab the next chunk
-                rows = list(itertools.islice(it, 0, self.buffersize))
-                rows.sort(key=getkey, reverse=reverse)
+                    # grab the next chunk
+                    rows = list(itertools.islice(it, 0, self.buffersize))
+                    rows.sort(key=getkey, reverse=reverse)
+            except BaseException:
+                # Drop any partial chunk files before propagating the error.
+                for wrapper in chunkfiles:
+                    try:
+                        wrapper.delete()
+                    except Exception:
+                        pass
+                raise
 
-            if self._cache:
+            if target is not None:
+                target._hdrcache = hdr
+                target._filecache = chunkfiles
+                target._getkey = getkey
+            elif self._cache:
                 debug('caching files')
                 self._hdrcache = hdr
                 self._filecache = chunkfiles
                 self._getkey = getkey
 
             chunkiters = [_iterchunk(f.name) for f in chunkfiles]
-            for row in _mergesorted(getkey, reverse, *chunkiters):
-                yield tuple(row)
+            rows = _mergesorted(getkey, reverse, *chunkiters)
+            try:
+                for row in rows:
+                    yield tuple(row)
+            finally:
+                # Close this reader's file handles; the chunk files are kept
+                # by the cache owner.
+                del chunkiters
+                del rows
 
 
 class _NamedTempFileDeleteOnGC(object):
 
     def __init__(self, name):
         self.name = name
+        self._deleted = False
 
     def delete(self, unlink=os.unlink, log=logger.debug):
+        if self._deleted:
+            return
+        self._deleted = True
         name = self.name
         try:
             log('deleting %s' % name)
@@ -394,7 +592,10 @@ class _NamedTempFileDeleteOnGC(object):
             log('deleted %s' % name)
 
     def __del__(self):
-        self.delete()
+        try:
+            self.delete()
+        except Exception:
+            pass
 
     def __str__(self):
         return self.name

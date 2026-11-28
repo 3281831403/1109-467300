@@ -4,6 +4,13 @@ Changes
 Version 1.8.0
 -------------
 
+* Bind each ``sort()`` reader to the batch that was current when it read the
+  header, so changing the source and calling ``clearcache()`` between batches
+  no longer mixes rows from different batches. Readers of one batch share a
+  single source read and sort, a reader that only reads the header does not
+  force the sort, and the cached rows and temporary files of a batch are kept
+  until its last reader exits.
+
 * Keep added column values aligned with their header when input rows are short
   or long in ``addcolumn()``.
 

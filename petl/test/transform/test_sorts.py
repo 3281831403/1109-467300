@@ -639,3 +639,118 @@ def test_sort_missing_cell_text():
 
     tbl_sorted = sort(tbl)
     ieq(expect, tbl_sorted)
+
+
+def _read_gzip_csv(path):
+    import csv
+    import gzip
+    with gzip.open(path, 'rt', newline='') as f:
+        return [tuple(row) for row in csv.reader(f)]
+
+
+class _SwitchableSource(object):
+    def __init__(self, rows=None):
+        self.rows = rows
+        self.opens = 0
+
+    def __iter__(self):
+        self.opens += 1
+        return iter(self.rows)
+
+
+def test_sort_batch_switch_binds_header_read(tmpdir):
+    batch_a = [('id', 'amount'), ('A2', 12), ('A1', 11), ('A3', 13)]
+    batch_b = [('amount', 'id'), (23, 'B3'), (21, 'B1'), (22, 'B2')]
+    batch_c = [('id', 'amount'), ('C3', 33), ('C1', 31), ('C2', 32)]
+    source = _SwitchableSource(batch_a)
+    view = sort(source, key='id', buffersize=2, tempdir=str(tmpdir))
+
+    expected_a = [('id', 'amount'), ('A1', 11), ('A2', 12), ('A3', 13)]
+    assert [tuple(row) for row in view] == expected_a
+    assert source.opens == 1
+    a_files = sorted(os.listdir(str(tmpdir)))
+    assert a_files
+
+    apath = os.path.join(str(tmpdir), 'a.csv.gz')
+    a_archive = iter(view.teecsv(apath))
+    assert next(a_archive) == ('id', 'amount')
+
+    source.rows = batch_b
+    view.clearcache()
+    b1 = iter(view)
+    b2 = iter(view)
+    assert next(b1) == ('amount', 'id')
+    assert next(b2) == ('amount', 'id')
+
+    source.rows = batch_c
+    view.clearcache()
+    cpath = os.path.join(str(tmpdir), 'c.csv.gz')
+    expected_c = [('id', 'amount'), ('C1', 31), ('C2', 32), ('C3', 33)]
+    assert [tuple(row) for row in view.teecsv(cpath)] == expected_c
+
+    b1.close()
+    assert [tuple(row) for row in b2] == [(21, 'B1'), (22, 'B2'), (23, 'B3')]
+    assert [tuple(row) for row in a_archive] == [('A1', 11), ('A2', 12),
+                                                 ('A3', 13)]
+
+    assert _read_gzip_csv(apath) == [('id', 'amount'), ('A1', '11'),
+                                     ('A2', '12'), ('A3', '13')]
+    assert _read_gzip_csv(cpath) == [('id', 'amount'), ('C1', '31'),
+                                     ('C2', '32'), ('C3', '33')]
+
+    # The current batch stays cached after the earlier batches are released.
+    opens = source.opens
+    assert [tuple(row) for row in view] == expected_c
+    assert source.opens == opens
+
+    # Temp files of the current batch remain, earlier batches were released.
+    remaining = set(os.listdir(str(tmpdir)))
+    assert not remaining.intersection(a_files)
+
+
+def test_sort_header_reader_then_data_reader_shares_one_open():
+    rows = [('id', 'amount'), ('B3', 23), ('B1', 21), ('B2', 22)]
+    source = _SwitchableSource(rows)
+    view = sort(source, key='id', buffersize=2)
+
+    first = iter(view)
+    assert next(first) == ('id', 'amount')
+    first.close()
+    second = iter(view)
+    assert next(second) == ('id', 'amount')
+    assert [tuple(row) for row in second] == [('B1', 21), ('B2', 22),
+                                              ('B3', 23)]
+    assert source.opens == 1
+
+    third = iter(view)
+    assert [tuple(row) for row in third] == [('id', 'amount'), ('B1', 21),
+                                            ('B2', 22), ('B3', 23)]
+    assert source.opens == 1
+
+
+def test_sort_clearcache_keeps_header_only_reader_files(tmpdir):
+    rows = [('id', 'amount'), ('A2', 12), ('A1', 11), ('A3', 13)]
+    view = sort(rows, key='id', buffersize=2, tempdir=str(tmpdir))
+    assert [tuple(row) for row in view]
+    files = sorted(os.listdir(str(tmpdir)))
+    assert files
+
+    reader = iter(view)
+    assert next(reader) == ('id', 'amount')
+    view.clearcache()
+    assert sorted(os.listdir(str(tmpdir))) == files
+
+    assert [tuple(row) for row in reader] == [('A1', 11), ('A2', 12),
+                                             ('A3', 13)]
+    reader.close()
+    assert os.listdir(str(tmpdir)) == []
+
+
+def test_sort_no_cache_rereads_source_each_iteration():
+    source = _SwitchableSource([('id', 'amount'), ('x', 3)])
+    view = sort(source, key='id', buffersize=2, cache=False)
+    expected = [('id', 'amount'), ('x', 3)]
+    assert [next(iter(view))] == [expected[0]]
+    assert list(iter(view)) == expected
+    assert list(iter(view)) == expected
+    assert source.opens == 3
