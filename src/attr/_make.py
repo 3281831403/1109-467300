@@ -56,6 +56,15 @@ _SENTINEL = object()
 
 _DEFAULT_ON_SETATTR = setters.pipe(setters.convert, setters.validate)
 
+# Source of stable identities for declared fields. A field keeps its id across
+# field_transformer renames, which lets base collection track it through
+# inheritance hierarchies.
+_FIELD_ID_COUNTER = itertools.count()
+
+
+def _new_field_id():
+    return next(_FIELD_ID_COUNTER)
+
 
 class _Nothing(enum.Enum):
     """
@@ -347,7 +356,7 @@ def _collect_base_attrs(
         filtered.insert(0, a)
         seen.add(a.name)
 
-    return filtered, base_attr_map
+    return _reconcile_renamed_base_attrs(filtered, base_attr_map, cls)
 
 
 def _collect_base_attrs_broken(cls, taken_attr_names):
@@ -375,7 +384,101 @@ def _collect_base_attrs_broken(cls, taken_attr_names):
             base_attrs.append(a)
             base_attr_map[a.name] = base_cls
 
-    return base_attrs, base_attr_map
+    return _reconcile_renamed_base_attrs(base_attrs, base_attr_map, cls)
+
+
+def _reconcile_renamed_base_attrs(base_attrs, base_attr_map, cls):
+    """
+    Carry base fields through ``field_transformer`` renames.
+
+    Name-based base collection cannot see that a transformer rename (e.g.
+    ``_lot`` -> ``_box``) keeps the same field: the renamed field is marked
+    inherited and skipped, while the ancestor's field under the old name gets
+    re-collected. Fields therefore carry a stable ``_field_id`` across renames.
+
+    Only lineages whose id appears under more than one name are touched, so the
+    established collection semantics (notably per-class ``kw_only`` re-derivation
+    from the declaring class) are preserved everywhere else. An id split into
+    several coexisting fields by a transformer is left alone.
+    """
+    mro = cls.__mro__[1:-1]
+    mro_index = {base_cls: i for i, base_cls in enumerate(mro)}
+
+    hierarchy_fields = [
+        (mro_index[base_cls], base_cls, a)
+        for base_cls in mro
+        for a in getattr(base_cls, "__attrs_attrs__", [])
+    ]
+
+    names_by_id = {}
+    split_ids = set()
+    for base_cls in mro:
+        names_in_class = {}
+        for a in getattr(base_cls, "__attrs_attrs__", []):
+            names_by_id.setdefault(a._field_id, set()).add(a.name)
+            names_in_class.setdefault(a._field_id, set()).add(a.name)
+        for field_id, names in names_in_class.items():
+            if len(names) > 1:
+                split_ids.add(field_id)
+
+    def freshest_for(field_id):
+        best = None
+        for depth, base_cls, a in hierarchy_fields:
+            if a._field_id != field_id:
+                continue
+            if best is None or depth < best[0]:
+                best = (depth, base_cls, a)
+        return best
+
+    def slot_owner(attr_name):
+        for base_cls in mro:
+            if attr_name in base_cls.__dict__.get("__slots__", ()):
+                return base_cls
+        return None
+
+    renamed_ids = {
+        field_id
+        for field_id, names in names_by_id.items()
+        if len(names) > 1 and field_id not in split_ids
+    }
+    if not renamed_ids:
+        return base_attrs, base_attr_map
+
+    result = []
+    # First position each renamed lineage occupies, so a replacement keeps the
+    # original field ordering.
+    insertion_point = {}
+    for a in base_attrs:
+        if a._field_id not in renamed_ids:
+            result.append(a)
+            continue
+
+        depth, base_cls, eff = freshest_for(a._field_id)
+        if eff.name == a.name:
+            result.append(a)
+            insertion_point.setdefault(a._field_id, len(result) - 1)
+        else:
+            insertion_point.setdefault(
+                a._field_id, len(result)
+            )  # stale ancestor entry will be replaced
+
+    for field_id in renamed_ids:
+        if any(a._field_id == field_id for a in result):
+            continue
+        depth, base_cls, eff = freshest_for(field_id)
+        index = insertion_point.get(field_id, len(result))
+        result.insert(index, eff.evolve(inherited=True))
+
+    # Repair the slot map only for the names involved in a rename.
+    surviving_names = {a.name for a in result}
+    for field_id in renamed_ids:
+        depth, base_cls, eff = freshest_for(field_id)
+        for name in names_by_id[field_id]:
+            if name not in surviving_names:
+                base_attr_map.pop(name, None)
+        base_attr_map[eff.name] = slot_owner(eff.name) or base_cls
+
+    return result, base_attr_map
 
 
 def _transform_attrs(
@@ -2526,6 +2629,10 @@ class Attribute:
         "on_setattr",
         "alias",
         "alias_is_default",
+        # Stable identity of the declared field. Renames via evolve() (e.g. in
+        # a field_transformer) keep the id, so base collection can track the
+        # same field across hierarchies regardless of its current name.
+        "_field_id",
     )
 
     def __init__(
@@ -2549,6 +2656,7 @@ class Attribute:
         on_setattr=None,
         alias=None,
         alias_is_default=None,
+        _field_id=NOTHING,
     ):
         eq, eq_key, order, order_key = _determine_attrib_eq_order(
             cmp, eq_key or eq, order_key or order, True
@@ -2586,6 +2694,10 @@ class Attribute:
         bound_setattr(
             "alias_is_default",
             alias is None if alias_is_default is None else alias_is_default,
+        )
+        bound_setattr(
+            "_field_id",
+            _new_field_id() if _field_id is NOTHING else _field_id,
         )
 
     def __setattr__(self, name, value):
@@ -2674,15 +2786,23 @@ class Attribute:
         Play nice with pickle.
         """
         if len(state) < len(self.__slots__):
+            state_dict = dict(zip(self.__slots__, state, strict=False))
+
             # Pre-26.1.0 pickle without alias_is_default -- infer it
             # heuristically.
-            state_dict = dict(zip(self.__slots__, state, strict=False))
-            alias_is_default = state_dict.get(
-                "alias"
-            ) is None or state_dict.get("alias") == _default_init_alias_for(
-                state_dict["name"]
-            )
-            state = (*state, alias_is_default)
+            if "alias_is_default" not in state_dict:
+                state_dict["alias_is_default"] = (
+                    state_dict.get("alias") is None
+                    or state_dict.get("alias")
+                    == _default_init_alias_for(state_dict["name"])
+                )
+
+            # Older pickles predate field identity tracking -- mint a fresh
+            # id since the stored name is the only name the field ever had.
+            if "_field_id" not in state_dict:
+                state_dict["_field_id"] = _new_field_id()
+
+            state = tuple(state_dict[name] for name in self.__slots__)
 
         self._setattrs(zip(self.__slots__, state, strict=True))
 
@@ -2707,7 +2827,7 @@ _a = [
         name=name,
         default=NOTHING,
         validator=None,
-        repr=(name != "alias_is_default"),
+        repr=(name not in ("alias_is_default", "_field_id")),
         cmp=None,
         eq=True,
         order=False,
@@ -2722,9 +2842,17 @@ _a = [
 Attribute = _add_hash(
     _add_eq(
         _add_repr(Attribute, attrs=_a),
-        attrs=[a for a in _a if a.name != "inherited"],
+        attrs=[
+            a
+            for a in _a
+            if a.name not in ("inherited", "_field_id")
+        ],
     ),
-    attrs=[a for a in _a if a.hash and a.name != "inherited"],
+    attrs=[
+        a
+        for a in _a
+        if a.hash and a.name not in ("inherited", "_field_id")
+    ],
 )
 
 

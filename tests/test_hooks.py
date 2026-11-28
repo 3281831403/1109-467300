@@ -379,6 +379,239 @@ class TestTransformHook:
         assert "custom" == f.alias
         assert f.alias_is_default is False
 
+    def test_renamed_field_survives_inheritance(self):
+        """
+        A field renamed by a field_transformer keeps its identity, so child
+        classes inherit the renamed field instead of rediscovering the original
+        name on an ancestor.
+
+        Regression test for transformed fields being lost across inheritance.
+        """
+
+        def box_transformer(cls, attribs):
+            return [
+                (
+                    a.evolve(name="_box", alias="box")
+                    if a.name == "_lot"
+                    else a
+                )
+                for a in attribs
+            ]
+
+        @attr.define(frozen=True, slots=True)
+        class Receipt:
+            _lot: str
+
+        @attr.define(
+            frozen=True, slots=False, field_transformer=box_transformer
+        )
+        class BoxReceipt(Receipt):
+            pass
+
+        @attr.define(frozen=True, slots=False)
+        class BoxOnlyPlugin(BoxReceipt):
+            pass
+
+        assert [("_box", "box")] == [
+            (a.name, a.alias) for a in attr.fields(BoxOnlyPlugin)
+        ]
+        assert "BX-7" == BoxOnlyPlugin(box="BX-7")._box
+        with pytest.raises(TypeError):
+            BoxOnlyPlugin(lot="BX-7")
+
+    def test_renamed_field_combines_with_sibling_redeclaration(self):
+        """
+        A sibling branch that re-declares the original field under a new alias
+        coexists with the renamed branch, and the re-declared field stays in its
+        slot.
+        """
+
+        def box_transformer(cls, attribs):
+            return [
+                (
+                    a.evolve(name="_box", alias="box")
+                    if a.name == "_lot"
+                    else a
+                )
+                for a in attribs
+            ]
+
+        @attr.define(frozen=True, slots=True)
+        class Receipt:
+            _lot: str
+
+        @attr.define(
+            frozen=True, slots=False, field_transformer=box_transformer
+        )
+        class BoxReceipt(Receipt):
+            pass
+
+        @attr.define(frozen=True, slots=True)
+        class PlainExtension(Receipt):
+            pass
+
+        @attr.define(frozen=True, slots=True)
+        class SealExtension(Receipt):
+            _lot: str = attr.field(alias="seal", converter=str.upper)
+
+        @attr.define(frozen=True, slots=False)
+        class PlainPlugin(BoxReceipt, PlainExtension):
+            pass
+
+        @attr.define(frozen=True, slots=False)
+        class SealPlugin(BoxReceipt, SealExtension):
+            pass
+
+        assert [("_box", "box")] == [
+            (a.name, a.alias) for a in attr.fields(PlainPlugin)
+        ]
+        assert "BX-7" == PlainPlugin(box="BX-7")._box
+        with pytest.raises(TypeError):
+            PlainPlugin(lot="BX-7")
+
+        assert [("_lot", "seal"), ("_box", "box")] == [
+            (a.name, a.alias) for a in attr.fields(SealPlugin)
+        ]
+        seal = SealPlugin(box="BX-7", seal="s-4")
+        assert "BX-7" == seal._box
+        assert "S-4" == seal._lot
+        # The seal lives in the inherited slot, not in the instance dict.
+        assert "_lot" not in seal.__dict__
+        with pytest.raises(TypeError):
+            SealPlugin(lot="s-4", box="BX-7")
+
+        # evolve() touches only one field and leaves the other intact.
+        assert "S-4" == attr.evolve(seal, box="BX-8")._lot
+        assert "BX-7" == attr.evolve(seal, seal="s-5")._box
+
+    def test_repeated_renames_drop_all_old_column_names(self):
+        """
+        A second field_transformer can rename the already renamed field again;
+        neither old column name reappears on the plugin or its children.
+        """
+
+        def box_transformer(cls, attribs):
+            return [
+                (
+                    a.evolve(name="_box", alias="box")
+                    if a.name == "_lot"
+                    else a
+                )
+                for a in attribs
+            ]
+
+        def carton_transformer(cls, attribs):
+            return [
+                (
+                    a.evolve(name="_carton", alias="carton")
+                    if a.name == "_box"
+                    else a
+                )
+                for a in attribs
+            ]
+
+        @attr.define(frozen=True, slots=True)
+        class Receipt:
+            _lot: str
+
+        @attr.define(
+            frozen=True, slots=False, field_transformer=box_transformer
+        )
+        class BoxReceipt(Receipt):
+            pass
+
+        @attr.define(frozen=True, slots=True)
+        class SealExtension(Receipt):
+            _lot: str = attr.field(alias="seal", converter=str.upper)
+
+        @attr.define(frozen=True, slots=False)
+        class SealPlugin(BoxReceipt, SealExtension):
+            pass
+
+        @attr.define(
+            frozen=True,
+            slots=False,
+            field_transformer=carton_transformer,
+        )
+        class CartonPlugin(SealPlugin):
+            pass
+
+        @attr.define(frozen=True, slots=False)
+        class CartonChild(CartonPlugin):
+            pass
+
+        for cls in (CartonPlugin, CartonChild):
+            assert [("_lot", "seal"), ("_carton", "carton")] == [
+                (a.name, a.alias) for a in attr.fields(cls)
+            ]
+            inst = cls(carton="BX-7", seal="s-4")
+            assert {"_lot": "S-4", "_carton": "BX-7"} == attr.asdict(inst)
+            for old_column in ("lot", "box"):
+                with pytest.raises(TypeError):
+                    cls(**{old_column: "x"})
+
+    def test_renamed_field_legacy_collector(self):
+        """
+        The rename fix also applies to the classic ``attr.s`` collection
+        path (``collect_by_mro`` disabled).
+        """
+
+        def box_transformer(cls, attribs):
+            return [
+                (
+                    a.evolve(name="_box", alias="box")
+                    if a.name == "_lot"
+                    else a
+                )
+                for a in attribs
+            ]
+
+        @attr.s(frozen=True, slots=True)
+        class Receipt:
+            _lot = attr.ib()
+
+        @attr.s(
+            frozen=True, slots=False, field_transformer=box_transformer
+        )
+        class BoxReceipt(Receipt):
+            pass
+
+        @attr.s(frozen=True, slots=False)
+        class Plugin(BoxReceipt):
+            pass
+
+        assert [("_box", "box")] == [
+            (a.name, a.alias) for a in attr.fields(Plugin)
+        ]
+        assert "BX-7" == Plugin(box="BX-7")._box
+        with pytest.raises(TypeError):
+            Plugin(lot="BX-7")
+
+    def test_evolve_keeps_field_identity_across_renames(self):
+        """
+        ``Attribute.evolve`` preserves the internal field identity, which is
+        what makes transformer renames traceable through inheritance.
+        """
+
+        @attr.define(frozen=True, slots=True)
+        class First:
+            _lot: str
+
+        @attr.define(frozen=True, slots=True)
+        class Second:
+            _lot: str
+
+        original = attr.fields(First)[0]
+        renamed = original.evolve(name="_box", alias="box")
+        assert renamed._field_id == original._field_id
+
+        # The id is internal: identical fields declared separately (and thus
+        # carrying different ids) still compare and hash equal.
+        other = attr.fields(Second)[0]
+        assert other._field_id != original._field_id
+        assert other == original
+        assert hash(other) == hash(original)
+
 
 class TestAsDictHook:
     def test_asdict(self):
