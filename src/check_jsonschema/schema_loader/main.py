@@ -12,7 +12,7 @@ from referencing import Registry
 from ..builtin_schemas import get_builtin_schema
 from ..formats import FormatOptions, format_checker_for_regex_impl, make_format_checker
 from ..parsers import ParserSet
-from ..regex_variants import RegexImplementation
+from ..regex_variants import RegexImplementation, UnsupportedRegexError
 from ..utils import is_url_ish
 from .errors import UnsupportedUrlScheme
 from .readers import HttpSchemaReader, LocalSchemaReader, StdinSchemaReader
@@ -51,13 +51,47 @@ def _extend_with_pattern_implementation(
     validator_class: type[jsonschema.protocols.Validator],
     regex_impl: RegexImplementation,
 ) -> type[jsonschema.Validator]:
-    return jsonschema.validators.extend(
-        validator_class,
-        {
-            "pattern": regex_impl.pattern_keyword,
-            "patternProperties": regex_impl.patternProperties_keyword,
-        },
+    validators: dict[str, t.Any] = {
+        "pattern": regex_impl.pattern_keyword,
+        "patternProperties": regex_impl.patternProperties_keyword,
+    }
+
+    # 'additionalProperties' consults 'patternProperties' to decide which
+    # properties are "additional". It must use the selected regex engine too,
+    # otherwise e.g. a property matched by 'patternProperties' may still be
+    # reported as an additional property (or vice versa). Only replace the stock
+    # implementation, so that custom validator classes keep their own keywords.
+    stock_additional_properties = jsonschema.Draft202012Validator.VALIDATORS.get(
+        "additionalProperties"
     )
+    if (
+        validator_class.VALIDATORS.get("additionalProperties")
+        is stock_additional_properties
+    ):
+        validators["additionalProperties"] = (
+            regex_impl.additionalProperties_keyword
+        )
+
+    # 'unevaluatedProperties' is absent from older drafts, and draft 2019-09
+    # uses different (legacy) evaluated-property semantics from 2020-12
+    unevaluated_impl = validator_class.VALIDATORS.get("unevaluatedProperties")
+    if unevaluated_impl is not None:
+        draft2019_impl = jsonschema.Draft201909Validator.VALIDATORS.get(
+            "unevaluatedProperties"
+        )
+        draft202012_impl = jsonschema.Draft202012Validator.VALIDATORS.get(
+            "unevaluatedProperties"
+        )
+        if unevaluated_impl is draft2019_impl:
+            validators["unevaluatedProperties"] = (
+                regex_impl.unevaluatedProperties_draft2019_keyword
+            )
+        elif unevaluated_impl is draft202012_impl:
+            validators["unevaluatedProperties"] = (
+                regex_impl.unevaluatedProperties_keyword
+            )
+
+    return jsonschema.validators.extend(validator_class, validators)
 
 
 class SchemaLoaderBase:
@@ -202,6 +236,97 @@ class SchemaLoader(SchemaLoaderBase):
         return t.cast(jsonschema.protocols.Validator, validator)
 
 
+def _iter_schema_regexes(
+    schema: t.Any,
+    path: list[str | int],
+    seen: set[int],
+) -> t.Iterator[tuple[list[str | int], str]]:
+    """Yield (schema path, regex) for every regex-valued schema keyword."""
+    if isinstance(schema, bool) or not isinstance(schema, dict):
+        return
+    if id(schema) in seen:
+        return
+    seen.add(id(schema))
+
+    pattern = schema.get("pattern")
+    if isinstance(pattern, str):
+        yield [*path, "pattern"], pattern
+
+    pattern_properties = schema.get("patternProperties")
+    if isinstance(pattern_properties, dict):
+        for regex, subschema in pattern_properties.items():
+            yield [*path, "patternProperties", regex], regex
+            yield from _iter_schema_regexes(
+                subschema, [*path, "patternProperties", regex], seen
+            )
+
+    for keyword in (
+        "additionalProperties",
+        "unevaluatedProperties",
+        "propertyNames",
+        "items",
+        "additionalItems",
+        "contains",
+        "unevaluatedItems",
+        "not",
+        "if",
+        "then",
+        "else",
+    ):
+        if keyword not in schema:
+            continue
+        value = schema[keyword]
+        if isinstance(value, list):
+            for index, subschema in enumerate(value):
+                yield from _iter_schema_regexes(
+                    subschema, [*path, keyword, index], seen
+                )
+        else:
+            yield from _iter_schema_regexes(value, [*path, keyword], seen)
+
+    for keyword in ("allOf", "anyOf", "oneOf", "prefixItems"):
+        subschemas = schema.get(keyword)
+        if isinstance(subschemas, list):
+            for index, subschema in enumerate(subschemas):
+                yield from _iter_schema_regexes(
+                    subschema, [*path, keyword, index], seen
+                )
+
+    for keyword in (
+        "properties",
+        "dependentSchemas",
+        "dependencies",
+        "$defs",
+        "definitions",
+    ):
+        subschemas = schema.get(keyword)
+        if isinstance(subschemas, dict):
+            for name, subschema in subschemas.items():
+                yield from _iter_schema_regexes(
+                    subschema, [*path, keyword, name], seen
+                )
+
+
+def _check_schema_regexes(
+    schema: dict[str, t.Any],
+    *,
+    regex_impl: RegexImplementation,
+) -> None:
+    for path, regex in _iter_schema_regexes(schema, [], set()):
+        try:
+            regex_impl.ensure_valid_pattern(regex)
+        except UnsupportedRegexError as e:
+            error = jsonschema.ValidationError(
+                str(e),
+                validator="format",
+                validator_value="regex",
+                instance=regex,
+                schema={"format": "regex"},
+                path=path,
+            )
+            raise jsonschema.exceptions.SchemaError.create_from(error)
+
+
 def _check_schema(
     validator_cls: type[jsonschema.protocols.Validator],
     schema: dict[str, t.Any],
@@ -210,6 +335,11 @@ def _check_schema(
 ) -> None:
     """A variant definition of Validator.check_schema which uses the regex
     implementation and format checker specified."""
+    # compile every schema regex with the selected engine before doing anything
+    # else, so that unsupported syntax is reported as a schema error rather than
+    # surfacing as a crash while validating an instance
+    _check_schema_regexes(schema, regex_impl=regex_impl)
+
     # construct the metaschema validator class (with customized regex impl)
     schema_validator_cls = jsonschema.validators.validator_for(
         validator_cls.META_SCHEMA, default=validator_cls

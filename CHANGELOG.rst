@@ -11,6 +11,11 @@ Unreleased
 .. vendor-insert-here
 
 - Update vendored schemas: mergify, renovate (2026-11-01)
+- ``patternProperties`` membership for the ``additionalProperties`` and
+  ``unevaluatedProperties`` keywords now uses the regex engine selected with
+  ``--regex-variant``, so a property is consistently treated as covered (or
+  not) during both schema evaluation and validation. Schema regexes which the
+  selected engine cannot compile are now reported as schema errors.
 
 0.39.0
 ------
