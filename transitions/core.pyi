@@ -72,6 +72,7 @@ class Condition:
 class Transition:
     dynamic_methods: List[str]
     condition_cls: Type[Condition]
+    model_scope: Optional[type]
     source: str
     dest: Optional[str]
     prepare: CallbackList

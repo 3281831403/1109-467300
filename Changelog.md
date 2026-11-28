@@ -3,6 +3,14 @@
 ## 0.9.4 ()
 
 - Bug #688: `Machine.remove_transitions` did not work with `State` and `Enum` even though the signature implied this (thanks @hookokoko)
+- Bug: `Machine.remove_model` duplicated the currently processed event in the transition queue when a different model was removed during callback processing
+- Feature: `experimental.utils.with_model_definitions` scopes declarative transition rules to the model classes that declared them
+  - Declarative rules are resolved along the model's MRO; more specific classes override equally named rules of their base classes
+  - Rules are added when the first model of a class is connected and removed when the last one is disconnected
+  - Model specific candidates are evaluated before generic transitions added with `Machine.add_transition`
+  - `Machine.remove_transition` keeps model scoped transitions even if trigger, source and destination match
+  - Trigger functions bound to a model are invalidated when the model is removed; reconnecting the model creates fresh bindings
+  - Models without declarations are not decorated with trigger convenience functions so plain equally named methods keep working
 - PR #696: Improve handling of `StrEnum` which were previously confused as string (thanks @jbrocher)
 - Bug #697: An empty string as a destination made a transition internal but only `dest=None` should do this (thanks @rudy-lath-vizio)
 - Bug #704: `AsyncMachine` processed all `CancelledErrors` but will from now on only do so if the error message is equal to `asyncio.CANCELLED_MSG`; this should make bypassing catch clauses easier; requires Python 3.11+ (thanks @Salier13)

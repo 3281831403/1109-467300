@@ -207,6 +207,11 @@ class Transition(object):
             but only if condition checks have been successful.
         after (list): Callbacks executed after the transition is executed
             but only if condition checks have been successful.
+        model_scope (type): When set, the transition is only available to models which are
+            instances of exactly this class. Transitions without a scope (None) are considered
+            generic and are available to all models. This is used by
+            ``transitions.experimental.utils.with_model_definitions`` to bind declarative
+            transition rules to the model classes that declared them.
     """
 
     dynamic_methods = ['before', 'after', 'prepare']
@@ -214,6 +219,8 @@ class Transition(object):
     condition_cls = Condition
     """ The class used to wrap condition checks. Can be replaced to alter condition resolution behaviour
         (e.g. OR instead of AND for 'conditions' or AND instead of OR for 'unless') """
+    model_scope = None
+    """ The model class this transition is scoped to or None if it is a generic transition. """
 
     def __init__(self, source, dest, conditions=None, unless=None, before=None,
                  after=None, prepare=None):
@@ -439,6 +446,8 @@ class Event(object):
         self.machine.callbacks(self.machine.prepare_event, event_data)
         _LOGGER.debug("%sExecuted machine preparation callbacks before conditions.", self.machine.name)
         for trans in self.transitions[event_data.state.name]:
+            if trans.model_scope is not None and type(event_data.model) is not trans.model_scope:
+                continue
             event_data.transition = trans
             if trans.execute(event_data):
                 event_data.result = True
@@ -647,7 +656,8 @@ class Machine(object):
         if len(self._transition_queue) > 0:
             # the first element of the list is currently executed. Keeping it for further Machine._process(ing)
             self._transition_queue = deque(
-                [self._transition_queue[0]] + [e for e in self._transition_queue if e.args[0].model not in models])
+                [self._transition_queue[0]] + [e for e in itertools.islice(self._transition_queue, 1, None)
+                                               if e.args[0].model not in models])
 
     @classmethod
     def _create_transition(cls, *args, **kwargs):
@@ -902,6 +912,8 @@ class Machine(object):
             if trigger_name != trigger:
                 continue
             for transition in self.events[trigger_name].transitions[state.name]:
+                if transition.model_scope is not None and type(model) is not transition.model_scope:
+                    continue
                 try:
                     _ = self.get_state(transition.dest) if transition.dest is not None else transition.source
                 except ValueError:
@@ -1132,6 +1144,8 @@ class Machine(object):
 
     def remove_transition(self, trigger, source="*", dest="*"):
         """Removes a transition from the Machine and all models.
+        Transitions scoped to a model class (see ``Transition.model_scope``) are kept since they
+        are managed by the model classes that declared them.
         Args:
             trigger (str): Trigger name of the transition.
             source (str, Enum or State): Limits removal to transitions from a certain state.
@@ -1144,8 +1158,10 @@ class Machine(object):
         # outer comprehension, keeps events if inner comprehension returns lists with length > 0
         tmp = {key: value for key, value in
                {k: [t for t in v
+                    # keep transitions scoped to a model class; they are removed with their models
+                    if t.model_scope is not None or
                     # keep entries if source should not be filtered; same for dest.
-                    if (source != "*" and t.source not in source) or (dest != "*" and t.dest not in dest)]
+                    (source != "*" and t.source not in source) or (dest != "*" and t.dest not in dest)]
                    # }.items() takes the result of the inner comprehension and uses it
                    # for the outer comprehension (see first line of comment)
                 for k, v in self.events[trigger].transitions.items()}.items()

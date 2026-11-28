@@ -108,22 +108,121 @@ class BaseModel(metaclass=ABCMeta):
 
 def with_model_definitions(cls):
     add_model = getattr(cls, "add_model")
+    remove_model = getattr(cls, "remove_model")
+    checked_assignment = getattr(cls, "_checked_assignment")
+    add_trigger_to_model = getattr(cls, "_add_trigger_to_model")
+
+    def _init_model_scope(machine):
+        if not hasattr(machine, "_model_tokens"):
+            machine._model_tokens = {}
+            machine._scoped_classes = set()
+
+    def _resolved_definitions(model_cls):
+        # collect declarative transition rules along the MRO; definitions of more
+        # specific classes override equally named definitions of their base classes
+        resolved = {}
+        for klass in reversed(model_cls.__mro__):
+            for name, specs in TriggerPlaceholder.definitions.get(klass, {}).items():
+                resolved[name] = specs
+        return resolved
+
+    def _add_scoped_transition(machine, name, spec, model_cls):
+        event = machine.events.get(name)
+        existing = set()
+        if event is not None:
+            existing = {id(trans) for transitions in event.transitions.values() for trans in transitions}
+        if isinstance(spec, list):
+            machine.add_transition(name, *spec)
+        elif isinstance(spec, dict):
+            machine.add_transition(name, **spec)
+        else:
+            raise ValueError("Cannot add {} for event {} to machine".format(spec, name))
+        event = machine.events[name]
+        for source in list(event.transitions.keys()):
+            transitions = event.transitions[source]
+            scoped = [trans for trans in transitions if id(trans) not in existing]
+            if not scoped:
+                continue
+            rest = [trans for trans in transitions if id(trans) in existing]
+            for trans in scoped:
+                trans.model_scope = model_cls
+            # model specific candidates are evaluated before generic transitions
+            index = next((i for i, trans in enumerate(rest) if trans.model_scope is None), len(rest))
+            event.transitions[source] = rest[:index] + scoped + rest[index:]
+
+    def _remove_scoped_transitions(machine, model_cls):
+        for name in list(machine.events.keys()):
+            event = machine.events[name]
+            for source in list(event.transitions.keys()):
+                kept = [trans for trans in event.transitions[source] if trans.model_scope is not model_cls]
+                if kept:
+                    event.transitions[source] = kept
+                else:
+                    del event.transitions[source]
+            if not any(event.transitions.values()):
+                del machine.events[name]
 
     def add_model_override(self, model, initial=None):
         self.model_override = True
-        for model in listify(model):
-            model = self if model == "self" else model
-            for name, specs in TriggerPlaceholder.definitions.get(model.__class__, {}).items():
-                for spec in specs:
-                    if isinstance(spec, list):
-                        self.add_transition(name, *spec)
-                    elif isinstance(spec, dict):
-                        self.add_transition(name, **spec)
-                    else:
-                        raise ValueError("Cannot add {} for event {} to machine", spec, name)
+        _init_model_scope(self)
+        models = [self if mod == "self" else mod for mod in listify(model)]
+        for mod in models:
+            if mod in self.models:
+                continue
+            # a fresh token invalidates trigger functions bound to this model earlier
+            self._model_tokens[id(mod)] = object()
+            model_cls = mod.__class__
+            if model_cls not in self._scoped_classes:
+                definitions = _resolved_definitions(model_cls)
+                if definitions:
+                    self._scoped_classes.add(model_cls)
+                    for name, specs in definitions.items():
+                        for spec in specs:
+                            _add_scoped_transition(self, name, spec, model_cls)
         add_model(self, model, initial)
 
+    def remove_model_override(self, model):
+        _init_model_scope(self)
+        remove_model(self, model)
+        for mod in [self if mod == "self" else mod for mod in listify(model)]:
+            # invalidate trigger functions bound to the removed model
+            self._model_tokens.pop(id(mod), None)
+            model_cls = mod.__class__
+            if model_cls in self._scoped_classes and \
+                    not any(remaining.__class__ is model_cls for remaining in self.models):
+                self._scoped_classes.discard(model_cls)
+                _remove_scoped_transitions(self, model_cls)
+
+    def _checked_assignment_override(self, model, name, func):
+        guarded = name in ("trigger", "may_trigger") or name in self.events \
+            or (name.startswith("may_") and name[len("may_"):] in self.events)
+        if not guarded:
+            checked_assignment(self, model, name, func)
+            return
+        _init_model_scope(self)
+        token = self._model_tokens.get(id(model))
+        if token is None:
+            checked_assignment(self, model, name, func)
+            return
+
+        def guarded_func(*args, **kwargs):
+            # refuse calls through bindings of a previous registration of the model
+            if self._model_tokens.get(id(model)) is not token:
+                return False
+            return func(*args, **kwargs)
+
+        checked_assignment(self, model, name, guarded_func)
+
+    def _add_trigger_to_model_override(self, trigger, model):
+        # only bind trigger convenience functions a model class declared itself;
+        # this keeps plain methods of models without declarations untouched
+        if trigger in _resolved_definitions(model.__class__):
+            add_trigger_to_model(self, trigger, model)
+
     setattr(cls, 'add_model', add_model_override)
+    setattr(cls, 'remove_model', remove_model_override)
+    setattr(cls, '_checked_assignment', _checked_assignment_override)
+    setattr(cls, '_add_trigger_to_model', _add_trigger_to_model_override)
     return cls
 
 
