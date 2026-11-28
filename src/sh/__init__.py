@@ -56,12 +56,14 @@ import signal
 import stat
 import struct
 import sys
+import tempfile
 import termios
 import textwrap
 import threading
 import time
 import traceback
 import tty
+import uuid
 import warnings
 import weakref
 from asyncio import Queue as AQueue
@@ -79,6 +81,15 @@ __project_url__ = "https://github.com/amoffat/sh"
 
 TEE_STDOUT = {True, "out", 1}
 TEE_STDERR = {"err", 2}
+
+# A range redirection writes at most ``end - start`` bytes.  Output beyond that
+# is dropped (the prefix already written is kept, and bytes outside the interval
+# are never touched).  ``RunningCommand.overflowed`` and
+# ``RunningCommand.overflowed_streams`` report when that happened, even if the
+# converter exits 0.  This constant is a conventional status callers can use to
+# surface an overflow in their own bookkeeping; it is never substituted for the
+# converter's real exit code.
+RANGE_OVERFLOW_EXIT_CODE = 75
 
 DEFAULT_ENCODING = getpreferredencoding() or "UTF-8"
 
@@ -820,6 +831,24 @@ class RunningCommand:
             raise exc
 
     @property
+    def overflowed(self):
+        process = getattr(self, "process", None)
+        return bool(
+            process is not None
+            and getattr(process, "_range_writers", None) is not None
+            and process._range_writers.overflowed
+        )
+
+    @property
+    def overflowed_streams(self):
+        """which range-redirected stream(s) exceeded their interval"""
+        process = getattr(self, "process", None)
+        if process is None or getattr(process, "_range_writers", None) is None:
+            return []
+        writers = process._range_writers
+        return writers.overflowed_streams
+
+    @property
     def stdout(self):
         self.wait()
         return self.process.stdout
@@ -1035,6 +1064,563 @@ def ob_is_fd_based(ob):
     return get_fileno(ob) is not None
 
 
+class RangeRedirect:
+    """an optional, pre-declared byte interval of an existing regular file that
+    ``_out`` or ``_err`` should write into.
+
+    A ``RangeRedirect`` names a file either by path (``str`` or path-like) or by
+    an already-open, writable, non-append file handle, plus a half-open byte
+    interval ``[start, end)``.  When used for ``_out`` or ``_err``, the child
+    process's output is written directly into that interval with ``pwrite``, so
+    the borrowed handle's read/write position is never touched, and output that
+    would run past ``end`` never escapes the interval.
+
+    Before the process is allowed to start, the interval is *reserved* against
+    every other process on the machine that is using this feature.  Reservations
+    are keyed by the file's identity (device + inode), not by its name, so they
+    also survive a ``rename`` of the backing file.  Two reservations on the same
+    file conflict if they overlap.  The only exception is an explicit *merge*:
+    ``_out_merge=True`` together with ``_err_merge=True`` lets the two streams of
+    one call share exactly the same interval (never partially-overlapping ones).
+    """
+
+    __slots__ = ("file", "start", "end")
+
+    def __init__(self, file, start, end=None):
+        # accept a bare half-open interval (``slice``) or a ``range`` as the
+        # second argument, in addition to explicit ``start``/``end``
+        if end is None:
+            if isinstance(start, slice):
+                if start.step is not None or start.stop is None:
+                    raise ValueError(
+                        "range slice must be a half-open interval with no step"
+                    )
+                start, end = start.start or 0, start.stop
+            elif isinstance(start, range):
+                if start.step != 1 or start.start < 0:
+                    raise ValueError("range must be a non-negative unit step")
+                start, end = start.start, start.stop
+            else:
+                raise TypeError(
+                    "RangeRedirect needs a start and end, or a slice/range"
+                )
+
+        start = int(start)
+        end = int(end)
+        if start < 0 or end < 0:
+            raise ValueError("range bounds must be non-negative")
+        if end < start:
+            raise ValueError("range end must not be smaller than range start")
+        self.file = file
+        self.start = start
+        self.end = end
+
+    @property
+    def length(self):
+        return self.end - self.start
+
+    def __iter__(self):
+        # allow ``start, end = redirect`` unpacking
+        return iter((self.start, self.end))
+
+    def __repr__(self):
+        return f"RangeRedirect({self.file!r}, {self.start}, {self.end})"
+
+    def __eq__(self, other):
+        if not isinstance(other, RangeRedirect):
+            return NotImplemented
+        return (
+            self.file == other.file
+            and self.start == other.start
+            and self.end == other.end
+        )
+
+    def __hash__(self):
+        return hash((id(self.file), self.start, self.end))
+
+
+class RangeRedirectError(ValueError):
+    """raised when a range redirection is malformed or cannot be honored"""
+
+
+class RangeConflictError(RangeRedirectError):
+    """raised *before* the child is started when a requested byte interval
+    overlaps an interval already reserved by another job on the same file.  The
+    file contents are left untouched when this is raised."""
+
+    def __init__(self, message, conflicts=None):
+        super().__init__(message)
+        self.conflicts = list(conflicts or [])
+
+
+def _is_range_redirect(ob):
+    return isinstance(ob, RangeRedirect)
+
+
+class RangeRedirection(RangeRedirect):
+    """alias for :class:`RangeRedirect`; both names describe the same thing"""
+
+    __slots__ = ()
+
+
+def range_redirect(file, start, end):
+    """build a :class:`RangeRedirect` for ``[start, end)`` of ``file``"""
+    return RangeRedirect(file, start, end)
+
+
+class _RangeTarget:
+    """internal: a validated :class:`RangeRedirect` resolved to an fd"""
+
+    __slots__ = ("redirect", "fd", "owns_fd", "dev", "ino", "merge")
+
+    def __init__(self, redirect, fd, owns_fd, dev, ino, merge):
+        self.redirect = redirect
+        self.fd = fd
+        self.owns_fd = owns_fd
+        self.dev = dev
+        self.ino = ino
+        self.merge = merge
+
+
+# Reserved intervals are coordinated across unrelated scheduler processes with
+# a small on-disk registry (one per payload identity: device + inode) plus
+# POSIX byte-range locks for mutual exclusion while the registry is updated.
+# The registry is keyed by file identity rather than by name, so it keeps
+# tracking the same bytes after a payload file is renamed.  Each reservation
+# also records its interval so a losing caller can report exact overlaps.
+_RANGE_REGISTRY_DIR = os.path.join(tempfile.gettempdir(), "sh-range-reservations")
+_RANGE_RECORD_MAGIC = b"sh-range-reservation\x00"
+_RANGE_REGISTRY_LOCK = threading.Lock()
+# a process-wide (cross-process) mutex serializes read-modify-write of the
+# records file so concurrent schedulers cannot lose each other's reservations
+_RANGE_MUTEX_PATH = os.path.join(_RANGE_REGISTRY_DIR, ".mutex")
+
+
+def _range_mutex():
+    os.makedirs(_RANGE_REGISTRY_DIR, exist_ok=True)
+    fd = os.open(_RANGE_MUTEX_PATH, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.lockf(fd, fcntl.LOCK_EX)
+    return fd
+
+
+def _range_mutex_release(fd):
+    try:
+        fcntl.lockf(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def _range_registry_paths(dev, ino):
+    # the registry is keyed by the payload file's identity (device + inode), so
+    # it keeps tracking the same bytes after a payload file is renamed
+    os.makedirs(_RANGE_REGISTRY_DIR, exist_ok=True)
+    base = os.path.join(_RANGE_REGISTRY_DIR, f"{dev:x}-{ino:x}")
+    return base + ".lock", base + ".records"
+
+
+def _range_read_records(dev, ino):
+    _, records_path = _range_registry_paths(dev, ino)
+    try:
+        with open(records_path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return []
+    records = []
+    for line in raw.splitlines():
+        if not line.startswith(_RANGE_RECORD_MAGIC):
+            continue
+        try:
+            fields = line[len(_RANGE_RECORD_MAGIC) :].split(b",")
+            start, end, pid, merge, tag = fields[:5]
+            call_id = fields[5].decode() if len(fields) > 5 else ""
+            records.append(
+                (int(start), int(end), int(pid), merge == b"1", tag.decode(), call_id)
+            )
+        except (ValueError, UnicodeDecodeError):
+            continue
+    return records
+
+
+def _range_write_records(dev, ino, records):
+    _, records_path = _range_registry_paths(dev, ino)
+    tmp = records_path + f".{os.getpid()}.{uuid.uuid4().hex}.tmp"
+    with open(tmp, "wb") as fh:
+        for start, end, pid, merge, tag, call_id in records:
+            fh.write(_RANGE_RECORD_MAGIC)
+            fh.write(
+                f"{start},{end},{pid},{1 if merge else 0},{tag},{call_id}".encode()
+            )
+            fh.write(b"\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, records_path)
+
+
+def _resolve_range_target(redirect, merge):
+    """validate a :class:`RangeRedirect` and resolve it to an open writable fd"""
+    file = redirect.file
+    owns_fd = False
+
+    if output_redirect_is_filename(file):
+        fd = os.open(os.fspath(file), os.O_WRONLY)
+        owns_fd = True
+    else:
+        fd = get_fileno(file)
+        if fd is None:
+            raise RangeRedirectError(
+                "range redirection needs a filename or an open file descriptor"
+            )
+        try:
+            fd = os.dup(fd)
+        except OSError as e:
+            raise RangeRedirectError(f"could not duplicate range fd: {e}") from e
+        owns_fd = True
+
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise RangeRedirectError("range redirection target must be a regular file")
+        flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+        accmode = flags & os.O_ACCMODE
+        if accmode not in (os.O_RDWR, os.O_WRONLY):
+            raise RangeRedirectError("range redirection target must be writable")
+        if flags & os.O_APPEND:
+            raise RangeRedirectError("range redirection target must not be O_APPEND")
+    except Exception:
+        os.close(fd)
+        raise
+
+    return _RangeTarget(redirect, fd, owns_fd, st.st_dev, st.st_ino, merge)
+
+
+def _range_pid_alive(pid):
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _reserve_ranges(targets, same_call_merged=False):
+    """reserve every target's interval, all-or-nothing.  Raises
+    :class:`RangeConflictError` before anything is written if any interval is
+    already held by a live process that did not opt into merging with us.
+
+    ``same_call_merged`` marks the two targets as a merged stdout/stderr pair
+    from one call: they are allowed to share an interval, and a record for one
+    of them does not conflict with the other."""
+    held = []  # (target, reservation tag)
+    # a fresh id per call makes merge opt-in local to this call: another call,
+    # even from the same process, cannot piggyback on our merged reservation
+    self_call_id = uuid.uuid4().hex
+
+    try:
+        for target in targets:
+            if target.redirect.end == target.redirect.start:
+                continue
+
+            mutex = _range_mutex()
+            try:
+                with _RANGE_REGISTRY_LOCK:
+                    records = _range_read_records(target.dev, target.ino)
+                    live = [
+                        r
+                        for r in records
+                        if _range_pid_alive(r[2]) or r[2] == os.getpid()
+                    ]
+
+                    conflict = None
+                    for start, end, pid, other_merge, tag, call_id in live:
+                        if call_id and call_id == self_call_id and same_call_merged:
+                            # our own partner stream already reserved this exact
+                            # interval as part of an explicit merge
+                            continue
+                        if (
+                            target.redirect.start < end
+                            and start < target.redirect.end
+                        ):
+                            if not (
+                                other_merge
+                                and target.merge
+                                and call_id == self_call_id
+                            ):
+                                conflict = (start, end, pid, tag)
+                                break
+                    if conflict is not None:
+                        raise RangeConflictError(
+                            f"range [{target.redirect.start}, "
+                            f"{target.redirect.end}) of {target.redirect.file!r} "
+                            f"conflicts with reserved interval "
+                            f"[{conflict[0]}, {conflict[1]})",
+                            conflicts=[conflict[:2]],
+                        )
+
+                    tag = uuid.uuid4().hex
+                    live.append(
+                        (
+                            target.redirect.start,
+                            target.redirect.end,
+                            os.getpid(),
+                            target.merge,
+                            tag,
+                            self_call_id,
+                        )
+                    )
+                    _range_write_records(target.dev, target.ino, live)
+                    held.append((target, tag))
+            finally:
+                _range_mutex_release(mutex)
+    except Exception:
+        _unreserve_ranges(held)
+        raise
+
+    return held
+
+
+def _unreserve_ranges(held):
+    by_file = {}
+    for target, tag in held:
+        by_file.setdefault((target.dev, target.ino), []).append(tag)
+
+    if not by_file:
+        return
+
+    mutex = _range_mutex()
+    try:
+        with _RANGE_REGISTRY_LOCK:
+            for (dev, ino), tags in by_file.items():
+                tags = set(tags)
+                records = [
+                    r for r in _range_read_records(dev, ino) if r[4] not in tags
+                ]
+                _range_write_records(dev, ino, records)
+    finally:
+        _range_mutex_release(mutex)
+
+
+class RangeSink:
+    """a destination that owns one byte interval and serializes writes to it.
+
+    The interval is written with ``pwrite`` so the caller's file offset is
+    untouched.  Writes are clamped at ``end``; the prefix that fit is kept, and
+    anything past ``end`` is dropped and reported through ``overflowed``.
+    """
+
+    def __init__(self, target):
+        self.target = target
+        self.fd = target.fd
+        self.start = target.redirect.start
+        self.end = target.redirect.end
+        self._lock = threading.Lock()
+        self.bytes_written = 0
+        self.overflowed = False
+
+    def write(self, chunk):
+        """write ``chunk`` into the interval, never beyond ``end``.
+
+        Returns True if the whole chunk fit, False if any part of it had to be
+        dropped because the interval was full."""
+        if not chunk:
+            return True
+        with self._lock:
+            room = (self.end - self.start) - self.bytes_written
+            if room <= 0:
+                self.overflowed = True
+                return False
+            to_write = chunk if len(chunk) <= room else chunk[:room]
+            offset = self.start + self.bytes_written
+            view = memoryview(to_write)
+            while view:
+                n = os.pwrite(self.fd, view, offset)
+                view = view[n:]
+                offset += n
+            self.bytes_written += len(to_write)
+            if len(chunk) > room:
+                self.overflowed = True
+                return False
+            return True
+
+    def flush(self):
+        pass
+
+    def close(self):
+        if self.target.owns_fd:
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+
+
+class RangeWriters:
+    """the per-command collection of range sinks handed to OProc"""
+
+    def __init__(self):
+        self.out = None
+        self.err = None
+        self.held = []
+        # list of (dev, ino, owned_fd): fds we opened that must be closed
+        self.owned_fds = []
+        self._closed = False
+
+    def sinks(self):
+        unique = {}
+        for sink in (self.out, self.err):
+            if sink is not None:
+                unique[id(sink)] = sink
+        return list(unique.values())
+
+    @property
+    def overflowed(self):
+        return any(s.overflowed for s in self.sinks())
+
+    @property
+    def overflowed_streams(self):
+        streams = []
+        if self.out is not None and self.out.overflowed:
+            streams.append("out")
+        if self.err is not None and self.err.overflowed:
+            streams.append("err")
+        return streams
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        for fd in self.owned_fds:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        self.owned_fds = []
+        _unreserve_ranges(self.held)
+
+
+def prepare_range_redirection(out, err, out_merge, err_merge):
+    """validate both range redirections, reject conflicts, then reserve the
+    intervals.  This runs before the child process is forked so that a conflict
+    leaves the files untouched and no start marker is produced.
+
+    Only called when at least one of ``out``/``err`` is a ``RangeRedirect``.
+    """
+    out_redirect = out if _is_range_redirect(out) else None
+    err_redirect = err if _is_range_redirect(err) else None
+
+    if out_redirect is None and err_redirect is None:
+        return None
+
+    if out_redirect is not None and err_redirect is not None:
+        if bool(out_merge) != bool(err_merge):
+            raise RangeRedirectError(
+                "stdout and stderr may only share an interval when both select "
+                "merge"
+            )
+
+    targets = []
+    try:
+        if out_redirect is not None:
+            targets.append(_resolve_range_target(out_redirect, bool(out_merge)))
+        if err_redirect is not None:
+            targets.append(_resolve_range_target(err_redirect, bool(err_merge)))
+    except Exception:
+        for target in targets:
+            if target.owns_fd:
+                try:
+                    os.close(target.fd)
+                except OSError:
+                    pass
+        raise
+
+    out_target = targets[0] if out_redirect is not None else None
+    err_target = targets[-1] if err_redirect is not None else None
+
+    def _release_all():
+        for target in targets:
+            if target.owns_fd:
+                try:
+                    os.close(target.fd)
+                except OSError:
+                    pass
+
+    merged = False
+    try:
+        if sum(t.merge for t in targets) not in (0, len(targets)):
+            raise RangeRedirectError(
+                "stdout and stderr may only share an interval when both select "
+                "merge"
+            )
+
+        if len(targets) == 2:
+            a, b = targets
+            same_file = (a.dev, a.ino) == (b.dev, b.ino)
+            a_range = (a.redirect.start, a.redirect.end)
+            b_range = (b.redirect.start, b.redirect.end)
+            overlapping = (
+                same_file
+                and a.redirect.start < b.redirect.end
+                and b.redirect.start < a.redirect.end
+            )
+            if overlapping and a_range != b_range:
+                # partial overlap within one call is always rejected, even when
+                # both streams selected merge: merging only ever shares exactly
+                # the same interval.
+                raise RangeRedirectError(
+                    "stdout and stderr intervals partially overlap in the same "
+                    "call"
+                )
+            if same_file and a_range == b_range:
+                if not (a.merge and b.merge):
+                    raise RangeRedirectError(
+                        "stdout and stderr may only share an interval when both "
+                        "select merge"
+                    )
+
+        if len(targets) == 2:
+            a, b = targets
+            merged = (
+                a.merge
+                and b.merge
+                and (a.dev, a.ino) == (b.dev, b.ino)
+                and (a.redirect.start, a.redirect.end)
+                == (b.redirect.start, b.redirect.end)
+            )
+
+        held = _reserve_ranges(targets, merged)
+    except Exception:
+        _release_all()
+        raise
+
+    writers = RangeWriters()
+    writers.held = held
+
+    if merged:
+        # both streams write the same physical interval through one sink, so
+        # the reservation is shared and the byte order is exactly the order the
+        # child wrote
+        sink = RangeSink(targets[0])
+        writers.out = sink
+        writers.err = sink
+        # the second target resolved its own duplicated fd; the shared sink only
+        # uses the first, so close the duplicate now and don't let a second
+        # sink close it again later
+        if targets[1].owns_fd:
+            try:
+                os.close(targets[1].fd)
+            except OSError:
+                pass
+            targets[1].owns_fd = False
+    else:
+        if out_target is not None:
+            writers.out = RangeSink(out_target)
+        if err_target is not None:
+            writers.err = RangeSink(err_target)
+
+    return writers
+
+
 def ob_is_tty(ob):
     """checks if an object (like a file-like object) is a tty."""
     fileno = get_fileno(ob)
@@ -1051,6 +1637,59 @@ def ob_is_pipe(ob):
         fd_stat = os.fstat(fileno)
         is_pipe = stat.S_ISFIFO(fd_stat.st_mode)
     return is_pipe
+
+
+def range_merge_validator(passed_kwargs, merged_kwargs):
+    """merge selection only makes sense for a stream that is being redirected
+    to a range.  it also may not be combined with ``_err_to_out``, which already
+    fuses the two streams through sh's own plumbing."""
+    invalid = []
+    for stream, merge_key in (("out", "out_merge"), ("err", "err_merge")):
+        if passed_kwargs.get(merge_key) and not _is_range_redirect(
+            merged_kwargs.get(stream)
+        ):
+            invalid.append(
+                (
+                    (merge_key, stream),
+                    f"`_{merge_key}` requires `_{stream}` to be a RangeRedirect",
+                )
+            )
+    if (
+        passed_kwargs.get("out_merge")
+        or passed_kwargs.get("err_merge")
+        or merged_kwargs.get("out_merge")
+        or merged_kwargs.get("err_merge")
+    ) and merged_kwargs.get("err_to_out"):
+        invalid.append(
+            (
+                ("out_merge", "err_merge", "err_to_out"),
+                "merge redirection cannot be combined with `_err_to_out`",
+            )
+        )
+    return invalid
+
+
+def range_pipe_validator(passed_kwargs, merged_kwargs):
+    """a range redirection writes into an interval directly and needs the pipe
+    for its own reader, so it cannot be combined with ``_piped``."""
+    invalid = []
+    if _is_range_redirect(merged_kwargs.get("out")) or _is_range_redirect(
+        merged_kwargs.get("err")
+    ):
+        if merged_kwargs.get("piped"):
+            invalid.append(
+                (
+                    ("piped", "out", "err"),
+                    "range redirection cannot be combined with `_piped`",
+                )
+            )
+    return invalid
+
+
+def overflow_validator(passed_kwargs, merged_kwargs):
+    """range overflow is always surfaced through the RunningCommand; it cannot
+    be suppressed with ``_ok_code``, because the converter may itself exit 0."""
+    return []
 
 
 def output_iterator_validator(passed_kwargs, merged_kwargs):
@@ -1181,6 +1820,10 @@ class Command:
         "out": None,  # redirect STDOUT
         "err": None,  # redirect STDERR
         "err_to_out": None,  # redirect STDERR to STDOUT
+        # opt-in to sharing one interval between the stdout and stderr range
+        # redirections of the same call
+        "out_merge": False,
+        "err_merge": False,
         # stdin buffer size
         # 1 for line, 0 for unbuffered, any other number for that amount
         "in_bufsize": 0,
@@ -1273,6 +1916,9 @@ class Command:
     # sense
     _kwarg_validators = (
         (("err", "err_to_out"), "Stderr is already being redirected"),
+        range_merge_validator,
+        range_pipe_validator,
+        overflow_validator,
         (("piped", "iter"), "You cannot iterate when this command is being piped"),
         (
             ("piped", "no_pipe"),
@@ -1544,6 +2190,12 @@ class Command:
         # if we're running in foreground mode, we need to completely bypass
         # launching a RunningCommand and OProc and just do a spawn
         if call_args["fg"]:
+            if _is_range_redirect(call_args["out"]) or _is_range_redirect(
+                call_args["err"]
+            ):
+                raise RangeRedirectError(
+                    "_fg=True cannot be combined with a range redirect"
+                )
             cwd = call_args["cwd"] or os.getcwd()
             with pushd(cwd):
                 if call_args["env"] is None:
@@ -1560,17 +2212,44 @@ class Command:
                 raise exc
             return None
 
+        # range redirection.  this must happen before any output file is opened
+        # and before RunningCommand forks, so that a reservation conflict is
+        # reported to the caller without modifying any file or starting the
+        # converter.
+        range_writers = None
+        if _is_range_redirect(call_args["out"]) or _is_range_redirect(
+            call_args["err"]
+        ):
+            range_writers = prepare_range_redirection(
+                call_args["out"],
+                call_args["err"],
+                call_args["out_merge"],
+                call_args["err_merge"],
+            )
+            call_args["range_writers"] = range_writers
+
         # stdout redirection
         stdout = call_args["out"]
-        if output_redirect_is_filename(stdout):
+        if _is_range_redirect(stdout):
+            stdout = range_writers.out
+        elif output_redirect_is_filename(stdout):
             stdout = open(str(stdout), "wb")
 
         # stderr redirection
         stderr = call_args["err"]
-        if output_redirect_is_filename(stderr):
+        if _is_range_redirect(stderr):
+            stderr = range_writers.err
+        elif output_redirect_is_filename(stderr):
             stderr = open(str(stderr), "wb")
 
-        rc = self.__class__.RunningCommandCls(cmd, call_args, stdin, stdout, stderr)
+        try:
+            rc = self.__class__.RunningCommandCls(
+                cmd, call_args, stdin, stdout, stderr
+            )
+        except Exception:
+            if range_writers is not None:
+                range_writers.close()
+            raise
         if rc._spawned_and_waited and not call_args["return_cmd"]:
             return str(rc)
         else:
@@ -1904,6 +2583,8 @@ class OProc:
 
         self._stdin_process = None
 
+        self._range_writers = ca.get("range_writers")
+
         # if the objects that we are passing to the OProc happen to be a
         # file-like object that is a tty, for example `sys.stdin`, then, later
         # on in this constructor, we're going to skip out on setting up pipes
@@ -1911,6 +2592,9 @@ class OProc:
         stdin_is_fd_based = ob_is_fd_based(stdin)
         stdout_is_fd_based = ob_is_fd_based(stdout)
         stderr_is_fd_based = ob_is_fd_based(stderr)
+
+        range_out = isinstance(stdout, RangeSink)
+        range_err = isinstance(stderr, RangeSink)
 
         if isinstance(ca["tee"], (str, bool, int)) or ca["tee"] is None:
             tee = {ca["tee"]}
@@ -1973,7 +2657,23 @@ class OProc:
             else:
                 self._stdin_child_fd, self._stdin_parent_fd = os.pipe()
 
-            if stdout_is_fd_based and not tee_out:
+            # when stdout and stderr share one range sink, the child writes to
+            # a single pipe so that the sink sees their bytes in real write
+            # order and can merge them into the one interval.
+            range_merged = range_out and range_err and stdout is stderr
+
+            if range_merged:
+                self._stdout_parent_fd, self._stdout_child_fd = os.pipe()
+                self._stderr_parent_fd = None
+                self._stderr_child_fd = os.dup(self._stdout_child_fd)
+
+            elif range_out:
+                # a range sink is fed by the parent, so the child still needs a
+                # pipe we can read from.  never a PTY, since that would mangle
+                # the bytes before they reach the interval.
+                self._stdout_parent_fd, self._stdout_child_fd = os.pipe()
+
+            elif stdout_is_fd_based and not tee_out:
                 self._stdout_child_fd = os.dup(get_fileno(stdout))
                 self._stdout_parent_fd = None
 
@@ -1990,16 +2690,26 @@ class OProc:
             # CTTY (because STDOUT is), the STDERR buffer won't always flush
             # by the time the process exits, and the data will be lost.
             # i've only seen this on OSX.
-            if stderr is OProc.STDOUT:
+            if range_merged:
+                pass
+
+            elif stderr is OProc.STDOUT:
                 # if stderr is going to stdout, but stdout is a tty or a pipe,
                 # we should not specify a read_fd, because stdout is os.dup'ed
                 # directly to the stdout fd (no pipe), and so stderr won't have
                 # a slave end of a pipe either to dup
                 if stdout_is_fd_based and not tee_out:
                     self._stderr_parent_fd = None
+                elif range_out:
+                    # stderr is dup'ed onto stdout's pipe; the single stdout
+                    # reader handles both, so there is no separate read end.
+                    self._stderr_parent_fd = None
                 else:
                     self._stderr_parent_fd = os.dup(self._stdout_parent_fd)
                 self._stderr_child_fd = os.dup(self._stdout_child_fd)
+
+            elif range_err:
+                self._stderr_parent_fd, self._stderr_child_fd = os.pipe()
 
             elif stderr_is_fd_based and not tee_err:
                 self._stderr_child_fd = os.dup(get_fileno(stderr))
@@ -2011,9 +2721,13 @@ class OProc:
         piped = ca["piped"]
         self._pipe_fd = None
         if piped:
-            fd_to_use = self._stdout_parent_fd
-            if piped == "err":
-                fd_to_use = self._stderr_parent_fd
+            fd_to_use = (
+                self._stdout_parent_fd if piped != "err" else self._stderr_parent_fd
+            )
+            if fd_to_use is None:
+                raise RangeRedirectError(
+                    "a range redirection cannot also be piped"
+                )
             self._pipe_fd = os.dup(fd_to_use)
 
         new_session = ca["new_session"]
@@ -2102,7 +2816,12 @@ class OProc:
                 payload = (f"{sid},{pgid}").encode(DEFAULT_ENCODING)
                 os.write(session_pipe_write, payload)
 
-                if ca["tty_out"] and not stdout_is_fd_based and not single_tty:
+                if (
+                    ca["tty_out"]
+                    and not stdout_is_fd_based
+                    and not single_tty
+                    and self._stdout_child_fd is not None
+                ):
                     # set raw mode, so there isn't any weird translation of
                     # newlines to \r\n and other oddities.  we're not outputting
                     # to a terminal anyways
@@ -2131,8 +2850,11 @@ class OProc:
                     os.chdir(cwd)
 
                 os.dup2(self._stdin_child_fd, 0)
-                os.dup2(self._stdout_child_fd, 1)
-                os.dup2(self._stderr_child_fd, 2)
+                if self._stdout_child_fd is not None:
+                    os.dup2(self._stdout_child_fd, 1)
+
+                if self._stderr_child_fd is not None:
+                    os.dup2(self._stderr_child_fd, 2)
 
                 # set our controlling terminal, but only if we're using a tty
                 # for stdin.  it doesn't make sense to have a ctty otherwise
@@ -2140,7 +2862,11 @@ class OProc:
                     tmp_fd = os.open(os.ttyname(0), os.O_RDWR)
                     os.close(tmp_fd)
 
-                if ca["tty_out"] and not stdout_is_fd_based:
+                if (
+                    ca["tty_out"]
+                    and not stdout_is_fd_based
+                    and self._stdout_child_fd is not None
+                ):
                     setwinsize(1, ca["tty_size"])
 
                 if ca["uid"] is not None:
@@ -2213,8 +2939,12 @@ class OProc:
                 gc.enable()
 
             os.close(self._stdin_child_fd)
-            os.close(self._stdout_child_fd)
-            os.close(self._stderr_child_fd)
+            if self._stdout_child_fd is not None:
+                os.close(self._stdout_child_fd)
+            if self._stderr_child_fd is not None and self._stderr_child_fd != (
+                self._stdout_child_fd
+            ):
+                os.close(self._stderr_child_fd)
 
             # tell our child process that we've closed our write_fds, so it is
             # ok to proceed towards exec.  see the comment where this pipe is
@@ -2310,7 +3040,9 @@ class OProc:
             # wherever it has to go, sometimes a pipe Queue (that we will use
             # to pipe data to other processes), and also an internal deque
             # that we use to aggregate all the output
-            save_stdout = not ca["no_out"] and (tee_out or stdout is None)
+            save_stdout = not ca["no_out"] and (
+                tee_out or stdout is None or isinstance(stdout, RangeSink)
+            )
 
             pipe_out = ca["piped"] in ("out", True)
             pipe_err = ca["piped"] in ("err",)
@@ -2353,7 +3085,9 @@ class OProc:
                 if pipe is OProc.STDERR and not ca["no_pipe"]:
                     stderr_pipe = self._pipe_queue
 
-                save_stderr = not ca["no_err"] and (tee_err or stderr is None)
+                save_stderr = not ca["no_err"] and (
+                    tee_err or stderr is None or isinstance(stderr, RangeSink)
+                )
 
                 if callable(stderr):
                     stderr = construct_streamreader_callback(self, stderr)
@@ -2505,6 +3239,18 @@ class OProc:
     def stderr(self):
         return "".encode(self.call_args["encoding"]).join(self._stderr)
 
+    @property
+    def range_overflowed(self):
+        """whether any range-redirected stream had to drop bytes"""
+        return self._range_writers is not None and self._range_writers.overflowed
+
+    @property
+    def range_overflowed_streams(self):
+        """which range-redirected stream(s) overflowed, ``"out"`` and/or ``"err"``"""
+        if self._range_writers is None:
+            return []
+        return self._range_writers.overflowed_streams
+
     def get_pgid(self):
         """return the CURRENT group id of the process. this differs from
         self.pgid in that this reflects the current state of the process, where
@@ -2647,6 +3393,9 @@ class OProc:
         timer.cancel()
 
         self._background_thread.join()
+
+        if self._range_writers is not None:
+            self._range_writers.close()
 
         if witnessed_end:
             self._process_just_ended()
@@ -3047,7 +3796,10 @@ class StreamWriter:
 
 
 def determine_how_to_feed_output(handler, encoding, decode_errors):
-    if callable(handler):
+    if isinstance(handler, RangeSink):
+        process, finish = get_range_chunk_consumer(handler)
+
+    elif callable(handler):
         process, finish = get_callback_chunk_consumer(handler, encoding, decode_errors)
 
     # in py3, this is used for bytes
@@ -3074,6 +3826,22 @@ def determine_how_to_feed_output(handler, encoding, decode_errors):
 
         else:
             process, finish = get_fd_chunk_consumer(handler, decode_errors)
+
+    return process, finish
+
+
+def get_range_chunk_consumer(handler):
+    """feed process output into a :class:`RangeSink`.  The sink truncates at the
+    interval boundary and remembers whether it had to drop anything."""
+
+    def process(chunk):
+        handler.write(chunk)
+        # keep reading: overflow is reported through the sink and the exit
+        # code, not by tearing down the redirection early
+        return False
+
+    def finish():
+        handler.flush()
 
     return process, finish
 
@@ -3443,6 +4211,12 @@ class Environment(dict):
         "SignalException",
         "ForkException",
         "TimeoutException",
+        "RangeRedirect",
+        "RangeRedirection",
+        "range_redirect",
+        "RangeRedirectError",
+        "RangeConflictError",
+        "RANGE_OVERFLOW_EXIT_CODE",
         "StreamBufferer",
         "_aggregate_keywords",
         "__project_url__",

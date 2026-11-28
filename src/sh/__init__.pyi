@@ -33,8 +33,9 @@ from typing_extensions import TypeVar
 _CommandIn: TypeAlias = (
     str | bytes | IO[Any] | Queue[Any] | RunningCommand | Iterable[Any]
 )
-_CommandOut: TypeAlias = str | int | IO[Any] | Callable[..., Any]
+_CommandOut: TypeAlias = str | int | IO[Any] | Callable[..., Any] | "RangeRedirect"
 _CommandTarget: TypeAlias = bool | Literal["out", "err"]
+_CommandRange: TypeAlias = slice | range
 _CommandOkCode: TypeAlias = int | list[int] | tuple[int, ...]
 _CommandDone: TypeAlias = Callable[[RunningCommand, bool, int], None]
 _CommandArgPreprocess: TypeAlias = Callable[..., tuple[list[Any], dict[str, Any]]]
@@ -435,6 +436,45 @@ class TimeoutException(Exception):
 class DoneReadingForever(Exception): ...
 class NotYetReadyToRead(Exception): ...
 
+# ---------------------------------------------------------------------------
+# Range redirection
+# ---------------------------------------------------------------------------
+
+class RangeRedirect:
+    """A byte interval ``[start, end)`` of an existing regular file.
+
+    ``file`` is a path (``str``/path-like) or an already-open, writable,
+    non-append file handle.  Pass one as ``_out`` or ``_err`` to write the
+    process's output directly into that interval, preserving bytes outside it
+    and the borrowed handle's read/write position.
+    """
+
+    file: Any
+    start: int
+    end: int
+    def __init__(
+        self,
+        file: Any,
+        start: int | slice | range,
+        end: int | None = ...,
+    ) -> None: ...
+    @property
+    def length(self) -> int: ...
+    def __iter__(self) -> Generator[tuple[int, int], None, None]: ...
+
+class RangeRedirection(RangeRedirect): ...
+
+def range_redirect(file: Any, start: int, end: int) -> RangeRedirect: ...
+
+class RangeRedirectError(ValueError): ...
+class RangeConflictError(RangeRedirectError):
+    conflicts: list[tuple[int, int]]
+    def __init__(
+        self, message: str, conflicts: list[tuple[int, int]] | None = ...
+    ) -> None: ...
+
+RANGE_OVERFLOW_EXIT_CODE: Final[int]
+
 @type_check_only
 class OProc:
     """Manages fork/exec and I/O wiring for a child process (Open Process).
@@ -547,6 +587,10 @@ class RunningCommand(str):
     def stderr(self) -> bytes: ...
     @property
     def exit_code(self) -> int: ...
+    @property
+    def overflowed(self) -> bool: ...
+    @property
+    def overflowed_streams(self) -> list[str]: ...
 
     #
     def __init__(
@@ -643,6 +687,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -694,6 +740,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -745,6 +793,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -796,6 +846,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -847,6 +899,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -1112,6 +1166,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -1163,6 +1219,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -1214,6 +1272,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -1265,6 +1325,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,
@@ -1316,6 +1378,8 @@ class Command(Generic[_ReturnT_co]):
         _no_out: bool = ...,
         _no_err: bool = ...,
         _no_pipe: bool = ...,
+        _out_merge: bool = ...,
+        _err_merge: bool = ...,
         _tee: _CommandTarget | None = ...,
         _done: _CommandDone | None = ...,
         _tty_size: tuple[int, int] = ...,

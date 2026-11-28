@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `_out` and `_err` accept a `RangeRedirect` to write a process's output into a
+  half-open byte interval of an existing file, by path or borrowed handle,
+  without touching the borrowed handle's offset or bytes outside the interval.
+- Byte intervals are reserved across processes before the child starts; an
+  overlapping reservation raises `RangeConflictError` without modifying the
+  file.  Reservations follow a file across renames and can be shared by both
+  streams of one call with `_out_merge`/`_err_merge`.
+
 ## 2.4.0 - 7/25/26
 
 - Dropped support for Python < 3.10

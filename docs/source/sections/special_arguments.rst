@@ -24,7 +24,8 @@ _out
 What to redirect STDOUT to.  If this is a string, it will be treated as a file
 name.  You may also pass a file object (or file-like object), an int
 (representing a file descriptor, like the result of :func:`os.pipe`), a
-:class:`io.StringIO` object, or a callable.
+:class:`io.StringIO` object, a callable, or a :class:`sh.RangeRedirect` to write
+into a byte interval of an existing file.
 
 .. code-block:: python
 
@@ -33,7 +34,7 @@ name.  You may also pass a file object (or file-like object), an int
 
 .. seealso::
     :ref:`redirection`
-		
+
 .. _err:
 
 _err
@@ -41,7 +42,25 @@ _err
 |def| ``None``
 
 What to redirect STDERR to.  See :ref:`_out<out>`.
-    
+
+.. _out_merge:
+
+_out_merge
+----------
+|def| ``False``
+
+When ``_out`` is a :class:`sh.RangeRedirect`, allow it to share its exact
+interval with the ``_err`` range redirection of the same call.  Both
+``_out_merge`` and ``_err_merge`` must be set for the streams to merge.
+
+.. _err_merge:
+
+_err_merge
+----------
+|def| ``False``
+
+The stderr counterpart to :ref:`_out_merge <out_merge>`.
+
 _err_to_out
 -----------
 |def| ``False``

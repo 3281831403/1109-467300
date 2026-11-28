@@ -3471,6 +3471,269 @@ sys.exit(1)
                     pass
 
 
+@requires_posix
+class RangeRedirectionTests(BaseTests):
+    """tests for the optional byte-interval form of ``_out``/``_err``"""
+
+    def setUp(self):
+        super().setUp()
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(self._cleanup)
+
+    def _cleanup(self):
+        import shutil
+
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def _file(self, name, size=64, fill=b"\x00"):
+        path = join(self.dir, name)
+        with open(path, "wb") as f:
+            f.write(fill * size)
+        return path
+
+    def _stub(self, name, body):
+        path = join(self.dir, name)
+        with open(path, "w") as f:
+            f.write(f"#!{sys.executable}\n{body}")
+        os.chmod(path, 0o755)
+        return path
+
+    def _cmd(self, name, body):
+        return sh.Command(self._stub(name, body)).bake(
+            _tty_out=False, _env=baked_env, _return_cmd=True
+        )
+
+    def test_basic_interval_and_outside_preserved(self):
+        path = self._file("a.bin", fill=b"\x11")
+        cmd = self._cmd("c1", "import sys\nsys.stdout.buffer.write(b'hello')\n")
+        rc = cmd(_out=sh.RangeRedirect(path, 16, 32))
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(data[:16], b"\x11" * 16)
+        self.assertEqual(data[16:21], b"hello")
+        # the rest of the interval keeps its original bytes
+        self.assertEqual(data[21:32], b"\x11" * 11)
+        self.assertEqual(data[32:], b"\x11" * 32)
+        self.assertFalse(rc.overflowed)
+
+    def test_handle_position_preserved(self):
+        path = self._file("a.bin")
+        handle = open(path, "r+b", buffering=0)
+        self.addCleanup(handle.close)
+        handle.seek(7)
+        cmd = self._cmd("c2", "import sys\nsys.stdout.buffer.write(b'ab')\n")
+        cmd(_out=sh.RangeRedirect(handle, 8, 16))
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(data[8:10], b"ab")
+        self.assertEqual(handle.tell(), 7)
+
+    def test_merge_required_for_same_interval(self):
+        path = self._file("a.bin")
+        os.link(path, join(self.dir, "b.bin"))
+        cmd = self._cmd(
+            "c3", "import sys\nsys.stdout.write('o')\nsys.stderr.write('e')\n"
+        )
+        self.assertRaises(
+            sh.RangeRedirectError,
+            cmd,
+            _out=sh.RangeRedirect(path, 0, 16),
+            _err=sh.RangeRedirect(join(self.dir, "b.bin"), 0, 16),
+        )
+
+    def test_merge_preserves_write_order(self):
+        path = self._file("a.bin")
+        cmd = self._cmd(
+            "c4",
+            """
+import sys
+for i, chunk in enumerate([b"AAAA", b"BBBB", b"CCCC", b"DDDD"]):
+    (sys.stdout.buffer if i % 2 == 0 else sys.stderr.buffer).write(chunk)
+    (sys.stdout.buffer if i % 2 == 0 else sys.stderr.buffer).flush()
+""",
+        )
+        rc = cmd(
+            _out=sh.RangeRedirect(path, 0, 16),
+            _err=sh.RangeRedirect(path, 0, 16),
+            _out_merge=True,
+            _err_merge=True,
+        )
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(data[:16], b"AAAABBBBCCCCDDDD")
+        self.assertFalse(rc.overflowed)
+
+    def test_partial_overlap_rejected_even_with_merge(self):
+        path = self._file("a.bin")
+        cmd = self._cmd("c5", "import sys\nsys.stdout.write('x')\n")
+        self.assertRaises(
+            sh.RangeRedirectError,
+            cmd,
+            _out=sh.RangeRedirect(path, 0, 16),
+            _err=sh.RangeRedirect(path, 8, 24),
+            _out_merge=True,
+            _err_merge=True,
+        )
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), b"\x00" * 64)
+
+    def test_intra_call_partial_overlap_rejected(self):
+        path = self._file("a.bin", 32)
+        cmd = self._cmd(
+            "c6", "import sys\nsys.stdout.write('abc')\nsys.stderr.write('def')\n"
+        )
+        rc = cmd(
+            _out=sh.RangeRedirect(path, 0, 8),
+            _err=sh.RangeRedirect(path, 8, 16),
+            _return_cmd=True,
+        )
+        with open(path, "rb") as f:
+            data = f.read()
+        # adjacent, non-overlapping intervals are independent: stdout lands in
+        # [0, 8), stderr in [8, 16), with each interval's tail untouched
+        self.assertEqual(data[0:8], b"abc" + b"\x00" * 5)
+        self.assertEqual(data[8:16], b"def" + b"\x00" * 5)
+        self.assertFalse(rc.overflowed)
+
+    def test_overflow_keeps_prefix_and_reports_stream(self):
+        path = self._file("a.bin", 32, fill=b"\x22")
+        cmd = self._cmd(
+            "c7", "import sys\nsys.stderr.buffer.write(b'x' * 40)\n"
+        )
+        rc = cmd(_err=sh.RangeRedirect(path, 8, 16))
+        with open(path, "rb") as f:
+            data = f.read()
+        # the prefix that fit is kept, everything else is untouched
+        self.assertEqual(data[:8], b"\x22" * 8)
+        self.assertEqual(data[8:16], b"x" * 8)
+        self.assertEqual(data[16:], b"\x22" * 16)
+        # the converter exits 0, yet the caller can see which stream overflowed
+        self.assertTrue(rc.overflowed)
+        self.assertEqual(rc.overflowed_streams, ["err"])
+        self.assertEqual(rc.exit_code, 0)
+
+    def test_conflict_between_processes_and_retry(self):
+        path = self._file("a.bin", 96)
+        marker = join(self.dir, "started")
+        cmd = self._cmd(
+            "c8",
+            f"""
+import os, time
+open({marker!r}, "wb").write(b"1")
+time.sleep(0.5)
+import sys
+sys.stdout.buffer.write(b"held")
+""",
+        )
+        holder = cmd(
+            _out=sh.RangeRedirect(path, 16, 32), _bg=True
+        )
+        deadline = time.time() + 5
+        while not exists(marker):
+            self.assertLess(time.time(), deadline)
+            time.sleep(0.01)
+        with open(path, "rb") as f:
+            before = f.read()
+        try:
+            cmd(_out=sh.RangeRedirect(path, 24, 40))
+        except sh.RangeConflictError as e:
+            self.assertEqual(e.conflicts, [(16, 32)])
+        else:
+            self.fail("expected a RangeConflictError")
+        # the loser did not modify the file
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+        holder.wait()
+        # a non-overlapping interval is accepted afterwards
+        cmd(_out=sh.RangeRedirect(path, 48, 64))
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(data[16:32], b"held" + b"\x00" * 12)
+        self.assertEqual(data[48:52], b"held")
+
+    def test_rename_keeps_reservation_with_old_bytes(self):
+        path = self._file("data.bin", 64)
+        archived = join(self.dir, "archived.bin")
+        old_handle = open(path, "r+b", buffering=0)
+        self.addCleanup(old_handle.close)
+        marker = join(self.dir, "renamed")
+        script = join(self.dir, "rename.py")
+        with open(script, "w") as f:
+            f.write(
+                f"""#!{sys.executable}
+import os, time
+open({marker!r}, "wb").write(b"1")
+time.sleep(0.4)
+import sys
+sys.stdout.buffer.write(b"old!")
+"""
+            )
+        os.chmod(script, 0o755)
+        cmd = sh.Command(script).bake(
+            _tty_out=False, _env=baked_env, _return_cmd=True
+        )
+        job = cmd(_out=sh.RangeRedirect(old_handle, 0, 16), _bg=True)
+        deadline = time.time() + 5
+        while not exists(marker):
+            self.assertLess(time.time(), deadline)
+            time.sleep(0.01)
+        os.rename(path, archived)
+        with open(path, "wb") as f:
+            f.write(b"\x00" * 64)
+        # the interval is tracked by file identity, not by name: the *new*
+        # data.bin is a different inode, so the same interval there is free
+        cmd(_out=sh.RangeRedirect(path, 0, 16))
+        # but the *old* inode (now archived.bin) is still reserved
+        archived_handle = open(archived, "r+b", buffering=0)
+        self.addCleanup(archived_handle.close)
+        try:
+            cmd(_out=sh.RangeRedirect(archived_handle, 0, 16))
+        except sh.RangeConflictError:
+            pass
+        else:
+            self.fail("expected a RangeConflictError on the old inode")
+        job.wait()
+        with open(archived, "rb") as f:
+            self.assertEqual(f.read()[:16], b"old!" + b"\x00" * 12)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read()[:16], b"old!" + b"\x00" * 12)
+
+
+    def test_merge_is_local_to_one_call(self):
+        path = self._file("a.bin", 64)
+        marker = join(self.dir, "m")
+        cmd = self._cmd(
+            "cm",
+            f"""
+import os, time, sys
+open({marker!r}, "wb").write(b"1")
+time.sleep(0.4)
+sys.stdout.buffer.write(b"o")
+sys.stderr.buffer.write(b"e")
+""",
+        )
+        held = cmd(
+            _out=sh.RangeRedirect(path, 0, 16),
+            _err=sh.RangeRedirect(path, 0, 16),
+            _out_merge=True,
+            _err_merge=True,
+            _bg=True,
+        )
+        deadline = time.time() + 5
+        while not exists(marker):
+            self.assertLess(time.time(), deadline)
+            time.sleep(0.01)
+        self.assertRaises(
+            sh.RangeConflictError,
+            cmd,
+            _out=sh.RangeRedirect(path, 0, 16),
+            _err=sh.RangeRedirect(path, 0, 16),
+            _out_merge=True,
+            _err_merge=True,
+        )
+        held.wait()
+
+
 class MockTests(BaseTests):
     def test_patch_command_cls(self):
         def fn():
