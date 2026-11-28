@@ -4,25 +4,36 @@ import operator
 
 from petl.compat import next, text_type
 from petl.transform.basics import stack
+from petl.transform.claims import RoundClaimJoinView, round_claim_kwargs
 from petl.transform.joins import keys_from_args, _nonkey_indices
 from petl.util.base import Table, asindices, iterpeek, rowgetter
 from petl.util.lookups import lookup, lookupone
 
 
 def hashjoin(left, right, key=None, lkey=None, rkey=None, cache=True,
-             lprefix=None, rprefix=None, missing=None):
+             lprefix=None, rprefix=None, missing=None, roundclaim=False,
+             **kwargs):
     """Alternative implementation of :func:`petl.transform.joins.join`, where
     the join is executed by constructing an in-memory lookup for the right
     hand table, then iterating over rows from the left hand table.
-    
+
     May be faster and/or more resource efficient where the right table is small
     and the left table is large.
-    
+
     By default data from right hand table is cached to improve performance
     (only available when `key` is given).
 
     Left and right tables with different key fields can be handled via the
     `lkey` and `rkey` arguments.
+
+    When `roundclaim` is True, the join instead reconciles gateway readings
+    (the left table) against the supplier catalogue (the right table) within
+    each station/round, claiming at most one reading per device per round.
+    Set `roundkey` (or both `lroundkey` and `rroundkey`) to name the
+    station/round fields. The reading's device id defaults to its final
+    column and may be overridden via `ldevice`/`rdevice`; a final column named
+    by `reason_field` carries the claim outcome. Inner-join semantics apply:
+    only claimed readings are emitted.
 
     .. versionchanged:: 1.7.16
         To ensure correct results for tables with uneven rows, tables will be
@@ -30,8 +41,15 @@ def hashjoin(left, right, key=None, lkey=None, rkey=None, cache=True,
         argument before joining to ensure correct results.
 
     """
-    
+
     lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    if roundclaim:
+        return RoundClaimJoinView(
+            left, right, lkey=lkey, rkey=rkey, outer=False, use_hash=True,
+            missing=missing, lprefix=lprefix, rprefix=rprefix,
+            buffersize=kwargs.get('buffersize'),
+            tempdir=kwargs.get('tempdir'), cache=cache,
+            **round_claim_kwargs(kwargs))
     return HashJoinView(left, right, lkey=lkey, rkey=rkey, cache=cache,
                         lprefix=lprefix, rprefix=rprefix, missing=missing)
 
@@ -109,19 +127,27 @@ def iterhashjoin(left, right, lkey, rkey, rlookup, lprefix, rprefix):
         
         
 def hashleftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
-                 cache=True, lprefix=None, rprefix=None):
+                 cache=True, lprefix=None, rprefix=None, roundclaim=False,
+                 **kwargs):
     """Alternative implementation of :func:`petl.transform.joins.leftjoin`,
     where the join is executed by constructing an in-memory lookup for the
     right hand table, then iterating over rows from the left hand table.
-    
+
     May be faster and/or more resource efficient where the right table is small
     and the left table is large.
-    
+
     By default data from right hand table is cached to improve performance
     (only available when `key` is given).
 
     Left and right tables with different key fields can be handled via the
     `lkey` and `rkey` arguments.
+
+    When `roundclaim` is True, the join reconciles gateway readings against
+    the supplier catalogue within each station/round. Every reading is
+    emitted exactly once: claimed readings carry their catalogue rows and the
+    reason ``'claimed'``; readings held for manual review carry the catalogue
+    fields filled with `missing` and a reason explaining why. See
+    :func:`hashjoin` for the claiming arguments.
 
     .. versionchanged:: 1.7.16
         To ensure correct results for tables with uneven rows, tables will be
@@ -130,6 +156,13 @@ def hashleftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     """
 
     lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    if roundclaim:
+        return RoundClaimJoinView(
+            left, right, lkey=lkey, rkey=rkey, outer=True, use_hash=True,
+            missing=missing, lprefix=lprefix, rprefix=rprefix,
+            buffersize=kwargs.get('buffersize'),
+            tempdir=kwargs.get('tempdir'), cache=cache,
+            **round_claim_kwargs(kwargs))
     return HashLeftJoinView(left, right, lkey, rkey, missing=missing,
                             cache=cache, lprefix=lprefix, rprefix=rprefix)
 

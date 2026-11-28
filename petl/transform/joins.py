@@ -6,6 +6,7 @@ from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import next, text_type
 from petl.errors import ArgumentError
 from petl.transform.basics import cut, cutout, stack
+from petl.transform.claims import round_claim_kwargs
 from petl.transform.dedup import distinct
 from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, data, header, rowgetter, rowgroupby
@@ -54,7 +55,8 @@ def _nonkey_indices(hdr, indices):
 
 
 def join(left, right, key=None, lkey=None, rkey=None, presorted=False,
-         buffersize=None, tempdir=None, cache=True, lprefix=None, rprefix=None):
+         buffersize=None, tempdir=None, cache=True, lprefix=None,
+         rprefix=None, roundclaim=False, **kwargs):
     """
     Perform an equi-join on the given tables. E.g.::
 
@@ -149,6 +151,13 @@ def join(left, right, key=None, lkey=None, rkey=None, presorted=False,
 
     # TODO don't read data twice (occurs if using natural key)
     lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    if roundclaim:
+        from petl.transform.claims import RoundClaimJoinView
+        return RoundClaimJoinView(
+            left, right, lkey=lkey, rkey=rkey, outer=False, use_hash=False,
+            lprefix=lprefix, rprefix=rprefix,
+            buffersize=buffersize, tempdir=tempdir, cache=cache,
+            **round_claim_kwargs(kwargs))
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, buffersize=buffersize, tempdir=tempdir,
                     cache=cache, lprefix=lprefix, rprefix=rprefix)
@@ -187,7 +196,7 @@ class JoinView(Table):
 
 def leftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
              presorted=False, buffersize=None, tempdir=None, cache=True,
-             lprefix=None, rprefix=None):
+             lprefix=None, rprefix=None, roundclaim=False, **kwargs):
     """
     Perform a left outer join on the given tables. E.g.::
 
@@ -229,6 +238,13 @@ def leftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
 
     # TODO don't read data twice (occurs if using natural key)
     lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    if roundclaim:
+        from petl.transform.claims import RoundClaimJoinView
+        return RoundClaimJoinView(
+            left, right, lkey=lkey, rkey=rkey, outer=True, use_hash=False,
+            missing=missing, lprefix=lprefix, rprefix=rprefix,
+            buffersize=buffersize, tempdir=tempdir, cache=cache,
+            **round_claim_kwargs(kwargs))
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, leftouter=True, rightouter=False,
                     missing=missing, buffersize=buffersize, tempdir=tempdir,
