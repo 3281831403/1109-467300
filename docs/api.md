@@ -174,3 +174,47 @@ what gets sent over the wire.*
 * `.auth` - **tuple[str, str]**
 * `.headers` - **Headers**
 * `.ssl_context` - **SSLContext**
+
+## `RecordingTransport`
+
+*An async transport that records interactions from a local stand-in.*
+
+* `def __init__(transport, [recording], [business_id_key], [occurrence_key], [metadata], [default_business_id])`
+* `.recording` - **Recording**
+* `def checkpoint(name)` - **Position**
+* `async def wait_for(business_id, occurrence, [direction], [chunk], [name], [interaction], [timeout])` - **Position or None**
+* `def record_wait(business_id, occurrence, [direction], [chunk], [name], [interaction])` - **Position or None**
+* `def save(path)`
+* `def to_json()`
+
+## `ReplayTransport`
+
+*An async transport that replays a recording without network access.*
+
+* `def __init__(recording, [business_id_key], [occurrence_key], [metadata], [strict])`
+* `.recording` - **Recording**
+
+## `Recording`
+
+*A container for recorded interactions.*
+
+* `def __init__([interactions])`
+* `def add(interaction)`
+* `def get((business_id, occurrence))` - **RecordedInteraction or None**
+* `def to_dict()` - **dict**
+* `def to_json()` - **str**
+* `def save(path)`
+* `@classmethod def load(path)` - **Recording**
+* `@classmethod def from_dict(data)` - **Recording**
+* `@classmethod def from_json(data)` - **Recording**
+
+## `Position`
+
+*A position inside a recorded interaction.*
+
+* `def __init__(business_id, occurrence, [direction], [chunk])`
+* `.business_id` - **str**
+* `.occurrence` - **int**
+* `.direction` - `"request"` or `"response"`
+* `.chunk` - **int**
+* `.chunk_number` - **int**

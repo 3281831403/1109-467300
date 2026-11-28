@@ -49,13 +49,21 @@ __all__ = [
     "HTTPStatusError",
     "InvalidURL",
     "LocalProtocolError",
+    "MissingConfirmationError",
     "NetworkError",
     "PoolTimeout",
     "ProtocolError",
     "ProxyError",
     "ReadError",
     "ReadTimeout",
+    "RecordReplayError",
+    "RecordingError",
     "RemoteProtocolError",
+    "ReplayError",
+    "ReplayInteractionNotFoundError",
+    "ReplayMismatchError",
+    "ReplayMissingConfirmationError",
+    "ReplayRequestMismatchError",
     "RequestError",
     "RequestNotRead",
     "ResponseNotRead",
@@ -359,6 +367,110 @@ class RequestNotRead(StreamError):
             " without having called `read()`."
         )
         super().__init__(message)
+
+
+class RecordReplayError(Exception):
+    """
+    Base class for errors raised while recording or replaying interactions.
+    """
+
+
+class RecordingError(RecordReplayError):
+    """
+    An error occurred while recording HTTP interactions.
+    """
+
+
+class ReplayError(RecordReplayError):
+    """
+    An error occurred while replaying recorded HTTP interactions.
+    """
+
+
+class ReplayInteractionNotFoundError(ReplayError):
+    """
+    No recorded interaction matched a replayed request.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        business_id: str | None = None,
+        occurrence: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.business_id = business_id
+        self.occurrence = occurrence
+
+
+class ReplayMismatchError(ReplayError):
+    """
+    A replayed request did not match its recorded request chunk.
+
+    The ``business_id``, ``occurrence``, ``direction`` and ``chunk``
+    attributes identify the exact recorded position that mismatched.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        business_id: str | None = None,
+        occurrence: int | None = None,
+        direction: str | None = None,
+        chunk: int | None = None,
+        expected: bytes | None = None,
+        actual: bytes | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.business_id = business_id
+        self.occurrence = occurrence
+        self.direction = direction
+        self.chunk = chunk
+        self.expected = expected
+        self.actual = actual
+
+    @property
+    def chunk_number(self) -> int | None:
+        return None if self.chunk is None else self.chunk + 1
+
+
+class ReplayRequestMismatchError(ReplayMismatchError):
+    """
+    A replayed request chunk did not match the recorded request chunk.
+    """
+
+
+class MissingConfirmationError(ReplayError):
+    """
+    A replayed interaction was waiting for a confirmation that never arrived.
+
+    The ``business_id``, ``occurrence``, ``direction`` and ``chunk``
+    attributes identify the interaction position that is missing.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        business_id: str | None = None,
+        occurrence: int | None = None,
+        direction: str | None = None,
+        chunk: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.business_id = business_id
+        self.occurrence = occurrence
+        self.direction = direction
+        self.chunk = chunk
+
+
+class ReplayMissingConfirmationError(MissingConfirmationError):
+    """
+    A replayed interaction was waiting for another interaction, but that
+    interaction completed without producing the expected confirmation.
+    """
 
 
 @contextlib.contextmanager

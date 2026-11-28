@@ -268,6 +268,88 @@ client = httpx.Client(transport=transport)
 For more advanced use-cases you might want to take a look at either [the third-party
 mocking library, RESPX](https://lundberg.github.io/respx/), or the [pytest-httpx library](https://github.com/Colin-b/pytest_httpx).
 
+## Recording and replay transports
+
+When a test runs against a local stand-in transport, the resulting HTTP
+exchanges can be captured and replayed later in another process. This is
+useful for debugging interactions that involve streaming requests and
+responses, and for preserving the relative ordering of concurrent
+requests.
+
+`httpx.RecordingTransport` wraps an async transport and records each
+interaction. Each request carries a business ID and an occurrence number
+in its extensions:
+
+```python
+import httpx
+
+request = httpx.Request(
+    "POST",
+    "https://reports.example.org/report",
+    content=body,
+    extensions={"business_id": "A", "occurrence": 1},
+)
+
+transport = httpx.RecordingTransport(stand_in)
+async with httpx.AsyncClient(transport=transport) as client:
+    response = await client.send(request)
+
+transport.save("report-recording.json")
+```
+
+The stand-in can declare dependencies between concurrent interactions
+with `wait_for()`. A wait names the other interaction and the request or
+response chunk it needs to reach:
+
+```python
+class StandIn(httpx.AsyncBaseTransport):
+    def __init__(self, recorder):
+        self.recorder = recorder
+
+    async def handle_async_request(self, request):
+        ...
+
+        async def stream():
+            # Wait until B has consumed its first request chunk.
+            await self.recorder.wait_for(
+                "B", 1, direction="request", chunk=0
+            )
+            yield b"schema-v7"
+
+            # Wait for a semantic confirmation from B.
+            await self.recorder.wait_for(name="B-confirmed")
+            yield b"manifest"
+
+        return httpx.Response(200, stream=stream())
+```
+
+The other interaction declares the checkpoint with `checkpoint()`:
+
+```python
+self.recorder.checkpoint("B-confirmed")
+```
+
+`httpx.ReplayTransport` serves the saved interactions without any network
+access. Recorded waits are enforced, so interactions that depend on each
+other keep their original ordering, while interactions that are not
+related may be started in any order:
+
+```python
+recording = httpx.Recording.load("report-recording.json")
+transport = httpx.ReplayTransport(recording)
+
+async with httpx.AsyncClient(transport=transport) as client:
+    response = await client.send(request)
+```
+
+Only the request chunks that the stand-in actually consumed are read
+during replay. If a replayed request chunk does not match the recording,
+`httpx.ReplayMismatchError` identifies the business ID, occurrence,
+direction, and chunk. If an interaction is waiting for a confirmation
+that its peer never produces, `httpx.ReplayMissingConfirmationError`
+identifies the missing interaction, so a failure caused by a cancelled or
+mismatched peer is not mistaken for a successful replay.
+
 ## Mounting transports
 
 You can also mount transports against given schemes or domains, to control
