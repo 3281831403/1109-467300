@@ -192,6 +192,20 @@ class TestMarkupHierarchicalMachine(TestMarkupMachine):
         markup = {k: v for k, v in machine.markup.items() if v and k != 'models'}
         self.assertEqual(dict(initial='A', states=states, name='TestMachine', model_attribute='state'), markup)
 
+    def test_outlet_map_markup_round_trip(self):
+        states = [
+            {'name': 'inspect', 'children': ['waiting', 'cleared', 'repair', 'quarantine'],
+             'outlet_map': {'cleared': 'handoff', 'quarantine': 'manual'}},
+            'handoff', 'manual', 'parked',
+        ]
+        machine = self.machine_cls(states=states, initial='inspect_waiting', auto_transitions=False)
+        inspect_def = next(state for state in machine.markup['states'] if state['name'] == 'inspect')
+        self.assertEqual({'cleared': 'handoff', 'quarantine': 'manual'}, inspect_def['outlet_map'])
+
+        rebuilt = self.machine_cls(markup=machine.markup)
+        self.assertEqual({'cleared': 'handoff', 'quarantine': 'manual'},
+                         rebuilt.states['inspect'].outlet_map)
+
 
 @skipIf(enum is None, "enum is not available")
 class TestMarkupMachineEnum(TestMarkupMachine):

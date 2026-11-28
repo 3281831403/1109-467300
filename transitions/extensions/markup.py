@@ -164,6 +164,9 @@ class MarkupMachine(Machine):
                 s_def['name'] = state_name.name
             else:
                 s_def['name'] = state_name
+            outlet_map = getattr(state, 'outlet_map', None)
+            if outlet_map:
+                s_def['outlet_map'] = dict(outlet_map)
             if getattr(state, 'states', []):
                 with self(state_name):
                     self._convert_states_and_transitions(s_def)

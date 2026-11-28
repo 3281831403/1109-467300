@@ -764,6 +764,243 @@ class TestNestedTransitions(TestTransitions):
         self.assertEqual(1, final_mock_machine.call_count)
 
 
+class TestOutletMapping(TestCase):
+    """Covers optional outlet maps for reusable hierarchical machines.
+
+    A validation template is embedded into a channel package which is in turn embedded into a
+    north and a south region. The template keeps its original rule order while its outcome states
+    can be redirected to region specific outlets.
+    """
+
+    separator = NestedState.separator
+
+    def setUp(self):
+        self.machine_cls = HierarchicalMachine
+        self.quality = QualityService()
+        self.flags = {'cleared': False, 'repairable': False, 'quarantinable': False}
+        self.template = self._build_template()
+        self.package = self._build_package(self.template)
+        self.north = self._build_region('north', self.package, 'northstore',
+                                        manual_outlet='northreview')
+        self.south = self._build_region('south', self.package, 'southstore',
+                                        manual_outlet=None)
+        for machine in (self.template, self.package, self.north, self.south):
+            machine.is_cleared = lambda event: self.flags['cleared']
+            machine.is_repairable = lambda event: self.flags['repairable']
+            machine.is_quarantinable = lambda event: self.flags['quarantinable']
+
+    def _build_template(self):
+        states = ['waiting', 'cleared', 'repair', 'quarantine']
+        transitions = [
+            {'trigger': 'submit', 'source': 'waiting', 'dest': 'cleared',
+             'conditions': 'is_cleared', 'prepare': self.quality.record_cleared},
+            {'trigger': 'submit', 'source': 'waiting', 'dest': 'repair',
+             'conditions': 'is_repairable', 'prepare': self.quality.record_repair},
+            {'trigger': 'submit', 'source': 'waiting', 'dest': 'quarantine',
+             'conditions': 'is_quarantinable', 'prepare': self.quality.record_quarantine},
+        ]
+        return self.machine_cls(states=states, transitions=transitions, initial='waiting',
+                                auto_transitions=False, send_event=True)
+
+    def _build_package(self, template):
+        states = [
+            {'name': 'inspect', 'children': template,
+             'outlet_map': {'cleared': 'handoff', 'quarantine': 'manual'}},
+            'handoff', 'manual', 'parked',
+        ]
+        transitions = [['submit', 'inspect', 'parked']]
+        return self.machine_cls(states=states, transitions=transitions,
+                                initial='inspect_waiting', auto_transitions=False, send_event=True)
+
+    def _build_region(self, name, package, store, manual_outlet):
+        outlet_map = {'handoff': store}
+        states = [
+            {'name': name, 'children': package, 'outlet_map': outlet_map},
+            store, 'manual',
+        ]
+        if manual_outlet is not None:
+            outlet_map['manual'] = manual_outlet
+            states.append(manual_outlet)
+        return self.machine_cls(states=states, initial='%s_inspect_waiting' % name,
+                                auto_transitions=False, send_event=True)
+
+    def _reset(self, machine, start, **flags):
+        self.flags.update(cleared=False, repairable=False, quarantinable=False)
+        self.flags.update(flags)
+        self.quality.records.clear()
+        machine.set_state(start)
+
+    def _attempts(self):
+        return [rule for rule, _ in self.quality.records]
+
+    def _repair_paths(self):
+        return [path for _, path in self.quality.records]
+
+    def test_standalone_template_keeps_local_outcomes(self):
+        for flag, dest in (('cleared', 'cleared'), ('repairable', 'repair'),
+                           ('quarantinable', 'quarantine')):
+            self._reset(self.template, 'waiting', **{flag: True})
+            self.assertTrue(self.template.submit())
+            self.assertEqual(dest, self.template.state)
+            self.assertTrue(all(path == 'repair' for path in self._repair_paths()))
+        self._reset(self.template, 'waiting')
+        self.assertFalse(self.template.may_submit())
+        self.assertEqual('waiting', self.template.state)
+        self.assertEqual(['cleared', 'repair', 'quarantine'], self._attempts())
+
+    def test_package_outlets_and_parked_fallback(self):
+        self._reset(self.package, 'inspect_waiting', cleared=True)
+        self.package.submit()
+        self.assertEqual('handoff', self.package.state)
+        self.assertEqual(['cleared'], self._attempts())
+
+        self._reset(self.package, 'inspect_waiting', repairable=True)
+        self.package.submit()
+        self.assertEqual('inspect_repair', self.package.state)
+        self.assertEqual(['cleared', 'repair'], self._attempts())
+
+        self._reset(self.package, 'inspect_waiting', quarantinable=True)
+        self.package.submit()
+        self.assertEqual('manual', self.package.state)
+        self.assertEqual(['cleared', 'repair', 'quarantine'], self._attempts())
+
+        self._reset(self.package, 'inspect_waiting')
+        self.package.submit()
+        self.assertEqual('parked', self.package.state)
+        self.assertEqual(['cleared', 'repair', 'quarantine'], self._attempts())
+
+    def test_north_region_outlets(self):
+        start = 'north_inspect_waiting'
+        self._reset(self.north, start, cleared=True, repairable=True)
+        self.north.submit()
+        self.assertEqual('northstore', self.north.state)
+        self.assertEqual(['cleared'], self._attempts())
+        self.assertEqual(['north_inspect_repair'], self._repair_paths())
+
+        self._reset(self.north, start, repairable=True)
+        self.north.submit()
+        self.assertEqual('north_inspect_repair', self.north.state)
+        self.assertEqual(['cleared', 'repair'], self._attempts())
+
+        self._reset(self.north, start, quarantinable=True)
+        self.north.submit()
+        self.assertEqual('northreview', self.north.state)
+        self.assertEqual(['cleared', 'repair', 'quarantine'], self._attempts())
+
+        self._reset(self.north, start)
+        self.north.submit()
+        self.assertEqual('north_parked', self.north.state)
+
+    def test_south_region_keeps_local_manual_outlet(self):
+        start = 'south_inspect_waiting'
+        self._reset(self.south, start, cleared=True, repairable=True)
+        self.south.submit()
+        self.assertEqual('southstore', self.south.state)
+        self.assertEqual(['cleared'], self._attempts())
+
+        self._reset(self.south, start, repairable=True)
+        self.south.submit()
+        self.assertEqual('south_inspect_repair', self.south.state)
+
+        # quarantine is not remapped and therefore stays inside the package even though the
+        # region also defines a top level state called 'manual'
+        self._reset(self.south, start, quarantinable=True)
+        self.south.submit()
+        self.assertEqual('south_manual', self.south.state)
+        self.assertEqual(['cleared', 'repair', 'quarantine'], self._attempts())
+
+        self._reset(self.south, start)
+        self.south.submit()
+        self.assertEqual('south_parked', self.south.state)
+
+    def test_may_and_submit_prepare_the_same_rules(self):
+        cases = [
+            (self.north, 'north_inspect_waiting', {'cleared': True, 'repairable': True}),
+            (self.north, 'north_inspect_waiting', {'repairable': True}),
+            (self.north, 'north_inspect_waiting', {'quarantinable': True}),
+            (self.north, 'north_inspect_waiting', {}),
+            (self.south, 'south_inspect_waiting', {'quarantinable': True}),
+            (self.south, 'south_inspect_waiting', {}),
+        ]
+        for machine, start, flags in cases:
+            self._reset(machine, start, **flags)
+            may = machine.may_submit()
+            may_records = list(self.quality.records)
+            may_state = machine.state
+            self.quality.records.clear()
+            machine.submit()
+            self.assertEqual(may_records, list(self.quality.records))
+            self.assertEqual(start, may_state)
+            # the package provides an unconditional 'parked' fallback, so a submit is always possible
+            self.assertTrue(may)
+
+    def test_may_does_not_change_state_or_run_enter_exit_callbacks(self):
+        entered = []
+        exited = []
+        template = self.machine_cls(
+            states=[
+                {'name': 'waiting',
+                 'on_enter': lambda event: entered.append('waiting'),
+                 'on_exit': lambda event: exited.append('waiting')},
+                {'name': 'cleared', 'on_enter': lambda event: entered.append('cleared')},
+                'repair', 'quarantine',
+            ],
+            transitions=[
+                {'trigger': 'submit', 'source': 'waiting', 'dest': 'cleared',
+                 'conditions': 'is_cleared', 'prepare': self.quality.record_cleared},
+            ], initial='waiting', auto_transitions=False, send_event=True)
+        package = self.machine_cls(
+            states=[
+                {'name': 'inspect', 'children': template,
+                 'outlet_map': {'cleared': 'handoff'}},
+                {'name': 'handoff', 'on_enter': lambda event: entered.append('handoff')},
+            ], initial='inspect_waiting', auto_transitions=False, send_event=True)
+        package.is_cleared = lambda event: True
+        self.assertTrue(package.may_submit())
+        self.assertEqual('inspect_waiting', package.state)
+        self.assertEqual([], entered)
+        self.assertEqual([], exited)
+        package.submit()
+        self.assertEqual('handoff', package.state)
+        self.assertNotIn('cleared', entered)
+        self.assertIn('handoff', entered)
+
+    def test_outlet_map_coexists_with_remap(self):
+        counter = self.machine_cls(
+            states=['1', '2', 'finished'],
+            transitions=[['done', '2', 'finished']], initial='1', auto_transitions=False)
+        machine = self.machine_cls(
+            states=[
+                'A',
+                {'name': 'wrap', 'children': counter,
+                 'remap': {'finished': 'A'},
+                 'outlet_map': {'1': 'A'}},
+            ], initial='A', auto_transitions=False)
+        wrap = machine.states['wrap']
+        self.assertEqual({'1': 'A'}, wrap.outlet_map)
+        self.assertNotIn('wrap_finished', machine.get_nested_state_names())
+
+
+class QualityService(object):
+    """Records each rule attempt together with the global repair path of its installation."""
+
+    def __init__(self):
+        self.records = []
+
+    def _record(self, rule, event_data):
+        repair_path = event_data.machine.get_global_name('repair')
+        self.records.append((rule, repair_path))
+
+    def record_cleared(self, event_data):
+        self._record('cleared', event_data)
+
+    def record_repair(self, event_data):
+        self._record('repair', event_data)
+
+    def record_quarantine(self, event_data):
+        self._record('quarantine', event_data)
+
+
 class TestSeparatorsBase(TestCase):
 
     separator = default_separator

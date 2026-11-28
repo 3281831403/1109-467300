@@ -76,7 +76,9 @@ class NestedAsyncEvent(NestedEvent):
     transitions: DefaultDict[str, List[NestedAsyncTransition]]  # type: ignore
 
     async def trigger_nested(self, event_data: AsyncEventData) -> bool: ...  # type: ignore[override]
+    async def check_nested(self, event_data: AsyncEventData) -> bool: ...  # type: ignore[override]
     async def _process(self, event_data: AsyncEventData) -> bool: ...  # type: ignore[override]
+    async def _check(self, event_data: AsyncEventData) -> None: ...  # type: ignore[override]
 
 class AsyncMachine(Machine):
     state_cls: Type[NestedAsyncState]

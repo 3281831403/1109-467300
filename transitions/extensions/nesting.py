@@ -152,6 +152,68 @@ class NestedEvent(Event):
             if event_data.result:
                 break
 
+    def check_nested(self, event_data):
+        """Evaluates the transitions of the current scope without changing the model state.
+        Preparation callbacks and conditions are executed in the same order and scope as in
+        :func:`NestedEvent.trigger_nested` so that a ``may_<trigger>`` check prepares exactly the
+        same rules as an actual trigger would.
+        Args:
+            event_data (NestedEventData): The currently evaluated event.
+        Returns:
+            bool indicating whether one of the transitions can be executed.
+        """
+        machine = event_data.machine
+        model = event_data.model
+        state_tree = machine.build_state_tree(getattr(model, machine.model_attribute), machine.state_cls.separator)
+        state_tree = reduce(dict.get, machine.get_global_name(join=False), state_tree)
+        ordered_states = resolve_order(state_tree)
+        done = set()
+        event_data.event = self
+        for state_path in ordered_states:
+            state_name = machine.state_cls.separator.join(state_path)
+            if state_name not in done and state_name in self.transitions:
+                event_data.state = machine.get_state(state_name)
+                event_data.source_name = state_name
+                event_data.source_path = copy.copy(state_path)
+                event_data.result = False
+                self._check(event_data)
+                if event_data.result:
+                    elems = state_path
+                    while elems:
+                        done.add(machine.state_cls.separator.join(elems))
+                        elems.pop()
+        return event_data.result
+
+    def _check(self, event_data):
+        """Check-only counterpart of :func:`NestedEvent._process` running preparations and conditions
+        without executing enter/exit callbacks or changing the model state."""
+        machine = event_data.machine
+        machine.callbacks(machine.prepare_event, event_data)
+        _LOGGER.debug("%sExecuted machine preparation callbacks before conditions.", machine.name)
+        for trans in self.transitions[event_data.source_name]:
+            event_data.transition = trans
+            effective_dest = trans._effective_dest(event_data)
+            outlet = trans.dest is not None and effective_dest != trans.dest
+            try:
+                if outlet:
+                    with machine():
+                        _ = machine.get_state(effective_dest)
+                else:
+                    _ = machine.get_state(effective_dest) if effective_dest is not None else trans.source
+            except ValueError:
+                continue
+            try:
+                machine.callbacks(trans.prepare, event_data)
+                if all(cond.check(event_data) for cond in trans.conditions):
+                    event_data.result = True
+                    break
+            except BaseException as err:
+                event_data.error = err
+                if machine.on_exception:
+                    machine.callbacks(machine.on_exception, event_data)
+                else:
+                    raise
+
 
 class NestedEventData(EventData):
     """Collection of relevant data related to the ongoing nested transition attempt."""
@@ -180,13 +242,15 @@ class NestedState(State):
     dynamic_methods = State.dynamic_methods + ["on_final"]
 
     def __init__(self, name, on_enter=None, on_exit=None, ignore_invalid_triggers=None, final=False, initial=None,
-                 on_final=None):
+                 on_final=None, outlet_map=None):
         super(NestedState, self).__init__(name=name, on_enter=on_enter, on_exit=on_exit,
                                           ignore_invalid_triggers=ignore_invalid_triggers, final=final)
         self.initial = initial
         self.events = {}
         self.states = OrderedDict()
         self.on_final = listify(on_final)
+        # maps local outcome states of an embedded machine to outlets of the surrounding scope
+        self.outlet_map = dict(outlet_map) if outlet_map else {}
         self._scope = []
 
     def add_substate(self, state):
@@ -236,8 +300,33 @@ class NestedState(State):
 class NestedTransition(Transition):
     """A transition which handles entering and leaving nested states."""
 
+    def _effective_dest(self, event_data):
+        """Returns the transition destination with outlet maps of enclosing installations applied.
+        Args:
+            event_data (NestedEventData): The currently processed event.
+        Returns:
+            str or None: The mapped global destination, the local destination when unmapped or None for
+                internal transitions.
+        """
+        if self.dest is None:
+            return None
+        mapped = event_data.machine._resolve_outlet_destination(self.dest)
+        return mapped if mapped is not None else self.dest
+
     def _resolve_transition(self, event_data):
-        dst_name_path = self.dest.split(event_data.machine.state_cls.separator)
+        # the effective (possibly globally mapped) destination has to be computed while the machine
+        # is still in the scope of the embedded transition
+        effective_dest = self._effective_dest(event_data)
+        outlet = self.dest is not None and effective_dest != self.dest
+        if outlet:
+            # outlet transitions address a global destination and therefore have to be resolved
+            # from the machine root rather than relative to the currently entered scope
+            with event_data.machine():
+                return self._resolve_transition_path(event_data, effective_dest)
+        return self._resolve_transition_path(event_data, effective_dest)
+
+    def _resolve_transition_path(self, event_data, effective_dest):
+        dst_name_path = effective_dest.split(event_data.machine.state_cls.separator)
         _ = event_data.machine.get_state(dst_name_path)
         state_tree = event_data.machine.build_state_tree(
             listify(getattr(event_data.model, event_data.machine.model_attribute)),
@@ -508,6 +597,7 @@ class HierarchicalMachine(Machine):
             **kwargs additional keyword arguments used by state mixins.
         """
         remap = kwargs.pop('remap', None)
+        outlet_map = kwargs.pop('outlet_map', None)
         ignore = self.ignore_invalid_triggers if ignore_invalid_triggers is None else ignore_invalid_triggers
 
         for state in listify(states):
@@ -517,18 +607,22 @@ class HierarchicalMachine(Machine):
                 elif isinstance(state.value, dict):
                     state = dict(name=state, **state.value)
             if isinstance(state, string_types):
-                self._add_string_state(state, on_enter, on_exit, ignore, remap, **kwargs)
+                self._add_string_state(state, on_enter, on_exit, ignore, remap,
+                                       outlet_map=outlet_map, **kwargs)
             elif isinstance(state, Enum):
-                self._add_enum_state(state, on_enter, on_exit, ignore, remap, **kwargs)
+                self._add_enum_state(state, on_enter, on_exit, ignore, remap,
+                                     outlet_map=outlet_map, **kwargs)
             elif isinstance(state, dict):
-                self._add_dict_state(state, ignore, remap, **kwargs)
+                self._add_dict_state(state, ignore, remap, outlet_map=outlet_map, **kwargs)
             elif isinstance(state, NestedState):
                 if state.name in self.states:
                     raise ValueError("State {0} cannot be added since it already exists.".format(state.name))
+                if outlet_map:
+                    state.outlet_map.update(outlet_map)
                 self.states[state.name] = state
                 self._init_state(state)
             elif isinstance(state, HierarchicalMachine):
-                self._add_machine_states(state, remap)
+                self._add_machine_states(state, remap, outlet_map=outlet_map)
             elif isinstance(state, State) and not isinstance(state, NestedState):
                 raise ValueError("A passed state object must derive from NestedState! "
                                  "A default State object is not sufficient")
@@ -564,6 +658,46 @@ class HierarchicalMachine(Machine):
             else:
                 raise ValueError("State '{0}' not found in local states.".format(state))
         return self.state_cls.separator.join(domains) if join else domains
+
+    def _resolve_outlet_destination(self, dest):
+        """Resolves a local transition destination against the outlet maps of the states enclosing
+        the current scope. Outlet maps are evaluated from the innermost to the outermost installation
+        so that the same embedded machine can be mounted multiple times with different outlets.
+        Each applied mapping exits the scope of the state that carries it; whenever the current name
+        is not mapped at a level, it is kept as a concrete state of the remaining scope. This prevents
+        collisions with equally named states outside the installation.
+        Args:
+            dest (str): The local destination of a transition of an embedded machine.
+        Returns:
+            str or None: The global destination of the mapped outlet or None if the destination
+                is not mapped and should be resolved within the current scope.
+        """
+        if not isinstance(dest, string_types):
+            return None
+        separator = self.state_cls.separator
+        remaining = dest.split(separator)
+        prefix = copy.copy(self.prefix_path)
+        enclosing = []
+        with self():
+            scoped_states = self.states
+            for name in prefix:
+                state_obj = scoped_states[name]
+                enclosing.append(state_obj)
+                scoped_states = state_obj.states
+        depth = len(prefix)
+        mapped = False
+        for state_obj in reversed(enclosing):
+            outlet_map = getattr(state_obj, 'outlet_map', None)
+            if outlet_map and remaining[0] in outlet_map:
+                remaining = outlet_map[remaining[0]].split(separator) + remaining[1:]
+                depth -= 1
+                mapped = True
+            else:
+                break
+        if not mapped:
+            return None
+        return separator.join(prefix[:depth] + remaining)
+
 
     def get_nested_state_names(self):
         """Returns a list of global names of all states of a machine.
@@ -760,43 +894,41 @@ class HierarchicalMachine(Machine):
                 delattr(model, trigger)
 
     def _can_trigger(self, model, trigger, *args, **kwargs):
-        state_tree = self.build_state_tree(getattr(model, self.model_attribute), self.state_cls.separator)
-        ordered_states = resolve_order(state_tree)
+        event_data = NestedEventData(state=None, event=None, machine=self, model=model,
+                                     args=args, kwargs=kwargs)
+        event_data.result = None
         with self():
-            return any(
-                self._can_trigger_nested(model, trigger, state_path, *args, **kwargs)
-                for state_path in ordered_states
-            )
+            res = self._can_trigger_nested(event_data, trigger, None)
+        return bool(res)
 
-    def _can_trigger_nested(self, model, trigger, path, *args, **kwargs):
-        if trigger in self.events:
-            source_path = copy.copy(path)
-            while source_path:
-                event_data = EventData(self.get_state(source_path), Event(name=trigger, machine=self), self, model,
-                                       args, kwargs)
-                state_name = self.state_cls.separator.join(source_path)
-                for transition in self.events[trigger].transitions.get(state_name, []):
-                    try:
-                        _ = self.get_state(transition.dest) if transition.dest is not None else transition.source
-                    except ValueError:
-                        continue
-                    event_data.transition = transition
-                    try:
-                        self.callbacks(self.prepare_event, event_data)
-                        self.callbacks(transition.prepare, event_data)
-                        if all(c.check(event_data) for c in transition.conditions):
-                            return True
-                    except BaseException as err:
-                        event_data.error = err
-                        if self.on_exception:
-                            self.callbacks(self.on_exception, event_data)
-                        else:
-                            raise
-                source_path.pop(-1)
-        if path:
-            with self(path.pop(0)):
-                return self._can_trigger_nested(model, trigger, path, *args, **kwargs)
-        return False
+    def _can_trigger_nested(self, event_data, trigger, state_tree):
+        """Check-only counterpart of :func:`HierarchicalMachine._trigger_event_nested`.
+        It traverses the state tree in exactly the same order and uses the same scopes as an actual
+        trigger but only runs preparation callbacks and condition checks.
+        Args:
+            event_data (NestedEventData): The event data used to collect the check result.
+            trigger (str): The name of the trigger to evaluate.
+            state_tree (OrderedDict or None): The state tree branch currently investigated.
+        Returns:
+            bool or None: Whether the trigger can be executed from the current state.
+        """
+        model = event_data.model
+        if state_tree is None:
+            state_tree = self.build_state_tree(listify(getattr(model, self.model_attribute)),
+                                               self.state_cls.separator)
+        res = {}
+        for key, value in state_tree.items():
+            if value:
+                with self(key):
+                    tmp = self._can_trigger_nested(event_data, trigger, value)
+                    if tmp is not None:
+                        res[key] = tmp
+            if res.get(key, False) is False and trigger in self.events:
+                event_data.event = self.events[trigger]
+                tmp = event_data.event.check_nested(event_data)
+                if tmp is not None:
+                    res[key] = tmp
+        return None if not res or all(v is None for v in res.values()) else any(res.values())
 
     def get_triggers(self, *args):
         """Extends transitions.core.Machine.get_triggers to also include parent state triggers."""
@@ -958,11 +1090,12 @@ class HierarchicalMachine(Machine):
             for a_state in self.states.values():
                 self._add_model_to_state(a_state, model)
 
-    def _add_dict_state(self, state, ignore_invalid_triggers, remap, **kwargs):
+    def _add_dict_state(self, state, ignore_invalid_triggers, remap, outlet_map=None, **kwargs):
         if remap is not None and state['name'] in remap:
             return
         state = state.copy()  # prevent messing with the initially passed dict
         remap = state.pop('remap', None)
+        outlet_map = state.pop('outlet_map', outlet_map)
         if 'ignore_invalid_triggers' not in state:
             state['ignore_invalid_triggers'] = ignore_invalid_triggers
 
@@ -976,6 +1109,8 @@ class HierarchicalMachine(Machine):
             state_children = state.pop('children', state.pop('states', []))
         transitions = state.pop('transitions', [])
         new_state = self._create_state(**state)
+        if outlet_map:
+            new_state.outlet_map.update(outlet_map)
         self.states[new_state.name] = new_state
         self._init_state(new_state)
         remapped_transitions = []
@@ -988,7 +1123,8 @@ class HierarchicalMachine(Machine):
 
         self.add_transitions(remapped_transitions)
 
-    def _add_enum_state(self, state, on_enter, on_exit, ignore_invalid_triggers, remap, **kwargs):
+    def _add_enum_state(self, state, on_enter, on_exit, ignore_invalid_triggers, remap,
+                        outlet_map=None, **kwargs):
         if remap is not None and state.name in remap:
             return
         if self.state_cls.separator in state.name:
@@ -998,11 +1134,14 @@ class HierarchicalMachine(Machine):
         if state.name in self.states:
             raise ValueError("State {0} cannot be added since it already exists.".format(state.name))
         new_state = self._create_state(state, on_enter=on_enter, on_exit=on_exit,
-                                       ignore_invalid_triggers=ignore_invalid_triggers, **kwargs)
+                                       ignore_invalid_triggers=ignore_invalid_triggers,
+                                       outlet_map=outlet_map, **kwargs)
         self.states[new_state.name] = new_state
         self._init_state(new_state)
 
-    def _add_machine_states(self, state, remap):
+    def _add_machine_states(self, state, remap, outlet_map=None):
+        # outlet_map belongs to the wrapping state of an embedded machine and is attached there;
+        # the embedded machine's own states are added into that scope unchanged
         new_states = [s for s in state.states.values() if remap is None or (s.name if hasattr(s, "name") else s) not in remap]
         self.add_states(new_states)
         for evt in state.events.values():

@@ -26,7 +26,8 @@ import copy
 
 from ..core import State, Condition, Transition, EventData, listify
 from ..core import Event, MachineError, Machine
-from .nesting import HierarchicalMachine, NestedState, NestedEvent, NestedTransition, resolve_order
+from .nesting import HierarchicalMachine, NestedState, NestedEvent, NestedTransition, \
+    NestedEventData, resolve_order
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -268,6 +269,62 @@ class NestedAsyncEvent(NestedEvent):
             event_data.result = await trans.execute(event_data)
             if event_data.result:
                 break
+
+    async def check_nested(self, event_data):
+        """Asynchronous check-only counterpart of
+        :func:`NestedEvent.trigger_nested` that runs preparations and conditions without changing
+        the model state."""
+        machine = event_data.machine
+        model = event_data.model
+        state_tree = machine.build_state_tree(getattr(model, machine.model_attribute), machine.state_cls.separator)
+        state_tree = reduce(dict.get, machine.get_global_name(join=False), state_tree)
+        ordered_states = resolve_order(state_tree)
+        done = set()
+        event_data.event = self
+        for state_path in ordered_states:
+            state_name = machine.state_cls.separator.join(state_path)
+            if state_name not in done and state_name in self.transitions:
+                event_data.state = machine.get_state(state_name)
+                event_data.source_name = state_name
+                event_data.source_path = copy.copy(state_path)
+                event_data.result = False
+                await self._check(event_data)
+                if event_data.result:
+                    elems = state_path
+                    while elems:
+                        done.add(machine.state_cls.separator.join(elems))
+                        elems.pop()
+        return event_data.result
+
+    async def _check(self, event_data):
+        """Asynchronous check-only counterpart of :func:`NestedAsyncEvent._process`."""
+        machine = event_data.machine
+        await machine.callbacks(machine.prepare_event, event_data)
+        _LOGGER.debug("%sExecuted machine preparation callbacks before conditions.", machine.name)
+        for trans in self.transitions[event_data.source_name]:
+            event_data.transition = trans
+            effective_dest = trans._effective_dest(event_data)
+            outlet = trans.dest is not None and effective_dest != trans.dest
+            try:
+                if outlet:
+                    with machine():
+                        _ = machine.get_state(effective_dest)
+                else:
+                    _ = machine.get_state(effective_dest) if effective_dest is not None else trans.source
+            except ValueError:
+                continue
+            try:
+                await machine.callbacks(trans.prepare, event_data)
+                checks = await machine.await_all([partial(cond.check, event_data) for cond in trans.conditions])
+                if all(checks):
+                    event_data.result = True
+                    break
+            except BaseException as err:
+                event_data.error = err
+                if machine.on_exception:
+                    await machine.callbacks(machine.on_exception, event_data)
+                else:
+                    raise
 
 
 class AsyncMachine(Machine):
@@ -588,41 +645,34 @@ class HierarchicalAsyncMachine(HierarchicalMachine, AsyncMachine):
         return None if not res or all(v is None for v in res.values()) else any(res.values())
 
     async def _can_trigger(self, model, trigger, *args, **kwargs):
-        state_tree = self.build_state_tree(getattr(model, self.model_attribute), self.state_cls.separator)
-        ordered_states = resolve_order(state_tree)
-        for state_path in ordered_states:
-            with self():
-                return await self._can_trigger_nested(model, trigger, state_path, *args, **kwargs)
+        event_data = NestedEventData(state=None, event=None, machine=self, model=model,
+                                     args=args, kwargs=kwargs)
+        event_data.result = None
+        with self():
+            res = await self._can_trigger_nested(event_data, trigger, None)
+        return bool(res)
 
-    async def _can_trigger_nested(self, model, trigger, path, *args, **kwargs):
-        if trigger in self.events:
-            source_path = copy.copy(path)
-            while source_path:
-                event_data = AsyncEventData(self.get_state(source_path), AsyncEvent(name=trigger, machine=self), self,
-                                            model, args, kwargs)
-                state_name = self.state_cls.separator.join(source_path)
-                for transition in self.events[trigger].transitions.get(state_name, []):
-                    try:
-                        _ = self.get_state(transition.dest) if transition.dest is not None else transition.source
-                    except ValueError:
-                        continue
-                    event_data.transition = transition
-                    try:
-                        await self.callbacks(self.prepare_event, event_data)
-                        await self.callbacks(transition.prepare, event_data)
-                        if all(await self.await_all([partial(c.check, event_data) for c in transition.conditions])):
-                            return True
-                    except BaseException as err:
-                        event_data.error = err
-                        if self.on_exception:
-                            await self.callbacks(self.on_exception, event_data)
-                        else:
-                            raise
-                source_path.pop(-1)
-        if path:
-            with self(path.pop(0)):
-                return await self._can_trigger_nested(model, trigger, path, *args, **kwargs)
-        return False
+    async def _can_trigger_nested(self, event_data, trigger, state_tree):
+        """Asynchronous check-only counterpart of
+        :func:`HierarchicalAsyncMachine._trigger_event_nested` traversing the state tree in the same
+        order and scopes as an actual trigger."""
+        model = event_data.model
+        if state_tree is None:
+            state_tree = self.build_state_tree(listify(getattr(model, self.model_attribute)),
+                                               self.state_cls.separator)
+        res = {}
+        for key, value in state_tree.items():
+            if value:
+                with self(key):
+                    tmp = await self._can_trigger_nested(event_data, trigger, value)
+                    if tmp is not None:
+                        res[key] = tmp
+            if not res.get(key, None) and trigger in self.events:
+                event_data.event = self.events[trigger]
+                tmp = await event_data.event.check_nested(event_data)
+                if tmp is not None:
+                    res[key] = tmp
+        return None if not res or all(v is None for v in res.values()) else any(res.values())
 
 
 class AsyncTimeout(AsyncState):

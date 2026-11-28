@@ -9,6 +9,7 @@
 - Feature #710: `experimental.utils.generate_base_model` can now be called with an instance of MarkupMachine directly (thanks @patrickwolf)
 - Bug #715: `HierarchicalMachine._final_check` wrongly determined a parallel state final when the last child was final (thanks @DenizKucukozturk)
 - Bug #716: `HierarchicalMachine` caused an `AssertionError` when `model_override` was `True` and `NestedSeperator` differed from `_` (thanks @pritam-dey3)
+- Feature: Nested states now accept an optional `outlet_map` that redirects the local outcome states of an embedded machine to outlets of the surrounding scope without splitting or reordering its transitions. This lets the same `HierarchicalMachine` be mounted multiple times (e.g. into different regions) with region specific outlets while keeping the original rule order. `may_<trigger>` checks now traverse the state tree in the same order and scope as the actual trigger, running preparation and condition callbacks only. The legacy `remap` behaviour is unchanged.
 
 ## 0.9.3 (July 2024)
 
