@@ -282,7 +282,7 @@ class Scheduler(RedBase):
                     # Take the return value from the record and delete
                     # Note that record has attr __return__ only if task running as process
                     return_value = record.__return__
-                    task._handle_return(return_value)
+                    task._handle_return(return_value, run_id=getattr(record, "run_id", None))
                     del record.__return__
                 self._log_task(task, "log_record", record)
 

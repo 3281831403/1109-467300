@@ -139,6 +139,16 @@ class Return(BaseArgument):
     Return is an argument which value represents
     the return of a task.
 
+    If the task's start condition accepted specific upstream
+    run(s) (ie. a dependency condition such as ``DependSuccess``),
+    the accepted runs are handed off to the task's launch as
+    explicit handoff sheets. In that case the return is resolved
+    from the accepted run instead of the latest successful run of
+    the same named task. If the accepted run is no longer
+    successful according to the (in-memory) task logs (ie. its
+    success was withdrawn), an error is raised instead of silently
+    falling back to another run of the task.
+
     Parameters
     ----------
     name : str
@@ -168,19 +178,100 @@ class Return(BaseArgument):
         self.task_name = task_name
         self.default = default
 
-    def get_value(self, task=None, session=None, **kwargs) -> Any:
+    def get_value(self, task=None, session=None, task_run=None, **kwargs) -> Any:
         if session is None:
             session = task.session
         try:
             input_task = session[self.task_name]
         except KeyError:
             raise ValueError(f"Task {repr(self.task_name)} does not exists. Cannot get return value")
+
+        handoff = self._get_accepted_handoff(task_run, input_task)
+        if handoff is not None:
+            return self._get_handoff_value(handoff, input_task, session=session, task=task)
+
         try:
             return session.returns[input_task]
         except KeyError:
             if self.default is NOTSET:
                 raise KeyError(f"Return value not found for {repr(task)}")
             return self.default
+
+    def stage(self, task=None, session=None, execution=None, **kwargs):
+        if session is None:
+            session = task.session
+        if execution == "process" or session.config.param_materialize == "pre":
+            # Processes cannot resolve the return in the child thus
+            # the value is formed before passing to the child
+            return self.get_value(task=task, session=session, execution=execution, **kwargs)
+        # Threads and main execution resolve the return at the
+        # actual entry of the run so the explicit handoff sheet
+        # of the launch is used
+        return self
+
+    def _get_accepted_handoff(self, task_run, input_task):
+        "Get the handoff sheet the launch accepted for the input task, if any"
+        if task_run is None:
+            return None
+        for handoff in getattr(task_run, "handoffs", ()):
+            if handoff.task_name == input_task.name:
+                return handoff
+        return None
+
+    def _get_handoff_value(self, handoff, input_task, session=None, task=None):
+        "Resolve the return of the accepted run pinned by a handoff sheet"
+        if not self._is_handoff_run_valid(handoff, input_task):
+            raise ValueError(
+                f"The run accepted for task {input_task.name!r} (run_id={handoff.run_id!r}) "
+                f"is no longer a successful run. Its return was withdrawn and cannot be "
+                f"handed off to {getattr(task, 'name', task)!r}."
+            )
+        if handoff.run_id is not None:
+            run_returns = getattr(input_task, "_run_returns", None) or {}
+            if handoff.run_id in run_returns:
+                return run_returns[handoff.run_id]
+        try:
+            return session.returns[input_task]
+        except KeyError:
+            if self.default is NOTSET:
+                raise KeyError(f"Return value not found for {repr(task)}")
+            return self.default
+
+    @staticmethod
+    def _record_field(record, field):
+        if isinstance(record, dict):
+            return record.get(field)
+        return getattr(record, field, None)
+
+    def _is_handoff_run_valid(self, handoff, input_task) -> bool:
+        "Verify the accepted run is still a genuinely successful run in the logs"
+        try:
+            records = input_task.logger.get_records()
+        except AttributeError:
+            # The logs are not readable (ie. in a child process).
+            # The handoff cannot be verified, thus it is trusted.
+            return True
+
+        if handoff.run_id is not None:
+            run_records = [
+                record
+                for record in records
+                if self._record_field(record, "run_id") == handoff.run_id
+            ]
+            if run_records:
+                latest = max(run_records, key=lambda record: self._record_field(record, "created"))
+                return self._record_field(latest, "action") == handoff.action
+            if any(self._record_field(record, "run_id") is not None for record in records):
+                # The logs do track run ids but the accepted run is
+                # gone: the run was withdrawn
+                return False
+
+        # Identify the accepted run by the accepted log record itself
+        return any(
+            self._record_field(record, "action") == handoff.action
+            and self._record_field(record, "created") == handoff.created
+            for record in records
+        )
 
     def __repr__(self):
         return f'Return({repr(self.task_name)}{"" if self.default is None else ", default=" + repr(self.default)})'

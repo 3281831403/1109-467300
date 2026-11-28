@@ -4,6 +4,7 @@ from rocketry.core.condition import All, Any
 from rocketry.args import Task, Session
 from rocketry.core.condition import BaseCondition
 from rocketry.core.condition.base import BaseComparable
+from rocketry.core.handoff import RunHandoff
 from rocketry.core.time.utils import get_period_span
 from rocketry.pybox.time import to_timestamp
 from rocketry.log.utils import get_field_value
@@ -44,11 +45,32 @@ class DependMixin(BaseCondition):
         if not last_depend_finish:
             # Depend has not run at all
             return False
-        if not last_actual_start:
-            # Depend has succeeded but the actual task has not
-            return True
+        if last_actual_start:
+            depend_finished_after_start = get_field_value(last_depend_finish, "created") > get_field_value(last_actual_start, "created")
+            if not depend_finished_after_start:
+                return False
 
-        return get_field_value(last_depend_finish, "created") > get_field_value(last_actual_start, "created")
+        # The condition accepts this specific upstream run. Pin it
+        # with an explicit handoff sheet so that the arguments of the
+        # dependent task (ie. Return) are handed off from exactly this
+        # run once the task actually starts.
+        actual_task._register_cond_handoff(
+            RunHandoff(
+                task_name=depend_task.name,
+                action=get_field_value(last_depend_finish, "action"),
+                created=get_field_value(last_depend_finish, "created"),
+                run_id=self._get_run_id(last_depend_finish),
+            )
+        )
+        return True
+
+    @staticmethod
+    def _get_run_id(record):
+        try:
+            return get_field_value(record, "run_id")
+        except (KeyError, AttributeError, TypeError):
+            # The log records do not track run ids
+            return None
 
 class TaskStatusMixin(BaseComparable):
 

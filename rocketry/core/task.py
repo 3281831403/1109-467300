@@ -31,6 +31,7 @@ from rocketry.pybox.time import to_timedelta
 from rocketry.core.utils import is_pickleable, filter_keyword_args, is_main_subprocess
 from rocketry.exc import SchedulerRestart, SchedulerExit, TaskInactionException, TaskTerminationException, TaskLoggingError, TaskSetupError
 from rocketry.core.hook import _Hooker
+from rocketry.core.handoff import RunHandoff
 from rocketry.log import QueueHandler
 
 if TYPE_CHECKING:
@@ -55,6 +56,10 @@ class TaskRun:
     event_terminate: Optional[threading.Event] = None
     event_running: Optional[threading.Event] = None
     exception: Exception = None
+
+    # Explicit handoff sheets of the upstream runs the
+    # start condition accepted for this launch
+    handoffs: Tuple[RunHandoff, ...] = ()
 
     def is_alive(self) -> bool:
         if self.is_main:
@@ -249,6 +254,8 @@ class Task(RedBase, BaseModel):
     _run_stack: List[TaskRun] = PrivateAttr(default_factory=list)
     _lock: Optional[Type] = PrivateAttr(default=None)
     _main_alive: bool = PrivateAttr(default=False)
+    _cond_handoffs: List[RunHandoff] = PrivateAttr(default_factory=list)
+    _run_returns: Dict[str, Any] = PrivateAttr(default_factory=dict)
 
     _mark_running = False
 
@@ -477,6 +484,9 @@ class Task(RedBase, BaseModel):
         #   - Then params and direct_params are fed to the execute method
         execution = self.get_execution()
         task_run = TaskRun(start=self.session.get_time(), task=None)
+        # Attach the upstream runs accepted by the start condition
+        # to this launch (explicit handoff sheets)
+        task_run.handoffs = self._pop_cond_handoffs()
         try:
             self.force_run = False
             params = self.get_extra_params(params, execution=execution)
@@ -590,7 +600,7 @@ class Task(RedBase, BaseModel):
         exc_info = (None, None, None)
         params = self.postfilter_params(params)
         params = Parameters(params) | Parameters(direct_params)
-        params = params.materialize(task=self, session=self.session)
+        params = params.materialize(task=self, session=self.session, task_run=task_run)
 
         try:
             if inspect.iscoroutinefunction(self.execute):
@@ -644,7 +654,7 @@ class Task(RedBase, BaseModel):
         else:
             # Store the output
             if execution != 'process':
-                self._handle_return(output)
+                self._handle_return(output, task_run=task_run)
             self.log_success(output, task_run=task_run)
             #self.logger.info(f'Task {self.name} succeeded', extra={"action": "success"})
             status = "succeeded"
@@ -660,8 +670,8 @@ class Task(RedBase, BaseModel):
 
         terminate_event = params.get('_thread_terminate_', threading.Event())
 
-        params = params.pre_materialize(task=self, session=self.session, terminate_event=terminate_event)
-        direct_params = direct_params.pre_materialize(task=self, session=self.session, terminate_event=terminate_event)
+        params = params.pre_materialize(task=self, session=self.session, terminate_event=terminate_event, task_run=task_run, execution="thread")
+        direct_params = direct_params.pre_materialize(task=self, session=self.session, terminate_event=terminate_event, task_run=task_run, execution="thread")
 
         thread = threading.Thread(target=self._run_as_thread, args=(params, direct_params, task_run))
         task_run.task = thread
@@ -709,8 +719,8 @@ class Task(RedBase, BaseModel):
 
         session = self.session
 
-        params = params.pre_materialize(task=self, session=session)
-        direct_params = direct_params.pre_materialize(task=self, session=session)
+        params = params.pre_materialize(task=self, session=session, task_run=task_run, execution="process")
+        direct_params = direct_params.pre_materialize(task=self, session=session, task_run=task_run, execution="process")
 
         # Daemon resolution: task.daemon >> scheduler.tasks_as_daemon
         log_queue = session.scheduler._log_queue if log_queue is None else log_queue
@@ -968,6 +978,39 @@ class Task(RedBase, BaseModel):
     def count_processes_taken(self) -> int:
         """Count number of processes the task takes"""
         return sum(run.is_process and run.is_alive() for run in self._run_stack)
+
+    def _register_cond_handoff(self, handoff:RunHandoff):
+        """Register an upstream run accepted by the start condition.
+
+        The registered handoff sheets are attached to the next launch
+        of the task so that arguments (ie. ``Return``) are resolved
+        from the accepted runs instead of the latest run of the same
+        named task.
+        """
+        handoffs = self._cond_handoffs if self._cond_handoffs is not None else []
+        if handoff not in handoffs:
+            handoffs.append(handoff)
+        self._cond_handoffs = handoffs
+
+    def _pop_cond_handoffs(self) -> Tuple[RunHandoff, ...]:
+        """Pop the handoff sheets queued for the next launch.
+
+        One handoff sheet per upstream task is consumed (oldest
+        first) so that every accepted run is handed off to exactly
+        one launch.
+        """
+        queued = list(self._cond_handoffs) if self._cond_handoffs is not None else []
+        taken = []
+        remaining = []
+        seen_task_names = set()
+        for handoff in queued:
+            if handoff.task_name in seen_task_names:
+                remaining.append(handoff)
+            else:
+                seen_task_names.add(handoff.task_name)
+                taken.append(handoff)
+        self._cond_handoffs = remaining
+        return tuple(taken)
 
     async def _check_termination(self):
         "Terminate task if can"
@@ -1300,6 +1343,10 @@ class Task(RedBase, BaseModel):
         priv_attrs['_process'] = None
         priv_attrs['_thread'] = None
         priv_attrs['_run_stack'] = None
+        # Handoffs and per-run returns are in-memory only and may
+        # hold unpicklable values. They are not passed to children.
+        priv_attrs['_cond_handoffs'] = None
+        priv_attrs['_run_returns'] = None
 
         # We also get rid of the conditions as if there is a task
         # containing an attr that cannot be pickled (like FuncTask
@@ -1331,9 +1378,18 @@ class Task(RedBase, BaseModel):
         # what we return here will be stored in the pickle
         return state
 
-    def _handle_return(self, value):
+    def _handle_return(self, value, task_run:TaskRun=None, run_id:str=None):
         "Handle the return value (ie. store to parameters)"
         self.session.returns[self] = value
+        if run_id is None and task_run is not None:
+            run_id = task_run.run_id
+        if run_id is not None:
+            # Store the return also per run so that an explicit
+            # handoff sheet can fetch the return of exactly the
+            # run that was accepted by a dependent's start condition
+            if self._run_returns is None:
+                self._run_returns = {}
+            self._run_returns[run_id] = value
 
     def _get_hooks(self, name:str):
         return getattr(self.session.hooks, name)
