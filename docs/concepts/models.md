@@ -161,6 +161,8 @@ Model classes possess the following methods and attributes:
 * [`model_dump_json()`][pydantic.main.BaseModel.model_dump_json]: Returns a JSON string representation of [`model_dump()`][pydantic.main.BaseModel.model_dump]. See [Serialization](serialization.md#json-mode).
 * [`model_copy()`][pydantic.main.BaseModel.model_copy]: Returns a copy (by default, shallow copy) of the model. See
     [Model copy](#model-copy).
+* [`model_patch()`][pydantic.main.BaseModel.model_patch]: Returns a copy with the supplied values validated and applied,
+    leaving every other field's already-validated value untouched. See [Model patch](#model-patch).
 * [`model_json_schema()`][pydantic.main.BaseModel.model_json_schema]: Returns a jsonable dictionary representing the model's JSON Schema. See [JSON Schema](json_schema.md).
 * [`model_fields`][pydantic.main.BaseModel.model_fields]: A mapping between field names and their definitions ([`FieldInfo`][pydantic.fields.FieldInfo] instances).
 * [`model_computed_fields`][pydantic.main.BaseModel.model_computed_fields]: A mapping between computed field names and their definitions ([`ComputedFieldInfo`][pydantic.fields.ComputedFieldInfo] instances).
@@ -785,6 +787,70 @@ print(id(m.bar) == id(m.model_copy().bar))
 # deep copy gives a new object reference for `bar`:
 print(id(m.bar) == id(m.model_copy(deep=True).bar))
 #> False
+```
+
+## Model patch
+
+??? api "API Documentation"
+    [`pydantic.main.BaseModel.model_patch`][pydantic.main.BaseModel.model_patch]<br>
+
+[`model_patch()`][pydantic.BaseModel.model_patch] is the validated counterpart of
+[`model_copy()`][pydantic.BaseModel.model_copy]: it returns a new model with the supplied values
+run through the field and model-level validators, while every other field keeps its already-validated
+value. This avoids two pitfalls of patching an accepted model by hand:
+
+- [`model_copy(update=...)`][pydantic.BaseModel.model_copy] writes raw values without validating them.
+- Re-validating a full [`model_dump()`][pydantic.BaseModel.model_dump] result reruns every field
+  validator and default factory, which can re-apply non-idempotent conversions to untouched fields.
+
+Only the keys you pass are validated and marked as explicitly set; passing `None` sets the field,
+while omitting a key leaves its set-state unchanged. The source model is never modified, and a failed
+validation raises a [`ValidationError`][pydantic.ValidationError] without touching it.
+
+```python
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+class Box(BaseModel):
+    model_config = {'populate_by_name': True}
+    pieces: int = Field(alias='carton_qty')
+
+    @field_validator('pieces', mode='before')
+    @classmethod
+    def cartons_to_pieces(cls, value):
+        return int(value) * 10
+
+
+class PackingList(BaseModel):
+    boxes: list[Box]
+    total_pieces: int
+    remark: str | None = None
+
+    @model_validator(mode='after')
+    def totals_match(self):
+        if self.total_pieces != sum(box.pieces for box in self.boxes):
+            raise ValueError('total does not match the boxes')
+        return self
+
+
+order = PackingList(
+    boxes=[Box(carton_qty='2'), Box(carton_qty='3')],
+    total_pieces=50,
+)
+
+patched = order.model_patch(
+    {
+        # aliases are accepted for patch keys:
+        'boxes': [{'carton_qty': '4'}, order.boxes[1]],
+        'total_pieces': 70,
+        'remark': None,
+    }
+)
+print(patched.model_dump())
+#> {'boxes': [{'pieces': 40}, {'pieces': 30}], 'total_pieces': 70, 'remark': None}
+# the untouched second box keeps its identity and already-converted value:
+print(patched.boxes[1] is order.boxes[1])
+#> True
 ```
 
 ## Generic models

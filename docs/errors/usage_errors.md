@@ -1307,3 +1307,28 @@ try:
 except PydanticUserError as exc_info:
     assert exc_info.code == 'validate-by-alias-and-name-false'
 ```
+
+## `model_patch` received no fields to update {#model-patch-no-fields}
+
+This error is raised when [`model_patch()`][pydantic.BaseModel.model_patch] is called with a
+mapping whose keys do not match any field name or validation alias of the model (or, for
+[`RootModel`][pydantic.RootModel], when no new `root` value is provided).
+
+Use [`model_copy()`][pydantic.BaseModel.model_copy] when no values need validation, or pass at
+least one key matching a field of the model.
+
+```python
+from pydantic import BaseModel, PydanticUserError
+
+
+class Model(BaseModel):
+    a: int
+
+
+m = Model(a=1)
+
+try:
+    m.model_patch({'b': 2})
+except PydanticUserError as exc_info:
+    assert exc_info.code == 'model-patch-no-fields'
+```

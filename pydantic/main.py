@@ -37,6 +37,7 @@ from ._internal import (
     _generics,
     _mock_val_ser,
     _model_construction,
+    _model_patch,
     _namespace_utils,
     _repr,
     _typing_extra,
@@ -434,6 +435,48 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
                 copied.__pydantic_fields_set__.add(name)
 
         return copied
+
+    def model_patch(
+        self,
+        update: Mapping[str, Any],
+        *,
+        context: Any = None,
+        by_alias: bool | None = None,
+        by_name: bool | None = None,
+    ) -> Self:
+        """Create a copy of the model with `update` applied through field validation.
+
+        Unlike [`model_copy`][pydantic.BaseModel.model_copy], the values in `update` are
+        validated, so field aliases, field validators and model-level validators are applied
+        to them. Unlike re-validating a full [`model_dump`][pydantic.BaseModel.model_dump]
+        result, every other field keeps its already-validated value: its validators,
+        conversions and default factories are not executed again.
+
+        Only the fields present in `update` are reported as explicitly set on the returned
+        copy, in addition to the fields that were already set on the source model. Passing
+        `None` therefore sets the field, while omitting the key leaves its set-state
+        untouched.
+
+        The source model is never modified: patch payloads are copied before validation, so
+        validators cannot mutate the caller's containers, and a failed validation leaves the
+        source model intact.
+
+        Args:
+            update: A mapping of raw field values to validate and apply. Keys may be field
+                names or validation aliases.
+            context: Additional context to pass to the validators.
+            by_alias: Whether field aliases are accepted when resolving `update` keys.
+            by_name: Whether field names are accepted when resolving `update` keys.
+
+        Returns:
+            A new validated model instance with the patch applied.
+
+        Raises:
+            ValidationError: If a patched value or a model-level rule fails validation.
+        """
+        return cast(Self, _model_patch.model_patch(
+            self, update, context=context, by_alias=by_alias, by_name=by_name
+        ))
 
     def model_dump(
         self,
