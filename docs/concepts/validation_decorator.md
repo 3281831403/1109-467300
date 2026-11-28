@@ -323,6 +323,191 @@ asyncio.run(main())
 # requires: `conn.execute()` that will return `'testing@example.com'`
 ```
 
+## Generator round trips
+
+Pass `roundtrip=True` to validate the whole round trip of a generator function: every
+yielded value is validated against the yield type, every value sent back to the
+generator is validated against the send type, and the value returned by a synchronous
+`Generator[Yield, Send, Return]` is validated against the return type. Function
+arguments are still validated when the generator is created.
+
+```python
+from collections.abc import Generator
+
+from pydantic import BaseModel, ValidationError, validate_call
+
+
+class Reading(BaseModel):
+    qty: int
+
+
+@validate_call(roundtrip=True)
+def cleaner() -> Generator[Reading, int, int]:
+    total = 0
+    while True:
+        received = yield Reading(qty=total)
+        if received is None:
+            continue
+        total += received
+        if total >= 10:
+            return total
+
+
+stream = cleaner()
+first = next(stream)
+print(first)
+#> qty=0
+
+# Sending `None` advances the stream; the generator receives `None` and no send-type
+# validation is applied.
+again = stream.send(None)
+print(again)
+#> qty=0
+
+# A validated value is sent in and the next reading is validated.
+print(stream.send(3))
+#> qty=3
+
+try:
+    stream.send('bad')
+except ValidationError as exc:
+    # The error points at the reading currently waiting for a confirmation.
+    print(exc.errors()[0]['loc'])
+    #> ('input', 2)
+```
+
+A bad value sent into the stream does not move the scanning position: after the error
+the cleaner stays on the same reading and a valid value can still be sent. A bad
+yielded reading instead points at that occurrence and the offending field, and the
+generator is finalized once before the stream ends.
+
+When the generator finishes normally, the validated return value is handed back
+through `StopIteration.value`:
+
+```python
+from collections.abc import Generator
+
+from pydantic import BaseModel, validate_call
+
+
+class Reading(BaseModel):
+    qty: int
+
+
+@validate_call(roundtrip=True)
+def cleaner() -> Generator[Reading, int, int]:
+    total = 0
+    while True:
+        received = yield Reading(qty=total)
+        total += received
+        if total >= 10:
+            return total
+
+
+stream = cleaner()
+next(stream)
+try:
+    stream.send(10)
+except StopIteration as stop:
+    print(stop.value)
+    #> 10
+```
+
+### Requesting a rescan
+
+[`Rescan`][pydantic.Rescan] is an exception you throw into the generator to request a
+replacement reading. The generator may catch it and yield a replacement, which is
+validated like any other reading while the scanning position stays unchanged:
+
+```python
+from collections.abc import Generator
+
+from pydantic import BaseModel, Rescan, validate_call
+
+
+class Reading(BaseModel):
+    qty: int
+
+
+@validate_call(roundtrip=True)
+def rescanning_cleaner() -> Generator[Reading, int, int]:
+    total = 0
+    while True:
+        try:
+            yield Reading(qty=total)
+        except Rescan:
+            yield Reading(qty=total)
+
+
+stream = rescanning_cleaner()
+next(stream)
+replacement = stream.throw(Rescan())
+print(replacement)
+#> qty=0
+```
+
+### Asynchronous acknowledgements
+
+For an `AsyncGenerator[Yield, Send]`, the wrapped stream exposes an `acknowledge`
+coroutine. A warehouse task confirms a reading by its occurrence number and a request
+id. The occurrence number of the reading currently waiting for a confirmation is
+available as `current_occurrence`. The confirmation is validated and drives the
+device exactly once; if the task times out while waiting, it can repeat the same
+occurrence, request id and value to retrieve the result of the same confirmation
+without touching the device again.
+
+```python
+import asyncio
+from collections.abc import AsyncGenerator
+
+from pydantic import AcknowledgementConflict, BaseModel, validate_call
+
+
+class Reading(BaseModel):
+    qty: int
+
+
+@validate_call(roundtrip=True)
+async def async_cleaner() -> AsyncGenerator[Reading, int]:
+    total = 0
+    while True:
+        received = yield Reading(qty=total)
+        total += received
+
+
+async def main() -> None:
+    stream = async_cleaner()
+    await stream.__anext__()
+
+    reading = await stream.acknowledge(3, occurrence=0, request='request-1')
+    print(reading)
+    #> qty=3
+
+    # Repeating the same confirmation returns the cached, already validated result.
+    cached = await stream.acknowledge(3, occurrence=0, request='request-1')
+    print(cached == reading)
+    #> True
+
+    # Reusing a request id with a different value conflicts and never reaches the device.
+    try:
+        await stream.acknowledge(4, occurrence=0, request='request-1')
+    except AcknowledgementConflict:
+        print('conflict')
+        #> conflict
+
+    await stream.aclose()
+
+
+asyncio.run(main())
+```
+
+Each confirmation runs in the context of the task that started it, so validation sees
+the same warehouse context on every retry. Once the stream starts closing, new
+confirmations are rejected while confirmations already in flight still deliver their
+result or validation error; closing only returns after the device has handed control
+back. A different request id cannot use an occurrence that was already handed over,
+and a separate stream keeps its own progress even when it reuses a request id.
+
 ## Compatibility with type checkers
 
 As the [`validate_call()`][pydantic.validate_call] decorator preserves the decorated function's signature,

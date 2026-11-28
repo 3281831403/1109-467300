@@ -88,6 +88,11 @@ __all__ = (
     'with_config',
     # validate_call
     'validate_call',
+    'Rescan',
+    'AcknowledgementError',
+    'AcknowledgementConflict',
+    'StaleAcknowledgement',
+    'StreamClosedError',
     # errors
     'PydanticErrorCodes',
     'PydanticUserError',
@@ -248,6 +253,11 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
     'with_config': (__spec__.parent, '.config'),
     # validate call
     'validate_call': (__spec__.parent, '.validate_call_decorator'),
+    'Rescan': (__spec__.parent, '.roundtrip'),
+    'AcknowledgementError': (__spec__.parent, '.roundtrip'),
+    'AcknowledgementConflict': (__spec__.parent, '.roundtrip'),
+    'StaleAcknowledgement': (__spec__.parent, '.roundtrip'),
+    'StreamClosedError': (__spec__.parent, '.roundtrip'),
     # errors
     'PydanticErrorCodes': (__spec__.parent, '.errors'),
     'PydanticUserError': (__spec__.parent, '.errors'),

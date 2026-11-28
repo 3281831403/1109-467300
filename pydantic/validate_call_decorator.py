@@ -10,8 +10,22 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast, overload
 
 from ._internal import _generate_schema, _typing_extra, _validate_call
 from .errors import PydanticUserError
+from .roundtrip import (
+    AcknowledgementConflict,
+    AcknowledgementError,
+    Rescan,
+    StaleAcknowledgement,
+    StreamClosedError,
+)
 
-__all__ = ('validate_call',)
+__all__ = (
+    'validate_call',
+    'Rescan',
+    'AcknowledgementError',
+    'AcknowledgementConflict',
+    'StaleAcknowledgement',
+    'StreamClosedError',
+)
 
 if TYPE_CHECKING:
     from .config import ConfigDict
@@ -72,7 +86,10 @@ def _check_function_type(function: object) -> None:
 
 @overload
 def validate_call(
-    *, config: ConfigDict | None = None, validate_return: bool = False
+    *,
+    config: ConfigDict | None = None,
+    validate_return: bool = False,
+    roundtrip: bool = False,
 ) -> Callable[[AnyCallableT], AnyCallableT]: ...
 
 
@@ -86,6 +103,7 @@ def validate_call(
     *,
     config: ConfigDict | None = None,
     validate_return: bool = False,
+    roundtrip: bool = False,
 ) -> AnyCallableT | Callable[[AnyCallableT], AnyCallableT]:
     """!!! abstract "Usage Documentation"
         [Validation Decorator](../concepts/validation_decorator.md)
@@ -102,6 +120,11 @@ def validate_call(
         func: The function to be wrapped.
         config: The configuration dictionary.
         validate_return: Whether to validate the return value.
+        roundtrip: Whether to validate the whole generator round trip. When enabled on a
+            `Generator[Yield, Send, Return]` or `AsyncGenerator[Yield, Send]` function, every yielded
+            value and every value sent back is validated, together with the synchronous return value.
+            Asynchronous streams additionally expose an `acknowledge` coroutine to confirm a reading
+            by occurrence and request id without driving the device twice.
 
     Returns:
         The decorated function.
@@ -111,7 +134,11 @@ def validate_call(
     def validate(function: AnyCallableT) -> AnyCallableT:
         _check_function_type(function)
         validate_call_wrapper = _validate_call.ValidateCallWrapper(
-            cast(_generate_schema.ValidateCallSupportedTypes, function), config, validate_return, parent_namespace
+            cast(_generate_schema.ValidateCallSupportedTypes, function),
+            config,
+            validate_return,
+            parent_namespace,
+            roundtrip=roundtrip,
         )
         return _validate_call.update_wrapper_attributes(function, validate_call_wrapper.__call__)  # type: ignore
 

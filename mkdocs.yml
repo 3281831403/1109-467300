@@ -125,6 +125,7 @@ nav:
           - Pydantic Dataclasses: api/dataclasses.md
           - TypeAdapter: api/type_adapter.md
           - Validate Call: api/validate_call.md
+          - Generator Round Trip: api/roundtrip.md
           - Fields: api/fields.md
           - Aliases: api/aliases.md
           - Configuration: api/config.md
