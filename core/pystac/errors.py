@@ -34,6 +34,23 @@ class STACError(Exception):
     pass
 
 
+class RepackError(STACError):
+    """Raised when a supplier repack manifest cannot be applied safely.
+
+    The ``failures`` attribute lists the ``(item_id, render_name)`` pairs that
+    could not be preserved.  The source catalog is never modified when this
+    error is raised.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        failures: tuple[tuple[str, str], ...] | list[tuple[str, str]] = (),
+    ) -> None:
+        super().__init__(message)
+        self.failures = list(failures)
+
+
 class STACTypeError(Exception):
     """A STACTypeError is raised when encountering a representation of
     a STAC entity that is not correct for the context; for example, if

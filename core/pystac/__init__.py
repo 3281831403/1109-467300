@@ -20,6 +20,7 @@ __all__ = [
     "STACValidationError",
     "DeprecatedWarning",
     "SpecDeprecationWarning",
+    "RepackError",
     "MediaType",
     "RelType",
     "StacIO",
@@ -63,6 +64,7 @@ from pystac.errors import (
     STACValidationError,
     DeprecatedWarning,
     SpecDeprecationWarning,
+    RepackError,
 )
 
 from pystac.version import (

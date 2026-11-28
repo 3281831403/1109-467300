@@ -1159,21 +1159,42 @@ class Catalog(STACObject):
         asset_mapper: Callable[
             [str, Asset],
             Asset | tuple[str, Asset] | dict[str, Asset],
-        ],
+        ]
+        | None = None,
+        manifest: Any | None = None,
     ) -> Catalog:
         """Creates a copy of a catalog, with each Asset for each Item passed
         through the asset_mapper function.
+
+        Optionally, a supplier repack ``manifest`` can be supplied.  When it is
+        given, :meth:`repack_assets` is used instead, and ``asset_mapper`` must
+        be ``None``.  The manifest describes composite bands that replace
+        original band assets and rewrites the affected Render cards so their
+        values are preserved.
 
         Args:
             asset_mapper : A function that takes in a key and an Asset, and
                 returns either an Asset, a (key, Asset), or a dictionary of Assets with
                 unique keys. The Asset that is passed into the item_mapper is a copy,
-                so the method can mutate it safely.
+                so the method can mutate it safely. If ``manifest`` is provided this
+                must be omitted.
+            manifest : Optional supplier repack manifest, either a mapping,
+                a list of Item entries, or a path to a JSON file. See
+                :meth:`repack_assets`.
 
         Returns:
             Catalog: A full copy of this catalog, with assets manipulated according
-            to the asset_mapper function.
+            to the asset_mapper function, or repacked according to the manifest.
         """
+        if manifest is not None:
+            if asset_mapper is not None:
+                raise TypeError("pass either asset_mapper or manifest, not both")
+            return self.repack_assets(manifest)
+        if asset_mapper is None:
+            raise TypeError("map_assets requires asset_mapper or manifest")
+        if not callable(asset_mapper):
+            # Allow ``map_assets(manifest)`` as a convenience.
+            return self.repack_assets(asset_mapper)
 
         def apply_asset_mapper(
             tup: tuple[str, Asset],
@@ -1202,6 +1223,33 @@ class Catalog(STACObject):
             return item
 
         return self.map_items(item_mapper)
+
+    def repack_assets(self, manifest: Any) -> Catalog:
+        """Creates a copy of this catalog with supplier-delivered composite bands.
+
+        The manifest lists every affected Item, the new assets (with their
+        bands), and how each new band is a linear combination of the original
+        bands plus a constant.  Bands are identified by asset key and a
+        one-based band number.  Render cards are rewritten item-by-item: an
+        Item card with a given name wins, otherwise the Item's Collection card
+        with that name is used.
+
+        The rewrite is exact and all-or-nothing.  If any affected card cannot
+        be preserved, :class:`~pystac.errors.RepackError` is raised, listing the
+        failing ``(item_id, render_name)`` pairs; the original catalog is left
+        untouched and can be retried directly.
+
+        Args:
+            manifest : A supplier manifest mapping, a list of Item entries, or
+                a path to a JSON manifest file.
+
+        Returns:
+            Catalog: A full copy of this catalog with the repacked assets and
+            rewritten Item render cards.
+        """
+        from pystac.repack import repack_catalog
+
+        return repack_catalog(self, manifest)
 
     def describe(self, include_hrefs: bool = False, _indent: int = 0) -> None:
         """Prints out information about this Catalog and all contained

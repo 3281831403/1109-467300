@@ -902,6 +902,52 @@ the original catalog unmodified. In the method that manipulates and returns the 
    c = c.map_items(duplicate_item)
    new_catalog = c
 
+.. _repacking assets:
+
+Repacking band assets from a supplier manifest
+----------------------------------------------
+
+:func:`Catalog.map_assets <pystac.Catalog.map_assets>` maps over each asset and
+is unchanged.  When a supplier replaces original band files with composite
+bands, use :func:`Catalog.repack_assets <pystac.Catalog.repack_assets>` instead.
+It returns a full copy of the catalog, rewrites the affected Item assets and
+Render cards, and leaves the original catalog untouched.
+
+The manifest lists each affected Item and the delivered assets.  Each delivered
+band is a linear combination of the bands that exist before the repack, plus a
+constant.  Bands are identified by asset key and one-based band number, and
+``b1``, ``b2``, ... in a Render ``expression`` refer to the card's
+``assets``/``bidx`` positions:
+
+.. code-block:: python
+
+   manifest = {
+       "items": [
+           {
+               "id": "harbor",
+               "replace": ["a", "b", "c"],
+               "assets": {
+                   "pack": {
+                       "bands": [
+                           {"index": 1, "name": "U", "formula": "A+B"},
+                           {"index": 2, "name": "V", "formula": "B+C"},
+                           {"index": 3, "name": "T", "formula": "A+C"},
+                       ]
+                   }
+               },
+           }
+       ]
+   }
+
+   repacked = catalog.repack_assets(manifest)
+
+Item Render cards named in the manifest's Items are rewritten in place (also
+when they came from the Item's Collection), retaining their title and display
+settings.  The rewrite is exact: if an affected card's value, or the set of
+pixels with a zero denominator, cannot be preserved, :class:`RepackError` is
+raised with the failing ``(item_id, render_name)`` pairs and no part of the
+catalog is modified, so the same input catalog can be retried.
+
 .. _copy stacs:
 
 Copying STACs in-memory
