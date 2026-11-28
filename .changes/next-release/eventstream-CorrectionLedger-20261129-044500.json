@@ -1,0 +1,7 @@
+[
+  {
+    "category": "``EventStream``",
+    "description": "Added ``botocore.ledger.CorrectionLedger`` and ``CorrectionStream`` for ingesting CBOR correction event streams. Layout/Patch pairs are replayed in correction-number order, preconditions are evaluated against earlier corrections, late corrections re-evaluate later ones, and deliveries expose the net field changes, the effective corrections and an immutable settlement snapshot after a Seal. ``botocore.cbor.CBOR_UNDEFINED`` lets event payload consumers tell a CBOR null (cleared) apart from CBOR undefined (not read).",
+    "type": "enhancement"
+  }
+]

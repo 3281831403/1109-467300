@@ -620,3 +620,31 @@ class EventStream:
     def close(self):
         """Closes the underlying streaming body."""
         self._raw_stream.close()
+
+
+def __getattr__(name):
+    """Lazily expose correction-ledger helpers without an import cycle."""
+    if name in (
+        'CorrectionLedger',
+        'CorrectionStream',
+        'Delivery',
+        'Claim',
+        'CorrectionRecord',
+    ):
+        from botocore import ledger
+
+        return getattr(ledger, name)
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
+def __dir__():
+    return sorted(
+        set(globals())
+        | {
+            'CorrectionLedger',
+            'CorrectionStream',
+            'Delivery',
+            'Claim',
+            'CorrectionRecord',
+        }
+    )

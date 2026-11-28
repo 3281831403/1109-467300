@@ -128,6 +128,7 @@ import os
 import re
 import struct
 
+from botocore.cbor import CBOR_UNDEFINED
 from botocore.compat import ETree, XMLParseError
 from botocore.eventstream import EventStream, NoInitialResponseError
 from botocore.utils import (
@@ -783,6 +784,13 @@ class BaseCBORParser(ResponseParser):
     INDEFINITE_ITEM_ADDITIONAL_INFO = 31
     BREAK_CODE = 0xFF
 
+    # When false (the default, used for modeled protocol payloads) CBOR
+    # null and undefined are both surfaced as ``None`` and map entries
+    # with a null value are dropped to match Smithy RPC v2 semantics.
+    # Event payload consumers that need to tell "clear" (null) apart from
+    # "not read" (undefined) set this to true.
+    preserve_simple_values = False
+
     @CachedProperty
     def major_type_to_parsing_method_map(self):
         return {
@@ -892,7 +900,9 @@ class BaseCBORParser(ResponseParser):
     def _parse_key_value_pair(self, stream, items):
         key = self.parse_data_item(stream)
         value = self.parse_data_item(stream)
-        if value is not None:
+        if self.preserve_simple_values:
+            items[key] = value
+        elif value is not None:
             items[key] = value
 
     # Major type 6 is tags.  The only tag we currently support is tag 1 for unix
@@ -920,15 +930,17 @@ class BaseCBORParser(ResponseParser):
     # values are either floats or invalid.
     def _parse_simple_and_float(self, stream, additional_info):
         # For major type 7, values 20-23 correspond to CBOR "simple" values
-        additional_info_simple_values = {
+        simple_values = {
             20: False,  # CBOR false
             21: True,  # CBOR true
             22: None,  # CBOR null
             23: None,  # CBOR undefined
         }
+        if self.preserve_simple_values:
+            simple_values[23] = CBOR_UNDEFINED
         # First we check if the additional info corresponds to a supported simple value
-        if additional_info in additional_info_simple_values:
-            return additional_info_simple_values[additional_info]
+        if additional_info in simple_values:
+            return simple_values[additional_info]
 
         # If it's not a simple value, we need to parse it into the correct format and
         # number fo bytes
@@ -1074,6 +1086,12 @@ class EventStreamCBORParser(BaseEventStreamParser, BaseCBORParser):
         return self.parse_data_item(
             self.get_peekable_stream_from_bytes(body_contents)
         )
+
+
+class PreservingEventStreamCBORParser(EventStreamCBORParser):
+    """Alias for the null/undefined-preserving CBOR event parser."""
+
+    preserve_simple_values = True
 
 
 class JSONParser(BaseJSONParser):
