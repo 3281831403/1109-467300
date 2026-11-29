@@ -451,6 +451,21 @@ class PaginationError(BotoCoreError):
     fmt = 'Error during pagination: {message}'
 
 
+class IncompletePageError(PaginationError):
+    """Raised when paired page result keys are not the same length."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault(
+            'message',
+            'The page did not provide one value for every result item.',
+        )
+        super().__init__(**kwargs)
+
+
+class InvalidDeliveryStateError(BotoCoreError):
+    fmt = 'Invalid acknowledged delivery state: {error_msg}'
+
+
 class OperationNotPageableError(BotoCoreError):
     fmt = 'Operation cannot be paginated: {operation_name}'
 

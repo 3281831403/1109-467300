@@ -26,6 +26,8 @@ KNOWN_PAGE_KEYS = {
     'limit_key',
     'more_results',
     'non_aggregate_keys',
+    'paired_result_keys',
+    'strict_paired_result_keys',
 }
 MEMBER_NAME_CHARS = set(string.ascii_letters + string.digits)
 
@@ -62,6 +64,23 @@ def _validate_known_pagination_keys(page_config):
             raise AssertionError(
                 f"Unknown key '{key}' in pagination config: {page_config}"
             )
+    _validate_paired_result_keys(page_config)
+
+
+def _validate_paired_result_keys(page_config):
+    result_keys = _get_list_value(page_config, 'result_key')
+    for group in page_config.get('paired_result_keys', []):
+        if not isinstance(group, list) or len(group) < 2:
+            raise AssertionError(
+                'paired_result_keys entries must be lists of at least two '
+                f'result keys: {page_config}'
+            )
+        for key in group:
+            if key not in result_keys:
+                raise AssertionError(
+                    f"paired_result_keys refers to non result key '{key}': "
+                    f"{page_config}"
+                )
 
 
 def _validate_result_key_exists(page_config):

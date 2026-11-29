@@ -1,0 +1,5 @@
+{
+  "type": "enhancement",
+  "category": "Pagination",
+  "description": "Add an opt-in acknowledged delivery mode to paginators and keep paired result keys aligned when pagination stops in the middle of a service page."
+}

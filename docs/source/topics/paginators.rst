@@ -69,6 +69,59 @@ pagination::
         ``PageSize`` argument depending on the service, the operation, or the
         resource you are paginating.
 
+Acknowledged delivery
+~~~~~~~~~~~~~~~~~~~~~
+
+Paginated inventory operations sometimes return several parallel arrays, such
+as Rekognition's ``ListCollections``, which returns ``CollectionIds`` and a
+matching ``FaceModelVersions`` array.  An inventory collector that stops in
+the middle of such a page must not lose the version that belongs to each
+collection, and a resumed run must be able to reconcile records that were
+already handed to its writer.
+
+For these callers, pagination can explicitly opt in to acknowledged delivery::
+
+    from botocore.delivery import DeliveryLedger
+
+    ledger = DeliveryLedger()
+    page_iterator = paginator.paginate(
+        PaginationConfig={
+            'PageSize': 100,
+            'MaxItems': 100,
+            'AcknowledgedDelivery': {'ledger': ledger},
+        }
+    )
+    for page in page_iterator:
+        for delivery in page['Deliveries']:
+            writer.deliver(delivery)   # idempotent by delivery.delivery_id
+            ledger.confirm(delivery.delivery_id)
+
+Each page contains ``Deliveries`` records.  An addition or revision record
+contains the collection id and face model version to write; a removal record
+contains the version that is being removed.  Delivery ids are stable, so an
+unacknowledged delivery can be handed to the writer again with the same id.
+
+The caller saves ``page['NextToken']`` after each batch.  Passing it back as
+``StartingToken`` restores both the reading position and the delivery ledger.
+``MaxItems`` limits each round of delivery, counting additions, revisions,
+removals, and re-sends of unacknowledged deliveries.
+
+A refresh is requested with ``{'refresh': True}``.  The iterator reads the
+whole listing before it produces new deliveries.  A page whose two arrays
+have different lengths is not delivered and cannot be used as evidence for a
+removal.  Removals are only produced after every page has been read and
+validated.  If a resumed page changes the face model version of a collection
+that is already in the ledger, the iterator reports ``RosterChange`` and
+switches to a refresh instead of continuing past the changed record.
+
+Delivery status and removal evidence are available from the ledger::
+
+    ledger.known                      # collection -> confirmed version
+    ledger.pending_deliveries         # unacknowledged deliveries
+    ledger.confirmed_removals
+    ledger.removal_status('my-collection')
+    # 'missing_evidence', 'pending_removal', or 'confirmed_removal'
+
 
 Filtering results
 -----------------

@@ -20,7 +20,7 @@ from itertools import tee
 import jmespath
 
 from botocore.context import with_current_context
-from botocore.exceptions import PaginationError
+from botocore.exceptions import IncompletePageError, PaginationError
 from botocore.useragent import register_feature_id
 from botocore.utils import merge_dicts, set_value_from_jmespath
 
@@ -206,6 +206,8 @@ class PageIterator:
         starting_token,
         page_size,
         op_kwargs,
+        paired_result_keys=None,
+        strict_paired_result_keys=False,
     ):
         self._method = method
         self._input_token = input_token
@@ -222,6 +224,8 @@ class PageIterator:
         self._non_aggregate_part = {}
         self._token_encoder = TokenEncoder()
         self._token_decoder = TokenDecoder()
+        self._paired_result_key_groups = paired_result_keys or []
+        self._strict_paired_result_keys = strict_paired_result_keys
 
     @property
     def result_keys(self):
@@ -271,6 +275,8 @@ class PageIterator:
         while True:
             response = self._make_request(current_kwargs)
             parsed = self._extract_parsed_response(response)
+            if self._strict_paired_result_keys:
+                self._validate_paired_result_keys(parsed)
             if first_request:
                 # The first request is handled differently.  We could
                 # possibly have a resume/starting token that tells us where
@@ -371,6 +377,76 @@ class PageIterator:
             )
         self._non_aggregate_part = non_aggregate_keys
 
+    def _paired_keys_for(self, result_key):
+        expression = result_key.expression
+        for group in self._paired_result_key_groups:
+            if expression in group:
+                return group
+        return None
+
+    def _validate_paired_result_keys(self, parsed):
+        for group in self._paired_result_key_groups:
+            values = []
+            for expression in group:
+                value = jmespath.compile(expression).search(parsed)
+                if value is None:
+                    value = []
+                if not isinstance(value, list):
+                    raise IncompletePageError(
+                        message=(
+                            f"The paired result key {expression!r} did not "
+                            "return a list."
+                        )
+                    )
+                values.append(value)
+            lengths = {len(value) for value in values}
+            if len(lengths) > 1:
+                details = ', '.join(
+                    f'{expression}={len(value)}'
+                    for expression, value in zip(group, values)
+                )
+                raise IncompletePageError(
+                    message=(
+                        'The page did not provide one value for every '
+                        f'result item ({details}).'
+                    )
+                )
+
+    def _slice_paired_keys(self, parsed, primary_result_key, index):
+        group = self._paired_keys_for(primary_result_key)
+        if group is None:
+            return
+        for expression in group:
+            if expression == primary_result_key.expression:
+                continue
+            value = jmespath.compile(expression).search(parsed)
+            if isinstance(value, list):
+                set_value_from_jmespath(parsed, expression, value[index:])
+            elif isinstance(value, str):
+                set_value_from_jmespath(parsed, expression, value[index:])
+            else:
+                sample = value
+                set_value_from_jmespath(parsed, expression, sample)
+
+    def _truncate_paired_keys(
+        self, parsed, primary_result_key, amount_to_keep
+    ):
+        group = self._paired_keys_for(primary_result_key)
+        if group is None:
+            return
+        for expression in group:
+            if expression == primary_result_key.expression:
+                continue
+            value = jmespath.compile(expression).search(parsed)
+            if isinstance(value, list):
+                set_value_from_jmespath(
+                    parsed, expression, value[:amount_to_keep]
+                )
+            elif isinstance(value, str):
+                set_value_from_jmespath(
+                    parsed, expression, value[:amount_to_keep]
+                )
+
     def _inject_starting_params(self, op_kwargs):
         # If the user has specified a starting token we need to
         # inject that into the operation's kwargs.
@@ -403,6 +479,9 @@ class PageIterator:
         else:
             data = None
         set_value_from_jmespath(parsed, primary_result_key.expression, data)
+        self._slice_paired_keys(
+            parsed, primary_result_key, starting_truncation
+        )
         # We also need to truncate any secondary result keys
         # because they were not truncated in the previous last
         # response.
@@ -410,6 +489,9 @@ class PageIterator:
             if token == primary_result_key:
                 continue
             sample = token.search(parsed)
+            paired_group = self._paired_keys_for(primary_result_key)
+            if paired_group is not None and token.expression in paired_group:
+                continue
             if isinstance(sample, list):
                 empty_value = []
             elif isinstance(sample, str):
@@ -442,6 +524,7 @@ class PageIterator:
         set_value_from_jmespath(
             parsed, primary_result_key.expression, truncated
         )
+        self._truncate_paired_keys(parsed, primary_result_key, amount_to_keep)
         # The issue here is that even though we know how much we've truncated
         # we need to account for this globally including any starting
         # left truncation. For example:
@@ -611,6 +694,12 @@ class Paginator:
         )
         self._result_keys = self._get_result_keys(self._pagination_cfg)
         self._limit_key = self._get_limit_key(self._pagination_cfg)
+        self._paired_result_keys = self._get_paired_result_keys(
+            self._pagination_cfg
+        )
+        self._strict_paired_result_keys = bool(
+            self._pagination_cfg.get('strict_paired_result_keys', False)
+        )
 
     @property
     def result_keys(self):
@@ -653,6 +742,27 @@ class Paginator:
     def _get_limit_key(self, config):
         return config.get('limit_key')
 
+    def _get_paired_result_keys(self, config):
+        groups = config.get('paired_result_keys', [])
+        if not groups:
+            return []
+        normalized = []
+        for group in groups:
+            if isinstance(group, str):
+                group = [group]
+            if not isinstance(group, (list, tuple)):
+                raise PaginationError(
+                    message=(
+                        'paired_result_keys must contain lists of result keys.'
+                    )
+                )
+            normalized.append(list(group))
+        if len(normalized) == 1 and len(normalized[0]) == 2:
+            return normalized
+        if all(isinstance(group, str) for group in groups):
+            return [list(groups)]
+        return normalized
+
     def paginate(self, **kwargs):
         """Create paginator object for an operation.
 
@@ -662,6 +772,26 @@ class Paginator:
 
         """
         page_params = self._extract_paging_params(kwargs)
+        acknowledged = page_params.get('AcknowledgedDelivery')
+        if acknowledged is not None:
+            from botocore.acknowledged import (
+                AcknowledgedDeliveryPageIterator,
+            )
+
+            return AcknowledgedDeliveryPageIterator(
+                self._method,
+                self._input_token,
+                self._output_token,
+                self._more_results,
+                self._result_keys,
+                self._non_aggregate_keys,
+                self._limit_key,
+                page_params['MaxItems'],
+                page_params['StartingToken'],
+                page_params['PageSize'],
+                kwargs,
+                config=acknowledged,
+            )
         return self.PAGE_ITERATOR_CLS(
             self._method,
             self._input_token,
@@ -674,10 +804,45 @@ class Paginator:
             page_params['StartingToken'],
             page_params['PageSize'],
             kwargs,
+            paired_result_keys=self._paired_result_keys,
+            strict_paired_result_keys=self._strict_paired_result_keys,
         )
 
     def _extract_paging_params(self, kwargs):
         pagination_config = kwargs.pop('PaginationConfig', {})
+        acknowledged = pagination_config.pop('AcknowledgedDelivery', None)
+        top_level_acknowledged = kwargs.pop('AcknowledgedDelivery', None)
+        if top_level_acknowledged is not None:
+            if isinstance(acknowledged, dict) and isinstance(
+                top_level_acknowledged, dict
+            ):
+                merged = dict(acknowledged)
+                merged.update(top_level_acknowledged)
+                acknowledged = merged
+            else:
+                acknowledged = top_level_acknowledged
+        for alias in (
+            'AcknowledgedDeliveryConfig',
+            'ConfirmableDelivery',
+            'DeliveryConfig',
+        ):
+            alias_value = pagination_config.pop(alias, None)
+            if alias_value is not None and acknowledged is None:
+                acknowledged = alias_value
+        ledger = pagination_config.pop('DeliveryLedger', None)
+        state = pagination_config.pop('DeliveryState', None)
+        writer = pagination_config.pop('DeliveryWriter', None)
+        if ledger is not None or state is not None or writer is not None:
+            if acknowledged is None or acknowledged is True:
+                acknowledged = {}
+            if isinstance(acknowledged, dict):
+                acknowledged = dict(acknowledged)
+                if ledger is not None:
+                    acknowledged.setdefault('ledger', ledger)
+                if state is not None:
+                    acknowledged.setdefault('state', state)
+                if writer is not None:
+                    acknowledged.setdefault('writer', writer)
         max_items = pagination_config.get('MaxItems', None)
         if max_items is not None:
             max_items = int(max_items)
@@ -699,6 +864,7 @@ class Paginator:
             'MaxItems': max_items,
             'StartingToken': pagination_config.get('StartingToken', None),
             'PageSize': page_size,
+            'AcknowledgedDelivery': acknowledged,
         }
 
 
@@ -726,3 +892,54 @@ class ResultKeyIterator:
             if results is None:
                 results = []
             yield from results
+
+
+class AcknowledgedDeliveryPageIterator:
+    """Yield idempotent deliveries for an inventory listing.
+
+    This iterator is selected with
+    ``PaginationConfig={'AcknowledgedDelivery': ...}``.  Each page contains
+    ``Deliveries`` records and an opaque ``NextToken`` that callers can save
+    and pass back as ``StartingToken``.  A delivery stays pending until it is
+    confirmed with its stable delivery id.
+
+    A round starts by re-sending pending deliveries.  Once they are
+    acknowledged, additions, revisions, and removals can be produced within
+    the same ``MaxItems`` budget.  Refresh reads the whole listing and
+    validates each paired page before it produces any new delivery.
+    """
+
+    def __init__(self, *args, config=None, **kwargs):
+        from botocore.acknowledged import AcknowledgedDeliveryPageIterator
+
+        self._delegate = AcknowledgedDeliveryPageIterator(
+            *args, config=config, **kwargs
+        )
+
+    def __iter__(self):
+        return iter(self._delegate)
+
+    def __getattr__(self, name):
+        return getattr(self._delegate, name)
+
+
+from botocore.delivery import (  # noqa: E402
+    Delivery,
+    DeliveryLedger,
+    DeliveryRecord,
+    DeliveryStatus,
+)
+
+__all__ = [
+    'AcknowledgedDeliveryPageIterator',
+    'Delivery',
+    'DeliveryLedger',
+    'DeliveryRecord',
+    'DeliveryStatus',
+    'PageIterator',
+    'Paginator',
+    'PaginatorModel',
+    'ResultKeyIterator',
+    'TokenDecoder',
+    'TokenEncoder',
+]

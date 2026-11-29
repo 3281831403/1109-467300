@@ -7,6 +7,12 @@
       "result_key": [
         "CollectionIds",
         "FaceModelVersions"
+      ],
+      "paired_result_keys": [
+        [
+          "CollectionIds",
+          "FaceModelVersions"
+        ]
       ]
     },
     "ListFaces": {
