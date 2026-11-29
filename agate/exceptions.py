@@ -37,3 +37,26 @@ class FieldSizeLimitError(Exception):  # pragma: no cover
             'CSV contains a field longer than the maximum length of %i characters on line %i. Try raising the maximum '
             'with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.' % (limit, line_number)
         )
+
+
+class MonthEndError(ValueError):
+    """
+    Base error for month-end allocation and reconciliation.
+    """
+    pass
+
+
+class CalendarError(MonthEndError):
+    """
+    The settlement calendar does not assign a single attribution month to each
+    billable day.
+    """
+    pass
+
+
+class VersionConflictError(MonthEndError):
+    """
+    A contract version conflicts with an accepted version or another version
+    in the same batch.
+    """
+    pass
