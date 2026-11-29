@@ -53,4 +53,10 @@ from strictyaml.exceptions import AnchorTokenDisallowed
 from strictyaml.exceptions import DuplicateKeysDisallowed
 from strictyaml import exceptions
 
+# Schema-aware configuration editor (manual vs schema default provenance)
+from strictyaml.configadmin import ConfigDocument
+from strictyaml.configadmin import MANUAL
+from strictyaml.configadmin import SCHEMA_DEFAULT
+from strictyaml.configadmin import MIXED
+
 __version__ = "1.6.2"
