@@ -381,3 +381,40 @@ Others
 .. autofunction:: repeatfunc
 .. autofunction:: reshape
 .. autofunction:: loops
+
+
+Reconciliation ledgers
+======================
+
+These tools shard one numbered reconciliation log across collection stations
+and rebuild it in a separate ingestion process from saveable handover data,
+without reopening the original log files.
+
+----
+
+**Reading a station's slice**
+
+.. autoclass:: LedgerError
+.. autoclass:: LedgerArchive
+.. autoclass:: LedgerShard
+.. autofunction:: read_ledger
+
+----
+
+**Handover data**
+
+.. autoclass:: LedgerHandoff
+.. autoclass:: LedgerMark
+.. autoclass:: LedgerEntry
+.. autoclass:: LedgerRun
+.. autoclass:: LedgerReceipt
+.. autoclass:: LedgerDelivery
+.. autoclass:: LedgerFailure
+.. autofunction:: combine_handoffs
+
+----
+
+**Merging the roll**
+
+.. autoclass:: LedgerMerger
+.. autofunction:: merge_ledgers

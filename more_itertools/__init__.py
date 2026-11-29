@@ -1,5 +1,6 @@
 """More routines for operating on iterables, beyond itertools"""
 
+from .ledger import *  # noqa
 from .more import *  # noqa
 from .recipes import *  # noqa
 
