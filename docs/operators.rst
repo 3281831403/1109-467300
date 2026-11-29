@@ -115,6 +115,10 @@ Combination operators
 
 .. autofunction:: zip
 
+.. autoclass:: ZipRemainder
+
+.. autofunction:: zip_remainder
+
 .. autofunction:: merge
 
 .. autofunction:: chain

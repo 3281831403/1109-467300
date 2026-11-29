@@ -157,6 +157,305 @@ async def test_zip_closes_pending_source(strict, error):
     assert all(task.done() for task in pending)
 
 
+class ClosingSource:
+    """Async iterable recording real closures and applying backpressure."""
+
+    def __init__(self, items, gate=None):
+        self.items = items
+        self.gate = gate
+        self.pulled = []
+        self.closes = 0
+
+    async def __aiter__(self):
+        try:
+            for item in self.items:
+                if self.gate is not None:
+                    await self.gate.wait()
+                self.pulled.append(item)
+                yield item
+        finally:
+            self.closes += 1
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_hands_over_pending_measurement():
+    measurements = ClosingSource([11, 12, 13, 14])
+    photos = ClosingSource(["p1", "p2"])
+
+    pairs, remainder = stream.zip_remainder(measurements, photos)
+
+    assert await pairs.__anext__() == (11, "p1")
+    assert await pairs.__anext__() == (12, "p2")
+    with pytest.raises(StopAsyncIteration):
+        await pairs.__anext__()
+
+    # Pairing stopped as soon as the photos ended while the measurement 13
+    # fetch was in flight.  The handover reader takes that fetch over
+    # untouched instead of skipping to 14.
+    assert measurements.pulled == [11, 12, 13]
+    assert await remainder.__anext__() == 13
+    assert await remainder.__anext__() == 14
+    with pytest.raises(StopAsyncIteration):
+        await remainder.__anext__()
+    assert measurements.pulled == [11, 12, 13, 14]
+    assert photos.pulled == ["p1", "p2"]
+
+    await pairs.aclose()
+    await remainder.aclose()
+    assert measurements.closes == 1
+    assert photos.closes == 1
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_takes_over_pending_anext():
+    allow_13 = asyncio.Event()
+
+    async def measurements():
+        yield 11
+        yield 12
+        await allow_13.wait()
+        yield 13
+        yield 14
+
+    async def photos():
+        yield "p1"
+        yield "p2"
+
+    pairs, remainder = stream.zip_remainder(measurements(), photos())
+    assert await pairs.__anext__() == (11, "p1")
+    assert await pairs.__anext__() == (12, "p2")
+
+    # The third photo anext has already ended, while the measurement anext
+    # for 13 is still waiting.  Pairing stops without draining measurements.
+    with pytest.raises(StopAsyncIteration):
+        await pairs.__anext__()
+
+    pending = asyncio.ensure_future(remainder.__anext__())
+    await asyncio.sleep(0)
+    assert not pending.done()
+
+    allow_13.set()
+    assert await pending == 13
+    assert await remainder.__anext__() == 14
+    with pytest.raises(StopAsyncIteration):
+        await remainder.__anext__()
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_cancel_leaves_handover_readable():
+    allow_13 = asyncio.Event()
+    closes = {"measurements": 0, "photos": 0}
+
+    async def measurements():
+        try:
+            yield 11
+            yield 12
+            await allow_13.wait()
+            yield 13
+            yield 14
+        finally:
+            closes["measurements"] += 1
+
+    async def photos():
+        try:
+            yield "p1"
+            yield "p2"
+            await asyncio.Event().wait()
+        finally:
+            closes["photos"] += 1
+
+    zs = stream.zip_remainder(measurements(), photos())
+    pairs, remainder = zs
+    assert await pairs.__anext__() == (11, "p1")
+    assert await pairs.__anext__() == (12, "p2")
+
+    pending = asyncio.ensure_future(pairs.__anext__())
+    await asyncio.sleep(0)
+    pending.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending
+
+    # Cancelling pairing keeps the handover source (measurements) open while
+    # the unfinished photo source is also still open; the handover reader can
+    # continue the measurements and then close everything exactly once.
+    assert closes == {"measurements": 0, "photos": 0}
+    allow_13.set()
+    assert await remainder.__anext__() == 13
+    assert await remainder.__anext__() == 14
+    with pytest.raises(StopAsyncIteration):
+        await remainder.__anext__()
+    assert closes == {"measurements": 1, "photos": 0}
+
+    await pairs.aclose()
+    await remainder.aclose()
+    await zs.aclose()
+    assert closes == {"measurements": 1, "photos": 1}
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_does_not_read_ahead_in_remainder():
+    measurements = ClosingSource([11, 12, 13, 14])
+    photos = ClosingSource(["p1", "p2"])
+
+    zs = stream.zip_remainder(measurements, photos)
+    pairs, remainder = zs
+    assert [pair async for pair in pairs] == [(11, "p1"), (12, "p2")]
+
+    # The second measurement round waits for the photo to finish while the
+    # 13 fetch is in flight; reading 13 must not consume 14 first.
+    assert await remainder.__anext__() == 13
+    assert measurements.pulled == [11, 12, 13]
+    assert await remainder.__anext__() == 14
+    assert measurements.pulled == [11, 12, 13, 14]
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_photo_failure_keeps_measurement():
+    measured_13 = asyncio.Event()
+
+    async def measurements():
+        for value in (11, 12, 13, 14):
+            if value == 13:
+                measured_13.set()
+            yield value
+
+    async def failing_photos():
+        yield "p1"
+        yield "p2"
+        await measured_13.wait()
+        raise ValueError("photos failed")
+
+    zs = stream.zip_remainder(measurements(), failing_photos())
+    pairs, remainder = zs
+
+    assert await pairs.__anext__() == (11, "p1")
+    assert await pairs.__anext__() == (12, "p2")
+    with pytest.raises(ValueError, match="photos failed"):
+        await pairs.__anext__()
+
+    # The measurement fetched concurrently with the failure is not turned
+    # into a successful pair, but it is not lost either.
+    assert [value async for value in remainder] == [13, 14]
+    await pairs.aclose()
+    await remainder.aclose()
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_cancellation_controls_close_count():
+    measurements = ClosingSource([11, 12, 13, 14])
+    photos = ClosingSource(["p1", "p2"])
+
+    zs = stream.zip_remainder(measurements, photos)
+    pairs, remainder = zs
+    assert [pair async for pair in pairs] == [(11, "p1"), (12, "p2")]
+
+    # Closing the pairing side releases the finished photo source but keeps
+    # the measurement source for the handover reader.
+    await pairs.aclose()
+    assert photos.closes == 1
+    assert measurements.closes == 0
+    assert [value async for value in remainder] == [13, 14]
+    assert measurements.closes == 1
+
+    # Abandoning the handover is idempotent, as is closing the session.
+    await remainder.aclose()
+    await zs.aclose()
+    assert measurements.closes == 1
+    assert photos.closes == 1
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_failure_and_normal_end():
+    # A source failure surfaces as the pairing conclusion.
+    zs = stream.zip_remainder(stream.range(2), stream.throw(AttributeError))
+    pairs, remainder = zs
+    with pytest.raises(AttributeError):
+        async for _ in pairs:
+            pass
+
+    # A normal end surfaces as StopAsyncIteration, with the rest intact.
+    zs = stream.zip_remainder(stream.range(3), stream.range(2))
+    pairs, remainder = zs
+    assert [pair async for pair in pairs] == [(0, 0), (1, 1)]
+    assert [value async for value in remainder] == [2]
+
+    # Strict mode still reports length mismatches.
+    zs = stream.zip_remainder(stream.range(2), stream.range(1), strict=True)
+    with pytest.raises(ValueError, match="different lengths"):
+        async for _ in zs.pairs:
+            pass
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_default_handover_follows_unpaired_side():
+    # Measurements first: the default handover reads the measurements.
+    zs = stream.zip_remainder(stream.range(11, 15), stream.range(2))
+    pairs, remainder = zs
+    assert [pair async for pair in pairs] == [(11, 0), (12, 1)]
+    assert [value async for value in remainder] == [13, 14]
+
+    # Photos first: the default handover is the first source (photos), while
+    # the measurements stay addressable by index.
+    zs = stream.zip_remainder(stream.range(2), stream.range(11, 15))
+    pairs, remainder = zs
+    assert [pair async for pair in pairs] == [(0, 11), (1, 12)]
+    assert [value async for value in remainder] == []
+    assert [value async for value in zs.remainders[1]] == [13, 14]
+    assert zs.remainder_for(1).index == 1
+
+    # The explicit first-source reader remains addressable too.
+    zs = stream.zip_remainder(stream.range(11, 15), stream.range(2))
+    pairs, _ = zs
+    assert [pair async for pair in pairs] == [(11, 0), (12, 1)]
+    assert [value async for value in zs.remainders[0]] == [13, 14]
+    assert zs.remainder_for(0).index == 0
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_source_failure_does_not_pair_leftover():
+    cancelled = asyncio.Event()
+
+    async def measurements():
+        try:
+            yield 11
+            yield 12
+            yield 13
+        finally:
+            cancelled.set()
+
+    async def photos():
+        yield "p1"
+        raise ValueError("photos failed")
+
+    zs = stream.zip_remainder(measurements(), photos())
+    pairs, remainder = zs
+    assert await pairs.__anext__() == (11, "p1")
+    with pytest.raises(ValueError, match="photos failed"):
+        await pairs.__anext__()
+
+    # 12 was fetched concurrently with the failure, but it is not reported
+    # as a successful pair; it is handed over as unpaired content.
+    assert await remainder.__anext__() == 12
+    assert not cancelled.is_set()
+    assert await remainder.__anext__() == 13
+    with pytest.raises(StopAsyncIteration):
+        await remainder.__anext__()
+    assert cancelled.is_set()
+
+
+@pytest.mark.asyncio
+async def test_zip_remainder_closes_sources_once(assert_cleanup):
+    with assert_cleanup():
+        xs = stream.zip_remainder(
+            stream.range(3) | add_resource.pipe(0),
+            stream.range(2) | add_resource.pipe(0),
+        )
+        pairs, remainder = xs
+        assert [pair async for pair in pairs] == [(0, 0), (1, 1)]
+        assert [value async for value in remainder] == [2]
+        await xs.aclose()
+
+
 @pytest.mark.asyncio
 async def test_map(assert_run, assert_cleanup):
     def square_target(arg: int, *_) -> int:
