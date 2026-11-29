@@ -1,0 +1,29 @@
+[[sources]]
+name = "east"
+hosts = [
+  "10.0.0.1",
+  "10.0.0.2",
+]
+
+[[sources.steps]]
+action = "decode"  # 解码
+
+# --- 审计配置，保留在原处 ---
+[audit]
+enabled = true
+
+# 解码规则的说明，随规则表移动
+[sources.steps.rules]
+charset = "utf-8"
+
+[[sources.steps]]
+action = "load"  # 装载
+
+[[sources]]
+name = "west"
+
+[[sources.steps]]
+action = "load"  # 装载
+
+[delivery.metrics]
+batch.size = 50
