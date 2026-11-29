@@ -1,0 +1,92 @@
+{
+  "description": "Reference semantics for the delivery sort-key examples.",
+  "cases": [
+    {
+      "name": "two-string-keys-keep-submission-order",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"dock.code": "N3"}},
+        {"backup": {"codes": ["N3"]}}
+      ],
+      "keys": ["N3", "N3"],
+      "key_types": ["string", "string"],
+      "order": [0, 1]
+    },
+    {
+      "name": "numeric-third-record-is-rejected",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"dock.code": "N3"}},
+        {"backup": {"codes": ["N3"]}},
+        {"scan": {"dock.code": 7}}
+      ],
+      "keys": ["N3", "N3", 7],
+      "key_types": ["string", "string", "number"],
+      "error_index": 2,
+      "error_value": 7,
+      "error_type": "number",
+      "expected_types": ["string"]
+    },
+    {
+      "name": "boolean-third-record-is-rejected",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"dock.code": "N3"}},
+        {"backup": {"codes": ["N3"]}},
+        {"scan": {"dock.code": false}}
+      ],
+      "keys": ["N3", "N3", false],
+      "key_types": ["string", "string", "boolean"],
+      "error_index": 2,
+      "error_value": false,
+      "error_type": "boolean",
+      "expected_types": ["string"]
+    },
+    {
+      "name": "numeric-leading-batch-uses-new-first-key-type",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"dock.code": 7}},
+        {"scan": {"dock.code": "N3"}}
+      ],
+      "keys": [7, "N3"],
+      "key_types": ["number", "string"],
+      "error_index": 1,
+      "error_value": "N3",
+      "error_type": "string",
+      "expected_types": ["number"]
+    },
+    {
+      "name": "numeric-batch-sorts-by-number",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"dock.code": 7}},
+        {"scan": {"dock.code": 2}}
+      ],
+      "keys": [7, 2],
+      "key_types": ["number", "number"],
+      "order": [1, 0]
+    },
+    {
+      "name": "empty-batch-sorts-to-empty",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [],
+      "keys": [],
+      "key_types": [],
+      "order": []
+    },
+    {
+      "name": "missing-first-key-is-a-sort-stage-error",
+      "key": "not_null(scan.\"dock.code\", backup.codes[0])",
+      "records": [
+        {"scan": {"other": "N3"}},
+        {"scan": {"dock.code": "N3"}}
+      ],
+      "keys": [null, "N3"],
+      "key_types": ["null", "string"],
+      "error_index": 0,
+      "error_type": "null",
+      "expected_types": ["string", "number"]
+    }
+  ]
+}

@@ -207,6 +207,34 @@ to verify they are producing the correct output.  Each json
 file is grouped by feature.
 
 
+Sort-key regression harness
+===========================
+
+The ``jmespath.sortregress`` module is a local differential harness for
+manifest sort-key configurations.  Given a seed and a size it deterministically
+generates configurations and record batches, renders a single-row key
+expression and a whole-batch ``sort_by`` expression for each configuration,
+and runs both through ``jmespath.search`` and
+``jmespath.compile(...).search``.  Every result is compared with an
+independent interpretation of the configuration performed by
+``jmespath.sortkey``; the oracle never uses the JMESPath parser, AST, visitor,
+or search APIs.
+
+Run a batch::
+
+    python -m jmespath.sortregress --seed 7 --size 25
+
+Failures are reduced and written as replayable artifacts::
+
+    python -m jmespath.sortregress --seed 7 --size 25 --out failures
+    python -m jmespath.sortregress --replay failures/failure-0002-seed7-size25.json
+
+Each artifact contains the configuration, the minimized records, both rendered
+expressions, the per-stage report, and the target finding.  The reducer only
+removes records and optional fields that the key expression does not use, and
+only when the same entry point still fails in the same stage and category.
+
+
 Discuss
 =======
 
