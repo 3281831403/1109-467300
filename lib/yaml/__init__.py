@@ -7,6 +7,7 @@ from .nodes import *
 
 from .loader import *
 from .dumper import *
+from .approval import *
 
 __version__ = '7.0.0.dev0'
 try:

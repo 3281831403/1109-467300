@@ -5,6 +5,12 @@ For a complete changelog, see:
 
 7.0.0.dev0 (TBD)
 
+* Add ``yaml.plan_approved_serialization`` and ``yaml.serialize_approved``
+  for publishing a representation tree under review conditions: permitted
+  shared-rule body positions and required top-level column ordering, with
+  minimum-inversion column order, lexicographic tie-break and an
+  ``ApprovalError`` describing the conflicting conditions when no draft is
+  possible.
 * TBD
 
 6.0.2 (2024-08-06)
