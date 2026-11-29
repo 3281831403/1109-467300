@@ -32,6 +32,7 @@ class AttributedDict(dict, DictMixin):
     def __init__(self):
         super(AttributedDict, self).__init__()
         self.__attributes = {}
+        self.__original_keys = {}
         self.clear()
 
     # noinspection PyAttributeOutsideInit
@@ -47,6 +48,12 @@ class AttributedDict(dict, DictMixin):
 
     def attributes(self, key):
         return self.__attributes.get(key)
+
+    def set_original_key(self, key, original):
+        self.__original_keys[key] = original
+
+    def original_key(self, key):
+        return self.__original_keys.get(key, key)
 
     def __setitem__(self, key, value):
         if key not in self:

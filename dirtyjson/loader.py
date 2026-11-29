@@ -35,6 +35,14 @@ EQUATION_RE = re.compile(r'[0-9.+\-]*[()[0-9+\-*/eEx&|]+')
 STRINGCHUNK_DOUBLEQUOTE = re.compile(r'(.*?)(["\\\x00-\x1f])')
 STRINGCHUNK_SINGLEQUOTE = re.compile(r"(.*?)(['\\\x00-\x1f])")
 UNQUOTED_KEYNAME = re.compile(r"([\w_$]+[\w\d_$]*)")
+# U+984D is the bare key that v2 unifies onto the plain name "limit".
+VERSIONED_LIMIT_KEY = unichr(0x984D)
+VERSIONED_LITERAL_KEY_RE = re.compile(
+    r'[A-Za-z_' + VERSIONED_LIMIT_KEY + r'][A-Za-z0-9_' + VERSIONED_LIMIT_KEY + r']*')
+VERSIONED_ESCAPED_KEY_RE = re.compile(
+    r'(?:[A-Za-z_' + VERSIONED_LIMIT_KEY + r']|\\u[0-9a-fA-F]{4})'
+    r'(?:[A-Za-z0-9_' + VERSIONED_LIMIT_KEY + r']|\\u[0-9a-fA-F]{4})*')
+VERSIONED_KEY_ESCAPE_RE = re.compile(r'\\u([0-9a-fA-F]{4})')
 WHITESPACE_STR = ' \t\n\r'
 WHITESPACE = re.compile('[%s]*' % WHITESPACE_STR, re.VERBOSE | re.MULTILINE | re.DOTALL)
 
@@ -93,11 +101,13 @@ class DirtyJSONLoader(object):
     """
 
     def __init__(self, content, encoding=None, parse_float=None, parse_int=None,
-                 parse_constant=None):
+                 parse_constant=None, versioned_keys=False):
         self.encoding = encoding or DEFAULT_ENCODING
         self.parse_float = parse_float or float
         self.parse_int = parse_int or int
         self.parse_constant = parse_constant or _CONSTANTS.__getitem__
+        # State for the versioned-key validation and build passes.
+        self.versioned_keys = versioned_keys
         self.memo = {}
         if not PY2 and isinstance(content, binary_type):
             self.content = content.decode()
@@ -114,6 +124,17 @@ class DirtyJSONLoader(object):
         self.current_line_pos = 0
         self.pos = 0
         self.expecting = 'Expecting value'
+        # State for the versioned-key validation and build passes.
+        self._pass = 0
+        self._obj_seq = 0
+        self._enclosing = []
+        self._current_version = 'v1'
+        self._root_objects = []
+        self._object_tree = {}
+        self._object_entries = {}
+        self._object_format_values = {}
+        self._object_formats = {}
+        self._object_versions = {}
 
     def _next_character(self):
         try:
@@ -162,6 +183,115 @@ class DirtyJSONLoader(object):
 
     def _current_position(self, offset=0):
         return Position(self.lineno, self.pos - self.current_line_pos + 1 + offset)
+
+    # ------------------------------------------------------------------
+    # Versioned key support
+    # ------------------------------------------------------------------
+    def _decode_bare_key_escapes(self, raw):
+        """Mechanically replace ``\\uXXXX`` escapes in a bare key."""
+        return VERSIONED_KEY_ESCAPE_RE.sub(
+            lambda match: unichr(int(match.group(1), 16)), raw)
+
+    def _is_valid_literal_key(self, text):
+        """Check the decoded spelling against the first-character and
+        remaining-character rules."""
+        match = VERSIONED_LITERAL_KEY_RE.match(text)
+        return match is not None and match.end() == len(text)
+
+    def _compute_final_key(self, quoted, decoded, raw, version, key_start):
+        """Apply the decoded-spelling grammar and the v2 limit-key rule."""
+        if quoted:
+            if version == 'v2' and decoded == VERSIONED_LIMIT_KEY:
+                return 'limit'
+            return decoded
+        if version == 'v1':
+            if '\\' in raw:
+                raise Error('Escaped keys require v2', self.content, key_start)
+            if not self._is_valid_literal_key(raw):
+                raise Error('Invalid key', self.content, key_start)
+            return raw
+        decoded = self._decode_bare_key_escapes(raw)
+        if not self._is_valid_literal_key(decoded):
+            raise Error('Invalid key', self.content, key_start)
+        if decoded == VERSIONED_LIMIT_KEY:
+            return 'limit'
+        return decoded
+
+    def _record_key(self, nextchar):
+        """Key reader shared by both passes: captures the original spelling
+        without applying version-specific grammar (the version is resolved
+        later). Returns ``(quoted, decoded, raw, key_pos, key_start)`` where
+        ``decoded`` is ``None`` for bare keys and ``raw`` includes the
+        surrounding quotes for quoted keys."""
+        key_pos = self._current_position(-len(nextchar))
+        if nextchar == '"' or nextchar == "'":
+            key_start = self.pos - 1
+            decoded = self.parse_string(nextchar)
+            raw = self.content[key_start:self.pos]
+            return True, decoded, raw, key_pos, key_start
+        key_start = self.pos - 1
+        chunk = VERSIONED_ESCAPED_KEY_RE.match(self.content, key_start)
+        if chunk is None or chunk.end() == key_start:
+            raise Error('Expecting property name', self.content, self.pos)
+        raw = chunk.group(0)
+        self.pos = chunk.end()
+        return False, None, raw, key_pos, key_start
+
+    def _mechanical_key(self, quoted, decoded, raw):
+        """Decoded spelling used to recognise ``format`` before the object's
+        version is resolved."""
+        if quoted:
+            return decoded
+        return self._decode_bare_key_escapes(raw)
+
+    def _resolve_versions(self):
+        """Assign every recorded object its effective version, inheriting
+        the nearest enclosing object's version through nested objects and
+        arrays. Objects without an enclosing object default to ``v1``."""
+        pending = [(root_id, 'v1') for root_id in self._root_objects]
+        while pending:
+            obj_id, inherited = pending.pop()
+            version = self._object_formats.get(obj_id, inherited)
+            self._object_versions[obj_id] = version
+            for child in reversed(self._object_tree[obj_id]):
+                pending.append((child, version))
+
+    def _validate_objects(self):
+        """Check format values, key grammar and key collisions once every
+        object's effective version is known."""
+        for obj_id in range(self._obj_seq):
+            version = self._object_versions[obj_id]
+            format_values = self._object_format_values[obj_id]
+            seen = {}
+            for index, entry in enumerate(self._object_entries[obj_id]):
+                quoted, decoded, raw, key_pos, key_start = entry
+                if self._mechanical_key(quoted, decoded, raw) == 'format':
+                    raw_format, value_start = format_values[index]
+                    if raw_format not in ('v1', 'v2'):
+                        raise Error(
+                            "format must be the string 'v1' or 'v2'",
+                            self.content, value_start)
+                    continue
+                final = self._compute_final_key(quoted, decoded, raw,
+                                                version, key_start)
+                if final in seen:
+                    previous_raw, previous_pos = seen[final]
+                    raise Error(
+                        "Duplicate key {!r}: entries {!r} (line {} column {}) "
+                        "and {!r} (line {} column {})".format(
+                            final, previous_raw,
+                            previous_pos.line, previous_pos.column,
+                            raw, key_pos.line, key_pos.column),
+                        self.content, key_start)
+                seen[final] = (raw, key_pos)
+
+    def _reset_scan(self, snapshot):
+        self.pos, self.lineno, self.current_line_pos = snapshot
+        self.expecting = 'Expecting value'
+        self.memo = {}
+        self._obj_seq = 0
+        self._enclosing = []
+        self._current_version = 'v1'
 
     def scan(self):
         self.expecting = 'Expecting value'
@@ -285,6 +415,79 @@ class DirtyJSONLoader(object):
         return _join(chunks)
 
     def parse_object(self):
+        if not self.versioned_keys:
+            return self._parse_object_plain()
+
+        obj_id = self._obj_seq
+        self._obj_seq += 1
+        if self._pass == 1:
+            enclosing = self._enclosing[-1] if self._enclosing else None
+            if enclosing is None:
+                self._root_objects.append(obj_id)
+            else:
+                self._object_tree[enclosing].append(obj_id)
+            self._object_tree[obj_id] = []
+            self._object_entries[obj_id] = []
+            self._object_format_values[obj_id] = {}
+            self._enclosing.append(obj_id)
+        else:
+            previous_version = self._current_version
+            self._current_version = self._object_versions[obj_id]
+
+        obj = AttributedDict()
+        nextchar = self._next_character_after_whitespace()
+        while True:
+            if nextchar == '}':
+                break
+            quoted, decoded, raw, key_pos, key_start = \
+                self._record_key(nextchar)
+            if self._pass == 2:
+                final_key = self._compute_final_key(
+                    quoted, decoded, raw, self._current_version, key_start)
+
+            if self._next_character_after_whitespace() != ':':
+                raise Error("Expecting ':' delimiter", self.content, self.pos)
+
+            self._skip_whitespace()
+            value_pos = self._current_position()
+
+            if self._pass == 1:
+                entry_index = len(self._object_entries[obj_id])
+                self._object_entries[obj_id].append(
+                    (quoted, decoded, raw, key_pos, key_start))
+                if self._mechanical_key(quoted, decoded, raw) == 'format':
+                    value_start = self.pos
+                    raw_format = self._scan_possible_format_value()
+                    self._object_format_values[obj_id][entry_index] = (
+                        raw_format, value_start)
+                    if raw_format in ('v1', 'v2'):
+                        self._object_formats[obj_id] = raw_format
+                else:
+                    self._scan_value()
+            else:
+                if final_key == 'format':
+                    self._scan_value()
+                else:
+                    key_value_pos = KeyValuePosition(key_pos, value_pos)
+                    value = self.scan()
+                    obj.add_with_attributes(final_key, value, key_value_pos)
+                    obj.set_original_key(final_key, raw)
+
+            nextchar = self._next_character_after_whitespace()
+            if nextchar == '}':
+                break
+            elif nextchar != ',':
+                raise Error("Expecting ',' delimiter or '}'",
+                            self.content, self.pos - len(nextchar))
+            nextchar = self._next_character_after_whitespace()
+
+        if self._pass == 1:
+            self._enclosing.pop()
+        else:
+            self._current_version = previous_version
+        return obj
+
+    def _parse_object_plain(self):
         # Backwards compatibility
         memo_get = self.memo.setdefault
         obj = AttributedDict()
@@ -328,6 +531,46 @@ class DirtyJSONLoader(object):
 
         return obj
 
+    def _scan_possible_format_value(self):
+        """Read the value of a ``format`` key during the structural pass.
+        Quoted strings are decoded so the version can be recorded; any other
+        value type is scanned structurally and reported as invalid later
+        (which keeps this pass free of version-dependent errors)."""
+        nextchar = self._next_character_after_whitespace()
+        if nextchar in ('"', "'"):
+            return self.parse_string(nextchar)
+        self.pos -= 1
+        self._scan_value()
+        return None
+
+    def _scan_value(self):
+        """Skip over an arbitrary value (object, array or scalar) while
+        validating its structure, invoking no user callbacks."""
+        nextchar = self._next_character_after_whitespace()
+        if nextchar == '"' or nextchar == "'":
+            self.parse_string(nextchar)
+            return
+        if nextchar == '{':
+            self.parse_object()
+            return
+        if nextchar == '[':
+            self.parse_array()
+            return
+        self.pos -= 1
+        m = CONSTANT_RE.match(self.content, self.pos)
+        if m:
+            self.pos = m.end()
+            return
+        m = NUMBER_RE.match(self.content, self.pos)
+        if m and (m.end() == len(self.content) or self.content[m.end()] not in '+-/*()'):
+            self.pos = m.end()
+            return
+        m = EQUATION_RE.match(self.content, self.pos)
+        if m:
+            self.pos = m.end()
+            return
+        raise Error(self.expecting, self.content, self.pos)
+
     def parse_array(self):
         values = AttributedList()
         nextchar = self._next_character_after_whitespace()
@@ -341,8 +584,13 @@ class DirtyJSONLoader(object):
                 break
             self.pos -= len(nextchar)
             value_pos = self._current_position()
-            value = self.scan()
-            values.append(value, value_pos)
+            if self.versioned_keys and self._pass == 1:
+                # Arrays are transparent: nested objects keep inheriting the
+                # nearest enclosing object's version.
+                self._scan_value()
+            else:
+                value = self.scan()
+                values.append(value, value_pos)
             nextchar = self._next_character_after_whitespace()
             if nextchar == ']':
                 break
@@ -369,5 +617,26 @@ class DirtyJSONLoader(object):
                 self._skip_forward_to(i)
 
         self._skip_whitespace()
-        obj = self.scan()
-        return obj
+        if not self.versioned_keys:
+            return self.scan()
+
+        snapshot = (self.pos, self.lineno, self.current_line_pos)
+        user_float, user_int, user_constant = (
+            self.parse_float, self.parse_int, self.parse_constant)
+        self.parse_float = float
+        self.parse_int = int
+        self.parse_constant = _CONSTANTS.__getitem__
+
+        # Pass 1: record the object tree, raw key spellings and format choices
+        # using only structural scanning (no user callbacks).
+        self._pass = 1
+        self._scan_value()
+        self._resolve_versions()
+        self._validate_objects()
+
+        # Pass 2: rebuild with user callbacks once the document is known good.
+        self.parse_float, self.parse_int, self.parse_constant = (
+            user_float, user_int, user_constant)
+        self._reset_scan(snapshot)
+        self._pass = 2
+        return self.scan()

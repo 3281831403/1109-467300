@@ -33,7 +33,8 @@ __author__ = 'Scott Maxwell <scott@codecobblers.com>'
 
 
 def load(fp, encoding=None, parse_float=None, parse_int=None,
-         parse_constant=None, search_for_first_object=False):
+         parse_constant=None, search_for_first_object=False,
+         versioned_keys=False):
     """Deserialize ``fp`` (a ``.read()``-supporting file-like object containing
     a JSON document) to a Python object.
 
@@ -58,13 +59,19 @@ def load(fp, encoding=None, parse_float=None, parse_int=None,
     following strings: ``'-Infinity'``, ``'Infinity'``, ``'NaN'``.  This
     can be used to raise an exception if invalid JSON numbers are
     encountered.
+
+    *versioned_keys*, if true, enables per-object ``format`` versioning of
+    bare object keys, including ``\\uXXXX`` escape decoding in ``v2`` and
+    unification of the U+984D key onto ``limit``. When false (the default)
+    parsing is unchanged.
     """
     return loads(fp.read(), encoding, parse_float, parse_int, parse_constant,
-                 search_for_first_object)
+                 search_for_first_object, 0, versioned_keys)
 
 
 def loads(s, encoding=None, parse_float=None, parse_int=None,
-          parse_constant=None, search_for_first_object=False, start_index=0):
+          parse_constant=None, search_for_first_object=False, start_index=0,
+          versioned_keys=False):
     """Deserialize ``s`` (a ``str`` or ``unicode`` instance containing a JSON
     document) to a Python object.
 
@@ -89,6 +96,12 @@ def loads(s, encoding=None, parse_float=None, parse_int=None,
     following strings: ``'-Infinity'``, ``'Infinity'``, ``'NaN'``.  This
     can be used to raise an exception if invalid JSON numbers are
     encountered.
+
+    *versioned_keys*, if true, enables per-object ``format`` versioning of
+    bare object keys, including ``\\uXXXX`` escape decoding in ``v2`` and
+    unification of the U+984D key onto ``limit``. When false (the default)
+    parsing is unchanged.
     """
-    d = DirtyJSONLoader(s, encoding, parse_float, parse_int, parse_constant)
+    d = DirtyJSONLoader(s, encoding, parse_float, parse_int, parse_constant,
+                        versioned_keys=versioned_keys)
     return d.decode(search_for_first_object, start_index)

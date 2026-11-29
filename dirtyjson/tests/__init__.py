@@ -26,6 +26,7 @@ def all_tests_suite():
         'dirtyjson.tests.test_pass2',
         'dirtyjson.tests.test_pass3',
         'dirtyjson.tests.test_unicode',
+        'dirtyjson.tests.test_versioned_keys',
     ])
     suite = additional_tests(suite)
     return unittest.TestSuite([suite])
