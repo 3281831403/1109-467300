@@ -119,6 +119,17 @@ from .exceptions import (
     JsonSchemaValuesException,
     JsonSchemaDefinitionException,
 )
+from .policy import (
+    DefaultReferencePolicy,
+    ReferenceDeniedException,
+    ReferenceFetchPolicy,
+    ReferenceResolutionException,
+    ReferenceTransportException,
+    ResourceIdentityConflictException,
+    ResourceSource,
+    RestrictiveReferencePolicy,
+    TransportResponse,
+)
 from .ref_resolver import RefResolver
 from .version import VERSION
 
@@ -128,6 +139,15 @@ __all__ = (
     'JsonSchemaValueException',
     'JsonSchemaValuesException',
     'JsonSchemaDefinitionException',
+    'ReferenceResolutionException',
+    'ReferenceDeniedException',
+    'ReferenceTransportException',
+    'ResourceIdentityConflictException',
+    'ReferenceFetchPolicy',
+    'DefaultReferencePolicy',
+    'RestrictiveReferencePolicy',
+    'TransportResponse',
+    'ResourceSource',
     'validate',
     'compile',
     'compile_to_code',
@@ -149,6 +169,7 @@ def validate(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    policy: ReferenceFetchPolicy | None = None,
 ) -> Any:
     """
     Validation function for lazy programmers or for use cases when you need
@@ -167,9 +188,14 @@ def validate(
 
     The ``handlers`` parameter controls resolution of remote ``$ref`` URIs; see
     :any:`compile` for details and security considerations when schemas are not
-    fully trusted.
+    fully trusted. The ``policy`` parameter accepts a
+    :class:`ReferenceFetchPolicy` that additionally governs redirects, response
+    sizes and declared resource identities.
     """
-    return compile(definition, handlers, formats, use_default, use_formats, detailed_exceptions, fast_fail)(data)
+    return compile(
+        definition, handlers, formats, use_default, use_formats,
+        detailed_exceptions, fast_fail, policy=policy,
+    )(data)
 
 
 #TODO: Change use_default to False when upgrading to version 3.
@@ -182,6 +208,7 @@ def compile(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    policy: ReferenceFetchPolicy | None = None,
 ) -> Validator:
     """
     Generates validation function for validating JSON schema passed in ``definition``.
@@ -249,6 +276,30 @@ def compile(
             'https': http_handler,
         })
 
+    For finer control pass a :class:`ReferenceFetchPolicy` as ``policy``. A
+    policy owns the whole fetch lifecycle: it decides which addresses and
+    redirect targets may be contacted, which declared ``$id`` identities are
+    acceptable, how large a response may be, and which transport (for example a
+    local double) performs the requests. Redirects are presented to the policy
+    before the target is opened, so a refused target is never contacted. Every
+    accepted resource and its entry points and redirect history is available on
+    the resolver via :meth:`RefResolver.sources`.
+
+    .. code-block:: python
+
+        policy = fastjsonschema.RestrictiveReferencePolicy(
+            allowed_prefixes=('https://contracts.example/',),
+            max_response_bytes=65536,
+            transport=local_transport,
+        )
+        validate = fastjsonschema.compile(definition, policy=policy)
+
+    The three failure modes are reported with distinct exceptions so callers
+    can branch on them: :class:`ReferenceDeniedException` for policy refusals,
+    :class:`ReferenceTransportException` for failed transfers and oversized or
+    undecodable responses, and :class:`ResourceIdentityConflictException` when
+    a fetched document clashes with an already accepted resource identity.
+
     Also, you can pass mapping for custom formats. Key is the name of your
     formatter and value can be regular expression, which will be compiled or
     callback returning `bool` (or you can raise your own exception).
@@ -288,13 +339,16 @@ def compile(
         use_formats,
         detailed_exceptions,
         fast_fail,
+        policy=policy,
     )
     global_state = code_generator.global_state
     # Do not pass local state so it can recursively call itself.
     exec(code_generator.func_code, global_state)
     func = global_state[resolver.get_scope_name()]
     if formats:
-        return update_wrapper(partial(func, custom_formats=formats), func)
+        func = update_wrapper(partial(func, custom_formats=formats), func)
+    # Expose accepted resources and their provenance on the validator.
+    func.sources = resolver.sources()
     return func
 
 
@@ -307,6 +361,7 @@ def compile_to_code(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    policy: ReferenceFetchPolicy | None = None,
 ) -> str:
     """
     Generates validation code for validating JSON schema passed in ``definition``.
@@ -331,7 +386,7 @@ def compile_to_code(
     code fails (bad definition).
 
     Remote ``$ref`` URIs are resolved the same way as in :any:`compile`; see its
-    documentation for ``handlers`` and security considerations.
+    documentation for ``handlers``, ``policy`` and security considerations.
     """
     _, code_generator = _factory(
         definition,
@@ -341,6 +396,7 @@ def compile_to_code(
         use_formats,
         detailed_exceptions,
         fast_fail,
+        policy=policy,
     )
     return (
         'VERSION = "' + VERSION + '"\n' +
@@ -357,8 +413,11 @@ def _factory(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    policy: ReferenceFetchPolicy | None = None,
 ) -> tuple[RefResolver, CodeGeneratorDraft04]:
-    resolver = RefResolver.from_schema(definition, handlers=handlers, store={})
+    resolver = RefResolver.from_schema(
+        definition, handlers=handlers, store={}, policy=policy,
+    )
     code_generator = _get_code_generator_class(definition)(
         definition,
         resolver=resolver,

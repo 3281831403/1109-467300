@@ -18,6 +18,14 @@ from urllib import parse as urlparse
 from urllib.parse import unquote
 
 from .exceptions import JsonSchemaDefinitionException
+from .policy import (
+    DefaultReferencePolicy,
+    FetchTrace,
+    ReferenceDeniedException,
+    ReferenceFetchPolicy,
+    ResourceIdentityConflictException,
+    ResourceSource,
+)
 
 MAX_SCHEMA_WALK_DEPTH = min(500, sys.getrecursionlimit() // 2)
 
@@ -79,6 +87,14 @@ def resolve_remote(uri: str, handlers: Mapping[str, Callable[[str], Any]]) -> An
 class RefResolver:
     """
     Resolve JSON References.
+
+    When a :class:`~fastjsonschema.policy.ReferenceFetchPolicy` is provided,
+    every remote fetch goes through it: requests, redirect targets, declared
+    resource identities and response sizes are checked, and every accepted
+    resource together with its entry points and redirect history is recorded in
+    :meth:`sources`. Without a policy, the permissive
+    :class:`~fastjsonschema.policy.DefaultReferencePolicy` is used, preserving
+    the historical ``handlers`` behavior.
     """
 
     # pylint: disable=dangerous-default-value,too-many-arguments
@@ -89,6 +105,7 @@ class RefResolver:
         store: dict[str, Any] = {},
         cache: bool = True,
         handlers: Mapping[str, Callable[[str], Any]] = {},
+        policy: ReferenceFetchPolicy | None = None,
     ) -> None:
         """
         `base_uri` is URI of the referring document from the `schema`.
@@ -105,6 +122,12 @@ class RefResolver:
         self.store = store
         self.cache = cache
         self.handlers = handlers
+        self.policy = policy or DefaultReferencePolicy(handlers=handlers)
+        # Declared identity (or final response URI) -> accepted resource.
+        self.resources: dict[str, ResourceSource] = {}
+        # Every accepted entry point (request, final, identity URI) -> identity.
+        self.address_index: dict[str, str] = {}
+        self._resource_stack: list[str] = []
         self._walked_uris: set[str] = set()
         self.walk(schema)
         self._walked_uris.add(normalize(base_uri) if base_uri else '')
@@ -114,6 +137,7 @@ class RefResolver:
         cls,
         schema: dict[str, Any] | bool,
         handlers: Mapping[str, Callable[[str], Any]] = {},
+        policy: ReferenceFetchPolicy | None = None,
         **kwargs: Any,
     ) -> 'RefResolver':
         """
@@ -123,8 +147,16 @@ class RefResolver:
             get_id(schema) if isinstance(schema, dict) else '',
             schema,
             handlers=handlers,
+            policy=policy,
             **kwargs
         )
+
+    def sources(self) -> tuple[ResourceSource, ...]:
+        """
+        Return every contract resource accepted during compilation, with their
+        entry points, redirect histories and declared subresources.
+        """
+        return tuple(self.resources.values())
 
     @contextlib.contextmanager
     def in_scope(self, scope: str) -> Iterator[None]:
@@ -147,19 +179,28 @@ class RefResolver:
         new_uri = urlparse.urljoin(self.resolution_scope, ref)
         uri, fragment = urlparse.urldefrag(new_uri)
 
-        document_uri = uri or self.base_uri
-
-        if uri and normalize(uri) in self.store:
-            schema = self.store[normalize(uri)]
-        elif not uri or uri == self.base_uri:
+        if not uri:
+            document_uri = self.base_uri
             schema = self.schema
         else:
-            schema = resolve_remote(uri, self.handlers)
-            if self.cache:
-                self.store[normalize(uri)] = schema
+            normalized = normalize(uri)
+            if normalized in self.address_index:
+                document_uri = self.address_index[normalized]
+                schema = self.resources[document_uri].document
+            elif normalized in self.store:
+                schema = self.store[normalized]
+                document_uri = normalized
+            elif normalized == normalize(self.base_uri):
+                schema = self.schema
+                document_uri = self.base_uri
+            else:
+                source = self._fetch_remote(uri)
+                schema = source.document
+                document_uri = source.identity
 
         old_base_uri, old_schema = self.base_uri, self.schema
         self.base_uri, self.schema = document_uri, schema
+        self._resource_stack.append(document_uri)
         try:
             with self.in_scope(document_uri):
                 self._ensure_walked(document_uri, schema)
@@ -171,7 +212,89 @@ class RefResolver:
                     raise JsonSchemaDefinitionException('Unresolvable ref: {}'.format(fragment))
                 yield resolve_path(schema, fragment)
         finally:
+            self._resource_stack.pop()
             self.base_uri, self.schema = old_base_uri, old_schema
+
+    def _fetch_remote(self, uri: str) -> ResourceSource:
+        normalized_request = normalize(uri)
+        if normalized_request in self.address_index:
+            return self.resources[self.address_index[normalized_request]]
+
+        result = self.policy.fetch(uri)
+        document = result.document
+        final_uri = normalize(result.final_uri)
+
+        declared = get_id(document) if isinstance(document, dict) else ''
+        if declared:
+            # A relative $id is resolved against the final response address,
+            # not the initially requested one.
+            identity = normalize(urlparse.urljoin(result.final_uri, declared))
+            if not self.policy.allow_identity(identity):
+                raise ReferenceDeniedException(identity, reason='identity')
+        else:
+            identity = final_uri
+
+        if identity in self.resources:
+            existing = self.resources[identity]
+            if existing.document == document:
+                self._accept_refetch(existing, normalized_request, final_uri, result.redirect_chain)
+                return existing
+            raise ResourceIdentityConflictException(
+                identity=identity,
+                requested_uri=normalized_request,
+                final_uri=final_uri,
+                existing=existing,
+                redirect_chain=result.redirect_chain,
+            )
+
+        source = ResourceSource(identity=identity, document=document)
+        self._register_entry(source, normalized_request)
+        self._register_entry(source, final_uri)
+        if declared:
+            self._register_entry(source, identity)
+        source.fetches.append(FetchTrace(
+            requested_uri=normalized_request,
+            final_uri=final_uri,
+            redirect_chain=result.redirect_chain,
+        ))
+        self.resources[identity] = source
+        if self._resource_stack:
+            parent = self.resources.get(self._resource_stack[-1])
+            if parent is not None and identity not in parent.subresources:
+                parent.subresources.append(identity)
+
+        # Walk starting at the final address so relative $id declarations are
+        # based on it; nested relative refs then resolve against the declared
+        # identity because the root $id enters that scope while walking.
+        old_scope = self.resolution_scope
+        self.resolution_scope = result.final_uri
+        try:
+            self.walk(document, rewrite_refs=False)
+        finally:
+            self.resolution_scope = old_scope
+        self._walked_uris.update((identity, final_uri, normalized_request))
+        return source
+
+    def _accept_refetch(
+        self,
+        source: ResourceSource,
+        requested_uri: str,
+        final_uri: str,
+        redirect_chain: tuple[str, ...],
+    ) -> None:
+        self._register_entry(source, requested_uri)
+        self._register_entry(source, final_uri)
+        source.fetches.append(FetchTrace(
+            requested_uri=requested_uri,
+            final_uri=final_uri,
+            redirect_chain=redirect_chain,
+        ))
+        self._walked_uris.update((requested_uri, final_uri))
+
+    def _register_entry(self, source: ResourceSource, entry: str) -> None:
+        if entry not in source.entry_points:
+            source.entry_points.append(entry)
+        self.address_index[entry] = source.identity
 
     def _ensure_walked(self, uri: str, schema: Any) -> None:
         normalized = normalize(uri) if uri else ''
