@@ -22,7 +22,7 @@ from typing_extensions import ParamSpec, TypeForm, is_typeddict
 from pydantic.errors import PydanticUserError
 from pydantic.main import BaseModel, IncEx
 
-from ._internal import _config, _generate_schema, _mock_val_ser, _namespace_utils, _repr, _typing_extra, _utils
+from ._internal import _config, _generate_schema, _mock_val_ser, _namespace_utils, _ref_export, _repr, _typing_extra, _utils
 from .config import ConfigDict, ExtraValues
 from .errors import PydanticUndefinedAnnotation
 from .json_schema import (
@@ -35,6 +35,7 @@ from .json_schema import (
 from .plugin._schema_validator import PluggableSchemaValidator, create_schema_validator
 
 T = TypeVar('T')
+_ReferenceSerializer = _ref_export.ReferenceSerializer
 R = TypeVar('R')
 P = ParamSpec('P')
 TypeAdapterT = TypeVar('TypeAdapterT', bound='TypeAdapter')
@@ -550,6 +551,7 @@ class TypeAdapter(Generic[T]):
         fallback: Callable[[Any], Any] | None = None,
         serialize_as_any: bool = False,
         polymorphic_serialization: bool | None = None,
+        serialize_references: bool = False,
         context: Any | None = None,
     ) -> Any:
         """Dump an instance of the adapted type to a Python object.
@@ -573,11 +575,30 @@ class TypeAdapter(Generic[T]):
                 a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
             serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
             polymorphic_serialization: Whether to use model and dataclass polymorphic serialization for this call.
+            serialize_references: Whether to export shared model references.
             context: Additional context to pass to the serializer.
 
         Returns:
             The serialized object.
         """
+        if serialize_references:
+            return _ReferenceSerializer(self.core_schema).to_python(
+                instance,
+                mode=mode,
+                by_alias=by_alias,
+                include=include,
+                exclude=exclude,
+                exclude_unset=exclude_unset,
+                exclude_defaults=exclude_defaults,
+                exclude_none=exclude_none,
+                exclude_computed_fields=exclude_computed_fields,
+                round_trip=round_trip,
+                warnings=warnings,
+                fallback=fallback,
+                serialize_as_any=serialize_as_any,
+                polymorphic_serialization=polymorphic_serialization,
+                context=context,
+            )
         return self.serializer.to_python(
             instance,
             mode=mode,
@@ -615,6 +636,7 @@ class TypeAdapter(Generic[T]):
         fallback: Callable[[Any], Any] | None = None,
         serialize_as_any: bool = False,
         polymorphic_serialization: bool | None = None,
+        serialize_references: bool = False,
         context: Any | None = None,
     ) -> bytes:
         """!!! abstract "Usage Documentation"
@@ -643,11 +665,31 @@ class TypeAdapter(Generic[T]):
                 a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
             serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
             polymorphic_serialization: Whether to use model and dataclass polymorphic serialization for this call.
+            serialize_references: Whether to export shared model references.
             context: Additional context to pass to the serializer.
 
         Returns:
             The JSON representation of the given instance as bytes.
         """
+        if serialize_references:
+            return _ReferenceSerializer(self.core_schema).to_json(
+                instance,
+                indent=indent,
+                ensure_ascii=ensure_ascii,
+                include=include,
+                exclude=exclude,
+                by_alias=by_alias,
+                exclude_unset=exclude_unset,
+                exclude_defaults=exclude_defaults,
+                exclude_none=exclude_none,
+                exclude_computed_fields=exclude_computed_fields,
+                round_trip=round_trip,
+                warnings=warnings,
+                fallback=fallback,
+                serialize_as_any=serialize_as_any,
+                polymorphic_serialization=polymorphic_serialization,
+                context=context,
+            )
         return self.serializer.to_json(
             instance,
             indent=indent,

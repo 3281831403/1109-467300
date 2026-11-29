@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from .json_schema import WithJsonSchema
     from .main import *
     from .networks import *
+    from .references import Reference
     from .type_adapter import TypeAdapter
     from .types import *
     from .validate_call_decorator import validate_call
@@ -199,6 +200,8 @@ __all__ = (
     'FailFast',
     # type_adapter
     'TypeAdapter',
+    # references
+    'Reference',
     # version
     '__version__',
     'VERSION',
@@ -360,6 +363,8 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
     'FailFast': (__spec__.parent, '.types'),
     # type_adapter
     'TypeAdapter': (__spec__.parent, '.type_adapter'),
+    # references
+    'Reference': (__spec__.parent, '.references'),
     # warnings
     'PydanticDeprecatedSince20': (__spec__.parent, '.warnings'),
     'PydanticDeprecatedSince211': (__spec__.parent, '.warnings'),

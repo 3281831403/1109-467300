@@ -38,6 +38,7 @@ from ._internal import (
     _mock_val_ser,
     _model_construction,
     _namespace_utils,
+    _ref_export,
     _repr,
     _typing_extra,
     _utils,
@@ -61,6 +62,8 @@ if TYPE_CHECKING:
 
 
 __all__ = 'BaseModel', 'create_model'
+
+_ReferenceSerializer = _ref_export.ReferenceSerializer
 
 # Keep these type aliases available at runtime:
 TupleGenerator: TypeAlias = Generator[tuple[str, Any], None, None]
@@ -452,6 +455,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
         fallback: Callable[[Any], Any] | None = None,
         serialize_as_any: bool = False,
         polymorphic_serialization: bool | None = None,
+        serialize_references: bool = False,
     ) -> dict[str, Any]:
         """!!! abstract "Usage Documentation"
             [`model_dump`](../concepts/serialization.md#python-mode)
@@ -479,10 +483,30 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
                 a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
             serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
             polymorphic_serialization: Whether to use model and dataclass polymorphic serialization for this call.
+            serialize_references: Whether to export shared model references. When enabled, each shared model
+                body is emitted once and later occurrences are exported as ``{'$ref': <index>}`` markers.
 
         Returns:
             A dictionary representation of the model.
         """
+        if serialize_references:
+            return _ReferenceSerializer(self.__pydantic_core_schema__).to_python(
+                self,
+                mode=mode,
+                by_alias=by_alias,
+                include=include,
+                exclude=exclude,
+                context=context,
+                exclude_unset=exclude_unset,
+                exclude_defaults=exclude_defaults,
+                exclude_none=exclude_none,
+                exclude_computed_fields=exclude_computed_fields,
+                round_trip=round_trip,
+                warnings=warnings,
+                fallback=fallback,
+                serialize_as_any=serialize_as_any,
+                polymorphic_serialization=polymorphic_serialization,
+            )
         return self.__pydantic_serializer__.to_python(
             self,
             mode=mode,
@@ -519,6 +543,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
         fallback: Callable[[Any], Any] | None = None,
         serialize_as_any: bool = False,
         polymorphic_serialization: bool | None = None,
+        serialize_references: bool = False,
     ) -> str:
         """!!! abstract "Usage Documentation"
             [`model_dump_json`](../concepts/serialization.md#json-mode)
@@ -546,10 +571,31 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
                 a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
             serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
             polymorphic_serialization: Whether to use model and dataclass polymorphic serialization for this call.
+            serialize_references: Whether to export shared model references. When enabled, each shared model
+                body is emitted once and later occurrences are exported as ``{'$ref': <index>}`` markers.
 
         Returns:
             A JSON string representation of the model.
         """
+        if serialize_references:
+            return _ReferenceSerializer(self.__pydantic_core_schema__).to_json(
+                self,
+                indent=indent,
+                ensure_ascii=ensure_ascii,
+                include=include,
+                exclude=exclude,
+                context=context,
+                by_alias=by_alias,
+                exclude_unset=exclude_unset,
+                exclude_defaults=exclude_defaults,
+                exclude_none=exclude_none,
+                exclude_computed_fields=exclude_computed_fields,
+                round_trip=round_trip,
+                warnings=warnings,
+                fallback=fallback,
+                serialize_as_any=serialize_as_any,
+                polymorphic_serialization=polymorphic_serialization,
+            ).decode()
         return self.__pydantic_serializer__.to_json(
             self,
             indent=indent,

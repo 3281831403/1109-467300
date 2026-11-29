@@ -792,6 +792,80 @@ is relevant. You may want to prefer using the `SerializeAsAny` annotation when r
 <!-- markdownlint-disable-next-line no-empty-links -->
 [](){#model-and-field-level-include-and-exclude}
 
+## Exporting shared references
+
+When the same model (or Pydantic dataclass) instance appears several times in an object graph, the
+`serialize_references` argument can be used to export each body only once. The first occurrence is
+serialized normally; later occurrences become a reference object:
+
+```python
+from pydantic import BaseModel
+
+
+class Pallet(BaseModel):
+    number: str
+    pieces: int
+
+
+class Row(BaseModel):
+    pallet: Pallet
+
+
+class Manifest(BaseModel):
+    review: Pallet
+    rows: list[Row]
+
+
+pallet = Pallet(number='P-17', pieces=3)
+manifest = Manifest(
+    review=pallet,
+    rows=[Row(pallet=pallet), Row(pallet=pallet)],
+)
+
+print(manifest.model_dump(serialize_references=True))
+"""
+{
+    'review': {'number': 'P-17', 'pieces': 3},
+    'rows': [{'pallet': {'$ref': 1}}, {'pallet': {'$ref': 1}}],
+}
+"""
+```
+
+The `$ref` value is the zero-based position of the first emitted body in serialization order. The
+same option is available on `model_dump_json()`, `TypeAdapter.dump_python()` and
+`TypeAdapter.dump_json()`.
+
+Fields annotated with [`Reference`][pydantic.Reference] are always exported as references when
+reference export is enabled, even when they are the first occurrence:
+
+```python
+from pydantic import BaseModel, Reference
+
+
+class Pallet(BaseModel):
+    number: str
+
+
+class Manifest(BaseModel):
+    review: Reference[Pallet]
+    rows: list['Row']
+
+
+class Row(BaseModel):
+    pallet: Pallet
+
+
+pallet = Pallet(number='P-17')
+manifest = Manifest(review=pallet, rows=[Row(pallet=pallet)])
+
+print(manifest.model_dump(serialize_references=True))
+#> {'review': {'$ref': 1}, 'rows': [{'pallet': {'number': 'P-17'}}]}
+```
+
+If a reference is exported but no body for the referenced object was delivered (for example, because
+the only occurrence was excluded), serialization raises a
+[`PydanticSerializationError`][pydantic_core.PydanticSerializationError].
+
 ## Field inclusion and exclusion
 
 For serialization, field inclusion and exclusion can be configured in two ways:
