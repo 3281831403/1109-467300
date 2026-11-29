@@ -1510,3 +1510,19 @@
     takes_nothing(NOTHING)
     takes_nothing(None)
     takes_nothing(1)  # E: Argument 1 to "takes_nothing" has incompatible type "Literal\[1\]"; expected "(Optional\[Literal\[_Nothing.NOTHING\]\]|Literal\[_Nothing.NOTHING\] \| None)"  \[arg-type\]
+
+- case: bindingField
+  main: |
+    import attrs
+    from attrs import define, field
+
+    @define
+    class C:
+        bound: list[int] = field(binding=True, default=[])
+        plain: list[int] = field(default=[])
+
+    reveal_type(attrs.fields(C).bound.binding)  # N: Revealed type is "builtins.bool"
+    c = C()
+    reveal_type(c.bound)  # N: Revealed type is "list[builtins.int]"
+    c.bound = attrs.binding.Binding([1])
+    c.plain = [2]

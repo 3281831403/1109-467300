@@ -49,6 +49,7 @@ __all__ = [
     "asdict",
     "assoc",
     "astuple",
+    "binding",
     "cmp_using",
     "converters",
     "define",

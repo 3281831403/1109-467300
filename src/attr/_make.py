@@ -117,6 +117,7 @@ def attrib(
     order=None,
     on_setattr=None,
     alias=None,
+    binding=False,
 ):
     """
     Create a new field / attribute on a class.
@@ -161,6 +162,7 @@ def attrib(
     .. versionchanged:: 26.2.0
        *on_setattr* hooks can now be generator functions to run code before and
        after an attribute is set.
+    .. versionadded:: 26.2.0 *binding*
     """
     eq, eq_key, order, order_key = _determine_attrib_eq_order(
         cmp, eq, order, True
@@ -211,6 +213,7 @@ def attrib(
         order_key=order_key,
         on_setattr=on_setattr,
         alias=alias,
+        binding=binding,
     )
 
 
@@ -1172,10 +1175,21 @@ class _ClassBuilder:
         return self
 
     def add_setattr(self):
+        from . import binding
+
         sa_attrs = {}
         for a in self._attrs:
             on_setattr = a.on_setattr or self._on_setattr
-            if on_setattr and on_setattr is not setters.NO_OP:
+            if a.binding:
+                # Binding fields own their setattr hook so assignments can
+                # attach to, take over or leave a shared Binding.
+                hook = binding.binding_setattr
+                sa_attrs[a.name] = (
+                    a,
+                    hook,
+                    _lazy_is_generator(hook),
+                )
+            elif on_setattr and on_setattr is not setters.NO_OP:
                 sa_attrs[a.name] = (
                     a,
                     on_setattr,
@@ -2068,6 +2082,13 @@ def _make_init_script(
         elif has_cls_on_setattr and a.on_setattr is not setters.NO_OP:
             needs_cached_setattr = True
 
+        if a.binding:
+            if frozen is True:
+                msg = "Frozen classes can't use binding fields."
+                raise ValueError(msg)
+
+            needs_cached_setattr = True
+
     script, globs, annotations = _attrs_to_init_script(
         filtered_attrs,
         frozen,
@@ -2122,6 +2143,16 @@ def _assign(attr_name: str, value: str, has_on_setattr: bool) -> str:
         return _setattr(attr_name, value, True)
 
     return f"self.{attr_name} = {value}"
+
+
+def _binding_assign(
+    attr_name: str, value_var: str, has_on_setattr: bool, converter=None
+) -> str:
+    """
+    Always route the assignment through the class __setattr__ so binding
+    fields run their attach/take-over hook during initialization.
+    """
+    return f"setattr(self, '{attr_name}', {value_var})"
 
 
 def _assign_with_converter(
@@ -2214,9 +2245,11 @@ def _attrs_to_init_script(
             "_setattr = _cached_setattr_get(self)"
         )
 
-    extra_lines, fmt_setter, fmt_setter_with_converter = _determine_setters(
-        is_frozen, is_slotted, base_attr_map
-    )
+    (
+        extra_lines,
+        base_setter,
+        base_setter_with_converter,
+    ) = _determine_setters(is_frozen, is_slotted, base_attr_map)
     lines.extend(extra_lines)
 
     args = []  # Parameters in the definition of __init__
@@ -2230,7 +2263,7 @@ def _attrs_to_init_script(
     annotations = {"return": None}
 
     for a in attrs:
-        if a.validator:
+        if a.validator and not a.binding:
             attrs_to_validate.append(a)
 
         attr_name = a.name
@@ -2240,6 +2273,17 @@ def _attrs_to_init_script(
         # a.alias is set to maybe-mangled attr_name in _ClassBuilder if not
         # explicitly provided
         arg_name = a.alias
+
+        # Resolve the setters for this attribute only, so a binding field
+        # earlier in the class can't leak its hook into a regular field.
+        if a.binding:
+            # Binding fields always go through their on_setattr hook so that
+            # assigning a Binding attaches the field instead of converting it.
+            fmt_setter = _binding_assign
+            fmt_setter_with_converter = _binding_assign
+        else:
+            fmt_setter = base_setter
+            fmt_setter_with_converter = base_setter_with_converter
 
         has_factory = isinstance(a.default, Factory)
         maybe_self = "self" if has_factory and a.default.takes_self else ""
@@ -2526,6 +2570,7 @@ class Attribute:
         "on_setattr",
         "alias",
         "alias_is_default",
+        "binding",
     )
 
     def __init__(
@@ -2549,6 +2594,7 @@ class Attribute:
         on_setattr=None,
         alias=None,
         alias_is_default=None,
+        binding=False,
     ):
         eq, eq_key, order, order_key = _determine_attrib_eq_order(
             cmp, eq_key or eq, order_key or order, True
@@ -2587,6 +2633,7 @@ class Attribute:
             "alias_is_default",
             alias is None if alias_is_default is None else alias_is_default,
         )
+        bound_setattr("binding", binding)
 
     def __setattr__(self, name, value):
         raise FrozenInstanceError
@@ -2623,6 +2670,7 @@ class Attribute:
             ca.on_setattr,
             ca.alias,
             ca.alias is None,
+            ca.binding,
         )
 
     # Don't use attrs.evolve since fields(Attribute) doesn't work
@@ -2675,14 +2723,18 @@ class Attribute:
         """
         if len(state) < len(self.__slots__):
             # Pre-26.1.0 pickle without alias_is_default -- infer it
-            # heuristically.
+            # heuristically.  Also fill any slots added in later releases
+            # (such as *binding*) with their default values.
             state_dict = dict(zip(self.__slots__, state, strict=False))
             alias_is_default = state_dict.get(
                 "alias"
             ) is None or state_dict.get("alias") == _default_init_alias_for(
                 state_dict["name"]
             )
-            state = (*state, alias_is_default)
+            state_dict["alias_is_default"] = alias_is_default
+            state = tuple(
+                state_dict.get(name, False) for name in self.__slots__
+            )
 
         self._setattrs(zip(self.__slots__, state, strict=True))
 
@@ -2707,7 +2759,7 @@ _a = [
         name=name,
         default=NOTHING,
         validator=None,
-        repr=(name != "alias_is_default"),
+        repr=name not in ("alias_is_default", "binding"),
         cmp=None,
         eq=True,
         order=False,
@@ -2742,6 +2794,7 @@ class _CountingAttr:
         "_default",
         "_validator",
         "alias",
+        "binding",
         "counter",
         "eq",
         "eq_key",
@@ -2824,6 +2877,7 @@ class _CountingAttr:
         order_key,
         on_setattr,
         alias,
+        binding=False,
     ):
         _CountingAttr.cls_counter += 1
         self.counter = _CountingAttr.cls_counter
@@ -2842,6 +2896,7 @@ class _CountingAttr:
         self.kw_only = kw_only
         self.on_setattr = on_setattr
         self.alias = alias
+        self.binding = binding
 
     def validator(self, meth):
         """

@@ -209,6 +209,15 @@ All objects from `attrs.setters` are also available in ``attr.setters``.
 Please refer to the former for details.
 
 
+Bindings
+--------
+
+.. module:: attr.binding
+
+All objects from `attrs.binding` are also available in ``attr.binding``.
+Please refer to the former for details.
+
+
 Deprecated APIs
 ---------------
 

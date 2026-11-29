@@ -122,6 +122,7 @@ That means that it doesn't matter from which namespace they've been raised and/o
 .. autoexception:: DefaultAlreadySetError
 .. autoexception:: NotCallableError
 .. autoexception:: UnannotatedAttributeError
+.. autoexception:: BindingError
 
    For example::
 
@@ -797,3 +798,57 @@ All setters in ``attrs.setters`` are also available from ``attr.setters`` (it's 
 
    .. tip::
       Use `attrs.define`'s *frozen* argument (or `attrs.frozen`) to freeze whole classes; it is more efficient.
+
+
+.. _api_bindings:
+
+Bindings
+--------
+
+.. module:: attrs.binding
+
+Sometimes several fields -- possibly on different classes -- have to work on
+one shared sequence of values while each of them keeps its own converter and
+validator.
+A field opts into this by passing ``binding=True`` to `attrs.field`, and the
+shared value is a `attrs.binding.Binding`:
+
+.. doctest::
+
+   >>> import attrs
+   >>> @define
+   ... class Receipt:
+   ...     items = field(binding=True, converter=int, default=[])
+   >>> binding = attrs.binding.Binding([4, 5])
+   >>> receipt = Receipt(items=binding)
+   >>> binding.replace(1, "6")
+   >>> list(receipt.items)
+   [4, 6]
+
+Every replacement hands the *same* original value to every field holding the
+binding.
+Each field converts it with its own converter and validates the resulting
+sequence with its own validator.
+The committed content changes only once every field accepts and all
+normalized results agree; previously confirmed entries keep their values.
+If anything is rejected, nothing changes and an `attrs.exceptions.BindingError`
+is raised whose ``failures`` attribute holds one
+`attrs.binding.BindingFailure` per field, exposing the original raw value, the
+slice position, the field, its converted candidate and the original error.
+
+A field can also be moved to another binding by assigning it; the new binding
+is taken over only if the field's own rules accept its content:
+
+.. doctest::
+
+   >>> import attrs
+   >>> other = attrs.binding.Binding([7])
+   >>> receipt.items = other
+   >>> receipt.items is other
+   True
+
+.. autoclass:: Binding
+.. autoclass:: BindingFailure
+.. autofunction:: binding_setattr
+
+All objects from ``attrs.binding`` are also available from ``attr.binding``.

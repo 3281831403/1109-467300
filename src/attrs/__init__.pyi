@@ -24,6 +24,7 @@ from attr import __version_info__ as __version_info__
 from attr import assoc as assoc
 from attr import Attribute as Attribute
 from attr import AttrsInstance as AttrsInstance
+from attr import binding as binding
 from attr import cmp_using as cmp_using
 from attr import converters as converters
 from attr import Converter as Converter
@@ -87,6 +88,7 @@ def field(
     on_setattr: _OnSetAttrArgType | None = ...,
     alias: str | None = ...,
     type: type | None = ...,
+    binding: bool = ...,
 ) -> Any: ...
 
 # This form catches an explicit None or no default and infers the type from the
@@ -111,6 +113,7 @@ def field(
     on_setattr: _OnSetAttrArgType | None = ...,
     alias: str | None = ...,
     type: type | None = ...,
+    binding: bool = ...,
 ) -> _T: ...
 
 # This form catches an explicit default argument.
@@ -134,6 +137,7 @@ def field(
     on_setattr: _OnSetAttrArgType | None = ...,
     alias: str | None = ...,
     type: type | None = ...,
+    binding: bool = ...,
 ) -> _T: ...
 
 # This form covers type=non-Type: e.g. forward references (str), Any
@@ -157,6 +161,7 @@ def field(
     on_setattr: _OnSetAttrArgType | None = ...,
     alias: str | None = ...,
     type: type | None = ...,
+    binding: bool = ...,
 ) -> Any: ...
 @overload
 @dataclass_transform(  # type: ignore[misc]

@@ -56,6 +56,7 @@ __all__ = [
     "attrib",
     "attributes",
     "attrs",
+    "binding",
     "cmp_using",
     "converters",
     "define",
@@ -80,7 +81,7 @@ __all__ = [
 ]
 
 
-_LAZY_SUBMODULES = {"converters", "validators", "filters"}
+_LAZY_SUBMODULES = {"converters", "validators", "filters", "binding"}
 
 
 def _make_getattr(mod_name: str) -> Callable:

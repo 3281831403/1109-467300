@@ -93,3 +93,27 @@ class NotCallableError(TypeError):
 
     def __str__(self):
         return str(self.msg)
+
+
+class BindingError(ValueError):
+    """
+    A shared binding could not be updated or taken over because at least one
+    participating field rejected the operation.
+
+    The exception carries one `attr.binding.BindingFailure` per field whose
+    own conversion or validation rules did not accept the candidate, so that
+    the original scan value, the slice position and the offending field can be
+    inspected.  A failed operation never changes the binding or any field
+    that took part in it; fields that did not participate keep working
+    normally.
+
+    .. versionadded:: 26.2.0
+    """
+
+    def __init__(self, failures):
+        self.failures = list(failures)
+        detail = "; ".join(str(failure) for failure in self.failures)
+        super().__init__(
+            "binding rejected by %d field(s): %s"
+            % (len(self.failures), detail)
+        )

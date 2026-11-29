@@ -447,6 +447,7 @@ def field(
     order=None,
     on_setattr=None,
     alias=None,
+    binding=False,
 ):
     """
     Create a new :term:`field` / :term:`attribute` on a class.
@@ -588,6 +589,13 @@ def field(
             ``__init__`` method. If left None, default to ``name`` stripped
             of leading underscores. See `private-attributes`.
 
+        binding (bool):
+            Opt into shared, transactional `attrs.binding.Binding` support.
+            Assigning a binding to the field makes it share that binding with
+            every other field holding it; subsequent slice replacements and
+            binding takeovers are applied only once the field's own converter
+            and validator accept them.  Only works on non-frozen classes.
+
     .. versionadded:: 20.1.0
     .. versionchanged:: 21.1.0
        *eq*, *order*, and *cmp* also accept a custom callable
@@ -601,6 +609,7 @@ def field(
     .. versionchanged:: 26.2.0
        *on_setattr* hooks can now be generator functions that yield exactly
        once.
+    .. versionadded:: 26.2.0 *binding*
 
     .. seealso::
 
@@ -621,6 +630,7 @@ def field(
         order=order,
         on_setattr=on_setattr,
         alias=alias,
+        binding=binding,
     )
 
 
