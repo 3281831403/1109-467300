@@ -41,8 +41,9 @@ class CodeGeneratorDraft04(CodeGenerator):
         'uri': r'^\w+:(\/?\/?)[^\s]+\Z',
     }
 
-    def __init__(self, definition, resolver=None, formats={}, use_default=True, use_formats=True, detailed_exceptions=True, fast_fail=True):
-        super().__init__(definition, resolver, detailed_exceptions, fast_fail)
+    def __init__(self, definition, resolver=None, formats={}, use_default=True, use_formats=True,
+                 detailed_exceptions=True, fast_fail=True, strategy=None, max_searches=None):
+        super().__init__(definition, resolver, detailed_exceptions, fast_fail, strategy, max_searches)
         self._custom_formats = formats
         self._use_formats = use_formats
         self._use_default = use_default
@@ -296,8 +297,23 @@ class CodeGeneratorDraft04(CodeGenerator):
             safe_pattern = self.e(pattern)
             end_of_string_fixed_pattern = DOLLAR_FINDER.sub(r'\\Z', pattern)
             self._compile_regexps[pattern] = re.compile(end_of_string_fixed_pattern)
-            with self.l('if not REGEX_PATTERNS[{}].search({variable}):', repr(pattern)):
-                self.exc('{name} must match pattern {}', safe_pattern, rule='pattern')
+            if self._strategy is None:
+                with self.l('if not REGEX_PATTERNS[{}].search({variable}):', repr(pattern)):
+                    self.exc('{name} must match pattern {}', safe_pattern, rule='pattern')
+            else:
+                self._search_count += 1
+                count = self._search_count
+                self._strategy_pattern(pattern)
+                self.l(
+                    '{variable}_search{count} = search_pattern(MATCH_STRATEGY, STRATEGY_PATTERNS[{key}], '
+                    '{variable}, name="{name}", rule="pattern", pattern={key}, '
+                    'definition={definition}, budget=search_budget)',
+                    count=count,
+                    key=repr(pattern),
+                    definition=repr_default(self._definition),
+                )
+                with self.l('if not {variable}_search{count}.matched:', count=count):
+                    self.exc('{name} must match pattern {}', safe_pattern, rule='pattern')
 
     def generate_format(self):
         """
@@ -600,15 +616,34 @@ class CodeGeneratorDraft04(CodeGenerator):
                 self._compile_regexps[pattern] = re.compile(end_of_string_fixed_pattern)
             with self.l('for {variable}_key, {variable}_val in {variable}.items():'):
                 for pattern, definition in self._definition['patternProperties'].items():
-                    with self.l('if REGEX_PATTERNS[{}].search({variable}_key):', repr(pattern)):
-                        with self.l('if {variable}_key in {variable}_keys:'):
-                            self.l('{variable}_keys.remove({variable}_key)')
-                        self.generate_func_code_block(
-                            definition,
-                            '{}_val'.format(self._variable),
-                            '{}.{{{}_key}}'.format(self._variable_name, self._variable),
-                            clear_variables=True,
+                    if self._strategy is None:
+                        with self.l('if REGEX_PATTERNS[{}].search({variable}_key):', repr(pattern)):
+                            self._generate_pattern_property_value(pattern, definition)
+                    else:
+                        self._search_count += 1
+                        count = self._search_count
+                        self._strategy_pattern(pattern)
+                        self.l(
+                            '{variable}_key_search{count} = search_pattern(MATCH_STRATEGY, '
+                            'STRATEGY_PATTERNS[{key}], {variable}_key, name="{name}", '
+                            'rule="patternProperties", pattern={key}, '
+                            'definition={definition}, budget=search_budget)',
+                            count=count,
+                            key=repr(pattern),
+                            definition=repr_default(definition),
                         )
+                        with self.l('if {variable}_key_search{count}.matched:', count=count):
+                            self._generate_pattern_property_value(pattern, definition)
+
+    def _generate_pattern_property_value(self, pattern, definition):
+        with self.l('if {variable}_key in {variable}_keys:'):
+            self.l('{variable}_keys.remove({variable}_key)')
+        self.generate_func_code_block(
+            definition,
+            '{}_val'.format(self._variable),
+            '{}.{{{}_key}}'.format(self._variable_name, self._variable),
+            clear_variables=True,
+        )
 
     def generate_additional_properties(self):
         """

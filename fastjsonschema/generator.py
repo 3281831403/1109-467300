@@ -6,6 +6,16 @@ import re
 from .exceptions import JsonSchemaValueException, JsonSchemaValuesException, JsonSchemaDefinitionException
 from .indent import indent
 from .ref_resolver import RefResolver
+from .strategy import (
+    BUILTIN_STRATEGIES,
+    JsonSchemaPatternAborted,
+    JsonSchemaSearchBudgetExceeded,
+    SearchBudget,
+    check_pattern_support,
+    get_strategy,
+    normalize_max_searches,
+    search_pattern,
+)
 
 # Both mean "this subschema did not match": a subschema behind a $ref becomes its own
 # function, which reports through JsonSchemaValuesException while errors are collected.
@@ -34,12 +44,20 @@ class CodeGenerator:
 
     INDENT = 4  # spaces
 
-    def __init__(self, definition, resolver=None, detailed_exceptions=True, fast_fail=True):
+    def __init__(self, definition, resolver=None, detailed_exceptions=True, fast_fail=True,
+                 strategy=None, max_searches=None):
         self._code = []
         self._compile_regexps = {}
         self._custom_formats = {}
         self._detailed_exceptions = detailed_exceptions
         self._fast_fail = fast_fail
+        self._strategy = get_strategy(strategy)
+        self._max_searches = normalize_max_searches(max_searches)
+        if self._strategy is None and max_searches is not None:
+            raise ValueError('max_searches requires a matching strategy')
+        self._strategy_patterns = {}
+        self._search_count = 0
+        self._strategy_checked = False
 
         # Any extra library should be here to be imported only once.
         # Lines are imports to be printed in the file and objects
@@ -95,13 +113,25 @@ class CodeGenerator:
         """
         self._generate_func_code()
 
-        return dict(
+        state = dict(
             **self._extra_imports_objects,
             REGEX_PATTERNS=self._compile_regexps,
             re=re,
             JsonSchemaValueException=JsonSchemaValueException,
             JsonSchemaValuesException=JsonSchemaValuesException,
         )
+        if self._strategy is not None:
+            state.update(
+                MATCH_STRATEGY=self._strategy,
+                STRATEGY_NAME=self._strategy.name,
+                MAX_SEARCHES=self._max_searches,
+                STRATEGY_PATTERNS=self._strategy_patterns,
+                SearchBudget=SearchBudget,
+                JsonSchemaPatternAborted=JsonSchemaPatternAborted,
+                JsonSchemaSearchBudgetExceeded=JsonSchemaSearchBudgetExceeded,
+                search_pattern=search_pattern,
+            )
+        return state
 
     @property
     def global_state_code(self):
@@ -111,20 +141,47 @@ class CodeGenerator:
         """
         self._generate_func_code()
 
-        if not self._compile_regexps:
-            return '\n'.join(self._extra_imports_lines + [
-                'from fastjsonschema import JsonSchemaValueException, JsonSchemaValuesException',
-                '',
-                '',
-            ])
-        return '\n'.join(self._extra_imports_lines + [
-            'import re',
-            'from fastjsonschema import JsonSchemaValueException, JsonSchemaValuesException',
-            '',
-            '',
-            'REGEX_PATTERNS = ' + serialize_regexes(self._compile_regexps),
-            '',
-        ])
+        lines = list(self._extra_imports_lines)
+        if self._strategy is None:
+            if self._compile_regexps:
+                lines.append('import re')
+            lines.append('from fastjsonschema import JsonSchemaValueException, JsonSchemaValuesException')
+            lines.append('')
+            lines.append('')
+            if self._compile_regexps:
+                lines.append('REGEX_PATTERNS = ' + serialize_regexes(self._compile_regexps))
+                lines.append('')
+            return '\n'.join(lines)
+
+        if self._compile_regexps:
+            lines.append('import re')
+        lines.append('from fastjsonschema import JsonSchemaValueException, JsonSchemaValuesException')
+        lines.append('from fastjsonschema.strategy import (')
+        lines.append('    JsonSchemaPatternAborted,')
+        lines.append('    JsonSchemaSearchBudgetExceeded,')
+        lines.append('    SearchBudget,')
+        lines.append('    get_strategy,')
+        lines.append('    search_pattern,')
+        lines.append(')')
+        lines.append('')
+        lines.append('')
+        if self._compile_regexps:
+            lines.append('REGEX_PATTERNS = ' + serialize_regexes(self._compile_regexps))
+            lines.append('')
+        lines.append('MATCH_STRATEGY = ' + self._strategy_repr())
+        lines.append('STRATEGY_NAME = ' + repr(self._strategy.name))
+        lines.append('MAX_SEARCHES = ' + repr(self._max_searches))
+        lines.append('STRATEGY_PATTERNS = ' + serialize_strategy_patterns(self._strategy_patterns))
+        lines.append('')
+        return '\n'.join(lines)
+
+    def _strategy_repr(self):
+        if self._strategy.name in BUILTIN_STRATEGIES and BUILTIN_STRATEGIES[self._strategy.name] is self._strategy:
+            return 'get_strategy({!r})'.format(self._strategy.name)
+        raise JsonSchemaDefinitionException(
+            'compile_to_code can only serialize a built-in matching strategy; '
+            "{!r} must be used with compile()".format(self._strategy.name),
+        )
 
 
     def _generate_func_code(self):
@@ -137,6 +194,8 @@ class CodeGenerator:
         for creating code by definition.
         """
         self.l('NoneType = type(None)')
+        if self._strategy is not None:
+            self._check_strategy_support()
         # Generate parts that are referenced and not yet generated
         while self._needed_validation_functions:
             # During generation of validation function, could be needed to generate
@@ -152,13 +211,73 @@ class CodeGenerator:
         self._validation_functions_done.add(uri)
         self.l('')
         with self._resolver.resolving(uri) as definition:
-            with self.l('def {}(data, custom_formats={{}}, name_prefix=None):', name):
+            signature = 'def {}(data, custom_formats={{}}, name_prefix=None'
+            if self._strategy is not None:
+                signature += ', search_budget=None'
+            signature += '):'
+            with self.l(signature, name):
                 if not self._fast_fail:
                     self.l('errors = []')
+                if self._strategy is not None:
+                    # Every external call starts with a full allowance.  Referenced
+                    # functions receive the caller's budget so one batch shares it.
+                    with self.l('if search_budget is None:'):
+                        self.l('search_budget = SearchBudget(MAX_SEARCHES)')
                 self.generate_func_code_block(definition, 'data', 'data', clear_variables=True)
                 if not self._fast_fail:
                     self.l('if errors: raise JsonSchemaValuesException(errors)')
                 self.l('return data')
+
+    def _check_strategy_support(self):
+        """
+        Reject patterns the selected strategy cannot handle, reporting each rule
+        at its JSON pointer, before any validation code is generated.
+        """
+        if self._strategy is None or self._strategy_checked:
+            return
+        self._strategy_checked = True
+        self._walk_strategy_patterns(self._root_definition, '#')
+
+    def _walk_strategy_patterns(self, node, pointer):
+        if isinstance(node, list):
+            for index, item in enumerate(node):
+                self._walk_strategy_patterns(item, '{}/{}'.format(pointer, index))
+            return
+        if not isinstance(node, dict):
+            return
+        pattern = node.get('pattern')
+        if isinstance(pattern, str):
+            where = pointer + '/pattern'
+            check_pattern_support(self._strategy, pattern, 'pattern', where)
+            if pattern not in self._strategy_patterns:
+                self._strategy_patterns[pattern] = self._strategy.compile(pattern, 'pattern')
+        pattern_properties = node.get('patternProperties')
+        if isinstance(pattern_properties, dict):
+            for key_pattern in pattern_properties:
+                if not isinstance(key_pattern, str):
+                    continue
+                where = pointer + '/patternProperties/' + _escape_pointer_token(key_pattern)
+                check_pattern_support(self._strategy, key_pattern, 'patternProperties', where)
+                if key_pattern not in self._strategy_patterns:
+                    self._strategy_patterns[key_pattern] = self._strategy.compile(key_pattern, 'patternProperties')
+        for key, item in node.items():
+            if isinstance(item, (dict, list)) and key not in ('default', 'enum', 'const', 'examples'):
+                self._walk_strategy_patterns(item, pointer + '/' + _escape_pointer_token(key))
+
+    def _strategy_pattern(self, pattern):
+        """
+        Return the strategy-compiled pattern, registering it on first use.
+
+        The upfront walk covers the schema document, but a pattern reached only
+        through a remote ``$ref`` is registered lazily here.  ``strategy.py`` is
+        imported by the generated code, so a separately generated file can use
+        either kind of pattern without rebuilding the strategy.
+        """
+        compiled = self._strategy_patterns.get(pattern)
+        if compiled is None:
+            compiled = self._strategy.compile(pattern, 'pattern')
+            self._strategy_patterns[pattern] = compiled
+        return compiled
 
     def generate_func_code_block(self, definition, variable, variable_name, clear_variables=False):
         """
@@ -235,6 +354,8 @@ class CodeGenerator:
             name_arg = '(name_prefix or "data") + "{}"'.format(path)
             if '{' in name_arg or '}' in name_arg:
                 name_arg = name_arg + '.format(**locals())'
+            if self._strategy is not None:
+                name_arg = name_arg + ', search_budget'
             if self._fast_fail:
                 self.l('{}({variable}, custom_formats, {name_arg})', name, name_arg=name_arg)
             else:
@@ -399,6 +520,27 @@ def serialize_regexes(patterns_dict):
         for k, v in patterns_dict.items()
     )
     return '{\n    ' + ",\n    ".join(regex_patterns) + "\n}"
+
+
+def _escape_pointer_token(token):
+    return str(token).replace('~', '~0').replace('/', '~1')
+
+
+def serialize_strategy_patterns(patterns_dict):
+    """
+    Render strategy-compiled patterns as source for ``compile_to_code``.
+
+    A string (literal strategy) is rendered as a string; a compiled regex is
+    rendered with :func:`repr_regex` so flags survive the round trip.
+    """
+    compiled = (
+        repr(k) + ": " + repr_regex(v)
+        if isinstance(v, re.Pattern)
+        else repr(k) + ": " + repr(v)
+        for k, v in patterns_dict.items()
+    )
+    return '{\n    ' + ",\n    ".join(compiled) + "\n}"
+
 
 
 def repr_default(value):

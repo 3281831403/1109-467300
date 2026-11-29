@@ -120,6 +120,20 @@ from .exceptions import (
     JsonSchemaDefinitionException,
 )
 from .ref_resolver import RefResolver
+from .strategy import (
+    JsonSchemaPatternAborted,
+    JsonSchemaSearchBudgetExceeded,
+    JsonSchemaSearchError,
+    JsonSchemaUnsupportedPatternError,
+    LiteralMatchingStrategy,
+    MatchingStrategy,
+    RegexMatchingStrategy,
+    SafeRegexMatchingStrategy,
+    SearchBudget,
+    SearchResult,
+    get_strategy,
+    normalize_max_searches,
+)
 from .version import VERSION
 
 __all__ = (
@@ -128,6 +142,16 @@ __all__ = (
     'JsonSchemaValueException',
     'JsonSchemaValuesException',
     'JsonSchemaDefinitionException',
+    'JsonSchemaSearchError',
+    'JsonSchemaUnsupportedPatternError',
+    'JsonSchemaPatternAborted',
+    'JsonSchemaSearchBudgetExceeded',
+    'MatchingStrategy',
+    'RegexMatchingStrategy',
+    'LiteralMatchingStrategy',
+    'SafeRegexMatchingStrategy',
+    'SearchBudget',
+    'SearchResult',
     'validate',
     'compile',
     'compile_to_code',
@@ -138,6 +162,7 @@ Definition = dict[str, Any] | bool
 Handlers = Mapping[str, Callable[[str], Any]]
 Formats = Mapping[str, str | Callable[[Any], bool]]
 Validator = Callable[..., Any]
+Strategy = str | MatchingStrategy | None
 
 
 def validate(
@@ -149,6 +174,8 @@ def validate(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    strategy: Strategy = None,
+    max_searches: int | None = None,
 ) -> Any:
     """
     Validation function for lazy programmers or for use cases when you need
@@ -168,8 +195,14 @@ def validate(
     The ``handlers`` parameter controls resolution of remote ``$ref`` URIs; see
     :any:`compile` for details and security considerations when schemas are not
     fully trusted.
+
+    ``strategy`` and ``max_searches`` select a controlled matching policy and
+    the per-call search allowance; see :any:`compile`.
     """
-    return compile(definition, handlers, formats, use_default, use_formats, detailed_exceptions, fast_fail)(data)
+    return compile(
+        definition, handlers, formats, use_default, use_formats,
+        detailed_exceptions, fast_fail, strategy, max_searches,
+    )(data)
 
 
 #TODO: Change use_default to False when upgrading to version 3.
@@ -182,6 +215,8 @@ def compile(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    strategy: Strategy = None,
+    max_searches: int | None = None,
 ) -> Validator:
     """
     Generates validation function for validating JSON schema passed in ``definition``.
@@ -270,6 +305,30 @@ def compile(
     By default, the execution stops with the first validation error. If you need
     to collect all the errors, turn this off by passing `fast_fail=False`.
 
+    A controlled matching ``strategy`` can be selected for the two places a
+    schema runs a regular-expression search: ``patternProperties`` (searching a
+    property name) and ``pattern`` (searching a value). Pass a built-in name
+    (``'re'``, ``'literal'`` or ``'safe-regex'``) or a
+    :any:`MatchingStrategy` instance. Without a strategy the validator keeps
+    the historical Python ``re`` behaviour and none of the limits below apply.
+
+    .. code-block:: python
+
+        validate = fastjsonschema.compile(definition, strategy='safe-regex')
+
+    ``max_searches`` bounds how many pattern searches a *single external call*
+    of the validator may start. The allowance is reset at the beginning of
+    every call, and everything reached from that call (including schemas behind
+    a local ``$ref``) shares it. A search that would exceed the allowance is
+    refused *before* it runs, raising :any:`JsonSchemaSearchBudgetExceeded`
+    instead of being treated as a non-match that a fallback rule could accept.
+    ``max_searches=None`` means unlimited.
+
+    When a strategy is selected, a pattern it cannot handle makes compilation
+    fail with :any:`JsonSchemaUnsupportedPatternError`, which carries the JSON
+    pointer of the offending rule (``where``) as well as the ``pattern`` and
+    ``rule``.
+
     Exception :any:`JsonSchemaDefinitionException` is raised when generating the
     code fails (bad definition).
 
@@ -279,6 +338,11 @@ def compile(
     Exception :any:`JsonSchemaValuesException` is raised from generated function when
     validation fails (data do not follow the definition) contatining all the errors
     (when fast_fail is set to `False`).
+
+    Exception :any:`JsonSchemaPatternAborted` (and its subclass
+    :any:`JsonSchemaSearchBudgetExceeded`) is raised when the selected strategy
+    aborts a single search or the allowance is spent. It is not a
+    :any:`JsonSchemaValueException`, so composition keywords cannot swallow it.
     """
     resolver, code_generator = _factory(
         definition,
@@ -288,11 +352,18 @@ def compile(
         use_formats,
         detailed_exceptions,
         fast_fail,
+        strategy,
+        max_searches,
     )
     global_state = code_generator.global_state
     # Do not pass local state so it can recursively call itself.
     exec(code_generator.func_code, global_state)
     func = global_state[resolver.get_scope_name()]
+    if strategy is not None:
+        # Make the active policy inspectable on the validator itself.
+        func.strategy = code_generator._strategy
+        func.strategy_name = code_generator._strategy.name
+        func.max_searches = code_generator._max_searches
     if formats:
         return update_wrapper(partial(func, custom_formats=formats), func)
     return func
@@ -307,6 +378,8 @@ def compile_to_code(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    strategy: Strategy = None,
+    max_searches: int | None = None,
 ) -> str:
     """
     Generates validation code for validating JSON schema passed in ``definition``.
@@ -332,6 +405,11 @@ def compile_to_code(
 
     Remote ``$ref`` URIs are resolved the same way as in :any:`compile`; see its
     documentation for ``handlers`` and security considerations.
+
+    A controlled matching ``strategy`` and ``max_searches`` allowance can be
+    generated too; the exported module then exposes ``MATCH_STRATEGY``,
+    ``STRATEGY_NAME`` and ``MAX_SEARCHES`` and applies the same limits and abort
+    rules as a directly compiled validator.
     """
     _, code_generator = _factory(
         definition,
@@ -341,6 +419,8 @@ def compile_to_code(
         use_formats,
         detailed_exceptions,
         fast_fail,
+        strategy,
+        max_searches,
     )
     return (
         'VERSION = "' + VERSION + '"\n' +
@@ -357,6 +437,8 @@ def _factory(
     use_formats: bool = True,
     detailed_exceptions: bool = True,
     fast_fail: bool = True,
+    strategy: Strategy = None,
+    max_searches: int | None = None,
 ) -> tuple[RefResolver, CodeGeneratorDraft04]:
     resolver = RefResolver.from_schema(definition, handlers=handlers, store={})
     code_generator = _get_code_generator_class(definition)(
@@ -367,6 +449,8 @@ def _factory(
         use_formats=use_formats,
         detailed_exceptions=detailed_exceptions,
         fast_fail=fast_fail,
+        strategy=strategy,
+        max_searches=max_searches,
     )
     return resolver, code_generator
 
