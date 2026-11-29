@@ -43,6 +43,19 @@ from sys import maxsize
 from time import monotonic
 from threading import Lock
 
+from ._attachments import (
+    Attachment,
+    AttachmentAllocation,
+    AttachmentAllocationState,
+    AttachmentAllocator,
+    ReviewerPlan,
+    allocate_attachments,
+    attachment_allocation,
+    attachment_allocations,
+    dispatch_attachments,
+    schedule_attachments,
+)
+
 from .recipes import (
     _marker,
     consume,
@@ -60,13 +73,21 @@ from .recipes import (
 
 __all__ = [
     'AbortThread',
+    'Attachment',
+    'AttachmentAllocation',
+    'AttachmentAllocationState',
+    'AttachmentAllocator',
+    'ReviewerPlan',
     'SequenceView',
     'adjacent',
     'all_unique',
     'always_iterable',
     'always_reversible',
+    'allocate_attachments',
     'argmax',
     'argmin',
+    'attachment_allocation',
+    'attachment_allocations',
     'bucket',
     'callback_iter',
     'chunked',
@@ -85,6 +106,7 @@ __all__ = [
     'derangements',
     'dft',
     'difference',
+    'dispatch_attachments',
     'distinct_combinations',
     'distinct_permutations',
     'distribute',
@@ -148,6 +170,7 @@ __all__ = [
     'rstrip',
     'run_length',
     'sample',
+    'schedule_attachments',
     'seekable',
     'serialize',
     'set_partitions',

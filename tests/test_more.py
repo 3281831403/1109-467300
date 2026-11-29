@@ -7527,3 +7527,311 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class AttachmentAllocationTests(TestCase):
+    """Tests for ``allocate_attachments()``"""
+
+    @staticmethod
+    def _instance(stations=16):
+        records = []
+        dictionary_sizes = {}
+        capacities = {}
+        for station in range(stations):
+            for pair in range(3):
+                if pair == 0:
+                    body, dictionary_size = 6, 12
+                else:
+                    body, dictionary_size = 5, 9
+                dictionary = f'dict-{station}-{pair}'
+                first = f'r{station}-{pair}-a'
+                second = f'r{station}-{pair}-b'
+                dictionary_sizes[dictionary] = dictionary_size
+                capacities[first] = 2 * body + dictionary_size
+                capacities[second] = 2 * body + dictionary_size
+                records.append(
+                    (f'att-{station}-{pair}-1', body, dictionary,
+                     (first,), first, True)
+                )
+                records.append(
+                    (f'att-{station}-{pair}-2', body, dictionary,
+                     (first, second), second, False)
+                )
+        return records, dictionary_sizes, capacities
+
+    def test_small_example(self):
+        manifest = [
+            ('a', 4, 'd', ('r1', 'r2'), 'r2', False),
+            ('b', 4, 'd', ('r1',), 'r1', True),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 4}, {'r1': 12, 'r2': 8}, 4
+        )
+        self.assertEqual(result.status, 'optimal')
+        self.assertEqual(result.dictionary_size, 4)
+        self.assertEqual(result.reassigned_size, 4)
+        self.assertEqual(result.assignment, {'a': 'r1', 'b': 'r1'})
+        self.assertEqual(list(result.plans['r1']), ['a', 'b'])
+        self.assertEqual(result.plans['r1'].body_size, 8)
+        self.assertEqual(result.plans['r1'].dictionary_ids, ('d',))
+        self.assertEqual(result.plans['r1'].remaining, 0)
+        self.assertEqual(list(result.plans['r2']), [])
+
+    def test_received_attachment_is_pinned(self):
+        manifest = [
+            ('a', 3, 'd', ('r1', 'r2'), 'r1', True),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 1}, {'r1': 5, 'r2': 5}, 99
+        )
+        self.assertEqual(result.assignment, {'a': 'r1'})
+        self.assertEqual(result.reassigned_size, 0)
+
+    def test_dictionary_charged_once_per_reviewer(self):
+        manifest = [
+            ('a', 1, 'shared', ('r1', 'r2'), 'r1'),
+            ('b', 1, 'shared', ('r1', 'r2'), 'r2'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'shared': 4}, {'r1': 5, 'r2': 5}, 0
+        )
+        self.assertEqual(result.status, 'optimal')
+        self.assertEqual(result.dictionary_size, 8)
+        self.assertEqual(result.reassigned_size, 0)
+        self.assertEqual(result.assignment, {'a': 'r1', 'b': 'r2'})
+
+    def test_shared_dictionary_inside_one_reviewer(self):
+        manifest = [
+            ('a', 1, 'shared', ('r1', 'r2'), 'r1'),
+            ('b', 1, 'shared', ('r1', 'r2'), 'r1'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'shared': 4}, {'r1': 6, 'r2': 5}, 0
+        )
+        self.assertEqual(result.status, 'optimal')
+        self.assertEqual(result.dictionary_size, 4)
+        self.assertEqual(result.plans['r1'].dictionary_ids, ('shared',))
+
+    def test_lexicographic_tie_prefers_earlier_reviewer(self):
+        manifest = [
+            ('a', 1, 'd', ('r1', 'r2'), 'r1'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 1}, {'r1': 5, 'r2': 5}, 0
+        )
+        self.assertEqual(result.assignment, {'a': 'r1'})
+        self.assertEqual(result.reassigned_size, 0)
+
+    def test_tie_across_attachments_uses_manifest_order(self):
+        manifest = [
+            ('a', 1, 'da', ('r1', 'r2'), 'r1'),
+            ('b', 1, 'db', ('r1', 'r2'), 'r1'),
+        ]
+        result = mi.allocate_attachments(
+            manifest,
+            {'da': 2, 'db': 2},
+            {'r1': 6, 'r2': 6},
+            0,
+        )
+        self.assertEqual(result.assignment, {'a': 'r1', 'b': 'r1'})
+
+    def test_budget_limits_reassignments(self):
+        manifest = [
+            ('a', 4, 'da', ('r1', 'r2'), 'r1'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'da': 2}, {'r1': 6, 'r2': 6}, 3
+        )
+        self.assertEqual(result.status, 'optimal')
+        self.assertEqual(result.reassigned_size, 0)
+
+    def test_capacity_infeasible(self):
+        manifest = [
+            ('a', 10, 'd', ('r',), 'r'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 5}, {'r': 10}, 0
+        )
+        self.assertTrue(result.infeasible)
+        self.assertTrue(result.done)
+        self.assertFalse(result.feasible)
+        self.assertIsNone(result.dictionary_size)
+
+    def test_budget_infeasible(self):
+        manifest = [
+            ('a', 10, 'd', ('r1', 'r2'), 'r1'),
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 5}, {'r1': 10, 'r2': 20}, 0
+        )
+        self.assertTrue(result.infeasible)
+
+    def test_empty_manifest_is_optimal(self):
+        result = mi.allocate_attachments([], {}, {}, 0)
+        self.assertTrue(result.optimal)
+        self.assertEqual(result.dictionary_size, 0)
+        self.assertEqual(result.reassigned_size, 0)
+        self.assertEqual(dict(result.plans), {})
+
+    def test_mapping_records(self):
+        manifest = [
+            {
+                'id': 'a',
+                'body_size': 1,
+                'dictionary_id': 'd',
+                'allowed': ['r'],
+                'original': 'r',
+            }
+        ]
+        result = mi.allocate_attachments(
+            manifest, {'d': 1}, {'r': 2}, 0
+        )
+        self.assertTrue(result.optimal)
+        self.assertEqual(result.assignment, {'a': 'r'})
+
+    def test_alias_keywords(self):
+        result = mi.attachment_allocation(
+            attachments=[
+                {
+                    'id': 'a',
+                    'body_size': 1,
+                    'dictionary_id': 'd',
+                    'allowed': ['r'],
+                    'original': 'r',
+                }
+            ],
+            dict_sizes={'d': 1},
+            reviewer_capacities={'r': 2},
+            budget=0,
+        )
+        self.assertTrue(result.optimal)
+
+    def test_unknown_dictionary_raises(self):
+        with self.assertRaisesRegex(ValueError, 'unknown dictionary'):
+            mi.allocate_attachments(
+                [('a', 1, 'missing', ('r',), 'r')], {}, {'r': 1}, 0
+            )
+
+    def test_original_outside_allowed_raises(self):
+        with self.assertRaisesRegex(ValueError, 'outside its allowed'):
+            mi.allocate_attachments(
+                [('a', 1, 'd', ('r1',), 'r2')], {'d': 1}, {'r1': 1, 'r2': 1}
+            )
+
+    def test_duplicate_id_raises(self):
+        with self.assertRaisesRegex(ValueError, 'duplicate attachment id'):
+            mi.allocate_attachments(
+                [('a', 1, 'd', ('r',), 'r'), ('a', 1, 'd', ('r',), 'r')],
+                {'d': 1},
+                {'r': 4},
+            )
+
+    def test_negative_budget_raises(self):
+        with self.assertRaisesRegex(ValueError, 'non-negative'):
+            mi.allocate_attachments([], {}, {}, -1)
+
+    def test_generated_159_and_160_byte_allowances(self):
+        manifest, dictionary_sizes, capacities = self._instance()
+
+        for budget, expected_six, expected_five, expected_dictionary in (
+            (159, 14, 15, 657),
+            (160, 15, 14, 654),
+        ):
+            with self.subTest(budget=budget):
+                result = mi.allocate_attachments(
+                    manifest, dictionary_sizes, capacities, budget
+                )
+                self.assertEqual(result.status, 'optimal')
+                self.assertEqual(
+                    result.dictionary_size, expected_dictionary
+                )
+                six = sum(
+                    1
+                    for attachment in result.attachments
+                    if attachment.reassigned and attachment.body_size == 6
+                )
+                five = sum(
+                    1
+                    for attachment in result.attachments
+                    if attachment.reassigned and attachment.body_size == 5
+                )
+                self.assertEqual(six, expected_six)
+                self.assertEqual(five, expected_five)
+                self.assertEqual(result.reassigned_size, budget)
+                for plan in result.plans.values():
+                    self.assertGreaterEqual(plan.remaining, 0)
+                    self.assertEqual(
+                        plan.body_size,
+                        sum(
+                            attachment.body_size
+                            for attachment in plan.attachments
+                        ),
+                    )
+                    self.assertEqual(
+                        set(plan.dictionary_ids),
+                        {
+                            attachment.dictionary_id
+                            for attachment in plan.attachments
+                        },
+                    )
+
+    def test_shuffled_manifest_gives_independent_result(self):
+        manifest, dictionary_sizes, capacities = self._instance()
+        shuffled = list(manifest)
+        Random(7).shuffle(shuffled)
+        original = mi.allocate_attachments(
+            manifest, dictionary_sizes, capacities, 159
+        )
+        other = mi.allocate_attachments(
+            shuffled, dictionary_sizes, capacities, 159
+        )
+        self.assertEqual(other.status, 'optimal')
+        self.assertEqual(
+            other.dictionary_size, original.dictionary_size
+        )
+        self.assertEqual(
+            other.reassigned_size, original.reassigned_size
+        )
+
+    def test_time_slicing_is_resumable(self):
+        manifest, dictionary_sizes, capacities = self._instance()
+        expected = mi.allocate_attachments(
+            manifest, dictionary_sizes, capacities, 159
+        )
+        result = mi.allocate_attachments(
+            manifest, dictionary_sizes, capacities, 159, time_limit=0
+        )
+        self.assertTrue(result.feasible)
+        self.assertFalse(result.done)
+        while not result.done:
+            result = mi.allocate_attachments(
+                state=result.state, time_limit=0.0005
+            )
+        self.assertTrue(result.optimal)
+        self.assertEqual(
+            result.dictionary_size, expected.dictionary_size
+        )
+        self.assertEqual(
+            result.reassigned_size, expected.reassigned_size
+        )
+        self.assertEqual(result.assignment, expected.assignment)
+
+    def test_state_can_be_first_argument(self):
+        manifest, dictionary_sizes, capacities = self._instance()
+        result = mi.allocate_attachments(
+            manifest, dictionary_sizes, capacities, 160, time_limit=0
+        )
+        while not result.done:
+            result = mi.attachment_allocations(result.state, time_limit=0.001)
+        self.assertTrue(result.optimal)
+
+    def test_allocator_wrapper(self):
+        manifest, dictionary_sizes, capacities = self._instance()
+        allocator = mi.AttachmentAllocator(
+            manifest, dictionary_sizes, capacities, 159
+        )
+        result = allocator.run(time_limit=0)
+        while not result.done:
+            result = allocator.resume(time_limit=0.001)
+        self.assertTrue(result.optimal)
+        self.assertEqual(result.dictionary_size, 657)

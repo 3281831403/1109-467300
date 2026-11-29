@@ -18,6 +18,7 @@ These tools yield groups of items from a source iterable.
 .. autofunction:: chunked_even
 .. autofunction:: sliced
 .. autofunction:: constrained_batches(iterable, max_size, max_count=None, get_len=len, strict=True)
+.. autofunction:: allocate_attachments
 .. autofunction:: distribute
 .. autofunction:: divide
 .. autofunction:: split_at

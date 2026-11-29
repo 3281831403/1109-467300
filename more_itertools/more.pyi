@@ -33,13 +33,21 @@ from _typeshed import (
 
 __all__ = [
     'AbortThread',
+    'Attachment',
+    'AttachmentAllocation',
+    'AttachmentAllocationState',
+    'AttachmentAllocator',
+    'ReviewerPlan',
     'SequenceView',
     'adjacent',
     'all_unique',
     'always_iterable',
     'always_reversible',
+    'allocate_attachments',
     'argmax',
     'argmin',
+    'attachment_allocation',
+    'attachment_allocations',
     'bucket',
     'callback_iter',
     'chunked',
@@ -58,6 +66,7 @@ __all__ = [
     'derangements',
     'dft',
     'difference',
+    'dispatch_attachments',
     'distinct_combinations',
     'distinct_permutations',
     'distribute',
@@ -121,6 +130,7 @@ __all__ = [
     'rstrip',
     'run_length',
     'sample',
+    'schedule_attachments',
     'seekable',
     'serialize',
     'set_partitions',
@@ -1020,3 +1030,174 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+
+_Record: TypeAlias = (
+    tuple[str, int, str, Iterable[str], str]
+    | tuple[str, int, str, Iterable[str], str, bool]
+    | Mapping[str, Any]
+)
+
+class Attachment:
+    id: str
+    body_size: int
+    dictionary_id: str
+    allowed: tuple[str, ...]
+    original_destination: str
+    received: bool
+    destination: str
+    @property
+    def size(self) -> int: ...
+    @property
+    def body(self) -> int: ...
+    @property
+    def original(self) -> str: ...
+    @property
+    def reassigned(self) -> bool: ...
+    def __iter__(self) -> Iterator[Any]: ...
+
+class ReviewerPlan(Sequence[str]):
+    reviewer: str
+    attachments: tuple[Attachment, ...]
+    body_size: int
+    dictionary_ids: tuple[str, ...]
+    dictionary_size: int
+    capacity: int
+    remaining: int
+    @property
+    def body(self) -> int: ...
+    @property
+    def dictionaries(self) -> frozenset[str]: ...
+    @property
+    def dictionary_bytes(self) -> int: ...
+    @property
+    def remaining_capacity(self) -> int: ...
+    @property
+    def ids(self) -> tuple[str, ...]: ...
+    @overload
+    def __getitem__(self, index: int) -> Attachment: ...
+    @overload
+    def __getitem__(self, index: slice) -> tuple[str, ...]: ...
+
+class AttachmentAllocation:
+    status: str
+    plans: dict[str, ReviewerPlan]
+    assignments: dict[str, str]
+    attachments: tuple[Attachment, ...]
+    dictionary_size: int | None
+    reassigned_size: int | None
+    state: AttachmentAllocationState
+    reviewers: tuple[str, ...]
+    @property
+    def assignment(self) -> dict[str, str]: ...
+    @property
+    def allocations(self) -> dict[str, ReviewerPlan]: ...
+    @property
+    def feasible(self) -> bool: ...
+    @property
+    def optimal(self) -> bool: ...
+    @property
+    def infeasible(self) -> bool: ...
+    @property
+    def pending(self) -> bool: ...
+    @property
+    def done(self) -> bool: ...
+    @property
+    def complete(self) -> bool: ...
+    def plan(self, reviewer: str) -> ReviewerPlan: ...
+    def __getitem__(self, reviewer: str) -> ReviewerPlan: ...
+    def __iter__(self) -> Iterator[ReviewerPlan]: ...
+    def __len__(self) -> int: ...
+
+class AttachmentAllocationState:
+    @property
+    def status(self) -> str: ...
+    @property
+    def done(self) -> bool: ...
+    @property
+    def phase(self) -> str: ...
+    @property
+    def reviewers(self) -> tuple[str, ...]: ...
+    @property
+    def attachment_count(self) -> int: ...
+    @property
+    def component_count(self) -> int: ...
+    @property
+    def time_spent(self) -> float: ...
+    @property
+    def iterations(self) -> int: ...
+    def resume(
+        self, time_limit: float | None = ...
+    ) -> AttachmentAllocation: ...
+
+def allocate_attachments(
+    manifest: Iterable[_Record] | AttachmentAllocationState | None = ...,
+    dictionary_sizes: Mapping[str, int] | None = ...,
+    capacities: Mapping[str, int] | None = ...,
+    reassignment_budget: int = ...,
+    *,
+    reviewers: Iterable[str] | None = ...,
+    time_limit: float | None = ...,
+    state: AttachmentAllocationState | None = ...,
+    **kwargs: Any,
+) -> AttachmentAllocation: ...
+def attachment_allocation(
+    manifest: Iterable[_Record] | AttachmentAllocationState | None = ...,
+    dictionary_sizes: Mapping[str, int] | None = ...,
+    capacities: Mapping[str, int] | None = ...,
+    reassignment_budget: int = ...,
+    *,
+    reviewers: Iterable[str] | None = ...,
+    time_limit: float | None = ...,
+    state: AttachmentAllocationState | None = ...,
+    **kwargs: Any,
+) -> AttachmentAllocation: ...
+def attachment_allocations(
+    manifest: Iterable[_Record] | AttachmentAllocationState | None = ...,
+    dictionary_sizes: Mapping[str, int] | None = ...,
+    capacities: Mapping[str, int] | None = ...,
+    reassignment_budget: int = ...,
+    *,
+    reviewers: Iterable[str] | None = ...,
+    time_limit: float | None = ...,
+    state: AttachmentAllocationState | None = ...,
+    **kwargs: Any,
+) -> AttachmentAllocation: ...
+def dispatch_attachments(
+    manifest: Iterable[_Record] | AttachmentAllocationState | None = ...,
+    dictionary_sizes: Mapping[str, int] | None = ...,
+    capacities: Mapping[str, int] | None = ...,
+    reassignment_budget: int = ...,
+    *,
+    reviewers: Iterable[str] | None = ...,
+    time_limit: float | None = ...,
+    state: AttachmentAllocationState | None = ...,
+    **kwargs: Any,
+) -> AttachmentAllocation: ...
+def schedule_attachments(
+    manifest: Iterable[_Record] | AttachmentAllocationState | None = ...,
+    dictionary_sizes: Mapping[str, int] | None = ...,
+    capacities: Mapping[str, int] | None = ...,
+    reassignment_budget: int = ...,
+    *,
+    reviewers: Iterable[str] | None = ...,
+    time_limit: float | None = ...,
+    state: AttachmentAllocationState | None = ...,
+    **kwargs: Any,
+) -> AttachmentAllocation: ...
+
+class AttachmentAllocator:
+    def __init__(
+        self,
+        manifest: Iterable[_Record],
+        dictionary_sizes: Mapping[str, int],
+        capacities: Mapping[str, int],
+        reassignment_budget: int = ...,
+        *,
+        reviewers: Iterable[str] | None = ...,
+    ) -> None: ...
+    def run(self, time_limit: float | None = ...) -> AttachmentAllocation: ...
+    def resume(
+        self, time_limit: float | None = ...
+    ) -> AttachmentAllocation: ...
+    @property
+    def state(self) -> AttachmentAllocationState | None: ...
