@@ -144,6 +144,10 @@ These tools support thread-safe concurrency.
 .. autofunction:: concurrent_tee
 .. autoclass:: serialize
 .. autofunction:: synchronized
+.. autofunction:: fork
+.. autoclass:: ForkOutlet
+.. autoclass:: ForkClaim
+.. autoclass:: ForkStatus
 
 
 Summarizing

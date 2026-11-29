@@ -7198,6 +7198,189 @@ class TestConcurrentTee(TestCase):
             mi.concurrent_tee(non_concurrent_source, n=-1)  # Negative n
 
 
+class ScriptedSource:
+    """Iterator whose pulls follow a script and can pause under test control.
+
+    Steps are ``('item', value)`` to return a value, ``('pause-item',
+    value)`` to block until released and then return a value,
+    ``('pause-error', exc)`` to block until released and then raise, and
+    ``('stop', None)`` to raise ``StopIteration``.
+    """
+
+    def __init__(self, steps):
+        self.steps = deque(steps)
+        self.pull_count = 0
+        self.close_count = 0
+        self.pause_entered = Event()
+        self.release_pause = Event()
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        self.pull_count += 1
+        kind, payload = self.steps.popleft()
+        if kind == 'item':
+            return payload
+        if kind == 'pause-item':
+            self.pause_entered.set()
+            self.release_pause.wait(timeout=10)
+            return payload
+        if kind == 'pause-error':
+            self.pause_entered.set()
+            self.release_pause.wait(timeout=10)
+            raise payload
+        if kind == 'stop':
+            raise StopIteration
+        raise AssertionError(f'unknown step {kind!r}')
+
+    def close(self):
+        self.close_count += 1
+
+
+class ForkTests(TestCase):
+    def test_claim_confirm_debt_and_recoverable_error(self):
+        error = RuntimeError('recoverable')
+        source = ScriptedSource(
+            [
+                ('item', '甲'),
+                ('item', '乙'),
+                ('pause-error', error),
+                ('item', '丙'),
+                ('stop', None),
+            ]
+        )
+        ingest, audit, archive = mi.fork(source, 3, max_debt=2)
+
+        # Every outlet receives the first two items in source order.
+        for outlet in (ingest, audit, archive):
+            claim = outlet.claim()
+            self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+            self.assertEqual((claim.index, claim.value), (1, '甲'))
+            claim = outlet.claim()
+            self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+            self.assertEqual((claim.index, claim.value), (2, '乙'))
+        self.assertEqual(source.pull_count, 2)
+
+        audit.confirm(1)
+        archive.confirm(1)
+        ingest.confirm(2)  # Out of order: contiguous progress stays at 0.
+
+        # Debt is at the limit, so claiming item 3 reports a retryable
+        # wait without touching the source.
+        self.assertEqual(audit.claim().status, mi.ForkStatus.WAIT)
+        self.assertEqual(source.pull_count, 2)
+
+        ingest.confirm(1)  # Debt drops below the limit.
+
+        # Audit retries and pauses inside the source read.
+        in_flight = []
+        thread = Thread(target=lambda: in_flight.append(audit.claim()))
+        thread.start()
+        self.assertTrue(source.pause_entered.wait(timeout=10))
+
+        # While the read is paused, other outlets may close or claim, but
+        # a claim that needs the source waits instead of reading again.
+        audit.close()
+        self.assertEqual(archive.claim().status, mi.ForkStatus.WAIT)
+        self.assertEqual(source.pull_count, 3)
+
+        source.release_pause.set()
+        thread.join(timeout=10)
+        self.assertFalse(thread.is_alive())
+
+        # The outlet closed during its in-flight claim reports closed.
+        self.assertEqual(in_flight[0].status, mi.ForkStatus.CLOSED)
+
+        # The recoverable exception is item 3 for the outlets still open,
+        # delivered as the same object.
+        for outlet in (ingest, archive):
+            claim = outlet.claim()
+            self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+            self.assertEqual(claim.index, 3)
+            self.assertIs(claim.error, error)
+            self.assertTrue(claim.is_error)
+
+        # Confirming only item 3 leaves a gap, so the debt stays at the
+        # limit and item 4 still has to wait.
+        archive.confirm(3)
+        self.assertEqual(archive.claim().status, mi.ForkStatus.WAIT)
+        self.assertEqual(source.pull_count, 3)
+
+        # Confirming item 2 drops the debt; a single read serves both
+        # remaining outlets.
+        archive.confirm(2)
+        claim = archive.claim()
+        self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+        self.assertEqual((claim.index, claim.value), (4, '丙'))
+        claim = ingest.claim()
+        self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+        self.assertEqual((claim.index, claim.value), (4, '丙'))
+        self.assertEqual(source.pull_count, 4)
+
+        ingest.confirm(3)
+        ingest.confirm(4)
+        archive.confirm(4)
+
+        # Normal exhaustion is reported separately and takes no item slot.
+        self.assertEqual(ingest.claim().status, mi.ForkStatus.END)
+        self.assertEqual(archive.claim().status, mi.ForkStatus.END)
+        self.assertEqual(source.pull_count, 5)
+
+        # The closed outlet never receives the exception or later items.
+        self.assertEqual(audit.claim().status, mi.ForkStatus.CLOSED)
+        self.assertEqual(source.close_count, 0)
+
+    def test_last_outlet_closes_during_pull(self):
+        source = ScriptedSource([('pause-item', '甲'), ('item', '乙')])
+        (outlet,) = mi.fork(source, 1, max_debt=2)
+
+        in_flight = []
+        thread = Thread(target=lambda: in_flight.append(outlet.claim()))
+        thread.start()
+        self.assertTrue(source.pause_entered.wait(timeout=10))
+
+        outlet.close()
+        source.release_pause.set()
+        thread.join(timeout=10)
+        self.assertFalse(thread.is_alive())
+
+        # The read result is discarded, the claim reports closed, and the
+        # source is closed exactly once, after the read finished.
+        self.assertEqual(in_flight[0].status, mi.ForkStatus.CLOSED)
+        self.assertEqual(source.close_count, 1)
+        self.assertEqual(outlet.claim().status, mi.ForkStatus.CLOSED)
+        self.assertEqual(source.close_count, 1)
+
+    def test_closing_all_outlets_closes_source(self):
+        source = ScriptedSource([('item', '甲')])
+        first, second = mi.fork(source, 2, max_debt=2)
+        first.close()
+        self.assertEqual(source.close_count, 0)
+        second.close()
+        self.assertEqual(source.close_count, 1)
+        self.assertEqual(first.claim().status, mi.ForkStatus.CLOSED)
+        self.assertEqual(second.claim().status, mi.ForkStatus.CLOSED)
+        self.assertEqual(source.close_count, 1)
+
+    def test_confirm_validation(self):
+        (outlet,) = mi.fork(iter(['甲']), 1, max_debt=1)
+        with self.assertRaises(ValueError):
+            outlet.confirm(1)  # Not claimed yet
+        claim = outlet.claim()
+        self.assertEqual(claim.status, mi.ForkStatus.ITEM)
+        outlet.confirm(1)
+        with self.assertRaises(ValueError):
+            outlet.confirm(1)  # Already confirmed
+        outlet.close()
+        outlet.confirm(1)  # Closed outlet: ignored, no error
+
+    def test_zero_and_negative_n(self):
+        self.assertEqual(mi.fork(iter([]), 0), ())
+        with self.assertRaises(ValueError):
+            mi.fork(iter([]), -1)
+
+
 def grow_to_window(data, maxlen):
     "Return growing window views upto maxlen."
     for j in range(1, len(data) + 1):

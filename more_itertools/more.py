@@ -6,6 +6,7 @@ import types
 from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
+from enum import Enum
 from functools import cached_property, partial, wraps
 from heapq import heapify, heapreplace
 from itertools import (
@@ -42,6 +43,7 @@ from operator import (
 from sys import maxsize
 from time import monotonic
 from threading import Lock
+from typing import Any, NamedTuple
 
 from .recipes import (
     _marker,
@@ -60,6 +62,9 @@ from .recipes import (
 
 __all__ = [
     'AbortThread',
+    'ForkClaim',
+    'ForkOutlet',
+    'ForkStatus',
     'SequenceView',
     'adjacent',
     'all_unique',
@@ -97,6 +102,7 @@ __all__ = [
     'filter_except',
     'filter_map',
     'first',
+    'fork',
     'gray_product',
     'groupby_transform',
     'ichunked',
@@ -5593,6 +5599,347 @@ class _concurrent_tee:
                     link[1] = [None, None]
         value, self.link = link
         return value
+
+
+class ForkStatus(Enum):
+    """The possible outcomes of :meth:`ForkOutlet.claim`.
+
+    ``ForkStatus.ITEM``
+        An item was claimed; see :attr:`ForkClaim.value` and
+        :attr:`ForkClaim.error`.
+    ``ForkStatus.WAIT``
+        Claiming the next item would require reading from the source, but
+        that is not currently possible: the debt limit has been reached or
+        another thread is reading from the source. The source was not
+        touched; the call may be retried.
+    ``ForkStatus.END``
+        The source is exhausted and every item has been claimed.
+    ``ForkStatus.CLOSED``
+        The outlet is closed and will not deliver further items.
+    """
+
+    ITEM = 'item'
+    WAIT = 'wait'
+    END = 'end'
+    CLOSED = 'closed'
+
+
+class ForkClaim(NamedTuple):
+    """The result of :meth:`ForkOutlet.claim`.
+
+    *index* is the 1-based position of the item in the source stream. For
+    regular items *value* holds the item and *error* is ``None``. When the
+    source raised a recoverable exception, the exception occupies an item
+    slot of its own: *error* holds the original exception object and
+    *value* is ``None``.
+    """
+
+    status: ForkStatus
+    index: int = 0
+    value: Any = None
+    error: Any = None
+
+    @property
+    def is_error(self):
+        """``True`` if the claimed item carries a recoverable exception."""
+        return self.error is not None
+
+
+class _ForkOutletRecord:
+    __slots__ = ('next_index', 'confirmed_up_to', 'pending_confirms', 'closed')
+
+    def __init__(self):
+        self.next_index = 1
+        self.confirmed_up_to = 0
+        self.pending_confirms = set()
+        self.closed = False
+
+
+class _ForkState:
+    __slots__ = (
+        'iterator',
+        'recoverable',
+        'max_debt',
+        'lock',
+        'pull_lock',
+        'reading',
+        'slots',
+        'base_index',
+        'read_count',
+        'ended',
+        'source_closed',
+        'outlets',
+    )
+
+    def __init__(self, iterable, max_debt, recoverable):
+        self.iterator = iter(iterable)
+        self.recoverable = recoverable
+        self.max_debt = max_debt
+        self.lock = Lock()
+        self.pull_lock = Lock()
+        self.reading = False
+        self.slots = deque()
+        self.base_index = 1
+        self.read_count = 0
+        self.ended = False
+        self.source_closed = False
+        self.outlets = []
+
+    def confirmed_floor(self):
+        # The caller must hold self.lock. Returns the highest index that
+        # every open outlet has contiguously confirmed, or None if every
+        # outlet is closed.
+        return min(
+            (r.confirmed_up_to for r in self.outlets if not r.closed),
+            default=None,
+        )
+
+    def debt(self):
+        # Unconfirmed backlog: items read from the source (claimed or not)
+        # that at least one open outlet has not contiguously confirmed yet.
+        floor = self.confirmed_floor()
+        if floor is None:
+            return 0
+        return self.read_count - floor
+
+    def trim(self):
+        # The caller must hold self.lock.
+        floor = self.confirmed_floor()
+        if floor is None:
+            return
+        while self.slots and self.base_index <= floor:
+            self.slots.popleft()
+            self.base_index += 1
+
+    def close_check(self):
+        # The caller must hold self.lock. Returns the source's close
+        # callable if the last outlet has been closed and the source should
+        # be closed now, else None. A close never overlaps an in-flight
+        # read; the read path re-checks when its read finishes.
+        if self.ended or self.source_closed:
+            return None
+        if any(not r.closed for r in self.outlets):
+            return None
+        if self.reading:
+            return None
+        self.source_closed = True
+        return getattr(self.iterator, 'close', None)
+
+
+def _item_claim(index, kind, payload):
+    if kind == 'error':
+        return ForkClaim(ForkStatus.ITEM, index, None, payload)
+    return ForkClaim(ForkStatus.ITEM, index, payload, None)
+
+
+class ForkOutlet:
+    """One outlet of a :func:`fork`, claimed and confirmed independently.
+
+    Outlets are usually consumed from a single thread each; all methods
+    are nevertheless safe to call concurrently. Closing an outlet more
+    than once is harmless.
+    """
+
+    def __init__(self, state, record):
+        self._state = state
+        self._record = record
+
+    @property
+    def closed(self):
+        """``True`` if :meth:`close` has been called on this outlet."""
+        return self._record.closed
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        self.close()
+        return None
+
+    def _claim_locked(self):
+        # The caller must hold state.lock. Returns None if the next item
+        # for this outlet has to be read from the source.
+        state = self._state
+        record = self._record
+        if record.closed:
+            return ForkClaim(ForkStatus.CLOSED)
+        if record.next_index <= state.read_count:
+            index = record.next_index
+            kind, payload = state.slots[index - state.base_index]
+            record.next_index += 1
+            return _item_claim(index, kind, payload)
+        if state.ended:
+            return ForkClaim(ForkStatus.END)
+        if state.max_debt is not None and state.debt() >= state.max_debt:
+            return ForkClaim(ForkStatus.WAIT)
+        return None
+
+    def _deliver_locked(self, ended):
+        # The caller must hold state.lock and state.pull_lock, and a read
+        # from the source has just completed.
+        state = self._state
+        record = self._record
+        if record.closed:
+            return ForkClaim(ForkStatus.CLOSED)
+        if ended:
+            return ForkClaim(ForkStatus.END)
+        index = record.next_index
+        kind, payload = state.slots[index - state.base_index]
+        record.next_index += 1
+        return _item_claim(index, kind, payload)
+
+    def claim(self):
+        """Claim the next unclaimed item for this outlet, in source order.
+
+        Returns a :class:`ForkClaim`. Already-read items are returned
+        immediately. If the next item has to be read from the source but
+        the debt limit has been reached or another thread is reading,
+        ``ForkStatus.WAIT`` is returned without touching the source; the
+        call may be retried later. Only one thread reads from the source
+        at any given time.
+        """
+        state = self._state
+        with state.lock:
+            result = self._claim_locked()
+            if result is not None:
+                return result
+        if not state.pull_lock.acquire(blocking=False):
+            return ForkClaim(ForkStatus.WAIT)
+        close_source = None
+        try:
+            with state.lock:
+                # Re-check: another thread may have read our item, closed
+                # this outlet, or exhausted the source in the meantime.
+                result = self._claim_locked()
+                if result is None:
+                    state.reading = True
+            if result is None:
+                try:
+                    try:
+                        slot = ('value', next(state.iterator))
+                        ended = False
+                    except StopIteration:
+                        slot = None
+                        ended = True
+                    except state.recoverable as exc:
+                        slot = ('error', exc)
+                        ended = False
+                finally:
+                    with state.lock:
+                        state.reading = False
+                with state.lock:
+                    if ended:
+                        state.ended = True
+                    elif any(not r.closed for r in state.outlets):
+                        state.slots.append(slot)
+                        state.read_count += 1
+                    # If the last outlet closed while the read was in
+                    # progress, the read result is discarded.
+                    close_source = state.close_check()
+                    result = self._deliver_locked(ended)
+            else:
+                with state.lock:
+                    close_source = state.close_check()
+        finally:
+            state.pull_lock.release()
+        if close_source is not None:
+            close_source()
+        return result
+
+    def confirm(self, index):
+        """Confirm the item at *index* after it was processed successfully.
+
+        Items may be confirmed out of order, but an outlet's progress only
+        counts up to its contiguously confirmed position. *index* must
+        have been claimed by this outlet and not confirmed before. Does
+        nothing if the outlet is closed.
+        """
+        state = self._state
+        record = self._record
+        with state.lock:
+            if record.closed:
+                return
+            if not 1 <= index < record.next_index:
+                raise ValueError(
+                    f'index {index!r} has not been claimed by this outlet'
+                )
+            if (
+                index <= record.confirmed_up_to
+                or index in record.pending_confirms
+            ):
+                raise ValueError(f'index {index!r} is already confirmed')
+            record.pending_confirms.add(index)
+            while record.confirmed_up_to + 1 in record.pending_confirms:
+                record.pending_confirms.discard(record.confirmed_up_to + 1)
+                record.confirmed_up_to += 1
+            state.trim()
+
+    def close(self):
+        """Close this outlet.
+
+        The outlet immediately stops counting towards the shared debt, and
+        subsequent calls to :meth:`claim` report ``ForkStatus.CLOSED``.
+        When the last open outlet is closed, the source's ``close()``
+        method (if any) is called exactly once, never overlapping an
+        in-flight read.
+        """
+        state = self._state
+        record = self._record
+        with state.lock:
+            if record.closed:
+                return
+            record.closed = True
+            record.pending_confirms.clear()
+            state.trim()
+            close_source = state.close_check()
+        if close_source is not None:
+            close_source()
+
+
+def fork(iterable, n=2, *, max_debt=None, recoverable=Exception):
+    """Split *iterable* into *n* :class:`ForkOutlet` objects that each
+    receive the same items in source order.
+
+    Each outlet claims items with :meth:`ForkOutlet.claim` and confirms
+    them with :meth:`ForkOutlet.confirm` once they have been processed.
+    An outlet's progress only counts up to its contiguously confirmed
+    position, and items read from the source but not yet confirmed by
+    every open outlet - claimed or not - count as debt. When the debt
+    reaches *max_debt*, claiming an item that would require reading from
+    the source returns ``ForkStatus.WAIT`` instead of reading; already
+    read items can still be claimed. If *max_debt* is ``None`` (the
+    default), the debt is unlimited.
+
+    The source may pause inside a read and may raise exceptions matching
+    *recoverable*; such an exception occupies an item slot of its own and
+    is delivered - as the same exception object - to every outlet still
+    open, to be claimed and confirmed like any other item. Normal
+    exhaustion of the source is reported as ``ForkStatus.END`` and does
+    not occupy an item slot. Only one thread reads from the source at any
+    given time; while a read is in progress, other threads may still
+    confirm, close, or claim already-read items.
+
+    >>> ingest, audit = fork(iter(['甲', '乙']), 2, max_debt=2)
+    >>> claim = ingest.claim()
+    >>> claim.status is ForkStatus.ITEM
+    True
+    >>> claim.index, claim.value
+    (1, '甲')
+    >>> ingest.confirm(claim.index)
+    >>> audit.claim().value
+    '甲'
+    """
+    if n < 0:
+        raise ValueError('n must be non-negative')
+    if n == 0:
+        return ()
+    state = _ForkState(iterable, max_debt, recoverable)
+    outlets = []
+    for _ in range(n):
+        record = _ForkOutletRecord()
+        state.outlets.append(record)
+        outlets.append(ForkOutlet(state, record))
+    return tuple(outlets)
 
 
 def subfactorial(n):

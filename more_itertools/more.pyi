@@ -13,11 +13,13 @@ from collections.abc import (
     Sized,
 )
 from contextlib import AbstractContextManager
+from enum import Enum
 from typing import (
     Any,
     Callable,
     Generic,
     Literal,
+    NamedTuple,
     Protocol,
     Self,
     TypeAlias,
@@ -33,6 +35,9 @@ from _typeshed import (
 
 __all__ = [
     'AbortThread',
+    'ForkClaim',
+    'ForkOutlet',
+    'ForkStatus',
     'SequenceView',
     'adjacent',
     'all_unique',
@@ -70,6 +75,7 @@ __all__ = [
     'filter_except',
     'filter_map',
     'first',
+    'fork',
     'gray_product',
     'groupby_transform',
     'ichunked',
@@ -1014,6 +1020,37 @@ class serialize(Generic[_T_co], Iterator[_T_co]):
 def concurrent_tee(
     iterable: Iterable[_T], n: int = ...
 ) -> tuple[Iterator[_T], ...]: ...
+
+class ForkStatus(Enum):
+    ITEM: ForkStatus
+    WAIT: ForkStatus
+    END: ForkStatus
+    CLOSED: ForkStatus
+
+class ForkClaim(NamedTuple):
+    status: ForkStatus
+    index: int = ...
+    value: Any = ...
+    error: Any = ...
+    @property
+    def is_error(self) -> bool: ...
+
+class ForkOutlet:
+    @property
+    def closed(self) -> bool: ...
+    def __enter__(self) -> Self: ...
+    def __exit__(self, *args: Any) -> None: ...
+    def claim(self) -> ForkClaim: ...
+    def confirm(self, index: int) -> None: ...
+    def close(self) -> None: ...
+
+def fork(
+    iterable: Iterable[Any],
+    n: int = ...,
+    *,
+    max_debt: int | None = ...,
+    recoverable: type[BaseException] | tuple[type[BaseException], ...] = ...,
+) -> tuple[ForkOutlet, ...]: ...
 def synchronized(
     func: Callable[..., Iterator[_T]],
 ) -> Callable[..., Iterator[_T]]: ...

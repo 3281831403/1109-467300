@@ -69,6 +69,7 @@ Python iterables.
 |                        | `partial_product <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.partial_product>`_                                                                |
 +------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | Concurrency            | `concurrent_tee <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.concurrent_tee>`_,                                                                 |
+|                        | `fork <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.fork>`_,                                                                                     |
 |                        | `serialize <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.serialize>`_,                                                                           |
 |                        | `synchronized <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.synchronized>`_                                                                      |
 +------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
