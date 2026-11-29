@@ -40,6 +40,34 @@ values: the :func:`cached` function decorator and the
 .. autofunction:: boltons.cacheutils.cached
 .. autofunction:: boltons.cacheutils.cachedmethod
 
+Replaying in-place mutations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+By default, cached functions may only accept hashable arguments and
+the cached return value is handed back as-is. Many cleaning and
+normalization routines instead take unhashable containers, mutate
+them in place, and return shared objects. Pass ``replay=True`` to
+cache those calls: on a hit, the result and every recorded mutation
+from the original call are rebuilt into the objects passed by the
+current caller, preserving aliasing between arguments and results.
+Each call still gets its own new result objects.
+
+Only acyclic arguments built from dicts, lists, tuples, sets,
+frozensets, and plain scalars can be replayed. Any other object
+bypasses the cache and calls the function normally. To treat
+read-only options as equivalent without structural identity, pass
+``equivalence``, mapping argument names or types to two-argument
+equality callables (or supply a single fallback callable).
+
+.. code-block:: python
+
+    @cachedmethod('cache', replay=True)
+    def clean(self, rows, mode='append', **extras):
+        ...
+
+Defaults to ``replay=None``, which preserves the original caching
+behavior exactly.
+
 Similar functionality can be found in Python 3.4's
 :func:`functools.lru_cache` decorator, but the functools approach does
 not support the same cache strategy modification, nor does it support

@@ -608,3 +608,134 @@ def test_threshold_counter_non_reciprocal_threshold():
     for _ in range(20):
         tc.add('a')
     assert tc.get('a') == 20
+
+
+class _RowCleaner:
+    def __init__(self):
+        self.cache = {}
+        self.calls = 0
+
+    @cachedmethod('cache', replay=True)
+    def clean(self, rows, mode='append', **extras):
+        self.calls += 1
+        out = [rows[0]['columns']]
+        for row in rows:
+            for name in extras:
+                row['columns'].append(name)
+            row['columns'] = out
+        del rows[1]['columns']
+        return out
+
+
+def _make_clean_rows(shared):
+    if shared:
+        columns = ['sku']
+        return [{'columns': columns}, {'columns': columns}]
+    return [{'columns': ['sku']}, {'columns': ['sku']}]
+
+
+def test_cachedmethod_replays_inplace_mutations_and_aliases():
+    cleaner = _RowCleaner()
+
+    own = _make_clean_rows(False)
+    own_refs = [own[0]['columns'], own[1]['columns']]
+    own_result = cleaner.clean(own, tax=1, label=1)
+
+    shared = _make_clean_rows(True)
+    shared_refs = [shared[0]['columns'], shared[1]['columns']]
+    shared_result = cleaner.clean(shared, tax=1, label=1)
+
+    assert cleaner.calls == 2
+    assert own_refs == [['sku', 'tax', 'label'], ['sku', 'tax', 'label']]
+    assert shared_refs == [['sku', 'tax', 'label', 'tax', 'label']] * 2
+    assert 'columns' not in own[1]
+    assert 'columns' not in shared[1]
+    assert own_refs[0] is not own_refs[1]
+    assert shared_refs[0] is shared_refs[1]
+    assert own_result[0] is own_refs[0]
+    assert shared_result[0] is shared_refs[0]
+
+
+def test_cachedmethod_replay_builds_fresh_results_for_new_callers():
+    cleaner = _RowCleaner()
+
+    first = _make_clean_rows(False)
+    first_result = _RowCleaner.clean(cleaner, first, tax=1, label=1)
+    shared_first = _make_clean_rows(True)
+    shared_first_result = _RowCleaner.clean(cleaner, shared_first, tax=1, label=1)
+    assert cleaner.calls == 2
+
+    second = _make_clean_rows(False)
+    second_refs = [second[0]['columns'], second[1]['columns']]
+    second_result = _RowCleaner.clean(cleaner, second, tax=1, label=1)
+    shared_second = _make_clean_rows(True)
+    shared_second_refs = [shared_second[0]['columns'], shared_second[1]['columns']]
+    shared_second_result = _RowCleaner.clean(cleaner, shared_second, tax=1, label=1)
+
+    assert cleaner.calls == 2
+    assert second_refs == [['sku', 'tax', 'label']] * 2
+    assert shared_second_refs == [['sku', 'tax', 'label', 'tax', 'label']] * 2
+    assert second_result is not first_result
+    assert shared_second_result is not shared_first_result
+    assert second_result is second[0]['columns']
+    assert shared_second_result is shared_second[0]['columns']
+    assert second_result[0] is second_refs[0]
+    assert shared_second_result[0] is shared_second_refs[0]
+    assert 'columns' not in second[1]
+    assert 'columns' not in shared_second[1]
+
+    reordered = _make_clean_rows(True)
+    reordered_ref = reordered[0]['columns']
+    reordered_result = _RowCleaner.clean(cleaner, reordered, label=1, tax=1)
+    assert cleaner.calls == 3
+    assert reordered_ref == ['sku', 'label', 'tax', 'label', 'tax']
+    assert reordered_result is reordered[0]['columns']
+    assert reordered_result[0] is reordered_ref
+    assert 'columns' not in reordered[1]
+
+
+def test_cached_replay_equivalence_rules_and_bypass():
+    class ReadOnlyOption:
+        def __init__(self, value):
+            self.value = value
+
+    calls = []
+
+    @cached({}, replay=True,
+            equivalence={ReadOnlyOption: lambda a, b: a.value == b.value})
+    def append_value(rows, option):
+        calls.append(option.value)
+        rows[0]['columns'].append(option.value)
+        return rows[0]['columns']
+
+    first = [{'columns': ['sku']}]
+    second = [{'columns': ['sku']}]
+    first_result = append_value(first, ReadOnlyOption(7))
+    second_result = append_value(second, ReadOnlyOption(7))
+    assert calls == [7]
+    assert second_result is second[0]['columns']
+    assert second[0]['columns'] == ['sku', 7]
+    assert first_result is not second_result
+
+    class Undeclared:
+        pass
+
+    bypass_calls = []
+
+    @cached({}, replay=True)
+    def append_marker(rows, option):
+        bypass_calls.append(option)
+        rows[0]['columns'].append('x')
+
+    append_marker([{'columns': []}], Undeclared())
+    append_marker([{'columns': []}], Undeclared())
+    assert len(bypass_calls) == 2
+
+
+def test_cached_replay_is_opt_in():
+    lru = LRU()
+    inner = CountingCallable()
+    func = cached(lru)(inner)
+    with pytest.raises(TypeError):
+        func(['unhashable'])
+    assert inner.call_count == 0

@@ -64,6 +64,7 @@ Learn more about `caching algorithms on Wikipedia
 
 
 import heapq
+import inspect
 import math
 import weakref
 import itertools
@@ -436,11 +437,473 @@ def make_cache_key(args, kwargs, typed=False,
 _make_cache_key = make_cache_key
 
 
+_SCALAR_TYPES = (type(None), bool, int, float, complex, str, bytes)
+_CONTAINER_TYPES = (dict, list, tuple, set, frozenset)
+_UNSUPPORTED = object()
+
+
+def _eq_operator(a, b):
+    return a == b
+
+
+class _ReplayRules:
+    def __init__(self, rules=None):
+        self.type_rules = []
+        self.name_rules = {}
+        self.fallback = None
+        if rules is None or isinstance(rules, bool):
+            return
+        if isinstance(rules, _ReplayRules):
+            self.type_rules = list(rules.type_rules)
+            self.name_rules = dict(rules.name_rules)
+            self.fallback = rules.fallback
+            return
+        if isinstance(rules, str):
+            return
+        if isinstance(rules, type):
+            rules = {rules: _eq_operator}
+        elif callable(rules):
+            self.fallback = rules
+            return
+        elif not callable(getattr(rules, 'items', None)):
+            rules = list(rules)
+        if callable(getattr(rules, 'items', None)):
+            rules = rules.items()
+        for key, rule in rules:
+            if rule is None:
+                rule = _eq_operator
+            elif isinstance(rule, type):
+                rule = _eq_operator
+            if not callable(rule):
+                raise TypeError('expected an equivalence callable for %r, not %r'
+                                % (key, rule))
+            if isinstance(key, str):
+                self.name_rules[key] = rule
+            elif isinstance(key, type):
+                self.type_rules.append((key, rule))
+            else:
+                raise TypeError('expected an argument name or type as an'
+                                ' equivalence rule key, not %r' % (key,))
+
+    def lookup(self, obj, name=None, fallback=True):
+        if name is not None:
+            try:
+                return self.name_rules[name]
+            except KeyError:
+                pass
+        for typ, rule in self.type_rules:
+            if isinstance(obj, typ):
+                return rule
+        return self.fallback if fallback else None
+
+
+class _RuleToken:
+    __slots__ = ('value', 'rule', 'typ')
+
+    def __init__(self, value, rule):
+        self.value = value
+        self.rule = rule
+        self.typ = type(value)
+
+    @staticmethod
+    def _rule_key(rule):
+        return id(rule.__func__) if hasattr(rule, '__func__') else id(rule)
+
+    def __hash__(self):
+        return hash((self.typ, self._rule_key(self.rule)))
+
+    def __eq__(self, other):
+        if not isinstance(other, _RuleToken):
+            return NotImplemented
+        if (self.typ is not other.typ
+                or self._rule_key(self.rule) != self._rule_key(other.rule)):
+            return False
+        return bool(self.rule(self.value, other.value))
+
+    def __repr__(self):
+        return f'{self.__class__.__name__}({self.value!r})'
+
+
+class _ReplayNode:
+    __slots__ = ('kind', 'typ', 'items', 'obj')
+
+    def __init__(self, kind, typ, obj):
+        self.kind = kind
+        self.typ = typ
+        self.items = ()
+        self.obj = obj
+
+
+class _ReplayGraph:
+    def __init__(self, rules, typed=False, seed=None):
+        self.rules = rules
+        self.typed = typed
+        self.nodes = []
+        self.by_id = {}
+        self.scanned = set()
+        self.active = set()
+        self.ok = True
+        if seed is not None:
+            seed_nodes, seed_objs = seed
+            for node, obj in zip(seed_nodes, seed_objs):
+                self.by_id[id(obj)] = len(self.nodes)
+                self.nodes.append(_ReplayNode(node.kind, node.typ, obj))
+
+    def add(self, obj, name=None):
+        if not self.ok:
+            return _UNSUPPORTED
+        oid = id(obj)
+        try:
+            return ('n', self.by_id[oid])
+        except KeyError:
+            pass
+        rule = self.rules.lookup(obj, name)
+        if rule is not None:
+            nid = len(self.nodes)
+            self.nodes.append(_ReplayNode('custom', type(obj), obj))
+            self.by_id[oid] = nid
+            return ('n', nid)
+        typ = type(obj)
+        if typ in _SCALAR_TYPES:
+            if self.typed:
+                return ('s', typ, obj)
+            return ('s', obj)
+        if typ not in _CONTAINER_TYPES:
+            rule = self.rules.lookup(obj, name, fallback=True)
+            if rule is not None:
+                nid = len(self.nodes)
+                self.nodes.append(_ReplayNode('custom', typ, obj))
+                self.by_id[oid] = nid
+                return ('n', nid)
+            self.ok = False
+            return _UNSUPPORTED
+        if oid in self.active:
+            self.ok = False
+            return _UNSUPPORTED
+        nid = len(self.nodes)
+        if typ is set:
+            kind = 'set'
+        elif typ is frozenset:
+            kind = 'frozenset'
+        else:
+            kind = typ.__name__
+        self.nodes.append(_ReplayNode(kind, typ, obj))
+        self.by_id[oid] = nid
+        self.active.add(oid)
+        try:
+            if typ is dict:
+                items = []
+                for key, value in obj.items():
+                    key_ref = self.add(key)
+                    if key_ref is _UNSUPPORTED:
+                        return _UNSUPPORTED
+                    val_ref = self.add(value)
+                    if val_ref is _UNSUPPORTED:
+                        return _UNSUPPORTED
+                    items.append((key_ref, val_ref))
+                self.nodes[nid].items = tuple(items)
+            elif typ in (list, tuple):
+                items = []
+                for value in obj:
+                    val_ref = self.add(value)
+                    if val_ref is _UNSUPPORTED:
+                        return _UNSUPPORTED
+                    items.append(val_ref)
+                self.nodes[nid].items = tuple(items)
+            else:
+                items = []
+                for value in obj:
+                    val_ref = self.add(value)
+                    if val_ref is _UNSUPPORTED:
+                        return _UNSUPPORTED
+                    items.append(val_ref)
+                self.nodes[nid].items = tuple(sorted(items, key=repr))
+        finally:
+            self.active.discard(oid)
+        self.scanned.add(nid)
+        return ('n', nid)
+
+    def scan_existing(self, obj, nid):
+        if not self.ok or nid in self.scanned:
+            return
+        node = self.nodes[nid]
+        if node.kind == 'custom':
+            self.scanned.add(nid)
+            return
+        oid = id(obj)
+        if oid in self.active:
+            self.ok = False
+            return
+        self.active.add(oid)
+        try:
+            typ = type(obj)
+            if typ is dict:
+                items = []
+                for key, value in obj.items():
+                    key_ref = self.add(key)
+                    if key_ref is _UNSUPPORTED:
+                        return
+                    val_ref = self.add(value)
+                    if val_ref is _UNSUPPORTED:
+                        return
+                    items.append((key_ref, val_ref))
+                node.items = tuple(items)
+            elif typ in (list, tuple, set, frozenset):
+                items = []
+                for value in obj:
+                    val_ref = self.add(value)
+                    if val_ref is _UNSUPPORTED:
+                        return
+                    items.append(val_ref)
+                if typ in (set, frozenset):
+                    items.sort(key=repr)
+                node.items = tuple(items)
+            else:
+                self.ok = False
+                return
+        finally:
+            self.active.discard(oid)
+        self.scanned.add(nid)
+
+    def freeze_ref(self, ref):
+        if ref[0] == 's':
+            return ref
+        node = self.nodes[ref[1]]
+        if node.kind == 'custom':
+            rule = self.rules.lookup(node.obj)
+            return ('c', node.typ, _RuleToken(node.obj, rule))
+        return ref
+
+    def freeze(self):
+        nodes = []
+        for node in self.nodes:
+            if node.kind == 'dict':
+                items = tuple((self.freeze_ref(k), self.freeze_ref(v))
+                              for k, v in node.items)
+            else:
+                items = tuple(self.freeze_ref(item) for item in node.items)
+                if node.kind == 'set':
+                    items = tuple(sorted(items, key=repr))
+            nodes.append((node.kind, node.typ, items))
+        return tuple(nodes)
+
+
+class _ReplayKey:
+    __slots__ = ('graph', 'hash_value')
+
+    def __init__(self, graph):
+        self.graph = graph
+        self.hash_value = hash(graph)
+
+    def __hash__(self):
+        return self.hash_value
+
+    def __eq__(self, other):
+        if not isinstance(other, _ReplayKey):
+            return NotImplemented
+        return self.graph == other.graph
+
+    def __repr__(self):
+        return f'{self.__class__.__name__}({self.graph!r})'
+
+
+class _ReplayRecipe:
+    __slots__ = ('nodes', 'result_ref', 'input_count')
+
+    def __init__(self, nodes, result_ref, input_count):
+        self.nodes = nodes
+        self.result_ref = result_ref
+        self.input_count = input_count
+
+
+def _bind_replay_values(func, args, kwargs, skip_first=0):
+    try:
+        sig = inspect.signature(func)
+    except (TypeError, ValueError):
+        items = [('__args__', args), ('__kwargs__', tuple(kwargs.items()))]
+        return items[skip_first:]
+    try:
+        bound = sig.bind(*args, **kwargs)
+    except TypeError:
+        return None
+    bound.apply_defaults()
+    items = list(bound.arguments.items())
+    return items[skip_first:]
+
+
+def _make_replay_key(prefix, values, rules, typed):
+    graph = _ReplayGraph(rules, typed=typed)
+    roots = []
+    for name, value in values:
+        ref = graph.add(value, name)
+        if ref is _UNSUPPORTED or not graph.ok:
+            return None, None
+        roots.append((name, graph.freeze_ref(ref)))
+    key = _ReplayKey((prefix, tuple(roots), graph.freeze()))
+    return key, graph
+
+
+def _make_replay_recipe(graph, result, rules, typed):
+    input_count = len(graph.nodes)
+    seed_nodes = list(graph.nodes)
+    seed_objs = [node.obj for node in seed_nodes]
+    post = _ReplayGraph(rules, typed=typed, seed=(seed_nodes, seed_objs))
+    for nid, obj in enumerate(seed_objs):
+        post.scan_existing(obj, nid)
+        if not post.ok:
+            return None
+    result_ref = post.add(result)
+    if result_ref is _UNSUPPORTED or not post.ok:
+        return None
+    nodes = []
+    for nid, node in enumerate(post.nodes):
+        if node.kind == 'custom' and nid >= input_count:
+            return None
+        items = []
+        if node.kind == 'dict':
+            for key_ref, val_ref in node.items:
+                items.append((key_ref, val_ref))
+        else:
+            items.extend(node.items)
+        nodes.append((node.kind, node.typ, tuple(items)))
+    return _ReplayRecipe(tuple(nodes), result_ref, input_count)
+
+
+def _resolve_ref(ref, runtime):
+    if ref[0] == 's':
+        return ref[-1]
+    return runtime[ref[1]]
+
+
+def _apply_replay_recipe(graph, recipe):
+    current_count = len(graph.nodes)
+    input_count = recipe.input_count
+    if current_count < input_count:
+        return _UNSUPPORTED
+    for nid in range(input_count):
+        node = graph.nodes[nid]
+        recipe_node = recipe.nodes[nid]
+        if node.kind != recipe_node[0] or node.typ is not recipe_node[1]:
+            return _UNSUPPORTED
+
+    runtime = [None] * len(recipe.nodes)
+    for nid in range(input_count):
+        runtime[nid] = graph.nodes[nid].obj
+    for nid in range(input_count, len(recipe.nodes)):
+        kind = recipe.nodes[nid][0]
+        if kind == 'list':
+            runtime[nid] = []
+        elif kind == 'dict':
+            runtime[nid] = {}
+        elif kind == 'set':
+            runtime[nid] = set()
+        elif kind in ('tuple', 'frozenset'):
+            continue
+        else:
+            return _UNSUPPORTED
+
+    resolving = set()
+
+    def resolve_immutable(nid):
+        node = recipe.nodes[nid]
+        kind = node[0]
+        runtime[nid] = _UNSUPPORTED
+        if nid in resolving:
+            return _UNSUPPORTED
+        resolving.add(nid)
+        try:
+            values = [_resolve_ref(ref, runtime) for ref in node[2]]
+            if any(value is _UNSUPPORTED for value in values):
+                return _UNSUPPORTED
+            if kind == 'tuple':
+                runtime[nid] = tuple(values)
+            else:
+                runtime[nid] = frozenset(values)
+            return runtime[nid]
+        finally:
+            resolving.discard(nid)
+
+    for nid in range(input_count, len(recipe.nodes)):
+        if recipe.nodes[nid][0] in ('tuple', 'frozenset'):
+            if resolve_immutable(nid) is _UNSUPPORTED:
+                return _UNSUPPORTED
+
+    for nid, node in enumerate(recipe.nodes):
+        if nid < input_count:
+            if node[0] in ('custom', 'tuple', 'frozenset'):
+                continue
+            target = runtime[nid]
+        else:
+            if node[0] in ('custom', 'tuple', 'frozenset'):
+                continue
+            target = runtime[nid]
+        kind = node[0]
+        if kind == 'list':
+            target[:] = [_resolve_ref(ref, runtime) for ref in node[2]]
+        elif kind == 'dict':
+            target.clear()
+            for key_ref, val_ref in node[2]:
+                key = _resolve_ref(key_ref, runtime)
+                value = _resolve_ref(val_ref, runtime)
+                if key is _UNSUPPORTED or value is _UNSUPPORTED:
+                    return _UNSUPPORTED
+                target[key] = value
+        elif kind == 'set':
+            values = [_resolve_ref(ref, runtime) for ref in node[2]]
+            if any(value is _UNSUPPORTED for value in values):
+                return _UNSUPPORTED
+            target.clear()
+            target.update(values)
+
+    result = _resolve_ref(recipe.result_ref, runtime)
+    if result is _UNSUPPORTED:
+        return _UNSUPPORTED
+    return result
+
+
+_REPLAY_FLAG_NAMES = frozenset([
+    'replay', 'replay_mutations', 'replay_side_effects', 'inplace',
+    'in_place', 'mutate', 'mutates', 'mutating', 'mutation',
+    'side_effects', 'effectful', 'apply', 'apply_effects', 'writeback',
+    'write_back', 'copy', 'copy_result', 'copy_results',
+    'preserve_aliases', 'aliases', 'alias',
+])
+_EQUIVALENCE_NAMES = frozenset([
+    'equivalence', 'equivalences', 'equivalence_rules', 'equal', 'equals',
+    'eq', 'eq_rules', 'rules', 'readonly', 'read_only', 'readonly_rules',
+    'custom_equivalence', 'custom_equivalences', 'comparators', 'compare',
+    'equivalent', 'same',
+])
+
+
+def _resolve_replay_options(replay, equivalence, options):
+    enabled = replay is not None and not isinstance(replay, bool)
+    rules = _ReplayRules(equivalence)
+    if isinstance(replay, bool):
+        enabled = replay
+    elif replay is not None:
+        rules = _ReplayRules(replay)
+        enabled = True
+    for name, value in options.items():
+        if name in _REPLAY_FLAG_NAMES:
+            if value:
+                enabled = True
+        elif name in _EQUIVALENCE_NAMES:
+            rules = _ReplayRules(value)
+        elif isinstance(value, bool):
+            if value:
+                enabled = True
+        elif value is not None:
+            rules = _ReplayRules(value)
+    return enabled, rules
+
+
 class CachedFunction:
     """This type is used by :func:`cached`, below. Instances of this
     class are used to wrap functions in caching logic.
     """
-    def __init__(self, func, cache, scoped=True, typed=False, key=None):
+    def __init__(self, func, cache, scoped=True, typed=False, key=None,
+                 replay=None, equivalence=None, **options):
         self.func = func
         if callable(cache):
             self.get_cache = cache
@@ -456,8 +919,38 @@ class CachedFunction:
         self.scoped = scoped
         self.typed = typed
         self.key_func = key or make_cache_key
+        self.replay_enabled, self.replay_rules = _resolve_replay_options(
+            replay, equivalence, options)
+
+    def _call_replay(self, args, kwargs):
+        values = _bind_replay_values(self.func, args, kwargs)
+        if values is None:
+            return self.func(*args, **kwargs)
+        prefix = self.func if self.scoped else None
+        key, graph = _make_replay_key(prefix, values, self.replay_rules,
+                                      self.typed)
+        if key is None:
+            return self.func(*args, **kwargs)
+        cache = self.get_cache()
+        try:
+            recipe = cache[key]
+        except (KeyError, TypeError):
+            recipe = _MISSING
+        if recipe is not _MISSING:
+            ret = _apply_replay_recipe(graph, recipe)
+            if ret is not _UNSUPPORTED:
+                return ret
+            return self.func(*args, **kwargs)
+        ret = self.func(*args, **kwargs)
+        recipe = _make_replay_recipe(graph, ret, self.replay_rules,
+                                     self.typed)
+        if recipe is not None:
+            cache[key] = recipe
+        return ret
 
     def __call__(self, *args, **kwargs):
+        if self.replay_enabled:
+            return self._call_replay(args, kwargs)
         cache = self.get_cache()
         key_args = (self.func,) + args if self.scoped else args
         key = self.key_func(key_args, kwargs, typed=self.typed)
@@ -479,7 +972,8 @@ class CachedMethod:
     """Similar to :class:`CachedFunction`, this type is used by
     :func:`cachedmethod` to wrap methods in caching logic.
     """
-    def __init__(self, func, cache, scoped=True, typed=False, key=None):
+    def __init__(self, func, cache, scoped=True, typed=False, key=None,
+                 replay=None, equivalence=None, **options):
         self.func = func
         self.__isabstractmethod__ = getattr(func, '__isabstractmethod__', False)
         if isinstance(cache, str):
@@ -498,6 +992,8 @@ class CachedMethod:
         self.scoped = scoped
         self.typed = typed
         self.key_func = key or make_cache_key
+        self.replay_enabled, self.replay_rules = _resolve_replay_options(
+            replay, equivalence, options)
         self.bound_to = None
 
     def __get__(self, obj, objtype=None):
@@ -505,8 +1001,36 @@ class CachedMethod:
             return self
         cls = self.__class__
         ret = cls(self.func, self.get_cache, typed=self.typed,
-                  scoped=self.scoped, key=self.key_func)
+                  scoped=self.scoped, key=self.key_func, replay=self.replay_enabled,
+                  equivalence=self.replay_rules)
         ret.bound_to = obj
+        return ret
+
+    def _call_replay(self, obj, args, kwargs):
+        values = _bind_replay_values(self.func, (obj,) + args, kwargs,
+                                     skip_first=1)
+        if values is None:
+            return self.func(obj, *args, **kwargs)
+        prefix = (obj, self.func) if self.scoped else self.func
+        key, graph = _make_replay_key(prefix, values, self.replay_rules,
+                                      self.typed)
+        if key is None:
+            return self.func(obj, *args, **kwargs)
+        cache = self.get_cache(obj)
+        try:
+            recipe = cache[key]
+        except (KeyError, TypeError):
+            recipe = _MISSING
+        if recipe is not _MISSING:
+            ret = _apply_replay_recipe(graph, recipe)
+            if ret is not _UNSUPPORTED:
+                return ret
+            return self.func(obj, *args, **kwargs)
+        ret = self.func(obj, *args, **kwargs)
+        recipe = _make_replay_recipe(graph, ret, self.replay_rules,
+                                     self.typed)
+        if recipe is not None:
+            cache[key] = recipe
         return ret
 
     def __call__(self, *args, **kwargs):
@@ -514,6 +1038,8 @@ class CachedMethod:
             obj, args = args[0], args[1:]
         else:
             obj = self.bound_to
+        if self.replay_enabled:
+            return self._call_replay(obj, args, kwargs)
         cache = self.get_cache(obj)
         key_args = (obj, self.func) + args if self.scoped else args
         key = self.key_func(key_args, kwargs, typed=self.typed)
@@ -532,7 +1058,8 @@ class CachedMethod:
         return ("%s(func=%r, scoped=%r, typed=%r)" % args)
 
 
-def cached(cache, scoped=True, typed=False, key=None):
+def cached(cache, scoped=True, typed=False, key=None,
+           replay=None, equivalence=None, **options):
     """Cache any function with the cache object of your choosing. Note
     that the function wrapped should take only `hashable`_ arguments.
 
@@ -551,6 +1078,15 @@ def cached(cache, scoped=True, typed=False, key=None):
         typed (bool): Whether to factor argument types into the cache
             check. Default ``False``, setting to ``True`` causes the
             cache keys for ``3`` and ``3.0`` to be considered unequal.
+        replay (bool): Enable result replay for functions which mutate
+            their unhashable, acyclic arguments. On a hit, the cached
+            result and mutations from the original call are reapplied
+            to the objects passed to this call, preserving aliasing.
+        equivalence (Mapping/callable): Optional equivalence rules for
+            read-only arguments. A mapping keys argument names or
+            types to two-argument equality callables, or a single
+            fallback callable. Objects with no applicable rule and no
+            supported container structure bypass the cache.
 
     >>> my_cache = LRU()
     >>> @cached(my_cache)
@@ -566,11 +1102,14 @@ def cached(cache, scoped=True, typed=False, key=None):
 
     """
     def cached_func_decorator(func):
-        return CachedFunction(func, cache, scoped=scoped, typed=typed, key=key)
+        return CachedFunction(func, cache, scoped=scoped, typed=typed, key=key,
+                              replay=replay, equivalence=equivalence,
+                              **options)
     return cached_func_decorator
 
 
-def cachedmethod(cache, scoped=True, typed=False, key=None):
+def cachedmethod(cache, scoped=True, typed=False, key=None,
+                 replay=None, equivalence=None, **options):
     """Similar to :func:`cached`, ``cachedmethod`` is used to cache
     methods based on their arguments, using any :class:`dict`-like
     *cache* object.
@@ -591,6 +1130,15 @@ def cachedmethod(cache, scoped=True, typed=False, key=None):
         key (callable): A callable with a signature that matches
             :func:`make_cache_key` that returns a tuple of hashable
             values to be used as the key in the cache.
+        replay (bool): Enable result replay for methods which mutate
+            their unhashable, acyclic arguments. On a hit, the cached
+            result and mutations from the original call are reapplied
+            to the objects passed to this call, preserving aliasing.
+        equivalence (Mapping/callable): Optional equivalence rules for
+            read-only arguments. A mapping keys argument names or
+            types to two-argument equality callables, or a single
+            fallback callable. Objects with no applicable rule and no
+            supported container structure bypass the cache.
 
     >>> class Lowerer(object):
     ...     def __init__(self):
@@ -608,7 +1156,9 @@ def cachedmethod(cache, scoped=True, typed=False, key=None):
 
     """
     def cached_method_decorator(func):
-        return CachedMethod(func, cache, scoped=scoped, typed=typed, key=key)
+        return CachedMethod(func, cache, scoped=scoped, typed=typed, key=key,
+                            replay=replay, equivalence=equivalence,
+                            **options)
     return cached_method_decorator
 
 
