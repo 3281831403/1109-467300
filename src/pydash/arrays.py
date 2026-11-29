@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Iterator, Mapping, Sequence, Sized
+from copy import deepcopy
 from functools import cmp_to_key
 import typing as t
 
@@ -22,6 +23,8 @@ if t.TYPE_CHECKING:
 
 
 __all__ = (
+    "CorrectionBatchRejected",
+    "FillCorrectionProcessor",
     "chunk",
     "compact",
     "concat",
@@ -548,6 +551,458 @@ def fill(
     for index in range(start, end):
         array[index] = value  # type: ignore
     return array  # type: ignore
+
+
+class CorrectionBatchRejected(Exception):
+    """
+    Raised when a correction batch is rejected as a whole by
+    `FillCorrectionProcessor.apply_batch`.
+
+    A batch is rejected when a correction carries the same revision as the stored one but
+    different content, or when any old/new measurement time or old/new outage endpoint lies
+    before the device's retention start. When raised, no correction from the batch is applied
+    and the processor state is left untouched.
+
+    Attributes:
+        reasons: List of human readable rejection reasons.
+
+    .. versionadded:: 8.2.0
+    """
+
+    def __init__(self, reasons: t.Iterable[str]) -> None:
+        self.reasons = [str(reason) for reason in reasons]
+        super().__init__("; ".join(self.reasons))
+
+
+class FillCorrectionProcessor:
+    """
+    Fills missing-measurement rows per device from measurement and outage events received as
+    batched corrections, emitting only the rows that are not yet sealed and actually changed.
+
+    Each device is registered with its missing rows (row number and time), a carry-forward
+    limit, and two forward-only time boundaries:
+
+    - ``seal_line``: published rows at or before this line are final and stay as-is.
+    - ``retention_start``: raw records before this point may be cleaned up. Evidence at or
+      after it can still be corrected, even when it falls inside the sealed range, and such
+      corrections keep affecting unsealed rows. A correction whose old or new measurement
+      time, or old or new outage endpoint, lies before the retention start rejects the whole
+      batch.
+
+    A missing row at time ``t`` is filled from the latest active measurement at time
+    ``s <= t`` with ``t - s <= carry_limit`` (the limit itself is still usable and zero is a
+    valid measurement value). When several measurements share the same time, the one with the
+    lexicographically smallest event id wins. An outage is in effect from its start up to its
+    end; while any overlapping outage is in effect the device is down and rows stay unfilled.
+    An outage starting after a measurement clears its carry-forward source, measurements
+    taken during an outage cannot be sources, and a cleared source is not restored when the
+    outage ends.
+
+    Measurements can be re-timed or revoked, outages can be re-ranged or revoked; every
+    correction carries the event id and a revision number. Re-sent revisions with identical
+    content and lower revisions are no-ops, even for events that were revoked in the
+    meantime. Only the intervals whose results or downstream carry-forward sources may still
+    change are recomputed, so within the same seal and retention scope the unsealed results
+    match a full recompute from the final effective revisions.
+
+    The processor state can be persisted with `snapshot` and handed back after a restart via
+    `restore` (or the ``state`` constructor argument); only the saved state is needed to keep
+    accepting batches.
+
+    Args:
+        devices: List of device specs, each a mapping with keys ``device``, ``rows`` (list of
+            ``{"row", "time"}`` mappings), ``carry_limit`` and optional ``seal_line`` and
+            ``retention_start``.
+        state: Saved state mapping as returned by `snapshot`. Mutually exclusive with
+            `devices`.
+
+    Example:
+
+        >>> devices = [
+        ...     {
+        ...         "device": "dev-1",
+        ...         "carry_limit": 8,
+        ...         "rows": [
+        ...             {"row": 1, "time": 9},
+        ...             {"row": 2, "time": 11},
+        ...             {"row": 3, "time": 13},
+        ...             {"row": 4, "time": 15},
+        ...         ],
+        ...     }
+        ... ]
+        >>> processor = FillCorrectionProcessor(devices)
+        >>> changes = processor.apply_batch(
+        ...     {
+        ...         "device": "dev-1",
+        ...         "measurements": [
+        ...             {"event": "P", "revision": 1, "time": 4, "value": 0},
+        ...             {"event": "M", "revision": 1, "time": 8, "value": 0},
+        ...         ],
+        ...         "outages": [{"event": "S", "revision": 1, "start": 14, "end": 16}],
+        ...     }
+        ... )
+        >>> [(change["row"], change["fill"]["event"]) for change in changes]
+        [(1, 'M'), (2, 'M'), (3, 'M')]
+
+        Seal rows up to time 10, move the retention start to 5, persist the state, and
+        rebuild the processor after a restart:
+
+        >>> processor.apply_batch({"device": "dev-1", "seal_line": 10, "retention_start": 5})
+        []
+        >>> processor = FillCorrectionProcessor.restore(processor.snapshot())
+
+        One batch re-times measurement ``M`` from 8 to 13 and moves outage ``S`` from
+        ``[14, 16]`` to ``[7, 10]``. Row 1 is sealed and keeps its fill; row 2 loses its
+        source; rows 3 and 4 are filled from the new revision of ``M``:
+
+        >>> changes = processor.apply_batch(
+        ...     {
+        ...         "device": "dev-1",
+        ...         "measurements": [{"event": "M", "revision": 2, "time": 13, "value": 0}],
+        ...         "outages": [{"event": "S", "revision": 2, "start": 7, "end": 10}],
+        ...     }
+        ... )
+        >>> [
+        ...     (change["row"], change["fill"] and change["fill"]["source_time"])
+        ...     for change in changes
+        ... ]
+        [(2, None), (3, 13), (4, 13)]
+
+        Revoking the outage restores row 2 from the still effective measurement ``P``:
+
+        >>> changes = processor.apply_batch(
+        ...     {"device": "dev-1", "outages": [{"event": "S", "revision": 3, "revoked": True}]}
+        ... )
+        >>> [(change["row"], change["fill"]["event"]) for change in changes]
+        [(2, 'P')]
+
+        Re-sending an already applied batch is a no-op:
+
+        >>> processor.apply_batch(
+        ...     {
+        ...         "device": "dev-1",
+        ...         "measurements": [{"event": "M", "revision": 2, "time": 13, "value": 0}],
+        ...         "outages": [{"event": "S", "revision": 2, "start": 7, "end": 10}],
+        ...     }
+        ... )
+        []
+
+    .. versionadded:: 8.2.0
+    """
+
+    def __init__(
+        self,
+        devices: t.Union[t.Iterable[t.Dict[str, t.Any]], None] = None,
+        *,
+        state: t.Union[t.Dict[str, t.Any], None] = None,
+    ) -> None:
+        if devices is not None and state is not None:
+            raise ValueError("pass either `devices` or `state`, not both")
+
+        self._devices: t.Dict[str, t.Dict[str, t.Any]] = {}
+
+        if state is not None:
+            self._devices = deepcopy(state.get("devices", {}))
+            return
+
+        for spec in devices or []:
+            name = spec["device"]
+            if name in self._devices:
+                raise ValueError(f"duplicate device: {name!r}")
+            self._devices[name] = {
+                "device": name,
+                "carry_limit": spec["carry_limit"],
+                "seal_line": spec.get("seal_line"),
+                "retention_start": spec.get("retention_start"),
+                "rows": [
+                    {"row": row["row"], "time": row["time"], "published": None}
+                    for row in spec.get("rows", [])
+                ],
+                "measurements": {},
+                "outages": {},
+            }
+
+    @classmethod
+    def restore(cls, state: t.Dict[str, t.Any]) -> "FillCorrectionProcessor":
+        """
+        Rebuild a processor from a `snapshot` taken before a restart.
+
+        Args:
+            state: State mapping as returned by `snapshot`.
+
+        Returns:
+            Processor ready to accept further correction batches.
+        """
+        return cls(state=state)
+
+    def snapshot(self) -> t.Dict[str, t.Any]:
+        """
+        Return the processing state as a deep-copied, JSON-serializable mapping that the
+        caller can persist and hand back via `restore` after a restart.
+
+        Returns:
+            State mapping covering every device, its rows, boundaries, published fills, and
+            the revision ledger of measurement and outage events.
+        """
+        return {"devices": deepcopy(self._devices)}
+
+    def apply_batch(
+        self, batch: t.Union[t.Dict[str, t.Any], t.Iterable[t.Dict[str, t.Any]]]
+    ) -> t.List[t.Dict[str, t.Any]]:
+        """
+        Apply one correction batch and return the changes for unsealed rows that actually
+        changed, keyed by missing-row number.
+
+        Args:
+            batch: A single per-device mapping or a list of them. Each mapping holds
+                ``device`` plus optional ``measurements`` and ``outages`` correction lists
+                and optional ``seal_line``/``retention_start`` boundary advances. A
+                measurement correction is ``{"event", "revision", "time", "value"}`` or
+                ``{"event", "revision", "revoked": True}``; an outage correction is
+                ``{"event", "revision", "start", "end"}`` or
+                ``{"event", "revision", "revoked": True}``.
+
+        Returns:
+            List of change mappings with keys ``device``, ``row``, ``time``, ``previous``,
+            and ``fill``. ``previous`` and ``fill`` are ``None`` or a mapping with ``value``,
+            ``event``, ``revision``, and ``source_time``. A change is also reported when the
+            value stays the same but the source event id, revision, or measurement time
+            changed.
+
+        Raises:
+            CorrectionBatchRejected: If any correction conflicts with the stored revision of
+                an event or involves a time before the device's retention start. The whole
+                batch is rejected and no state changes.
+            ValueError: If a boundary is moved backwards.
+        """
+        if isinstance(batch, Mapping):
+            groups = [dict(batch)]
+        else:
+            groups = [dict(group) for group in batch]
+
+        devices = deepcopy(self._devices)
+        changes = []
+
+        for group in groups:
+            changes.extend(self._apply_group(devices, group))
+
+        self._devices = devices
+        return changes
+
+    def _apply_group(
+        self, devices: t.Dict[t.Any, t.Any], group: t.Dict[str, t.Any]
+    ) -> t.List[t.Dict[str, t.Any]]:
+        name = group.get("device")
+        device = devices.get(name)
+
+        if device is None:
+            raise CorrectionBatchRejected([f"unknown device: {name!r}"])
+
+        reasons: t.List[str] = []
+        intervals: t.List[t.Tuple[t.Any, t.Any]] = []
+
+        for item in group.get("measurements") or ():
+            self._apply_event(device, "measurements", item, ("time", "value"), reasons, intervals)
+        for item in group.get("outages") or ():
+            self._apply_event(device, "outages", item, ("start", "end"), reasons, intervals)
+
+        if reasons:
+            raise CorrectionBatchRejected(reasons)
+
+        for key in ("seal_line", "retention_start"):
+            new_line = group.get(key)
+            if new_line is None:
+                continue
+            current_line = device[key]
+            if current_line is not None and new_line < current_line:
+                raise ValueError(f"{key} can only move forward")
+            device[key] = new_line
+
+        return self._recompute(device, intervals)
+
+    def _apply_event(
+        self,
+        device: t.Dict[str, t.Any],
+        kind: str,
+        item: t.Dict[str, t.Any],
+        keys: t.Tuple[str, ...],
+        reasons: t.List[str],
+        intervals: t.List[t.Tuple[t.Any, t.Any]],
+    ) -> None:
+        events = device[kind]
+        event = item.get("event")
+        revision = item.get("revision")
+        revoked = bool(item.get("revoked", False))
+        current = events.get(event)
+
+        reason = self._validate_event(device, kind, item, keys, current)
+        if reason is not None:
+            reasons.append(reason)
+            return
+
+        if current is not None and revision <= current["revision"]:
+            # Lower revision re-send or same revision with the same content
+            # (a conflict was already reported above): no change.
+            return
+
+        before = current if current is not None and not current["revoked"] else None
+
+        record: t.Dict[str, t.Any] = {"revision": revision, "revoked": revoked}
+        if revoked:
+            # Keep the last known position so future corrections can be checked
+            # against the retention start and old revisions stay recognizable.
+            for key in keys:
+                record[key] = current.get(key) if current is not None else None
+        else:
+            for key in keys:
+                record[key] = item[key]
+        events[event] = record
+
+        after = None if revoked else record
+        points: t.List[t.Any] = []
+        for source in (before, after):
+            if source is not None:
+                points.extend(source[key] for key in keys if key != "value")
+
+        if points:
+            # Only the interval whose results or downstream carry-forward
+            # sources may still change is recomputed.
+            intervals.append((min(points), max(points) + device["carry_limit"]))
+
+    @staticmethod
+    def _validate_event(
+        device: t.Dict[str, t.Any],
+        kind: str,
+        item: t.Dict[str, t.Any],
+        keys: t.Tuple[str, ...],
+        current: t.Union[t.Dict[str, t.Any], None],
+    ) -> t.Union[str, None]:
+        event = item.get("event")
+        revision = item.get("revision")
+        revoked = bool(item.get("revoked", False))
+        reason = None
+
+        if event is None or revision is None:
+            reason = f"{kind} correction is missing 'event' or 'revision': {item!r}"
+        else:
+            missing = [key for key in keys if not revoked and key not in item]
+            if missing:
+                reason = f"{kind} correction for event {event!r} is missing fields: {missing}"
+            elif kind == "outages" and not revoked and item["end"] < item["start"]:
+                reason = f"outage event {event!r} ends before it starts"
+            elif (
+                current is not None
+                and revision == current["revision"]
+                and FillCorrectionProcessor._content(current, keys)
+                != FillCorrectionProcessor._content(item, keys)
+            ):
+                reason = f"conflicting revision {revision} for {kind} event {event!r}"
+
+        if reason is not None:
+            return reason
+
+        if current is not None and revision <= current["revision"]:
+            return None
+
+        # New event or higher revision: every old and new time must be at or
+        # after the retention start, otherwise the whole batch is rejected.
+        times = [current.get(key) for key in keys if key != "value"] if current else []
+        times += [item[key] for key in keys if key != "value"] if not revoked else []
+        retention_start = device["retention_start"]
+
+        if retention_start is not None:
+            for time_ in times:
+                if time_ is not None and time_ < retention_start:
+                    reason = (
+                        f"{kind} event {event!r} involves time {time_}"
+                        f" before retention start {retention_start}"
+                    )
+                    break
+
+        return reason
+
+    @staticmethod
+    def _content(record: t.Dict[str, t.Any], keys: t.Tuple[str, ...]) -> t.Dict[str, t.Any]:
+        content: t.Dict[str, t.Any] = {"revoked": bool(record.get("revoked", False))}
+        if not content["revoked"]:
+            for key in keys:
+                content[key] = record.get(key)
+        return content
+
+    def _recompute(
+        self, device: t.Dict[str, t.Any], intervals: t.List[t.Tuple[t.Any, t.Any]]
+    ) -> t.List[t.Dict[str, t.Any]]:
+        if not intervals:
+            return []
+
+        seal_line = device["seal_line"]
+        changes = []
+
+        for row in device["rows"]:
+            time_ = row["time"]
+            if seal_line is not None and time_ <= seal_line:
+                continue
+            if not any(low <= time_ <= high for low, high in intervals):
+                continue
+            fill = self._compute_fill(device, time_)
+            if fill != row["published"]:
+                changes.append(
+                    {
+                        "device": device["device"],
+                        "row": row["row"],
+                        "time": time_,
+                        "previous": row["published"],
+                        "fill": fill,
+                    }
+                )
+                row["published"] = fill
+
+        return changes
+
+    @staticmethod
+    def _compute_fill(
+        device: t.Dict[str, t.Any], time_: t.Union[int, float]
+    ) -> t.Union[t.Dict[str, t.Any], None]:
+        limit = device["carry_limit"]
+        outages = [
+            (outage["start"], outage["end"])
+            for outage in device["outages"].values()
+            if not outage["revoked"]
+        ]
+
+        def in_outage(moment):
+            return any(start <= moment < end for start, end in outages)
+
+        if in_outage(time_):
+            return None
+
+        best = None
+
+        for event, measurement in device["measurements"].items():
+            if measurement["revoked"]:
+                continue
+            source_time = measurement["time"]
+            if source_time is None or source_time > time_ or time_ - source_time > limit:
+                continue
+            if in_outage(source_time):
+                continue
+            # An outage starting after the measurement clears its carry-forward
+            # source, and the source is not restored when the outage ends.
+            if any(source_time < start <= time_ for start, _ in outages):
+                continue
+            if (
+                best is None
+                or source_time > best["source_time"]
+                or (source_time == best["source_time"] and event < best["event"])
+            ):
+                best = {
+                    "value": measurement["value"],
+                    "event": event,
+                    "revision": measurement["revision"],
+                    "source_time": source_time,
+                }
+
+        return best
 
 
 @t.overload

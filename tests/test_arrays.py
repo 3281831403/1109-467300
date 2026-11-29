@@ -340,6 +340,281 @@ def test_fill(case, expected):
     assert array == expected
 
 
+def make_correction_devices():
+    return [
+        {
+            "device": "dev-1",
+            "carry_limit": 8,
+            "rows": [
+                {"row": 1, "time": 9},
+                {"row": 2, "time": 11},
+                {"row": 3, "time": 13},
+                {"row": 4, "time": 15},
+            ],
+        }
+    ]
+
+
+def test_fill_correction_processor_batches_survive_restart():
+    processor = _.FillCorrectionProcessor(make_correction_devices())
+    changes = processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [
+                {"event": "P", "revision": 1, "time": 4, "value": 0},
+                {"event": "M", "revision": 1, "time": 8, "value": 0},
+            ],
+            "outages": [{"event": "S", "revision": 1, "start": 14, "end": 16}],
+        }
+    )
+    assert [(change["row"], change["fill"]["event"]) for change in changes] == [
+        (1, "M"),
+        (2, "M"),
+        (3, "M"),
+    ]
+
+    # Advance both boundaries, persist the state, and rebuild after a restart.
+    assert processor.apply_batch({"device": "dev-1", "seal_line": 10, "retention_start": 5}) == []
+    processor = _.FillCorrectionProcessor.restore(processor.snapshot())
+
+    # One batch re-times M from 8 to 13 and moves S from [14, 16] to [7, 10].
+    changes = processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 2, "time": 13, "value": 0}],
+            "outages": [{"event": "S", "revision": 2, "start": 7, "end": 10}],
+        }
+    )
+    by_row = {change["row"]: change for change in changes}
+    assert set(by_row) == {2, 3, 4}
+    assert by_row[2]["fill"] is None
+    assert by_row[3]["fill"] == {"value": 0, "event": "M", "revision": 2, "source_time": 13}
+    assert by_row[4]["fill"] == {"value": 0, "event": "M", "revision": 2, "source_time": 13}
+
+    # The sealed row keeps the value and source published at sealing time.
+    rows = {row["row"]: row for row in processor.snapshot()["devices"]["dev-1"]["rows"]}
+    assert rows[1]["published"] == {"value": 0, "event": "M", "revision": 1, "source_time": 8}
+
+    # Revoking the outage restores row 2 from the still effective P at 4.
+    changes = processor.apply_batch(
+        {"device": "dev-1", "outages": [{"event": "S", "revision": 3, "revoked": True}]}
+    )
+    assert [(change["row"], change["fill"]["event"]) for change in changes] == [(2, "P")]
+    assert changes[0]["fill"]["source_time"] == 4
+
+    # Re-sending the old re-time/re-range batch is a no-op.
+    assert (
+        processor.apply_batch(
+            {
+                "device": "dev-1",
+                "measurements": [{"event": "M", "revision": 2, "time": 13, "value": 0}],
+                "outages": [{"event": "S", "revision": 2, "start": 7, "end": 10}],
+            }
+        )
+        == []
+    )
+
+
+def test_fill_correction_processor_conflicting_revision_rejects_whole_batch():
+    processor = _.FillCorrectionProcessor(make_correction_devices())
+    processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 1, "time": 8, "value": 0}],
+        }
+    )
+    before = processor.snapshot()
+
+    with pytest.raises(_.CorrectionBatchRejected):
+        processor.apply_batch(
+            {
+                "device": "dev-1",
+                "measurements": [{"event": "M", "revision": 1, "time": 9, "value": 0}],
+                "outages": [{"event": "S", "revision": 1, "start": 7, "end": 10}],
+            }
+        )
+
+    # Neither the conflicting measurement nor the valid outage was applied.
+    assert processor.snapshot() == before
+
+
+def test_fill_correction_processor_retention_start_rejects_whole_batch():
+    processor = _.FillCorrectionProcessor(make_correction_devices())
+    processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 1, "time": 4, "value": 0}],
+            "retention_start": 5,
+        }
+    )
+    before = processor.snapshot()
+
+    # The old measurement time lies before the retention start.
+    with pytest.raises(_.CorrectionBatchRejected):
+        processor.apply_batch(
+            {
+                "device": "dev-1",
+                "measurements": [{"event": "M", "revision": 2, "time": 8, "value": 0}],
+            }
+        )
+
+    # A new event before the retention start is rejected as well.
+    with pytest.raises(_.CorrectionBatchRejected):
+        processor.apply_batch(
+            {
+                "device": "dev-1",
+                "outages": [{"event": "S", "revision": 1, "start": 3, "end": 6}],
+            }
+        )
+
+    assert processor.snapshot() == before
+
+
+def test_fill_correction_processor_incremental_matches_full_recompute():
+    incremental = _.FillCorrectionProcessor(make_correction_devices())
+    incremental.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [
+                {"event": "P", "revision": 1, "time": 4, "value": 0},
+                {"event": "M", "revision": 1, "time": 8, "value": 0},
+            ],
+            "outages": [{"event": "S", "revision": 1, "start": 14, "end": 16}],
+        }
+    )
+    incremental.apply_batch({"device": "dev-1", "seal_line": 10, "retention_start": 5})
+    incremental.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 2, "time": 13, "value": 0}],
+            "outages": [{"event": "S", "revision": 2, "start": 7, "end": 10}],
+        }
+    )
+    incremental.apply_batch(
+        {"device": "dev-1", "outages": [{"event": "S", "revision": 3, "revoked": True}]}
+    )
+
+    # Same device recomputed once from the final effective revisions, with the
+    # raw records retained and the same boundaries applied afterwards.
+    final = _.FillCorrectionProcessor(make_correction_devices())
+    final.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [
+                {"event": "P", "revision": 1, "time": 4, "value": 0},
+                {"event": "M", "revision": 2, "time": 13, "value": 0},
+            ],
+            "outages": [{"event": "S", "revision": 3, "revoked": True}],
+        }
+    )
+    final.apply_batch({"device": "dev-1", "seal_line": 10, "retention_start": 5})
+
+    def unsealed(processor):
+        rows = processor.snapshot()["devices"]["dev-1"]["rows"]
+        return {row["row"]: row["published"] for row in rows if row["time"] > 10}
+
+    assert unsealed(incremental) == unsealed(final)
+
+
+def test_fill_correction_processor_source_selection():
+    devices = [
+        {
+            "device": "dev-1",
+            "carry_limit": 8,
+            "rows": [
+                {"row": 1, "time": 10},
+                {"row": 2, "time": 18},
+                {"row": 3, "time": 19},
+            ],
+        }
+    ]
+    processor = _.FillCorrectionProcessor(devices)
+    changes = processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [
+                {"event": "b", "revision": 1, "time": 10, "value": 0},
+                {"event": "a", "revision": 1, "time": 10, "value": 5},
+            ],
+        }
+    )
+    by_row = {change["row"]: change["fill"] for change in changes}
+    # Same-time measurements: the lexicographically smallest event id wins.
+    assert by_row[1]["event"] == "a"
+    # A gap equal to the carry-forward limit is still usable.
+    assert by_row[2]["event"] == "a"
+    # Beyond the limit the row stays unfilled, so no change is emitted.
+    assert 3 not in by_row
+
+
+def test_fill_correction_processor_overlapping_outages():
+    devices = [
+        {
+            "device": "dev-1",
+            "carry_limit": 8,
+            "rows": [{"row": 1, "time": 5}, {"row": 2, "time": 12}],
+        }
+    ]
+    processor = _.FillCorrectionProcessor(devices)
+    processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 1, "time": 5, "value": 1}],
+        }
+    )
+    # The overlapping outages withdraw the fill of the row at time 12.
+    changes = processor.apply_batch(
+        {
+            "device": "dev-1",
+            "outages": [
+                {"event": "S1", "revision": 1, "start": 6, "end": 10},
+                {"event": "S2", "revision": 1, "start": 9, "end": 14},
+            ],
+        }
+    )
+    assert [(change["row"], change["fill"]) for change in changes] == [(2, None)]
+    # Revoking S1 alone changes nothing while S2 is still in effect.
+    assert (
+        processor.apply_batch(
+            {"device": "dev-1", "outages": [{"event": "S1", "revision": 2, "revoked": True}]}
+        )
+        == []
+    )
+    changes = processor.apply_batch(
+        {"device": "dev-1", "outages": [{"event": "S2", "revision": 2, "revoked": True}]}
+    )
+    assert [(change["row"], change["fill"]["event"]) for change in changes] == [(2, "M")]
+
+
+def test_fill_correction_processor_source_revision_change_is_reported():
+    devices = [{"device": "dev-1", "carry_limit": 8, "rows": [{"row": 1, "time": 5}]}]
+    processor = _.FillCorrectionProcessor(devices)
+    processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 1, "time": 5, "value": 0}],
+        }
+    )
+    changes = processor.apply_batch(
+        {
+            "device": "dev-1",
+            "measurements": [{"event": "M", "revision": 2, "time": 5, "value": 0}],
+        }
+    )
+    assert len(changes) == 1
+    assert changes[0]["row"] == 1
+    assert changes[0]["previous"]["revision"] == 1
+    assert changes[0]["fill"]["revision"] == 2
+
+
+def test_fill_correction_processor_boundaries_only_move_forward():
+    processor = _.FillCorrectionProcessor(
+        [{"device": "dev-1", "carry_limit": 8, "rows": [], "seal_line": 10}]
+    )
+    with pytest.raises(ValueError):
+        processor.apply_batch({"device": "dev-1", "seal_line": 9})
+
+
 @parametrize(
     "case,filter_by,expected",
     [

@@ -3,6 +3,8 @@
 __version__ = "8.1.0"
 
 from .arrays import (
+    CorrectionBatchRejected,
+    FillCorrectionProcessor,
     chunk,
     compact,
     concat,
@@ -388,6 +390,8 @@ _ = py_
 
 
 __all__ = (
+    "CorrectionBatchRejected",
+    "FillCorrectionProcessor",
     "chunk",
     "compact",
     "concat",
