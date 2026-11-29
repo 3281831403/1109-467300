@@ -5,6 +5,12 @@ from .create_index import CreateIndex
 from .delete import Delete
 from .drop_index import DropIndex
 from .exists import Exists
+from .import_ import (
+    ImportAuditTable,
+    ImportColumnMapping,
+    ImportReceipt,
+    ImportStatus,
+)
 from .insert import Insert
 from .objects import Objects
 from .raw import Raw
@@ -21,6 +27,10 @@ __all__ = (
     "Delete",
     "DropIndex",
     "Exists",
+    "ImportAuditTable",
+    "ImportColumnMapping",
+    "ImportReceipt",
+    "ImportStatus",
     "Insert",
     "Objects",
     "Raw",

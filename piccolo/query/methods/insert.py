@@ -23,13 +23,24 @@ from piccolo.querystring import QueryString
 
 if TYPE_CHECKING:  # pragma: no cover
     from piccolo.columns.base import Column
+    from piccolo.query.methods.import_ import (
+        ImportAuditTable,
+        ImportColumnMapping,
+        ImportConfig,
+        ImportReceipt,
+    )
     from piccolo.table import Table
 
 
 class Insert(
     Generic[TableInstance], Query[TableInstance, list[dict[str, Any]]]
 ):
-    __slots__ = ("add_delegate", "on_conflict_delegate", "returning_delegate")
+    __slots__ = (
+        "add_delegate",
+        "on_conflict_delegate",
+        "returning_delegate",
+        "import_config",
+    )
 
     def __init__(
         self, table: type[TableInstance], *instances: TableInstance, **kwargs
@@ -38,6 +49,7 @@ class Insert(
         self.add_delegate = AddDelegate()
         self.returning_delegate = ReturningDelegate()
         self.on_conflict_delegate = OnConflictDelegate()
+        self.import_config: Optional["ImportConfig"] = None
         self.add(*instances)
 
     ###########################################################################
@@ -85,6 +97,56 @@ class Insert(
             where=where,
         )
         return self
+
+    ###########################################################################
+
+    def import_raw(
+        self: Self,
+        rows: Sequence[dict[str, Any]],
+        mapping: "ImportColumnMapping",
+        audit_table: Optional["ImportAuditTable"] = None,
+    ) -> Self:
+        """
+        Configure a SQLite only bulk import of raw field mappings, such as the
+        daily inventory corrections a supplier resends.
+
+        Each mapping carries the source line number (arrival order) and a
+        revision number. The same warehouse / product can be corrected many
+        times within a batch - higher revisions overwrite only the business
+        columns explicitly supplied, while lower revisions are recorded as
+        late. Calling :meth:`run` (or awaiting the query) returns one
+        :class:`ImportReceipt <piccolo.query.methods.import_.ImportReceipt>`
+        per source record.
+
+        The regular instance based :meth:`add` / :meth:`returning` flow is
+        unaffected - this only changes behaviour once ``import_raw`` has been
+        used.
+
+        :param rows:
+            The raw source records, in arrival (source line) order.
+        :param mapping:
+            How the raw fields map onto the inventory table.
+        :param audit_table:
+            Optional table which receives one row per processed record.
+
+        """
+        if self.engine_type != "sqlite":
+            raise ValueError(
+                "`import_raw` is only supported by the SQLite engine."
+            )
+        from piccolo.query.methods.import_ import ImportConfig
+
+        self.import_config = ImportConfig(
+            rows=rows, mapping=mapping, audit_table=audit_table
+        )
+        return self
+
+    async def _run(self, node: Optional[str] = None, in_pool: bool = True):
+        if self.import_config is not None:
+            from piccolo.query.methods.import_ import run_import
+
+            return await run_import(self)
+        return await super()._run(node=node, in_pool=in_pool)
 
     ###########################################################################
 
