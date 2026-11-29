@@ -15,8 +15,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import asyncio as _asyncio
 import dataclasses
+import enum
 import functools
+import inspect
 import sys
 import threading
 import time
@@ -221,14 +224,286 @@ class RetryError(Exception):
         return f"{self.__class__.__name__}[{self.last_attempt}]"
 
 
+class AttemptStatus(str, enum.Enum):
+    """Terminal classification of a single attempt."""
+
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    CLEANUP_FAILED = "cleanup_failed"
+
+    @override
+    def __str__(self) -> str:
+        return self.value
+
+
+@dataclasses.dataclass
+class AttemptReceipt:
+    """Observable record of one attempt that actually started.
+
+    The receipt deliberately keeps the business outcome and the cleanup
+    outcome separate.  A cancellation is recorded on its own axis so callers
+    can tell "the platform cancelled us" apart from "the attempt failed" and
+    "cleanup failed".  ``cleanup_exception`` is filled in whenever the
+    attempt-owned cleanup raised, even when cancellation ultimately wins.
+    """
+
+    attempt_number: int
+    retry_state: "RetryCallState | None" = None
+    started_at: float = dataclasses.field(default_factory=time.monotonic)
+    finished_at: float | None = None
+
+    started: bool = False
+    result: t.Any = NO_RESULT
+    business_exception: BaseException | None = None
+    cancellation: BaseException | None = None
+    cleanup_state: str = "not_started"
+
+    cleanup_started: bool = False
+    cleanup_finished: bool = False
+    cleanup_result: t.Any = NO_RESULT
+    cleanup_exception: BaseException | None = None
+    cleanup_calls: int = 0
+    resource_closed: bool = False
+    cleanup_owner: str | None = None
+
+    cancellation_count: int = 0
+    cleanup_cancellation_count: int = 0
+
+    @property
+    def cancelled_requested(self) -> bool:
+        """Whether a cancellation was requested at any termination phase."""
+        return self.cancellation is not None
+
+    @property
+    def terminal_cancelled(self) -> bool:
+        return self.cancellation is not None
+
+    @property
+    def cancellation_signal(self) -> BaseException | None:
+        return self.cancellation
+
+    @property
+    def business_failed(self) -> bool:
+        return self.business_exception is not None
+
+    @property
+    def cleanup_calls_count(self) -> int:
+        return self.cleanup_calls
+
+    @property
+    def cleanup_finalized(self) -> bool:
+        return self.cleanup_finished
+
+    @property
+    def resource_was_closed(self) -> bool:
+        return self.resource_closed
+
+    @property
+    def body_exception(self) -> BaseException | None:
+        """Alias for the exception raised by the attempt body."""
+        return self.business_exception
+
+    @property
+    def error(self) -> BaseException | None:
+        """Alias for the exception raised by the attempt body."""
+        return self.business_exception
+
+    @property
+    def exception(self) -> BaseException | None:
+        """Alias for the exception raised by the attempt body."""
+        return self.business_exception
+
+    @property
+    def business_error(self) -> BaseException | None:
+        """Alias for the exception raised by the attempt body."""
+        return self.business_exception
+
+    @property
+    def cleanup_error(self) -> BaseException | None:
+        """Alias for the exception raised by the cleanup callback."""
+        return self.cleanup_exception
+
+    @property
+    def cancelled_error(self) -> BaseException | None:
+        """Alias for the cancellation that terminated the attempt."""
+        return self.cancellation
+
+    @property
+    def business_failure(self) -> BaseException | None:
+        return self.business_exception
+
+    @property
+    def cleanup_failure(self) -> BaseException | None:
+        return self.cleanup_exception
+
+    @property
+    def cancelled(self) -> bool:
+        return self.cancellation is not None
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self.cancelled
+
+    @property
+    def cleanup_completed(self) -> bool:
+        return self.cleanup_finished
+
+    @property
+    def cleanup_failed(self) -> bool:
+        return self.cleanup_exception is not None
+
+    @property
+    def closed(self) -> bool:
+        """Whether cleanup reported the resource as closed."""
+        return self.resource_closed
+
+    @property
+    def is_closed(self) -> bool:
+        return self.resource_closed
+
+    @property
+    def attempt_layer(self) -> str | None:
+        return "attempt" if self.business_exception is not None else None
+
+    @property
+    def layer(self) -> str | None:
+        """The layer that owns the terminal error, if any.
+
+        A cleanup exception takes precedence when both a business failure and
+        a cleanup failure are present: the receipt still exposes the business
+        failure separately via :attr:`business_exception`.
+        """
+        if self.cleanup_exception is not None:
+            return "cleanup"
+        if self.business_exception is not None:
+            return "attempt"
+        return None
+
+    @property
+    def failure_layer(self) -> str | None:
+        return self.layer
+
+    @property
+    def cleanup_layer(self) -> str | None:
+        return "cleanup" if self.cleanup_exception is not None else None
+
+    @property
+    def phase(self) -> str | None:
+        return self.layer
+
+    @property
+    def status(self) -> AttemptStatus:
+        if self.cancellation is not None:
+            return AttemptStatus.CANCELLED
+        if self.cleanup_exception is not None:
+            return AttemptStatus.CLEANUP_FAILED
+        if self.business_exception is not None:
+            return AttemptStatus.FAILED
+        return AttemptStatus.SUCCEEDED
+
+    @property
+    def outcome(self) -> str:
+        return self.status.value
+
+    @property
+    def terminal(self) -> bool:
+        return self.finished_at is not None
+
+    @property
+    def failures(self) -> tuple[BaseException, ...]:
+        """Business and cleanup failures, in that order, when present."""
+        return tuple(
+            exc
+            for exc in (self.business_exception, self.cleanup_exception)
+            if exc is not None
+        )
+
+    def __getattr__(self, name: str) -> t.Any:
+        # A cleanup callback is normally invoked with the RetryCallState, but
+        # accepting either object keeps the contract convenient.  Delegate
+        # unknown attributes to the owning state so cleanup(receipt) and
+        # cleanup(retry_state) can both inspect the usual retry metadata.
+        state = self.__dict__.get("retry_state")
+        if state is not None:
+            return getattr(state, name)
+        raise AttributeError(name)
+
+
 class AttemptManager:
-    """Manage attempt context."""
+    """Manage attempt context.
+
+    An attempt owns exactly one cleanup action.  It is started when the
+    attempt body terminates (success, failure, or cancellation) and is never
+    restarted: a cancellation that arrives while cleanup is already running
+    waits for cleanup to finish instead of invoking it a second time.
+    """
 
     def __init__(self, retry_state: "RetryCallState") -> None:
         self.retry_state = retry_state
+        self._finished = False
+        self._cancellation: BaseException | None = None
+        self._body_exception: BaseException | None = None
+        self._deferred = False
+
+    @property
+    def receipt(self) -> AttemptReceipt | None:
+        return self.retry_state.receipt
+
+    def cleanup(self, callback: t.Callable[..., t.Any] | None) -> "AttemptManager":
+        """Register the cleanup owned by this particular attempt.
+
+        This overrides the controller-level ``cleanup`` for this attempt only.
+        It is the natural form inside ``async for attempt in ...`` blocks,
+        where the resource is opened by the body rather than by the controller.
+        """
+        self.retry_state.attempt_cleanup = callback
+        return self
+
+    def _start(self) -> None:
+        if self.receipt is not None:
+            self.receipt.started = True
+
+    def _record_success(self) -> None:
+        if self.receipt is not None:
+            self.receipt.business_exception = None
+
+    def _record_exception(self, exc: BaseException) -> None:
+        if self.receipt is None:
+            return
+        retry_object = self.retry_state.retry_object
+        if retry_object._is_cancellation(exc):  # noqa: SLF001
+            self.receipt.cancellation = exc
+            self.receipt.cancellation_count = max(self.receipt.cancellation_count, 1)
+            self._cancellation = exc
+        else:
+            self.receipt.business_exception = exc
+            self._body_exception = exc
+
+    def _defer_finalization(self) -> None:
+        self._deferred = True
+        self.retry_state.pending_attempt_manager = self
+        retry_state = self.retry_state
+        if (
+            retry_state.cleanup_task is None
+            and retry_state.retry_object._cleanup_is_async(retry_state)  # noqa: SLF001
+        ):
+            receipt = retry_state.receipt
+            if receipt is not None:
+                receipt.cleanup_started = True
+                receipt.cleanup_calls += 1
+                receipt.cleanup_state = "running"
+                receipt.cleanup_owner = (
+                    "attempt"
+                    if retry_state.attempt_cleanup is not None
+                    else "controller"
+                )
+            retry_state.cleanup_task = _asyncio.ensure_future(
+                retry_state.retry_object._invoke_cleanup_async(retry_state)  # noqa: SLF001
+            )
 
     def __enter__(self) -> None:
-        pass
+        self._start()
 
     def __exit__(
         self,
@@ -236,15 +511,40 @@ class AttemptManager:
         exc_value: BaseException | None,
         traceback: "types.TracebackType | None",
     ) -> bool | None:
+        if self._finished:
+            return None
+
         if exc_type is not None and exc_value is not None:
+            self._record_exception(exc_value)
             self.retry_state.set_exception((exc_type, exc_value, traceback))
-            return True  # Swallow exception.
+            if self._cancellation is not None:
+                # A cancellation is never allowed to be retried.  For a sync
+                # cleanup we can finish here and let the cancellation
+                # propagate.  Async cleanup has to be awaited from
+                # AsyncRetrying.__anext__.
+                retry_object = self.retry_state.retry_object
+                if (
+                    retry_object._cleanup_is_async(self.retry_state)  # noqa: SLF001
+                    and retry_object._supports_async_cleanup()  # noqa: SLF001
+                ):
+                    self._defer_finalization()
+                    return True
+                self._finish_sync()
+                return False
+            self._finish_or_defer()
+            if self.receipt is not None and self.receipt.cleanup_exception:
+                raise self.receipt.cleanup_exception
+            return True  # Swallow exception, retry policy decides.
         # We don't have the result, actually.
+        self._record_success()
         self.retry_state.set_result(None)
+        self._finish_or_defer()
+        if self.receipt is not None and self.receipt.cleanup_exception:
+            raise self.receipt.cleanup_exception
         return None
 
     async def __aenter__(self) -> None:
-        pass
+        self._start()
 
     async def __aexit__(
         self,
@@ -252,7 +552,72 @@ class AttemptManager:
         exc_value: BaseException | None,
         traceback: "types.TracebackType | None",
     ) -> bool | None:
-        return self.__exit__(exc_type, exc_value, traceback)
+        if self._finished:
+            return None
+
+        if exc_type is not None and exc_value is not None:
+            self._record_exception(exc_value)
+            self.retry_state.set_exception((exc_type, exc_value, traceback))
+            cancellation = await self._finalize_async(
+                pending_cancellation=self._cancellation
+            )
+            if cancellation is not None:
+                # Re-raise the cancellation, not any cleanup error that
+                # happened at the same time.
+                return False
+            if self.receipt is not None and self.receipt.cleanup_exception:
+                raise self.receipt.cleanup_exception
+            return True  # Swallow exception, retry policy decides.
+        self._record_success()
+        self.retry_state.set_result(None)
+        cancellation = await self._finalize_async()
+        if cancellation is not None:
+            raise cancellation
+        if self.receipt is not None and self.receipt.cleanup_exception:
+            raise self.receipt.cleanup_exception
+        return None
+
+    def _finish_or_defer(self) -> None:
+        # ``with attempt`` cannot await an async cleanup callback.  Defer it
+        # until the retry iterator asks for the next attempt; that is also
+        # where a cancellation is re-raised.
+        retry_object = self.retry_state.retry_object
+        if (
+            retry_object._cleanup_is_async(self.retry_state)  # noqa: SLF001
+            and retry_object._supports_async_cleanup()  # noqa: SLF001
+        ):
+            self._defer_finalization()
+        else:
+            self._finish_sync()
+
+    def _finish_sync(self) -> None:
+        if self._finished:
+            return
+        retry_state = self.retry_state
+        retry_state.retry_object._finalize_attempt_sync(retry_state)  # noqa: SLF001
+        self._finished = True
+
+    async def _finalize_async(
+        self, pending_cancellation: BaseException | None = None
+    ) -> BaseException | None:
+        if self._finished:
+            return pending_cancellation
+        cancellation = await self.retry_state.retry_object._finalize_attempt_async(  # noqa: SLF001
+            self.retry_state, pending_cancellation=pending_cancellation
+        )
+        self._finished = True
+        return cancellation
+
+    async def finish_in_iterator(self) -> None:
+        """Complete a deferred attempt from inside ``AsyncRetrying.__anext__``."""
+        if self._finished:
+            return
+        cancellation = await self._finalize_async(self._cancellation)
+        if cancellation is not None:
+            raise cancellation
+        receipt = self.receipt
+        if receipt is not None and receipt.cleanup_exception is not None:
+            raise receipt.cleanup_exception
 
 
 class BaseRetrying(ABC):
@@ -270,6 +635,8 @@ class BaseRetrying(ABC):
         retry_error_callback: t.Callable[["RetryCallState"], t.Any] | None = None,
         name: str | None = None,
         enabled: bool = True,
+        cleanup: t.Callable[..., t.Any] | None = None,
+        cancel_exceptions: tuple[type[BaseException], ...] | None = None,
     ) -> None:
         self.sleep = sleep
         self.stop = stop
@@ -284,6 +651,8 @@ class BaseRetrying(ABC):
         self.retry_error_callback = retry_error_callback
         self._name = name
         self.enabled = enabled
+        self.cleanup = cleanup
+        self.cancel_exceptions = cancel_exceptions
 
     def copy(
         self,
@@ -301,24 +670,29 @@ class BaseRetrying(ABC):
         | None = _unset,
         name: str | object | None = _unset,
         enabled: bool | object = _unset,
+        cleanup: t.Callable[..., t.Any] | object | None = _unset,
+        cancel_exceptions: tuple[type[BaseException], ...] | object | None = _unset,
     ) -> "Self":
         """Copy this object with some parameters changed if needed."""
-        return self.__class__(
-            sleep=_first_set(sleep, self.sleep),
-            stop=_first_set(stop, self.stop),
-            wait=_first_set(wait, self.wait),
-            retry=_first_set(retry, self.retry),
-            before=_first_set(before, self.before),
-            after=_first_set(after, self.after),
-            before_sleep=_first_set(before_sleep, self.before_sleep),
-            reraise=_first_set(reraise, self.reraise),
-            retry_error_cls=_first_set(retry_error_cls, self.retry_error_cls),
-            retry_error_callback=_first_set(
+        kwargs: dict[str, t.Any] = {
+            "sleep": _first_set(sleep, self.sleep),
+            "stop": _first_set(stop, self.stop),
+            "wait": _first_set(wait, self.wait),
+            "retry": _first_set(retry, self.retry),
+            "before": _first_set(before, self.before),
+            "after": _first_set(after, self.after),
+            "before_sleep": _first_set(before_sleep, self.before_sleep),
+            "reraise": _first_set(reraise, self.reraise),
+            "retry_error_cls": _first_set(retry_error_cls, self.retry_error_cls),
+            "retry_error_callback": _first_set(
                 retry_error_callback, self.retry_error_callback
             ),
-            name=_first_set(name, self._name),
-            enabled=_first_set(enabled, self.enabled),
-        )
+            "name": _first_set(name, self._name),
+            "enabled": _first_set(enabled, self.enabled),
+            "cleanup": _first_set(cleanup, self.cleanup),
+            "cancel_exceptions": _first_set(cancel_exceptions, self.cancel_exceptions),
+        }
+        return self.__class__(**kwargs)
 
     # No @override: object.__getstate__ only exists from Python 3.11 on.
     def __getstate__(self) -> dict[str, t.Any]:
@@ -378,6 +752,337 @@ class BaseRetrying(ABC):
             self._local.iter_state = IterState()
         return self._local.iter_state  # type: ignore[no-any-return]
 
+    @property
+    def receipts(self) -> list[AttemptReceipt]:
+        """Receipts for attempts started by this controller.
+
+        Receipts are created when an attempt actually starts, and are kept in
+        the same thread-local scope as :attr:`statistics` so concurrent runs
+        of the same controller do not clobber each other.
+        """
+        if not hasattr(self._local, "receipts"):
+            self._local.receipts = []
+        return self._local.receipts  # type: ignore[no-any-return]
+
+    @property
+    def receipt(self) -> AttemptReceipt | None:
+        """The most recent attempt receipt, if any."""
+        return self.receipts[-1] if self.receipts else None
+
+    @property
+    def last_receipt(self) -> AttemptReceipt | None:
+        return self.receipt
+
+    def cancellation_types(self) -> tuple[type[BaseException], ...]:
+        """Exception types treated as a cancellation signal.
+
+        ``asyncio.CancelledError`` (and ``trio.Cancelled`` when Trio is
+        loaded) are recognised out of the box.  Callers can override the set
+        with ``cancel_exceptions``; this matters when a legacy retry policy
+        accepts ``BaseException`` and would otherwise retry a cancellation.
+        """
+        if self.cancel_exceptions is not None:
+            return tuple(self.cancel_exceptions)
+
+        types: list[type[BaseException]] = [_asyncio.CancelledError]
+        trio = sys.modules.get("trio")
+        if trio is not None:
+            cancelled = getattr(trio, "Cancelled", None)
+            if isinstance(cancelled, type) and issubclass(cancelled, BaseException):
+                types.append(cancelled)
+        return tuple(types)
+
+    def _is_cancellation(self, exc: BaseException) -> bool:
+        return isinstance(exc, self.cancellation_types())
+
+    @staticmethod
+    def _attempt_cleanup(
+        retry_state: "RetryCallState",
+    ) -> t.Callable[..., t.Any] | None:
+        if retry_state.attempt_cleanup is not None:
+            return retry_state.attempt_cleanup
+        return retry_state.retry_object.cleanup
+
+    def _supports_async_cleanup(self) -> bool:
+        """Whether this controller can await cleanup callbacks."""
+        return False
+
+    def _cleanup_is_async(
+        self, retry_state: t.Optional["RetryCallState"] = None
+    ) -> bool:
+        callback = self.cleanup
+        if retry_state is not None and retry_state.attempt_cleanup is not None:
+            callback = retry_state.attempt_cleanup
+        return callback is not None and _utils.is_coroutine_callable(callback)
+
+    def _begin_attempt(self, retry_state: "RetryCallState") -> AttemptReceipt:
+        receipt = retry_state.receipt
+        if receipt is not None and not receipt.terminal:
+            receipt.started = True
+            return receipt
+
+        receipt = AttemptReceipt(
+            attempt_number=retry_state.attempt_number,
+            retry_state=retry_state,
+            started=True,
+        )
+        retry_state.receipt = receipt
+        self.receipts.append(receipt)
+        return receipt
+
+    def _note_run_cancellation(self, exc: BaseException) -> bool:
+        """Attach a cancellation raised outside the attempt body.
+
+        This covers cancellations that arrive while ``iter()`` is evaluating
+        retry policy or while sleeping/before_sleep.  The attempt is already
+        finalized (cleanup has run once), so only the receipt is updated.
+        """
+        if not self._is_cancellation(exc):
+            return False
+        if self.receipts:
+            receipt = self.receipts[-1]
+            if receipt.cancellation is None:
+                receipt.cancellation = exc
+            receipt.cancellation_count += 1
+        return True
+
+    def _note_pending_cancellation(
+        self,
+        receipt: AttemptReceipt | None,
+        pending_cancellation: BaseException | None,
+    ) -> BaseException | None:
+        if receipt is None:
+            return pending_cancellation
+        if pending_cancellation is not None:
+            if receipt.cancellation is None:
+                receipt.cancellation = pending_cancellation
+            return receipt.cancellation
+        return receipt.cancellation
+
+    @staticmethod
+    def _record_cleanup_value(receipt: AttemptReceipt, value: t.Any) -> None:
+        if value is not None:
+            receipt.cleanup_result = value
+        closed: bool | None = None
+        if isinstance(value, bool):
+            closed = value
+        elif value is not None:
+            candidate = getattr(value, "closed", None)
+            if isinstance(candidate, bool):
+                closed = candidate
+            else:
+                candidate = getattr(value, "resource_closed", None)
+                if isinstance(candidate, bool):
+                    closed = candidate
+        if closed is not None:
+            receipt.resource_closed = closed
+
+    def _finish_receipt(
+        self,
+        receipt: AttemptReceipt | None,
+        *,
+        cleanup_ran: bool = True,
+    ) -> None:
+        if receipt is None:
+            return
+        receipt.cleanup_finished = True
+        receipt.finished_at = time.monotonic()
+        if receipt.cleanup_exception is None:
+            receipt.cleanup_state = (
+                "skipped" if not receipt.cleanup_started else "completed"
+            )
+            if (
+                cleanup_ran
+                and receipt.cleanup_started
+                and receipt.cleanup_result is NO_RESULT
+            ):
+                # A cleanup callback that returned without raising or saying
+                # otherwise is taken to have closed its resource.
+                receipt.resource_closed = True
+        else:
+            receipt.cleanup_state = "failed"
+            if receipt.cleanup_cancellation_count and not receipt.resource_closed:
+                receipt.cleanup_state = "cancelled"
+
+    def _cleanup_argument(
+        self,
+        cleanup: t.Callable[[t.Any], t.Any],
+        retry_state: "RetryCallState",
+    ) -> t.Any:
+        """Pick the argument shape the cleanup callback expects.
+
+        ``cleanup()`` takes no argument, ``cleanup(receipt)`` wants the
+        receipt, and the conventional ``cleanup(retry_state)`` form is kept
+        for compatibility with the other tenacity callbacks.
+        """
+        receipt = retry_state.receipt
+        try:
+            parameters = inspect.signature(cleanup).parameters.values()
+        except (TypeError, ValueError):
+            return retry_state
+        positional = [
+            p
+            for p in parameters
+            if p.kind
+            in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            )
+        ]
+        if not positional and not any(
+            p.kind is inspect.Parameter.VAR_POSITIONAL for p in parameters
+        ):
+            return None
+        name = positional[0].name if positional else ""
+        if name in ("receipt", "attempt_receipt"):
+            return receipt if receipt is not None else retry_state
+        return retry_state
+
+    def _invoke_cleanup_sync(self, retry_state: "RetryCallState") -> t.Any:
+        cleanup = self._attempt_cleanup(retry_state)
+        assert cleanup is not None
+        if _utils.is_coroutine_callable(cleanup):
+            raise TypeError(
+                "async cleanup callbacks require AsyncRetrying; use "
+                "AsyncRetrying(...) or a synchronous cleanup callback"
+            )
+        argument = self._cleanup_argument(cleanup, retry_state)
+        if argument is None:
+            return cleanup()
+        return cleanup(argument)
+
+    async def _invoke_cleanup_async(self, retry_state: "RetryCallState") -> t.Any:
+        cleanup = self._attempt_cleanup(retry_state)
+        assert cleanup is not None
+        argument = self._cleanup_argument(cleanup, retry_state)
+        if argument is None:
+            result = cleanup()
+        else:
+            result = cleanup(argument)
+        if inspect.isawaitable(result):
+            return await result
+        return result
+
+    def _run_cleanup_sync(
+        self,
+        retry_state: "RetryCallState",
+        pending_cancellation: BaseException | None = None,
+    ) -> BaseException | None:
+        receipt = retry_state.receipt
+        if receipt is None:
+            return pending_cancellation
+        cancellation = self._note_pending_cancellation(receipt, pending_cancellation)
+
+        if receipt.cleanup_finished:
+            return cancellation
+
+        if receipt.cleanup_started:
+            # Re-entrant termination (for example a cancellation while a
+            # synchronous cleanup is unwinding) must not invoke cleanup again.
+            return cancellation
+
+        if self._attempt_cleanup(retry_state) is None:
+            self._finish_receipt(receipt, cleanup_ran=False)
+            return cancellation
+
+        receipt.cleanup_started = True
+        receipt.cleanup_calls += 1
+        receipt.cleanup_state = "running"
+        receipt.cleanup_owner = (
+            "attempt" if retry_state.attempt_cleanup is not None else "controller"
+        )
+
+        try:
+            value = self._invoke_cleanup_sync(retry_state)
+        except BaseException as exc:
+            if self._is_cancellation(exc):
+                receipt.cleanup_cancellation_count += 1
+                if cancellation is None:
+                    cancellation = exc
+            receipt.cleanup_exception = exc
+        else:
+            self._record_cleanup_value(receipt, value)
+        self._finish_receipt(receipt)
+        return cancellation
+
+    async def _run_cleanup_async(
+        self,
+        retry_state: "RetryCallState",
+        pending_cancellation: BaseException | None = None,
+    ) -> BaseException | None:
+        receipt = retry_state.receipt
+        if receipt is None:
+            return pending_cancellation
+        cancellation = self._note_pending_cancellation(receipt, pending_cancellation)
+
+        if receipt.cleanup_finished:
+            return cancellation
+
+        cleanup_task = retry_state.cleanup_task
+        if cleanup_task is None:
+            if self._attempt_cleanup(retry_state) is None:
+                self._finish_receipt(receipt, cleanup_ran=False)
+                return cancellation
+            receipt.cleanup_started = True
+            receipt.cleanup_calls += 1
+            receipt.cleanup_state = "running"
+            receipt.cleanup_owner = (
+                "attempt" if retry_state.attempt_cleanup is not None else "controller"
+            )
+            cleanup_task = _asyncio.ensure_future(
+                self._invoke_cleanup_async(retry_state)
+            )
+            retry_state.cleanup_task = cleanup_task
+
+        # A cancellation received while cleanup is in flight must not cancel
+        # the cleanup itself: we shield it, remember the signal, and let the
+        # cleanup finish.  Further cancellations while we wait do not start
+        # cleanup again; they are simply accumulated.
+        while not cleanup_task.done():
+            try:
+                await _asyncio.shield(cleanup_task)
+            except _asyncio.CancelledError as exc:  # noqa: PERF203
+                if cancellation is None:
+                    cancellation = exc
+                    if receipt.cancellation is None:
+                        receipt.cancellation = exc
+                receipt.cancellation_count += 1
+            except BaseException:
+                # The cleanup task itself failed; inspect it below.
+                break
+
+        if cleanup_task.cancelled():
+            receipt.cleanup_cancellation_count += 1
+            receipt.cleanup_exception = _asyncio.CancelledError()
+        elif cleanup_task.exception() is not None:
+            receipt.cleanup_exception = cleanup_task.exception()
+            if isinstance(receipt.cleanup_exception, _asyncio.CancelledError):
+                receipt.cleanup_cancellation_count += 1
+        else:
+            self._record_cleanup_value(receipt, cleanup_task.result())
+        self._finish_receipt(receipt)
+        retry_state.cleanup_task = None
+        return cancellation
+
+    def _finalize_attempt_sync(
+        self,
+        retry_state: "RetryCallState",
+        pending_cancellation: BaseException | None = None,
+    ) -> BaseException | None:
+        return self._run_cleanup_sync(retry_state, pending_cancellation)
+
+    async def _finalize_attempt_async(
+        self,
+        retry_state: "RetryCallState",
+        pending_cancellation: BaseException | None = None,
+    ) -> BaseException | None:
+        return await self._run_cleanup_async(retry_state, pending_cancellation)
+
+    def _raise_cleanup_error(self, retry_state: "RetryCallState") -> None:
+        receipt = retry_state.receipt
+        if receipt is not None and receipt.cleanup_exception is not None:
+            raise receipt.cleanup_exception
+
     def wraps(self, f: t.Callable[P, R]) -> "_RetryDecorated[P, R]":
         """Wrap a function for retrying.
 
@@ -401,6 +1106,9 @@ class BaseRetrying(ABC):
             stats.clear()
             copy._local.statistics = stats  # noqa: SLF001
             self._local.statistics = stats
+            receipts = wrapped_f.receipts  # type: ignore[attr-defined]
+            copy._local.receipts = receipts  # noqa: SLF001
+            self._local.receipts = receipts
             return copy(f, *args, **kw)
 
         def retry_with(*args: t.Any, **kwargs: t.Any) -> "_RetryDecorated[P, R]":
@@ -410,11 +1118,13 @@ class BaseRetrying(ABC):
         wrapped_f.retry = self  # type: ignore[attr-defined]
         wrapped_f.retry_with = retry_with  # type: ignore[attr-defined]
         wrapped_f.statistics = {}  # type: ignore[attr-defined]
+        wrapped_f.receipts = []  # type: ignore[attr-defined]
 
         return t.cast("_RetryDecorated[P, R]", wrapped_f)
 
     def begin(self) -> None:
         self.statistics.clear()
+        self.receipts.clear()
         self.statistics["start_time"] = time.monotonic()
         self.statistics["attempt_number"] = 1
         self.statistics["idle_for"] = 0
@@ -449,6 +1159,13 @@ class BaseRetrying(ABC):
                 self._add_action_func(self.before)
             self._add_action_func(lambda rs: DoAttempt())
             return
+
+        if fut.failed:
+            exc = fut.exception()
+            if exc is not None and self._is_cancellation(exc):
+                # A cancellation is a site stop signal.  It is never handed
+                # to retry strategies, which may broadly accept exceptions.
+                raise exc
 
         self.iter_state.is_explicit_retry = fut.failed and isinstance(
             fut.exception(), TryAgain
@@ -549,12 +1266,31 @@ class Retrying(BaseRetrying):
         while True:
             do = self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
+                self._begin_attempt(retry_state)
+                cancellation: BaseException | None = None
                 try:
                     result = fn(*args, **kwargs)
-                except BaseException:
+                except BaseException as exc:
+                    receipt = retry_state.receipt
+                    if receipt is not None:
+                        if self._is_cancellation(exc):
+                            receipt.cancellation = exc
+                            receipt.cancellation_count += 1
+                        else:
+                            receipt.business_exception = exc
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    if self._is_cancellation(exc):
+                        cancellation = exc
                 else:
                     retry_state.set_result(result)
+                cancellation = self._finalize_attempt_sync(
+                    retry_state, pending_cancellation=cancellation
+                )
+                if cancellation is not None:
+                    raise cancellation
+                receipt = retry_state.receipt
+                if receipt is not None and receipt.cleanup_exception is not None:
+                    raise receipt.cleanup_exception
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
@@ -620,6 +1356,14 @@ class RetryCallState:
         self.next_action: RetryAction | None = None
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
+        #: Receipt for the attempt currently being tracked.
+        self.receipt: AttemptReceipt | None = None
+        #: Attempt manager whose cleanup was deferred to the iterator.
+        self.pending_attempt_manager: AttemptManager | None = None
+        #: Per-attempt cleanup registered through AttemptManager.cleanup().
+        self.attempt_cleanup: t.Callable[..., t.Any] | None = None
+        #: In-flight async cleanup, shared between duplicate cancellations.
+        self.cleanup_task: _asyncio.Future[t.Any] | None = None
 
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
@@ -643,12 +1387,18 @@ class RetryCallState:
         self.outcome_timestamp = None
         self.attempt_number += 1
         self.next_action = None
+        self.receipt = None
+        self.attempt_cleanup = None
+        self.cleanup_task = None
+        self.pending_attempt_manager = None
 
     def set_result(self, val: t.Any) -> None:
         ts = time.monotonic()
         fut = Future(self.attempt_number)
         fut.set_result(val)
         self.outcome, self.outcome_timestamp = fut, ts
+        if self.receipt is not None:
+            self.receipt.result = val
 
     def set_exception(
         self,
@@ -660,6 +1410,16 @@ class RetryCallState:
         fut = Future(self.attempt_number)
         fut.set_exception(exc_info[1])
         self.outcome, self.outcome_timestamp = fut, ts
+        receipt = self.receipt
+        if receipt is not None:
+            exc = exc_info[1]
+            retry_object = self.retry_object
+            if retry_object._is_cancellation(exc):  # noqa: SLF001
+                if receipt.cancellation is None:
+                    receipt.cancellation = exc
+                receipt.cancellation_count = max(receipt.cancellation_count, 1)
+            elif receipt.business_exception is None:
+                receipt.business_exception = exc
 
     @override
     def __repr__(self) -> str:
@@ -684,6 +1444,7 @@ class _RetryDecorated(t.Protocol[P, R]):
 
     retry: "BaseRetrying"
     statistics: dict[str, t.Any]
+    receipts: list["AttemptReceipt"]
     # Set by functools.wraps on the retry wrapper. Declared so that the
     # statistics stay accessible in a type-safe way even when the decorated
     # function is further wrapped by another functools.wraps-based decorator
@@ -749,6 +1510,8 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    cleanup: t.Callable[..., t.Any | t.Awaitable[t.Any]] | None = ...,
+    cancel_exceptions: tuple[type[BaseException], ...] | None = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
@@ -767,6 +1530,8 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = None,
     enabled: bool = True,
+    cleanup: t.Callable[..., t.Any | t.Awaitable[t.Any]] | None = None,
+    cancel_exceptions: tuple[type[BaseException], ...] | None = None,
 ) -> t.Callable[[t.Callable[P, R]], _RetryDecorated[P, R]]: ...
 
 
@@ -817,6 +1582,8 @@ __all__ = [
     "NO_RESULT",
     "AsyncRetrying",
     "AttemptManager",
+    "AttemptReceipt",
+    "AttemptStatus",
     "BaseAction",
     "BaseRetrying",
     "DoAttempt",

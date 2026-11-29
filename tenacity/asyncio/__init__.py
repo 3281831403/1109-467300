@@ -93,6 +93,8 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        cleanup: t.Callable[..., t.Any | t.Awaitable[t.Any]] | None = None,
+        cancel_exceptions: tuple[type[BaseException], ...] | None = None,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -107,6 +109,8 @@ class AsyncRetrying(BaseRetrying):
             retry_error_callback=retry_error_callback,
             name=name,
             enabled=enabled,
+            cleanup=cleanup,
+            cancel_exceptions=cancel_exceptions,
         )
 
     @override
@@ -123,22 +127,53 @@ class AsyncRetrying(BaseRetrying):
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = await self.iter(retry_state=retry_state)
+            try:
+                do = await self.iter(retry_state=retry_state)
+            except BaseException as exc:
+                self._note_run_cancellation(exc)
+                raise
             if isinstance(do, DoAttempt):
+                self._begin_attempt(retry_state)
+                cancellation: BaseException | None = None
                 try:
                     if is_async:
                         result = await fn(*args, **kwargs)
                     else:
                         result = fn(*args, **kwargs)
-                except BaseException:
+                except BaseException as exc:
+                    receipt = retry_state.receipt
+                    if receipt is not None:
+                        if self._is_cancellation(exc):
+                            receipt.cancellation = exc
+                            receipt.cancellation_count += 1
+                        else:
+                            receipt.business_exception = exc
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    if self._is_cancellation(exc):
+                        cancellation = exc
                 else:
                     retry_state.set_result(result)
+                cancellation = await self._finalize_attempt_async(
+                    retry_state, pending_cancellation=cancellation
+                )
+                if cancellation is not None:
+                    raise cancellation
+                receipt = retry_state.receipt
+                if receipt is not None and receipt.cleanup_exception is not None:
+                    raise receipt.cleanup_exception
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
+                try:
+                    await self.sleep(do)  # type: ignore[misc]
+                except BaseException as exc:
+                    self._note_run_cancellation(exc)
+                    raise
             else:
                 return do  # type: ignore[no-any-return]
+
+    @override
+    def _supports_async_cleanup(self) -> bool:
+        return True
 
     @override
     def _add_action_func(self, fn: t.Callable[..., t.Any]) -> None:
@@ -196,14 +231,28 @@ class AsyncRetrying(BaseRetrying):
             return AttemptManager(retry_state=self._retry_state)
 
         while True:
-            do = await self.iter(retry_state=self._retry_state)
+            pending = self._retry_state.pending_attempt_manager
+            if pending is not None:
+                self._retry_state.pending_attempt_manager = None
+                await pending.finish_in_iterator()
+
+            try:
+                do = await self.iter(retry_state=self._retry_state)
+            except BaseException as exc:
+                self._note_run_cancellation(exc)
+                raise
             if do is None:
                 raise StopAsyncIteration
             if isinstance(do, DoAttempt):
+                self._begin_attempt(self._retry_state)
                 return AttemptManager(retry_state=self._retry_state)
             if isinstance(do, DoSleep):
                 self._retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
+                try:
+                    await self.sleep(do)  # type: ignore[misc]
+                except BaseException as exc:
+                    self._note_run_cancellation(exc)
+                    raise
             else:
                 raise StopAsyncIteration
 
@@ -229,12 +278,16 @@ class AsyncRetrying(BaseRetrying):
             stats.clear()
             copy._local.statistics = stats  # noqa: SLF001
             self._local.statistics = stats
+            receipts = async_wrapped.receipts  # type: ignore[attr-defined]
+            copy._local.receipts = receipts  # noqa: SLF001
+            self._local.receipts = receipts
             return await copy(fn, *args, **kwargs)  # type: ignore[type-var]
 
         # Preserve attributes
         async_wrapped.retry = self  # type: ignore[attr-defined]
         async_wrapped.retry_with = wrapped.retry_with  # type: ignore[attr-defined]
         async_wrapped.statistics = {}  # type: ignore[attr-defined]
+        async_wrapped.receipts = []  # type: ignore[attr-defined]
 
         return t.cast("_RetryDecorated[P, R]", async_wrapped)
 

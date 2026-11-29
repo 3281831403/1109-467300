@@ -51,12 +51,31 @@ class TornadoRetrying(BaseRetrying):
         while True:
             do = self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
+                self._begin_attempt(retry_state)
+                cancellation: BaseException | None = None
                 try:
                     result = yield fn(*args, **kwargs)
-                except BaseException:
+                except BaseException as exc:
+                    receipt = retry_state.receipt
+                    if receipt is not None:
+                        if self._is_cancellation(exc):
+                            receipt.cancellation = exc
+                            receipt.cancellation_count += 1
+                        else:
+                            receipt.business_exception = exc
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    if self._is_cancellation(exc):
+                        cancellation = exc
                 else:
                     retry_state.set_result(result)
+                cancellation = self._finalize_attempt_sync(
+                    retry_state, pending_cancellation=cancellation
+                )
+                if cancellation is not None:
+                    raise cancellation
+                receipt = retry_state.receipt
+                if receipt is not None and receipt.cleanup_exception is not None:
+                    raise receipt.cleanup_exception
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 yield self.sleep(do)

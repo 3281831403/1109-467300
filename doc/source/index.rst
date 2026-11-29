@@ -737,6 +737,63 @@ You can use alternative event loops by passing the correct sleep function:
     async def my_async_trio_function_with_sleep():
         ...
 
+Cancellation and per-attempt cleanup
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A retried call can own resources that have to be released once an attempt
+finishes. Pass a ``cleanup`` callback to release them. It runs exactly once
+for every attempt that actually started, whether the attempt succeeded, raised
+a business error, or was cancelled.
+
+.. code-block:: python
+
+    from tenacity import AsyncRetrying
+
+    async def read_stream(retrying, stream):
+        async for attempt in retrying:
+            with attempt:
+                return await stream.read()
+
+    retrying = AsyncRetrying(cleanup=lambda state: state.stream.close())
+
+The callback receives the :class:`~tenacity.RetryCallState`. It may be a
+coroutine; it may also take no argument, or a parameter named ``receipt`` to
+receive an :class:`~tenacity.AttemptReceipt`. Returning ``True`` reports the
+resource as closed, ``False`` reports it as open; with no return value a
+completed cleanup counts as closed.
+
+Cancellation is a terminal signal. ``asyncio.CancelledError`` (and
+``trio.Cancelled`` when Trio is loaded) never reaches retry strategies, even a
+legacy policy that accepts ``BaseException``, and it never becomes a
+``RetryError`` or invokes ``retry_error_callback``. This holds for the direct
+call form (``await AsyncRetrying(...)(fn)``) and for ``async for`` blocks with
+``with attempt``/``async with attempt``.
+
+If a cancellation arrives while cleanup is already running, tenacity waits for
+the cleanup to finish and then re-raises the cancellation. Cleanup is not
+started a second time, and repeated cancellations do not interrupt it. A
+cleanup failure is recorded on the receipt too, so the cancellation still
+reaches the caller while ``receipt.cleanup_exception`` (and
+``receipt.layer == "cleanup"``) identifies the real failure.
+
+Every controller exposes its attempt receipts through ``receipts`` and
+``receipt``:
+
+.. code-block:: python
+
+    retrying = AsyncRetrying(cleanup=close_stream)
+    await retrying(read_stream)
+    receipt = retrying.receipt
+    receipt.status        # AttemptStatus.SUCCEEDED / FAILED / CANCELLED ...
+    receipt.cancelled
+    receipt.business_exception
+    receipt.cleanup_exception
+    receipt.cleanup_calls
+    receipt.resource_closed
+
+Use ``cancel_exceptions`` to widen (or narrow) what counts as a cancellation
+for controllers whose exception types are not the standard async ones.
+
 Generators
 ~~~~~~~~~~
 

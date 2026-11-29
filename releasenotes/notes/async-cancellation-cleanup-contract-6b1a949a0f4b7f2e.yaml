@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    Added an explicit cancellation and cleanup contract to retrying
+    controllers. ``Retrying`` and ``AsyncRetrying`` accept a ``cleanup``
+    callback that runs exactly once for every attempt that actually started,
+    and expose per-attempt :class:`~tenacity.AttemptReceipt` records through
+    ``receipts`` / ``receipt``. Cancellation is always terminal: it bypasses
+    retry strategies, ``retry_error_callback`` and exhaustion handling, waits
+    for an in-flight cleanup to finish, and is re-raised to the caller even
+    when cleanup fails concurrently. ``cancel_exceptions`` overrides which
+    exception types count as cancellation.

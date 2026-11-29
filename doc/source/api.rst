@@ -20,6 +20,12 @@ Retry Main API
 .. autoclass:: tenacity.RetryCallState
    :members:
 
+.. autoclass:: tenacity.AttemptReceipt
+   :members:
+
+.. autoclass:: tenacity.AttemptStatus
+   :members:
+
 After Functions
 ---------------
 
