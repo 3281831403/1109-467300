@@ -569,6 +569,31 @@ class APIClient:
 
 This makes the class more testable.
 
+If the dependency is the other way around -- a factory or converter has to
+read attributes that are declared *later* -- declare what it reads with
+`attrs.Factory(depends_on=...)` or `attrs.Converter(depends_on=...)`:
+
+```{doctest}
+>>> @define
+... class Batch:
+...     base: int
+...     total: int = field(default=Factory(
+...         lambda self: self.base + 1,
+...         takes_self=True,
+...         depends_on=("base",))
+...     )
+>>> Batch(41)
+Batch(base=41, total=42)
+```
+
+Only the steps that actually run for a given call are taken into account: if
+an argument is passed for an attribute, its factory doesn't run and the
+factory's dependencies are irrelevant.  Converters run for both passed and
+defaulted values.  A dependency cycle among the steps that *do* run raises
+`attrs.exceptions.CircularDependencyError` before any factory or converter
+executes.  The `__init__` signature, aliases, field order, and validators are
+unchanged.
+
 (init-subclass)=
 
 ## *attrs* and `__init_subclass__`

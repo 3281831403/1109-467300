@@ -79,17 +79,25 @@ NothingType: TypeAlias = Literal[_Nothing.NOTHING]
 # `x: List[int] # = Factory(list)`
 # Work around mypy issue #4554 in the common case by using an overload.
 
+_DependsOn: TypeAlias = Sequence[str] | None
+
 @overload
-def Factory(factory: Callable[[], _T]) -> _T: ...
+def Factory(
+    factory: Callable[[], _T], *, depends_on: _DependsOn = ...
+) -> _T: ...
 @overload
 def Factory(
     factory: Callable[[Any], _T],
     takes_self: Literal[True],
+    *,
+    depends_on: _DependsOn = ...,
 ) -> _T: ...
 @overload
 def Factory(
     factory: Callable[[], _T],
     takes_self: Literal[False],
+    *,
+    depends_on: _DependsOn = ...,
 ) -> _T: ...
 
 In = TypeVar("In")
@@ -97,7 +105,12 @@ Out = TypeVar("Out")
 
 class Converter(Generic[In, Out]):
     @overload
-    def __init__(self, converter: Callable[[In], Out]) -> None: ...
+    def __init__(
+        self,
+        converter: Callable[[In], Out],
+        *,
+        depends_on: _DependsOn = ...,
+    ) -> None: ...
     @overload
     def __init__(
         self,
@@ -105,6 +118,7 @@ class Converter(Generic[In, Out]):
         *,
         takes_self: Literal[True],
         takes_field: Literal[True],
+        depends_on: _DependsOn = ...,
     ) -> None: ...
     @overload
     def __init__(
@@ -112,6 +126,7 @@ class Converter(Generic[In, Out]):
         converter: Callable[[In, Attribute], Out],
         *,
         takes_field: Literal[True],
+        depends_on: _DependsOn = ...,
     ) -> None: ...
     @overload
     def __init__(
@@ -119,6 +134,7 @@ class Converter(Generic[In, Out]):
         converter: Callable[[In, AttrsInstance], Out],
         *,
         takes_self: Literal[True],
+        depends_on: _DependsOn = ...,
     ) -> None: ...
 
 class Attribute(Generic[_T]):

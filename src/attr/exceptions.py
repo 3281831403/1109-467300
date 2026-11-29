@@ -78,6 +78,15 @@ class PythonTooOldError(RuntimeError):
     """
 
 
+class CircularDependencyError(ValueError):
+    """
+    The attributes that were about to be initialized depend on each other in a
+    cycle.
+
+    .. versionadded:: 26.2.0
+    """
+
+
 class NotCallableError(TypeError):
     """
     A field requiring a callable has been set with a value that is not

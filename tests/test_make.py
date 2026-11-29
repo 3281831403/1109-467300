@@ -3210,3 +3210,469 @@ class TestMatchArgs:
 
         C1 = make_class("C1", {"a": attr.ib(kw_only=True), "b": attr.ib()})
         assert ("b",) == C1.__match_args__
+
+
+class TestDependencies:
+    """
+    Tests for explicit dependency declarations on factories and converters.
+    """
+
+    def test_factory_depends_on_reorders(self):
+        """
+        A factory that depends on an attribute declared later sees the
+        already-initialized value.
+        """
+
+        def unit_factory(self):
+            return self.base + 1
+
+        @attr.define
+        class C:
+            base: int
+            total: int = attr.field(
+                default=attr.Factory(
+                    unit_factory, takes_self=True, depends_on=("base",)
+                )
+            )
+
+        assert C(41).total == 42
+
+    def test_converter_depends_on_reorders(self):
+        """
+        A converter that depends on an attribute declared later sees the
+        already-converted value.
+        """
+
+        @attr.define
+        class C:
+            factor: int = attr.field(
+                default=2,
+                converter=attr.Converter(
+                    lambda v, self: v * self.base,
+                    takes_self=True,
+                    depends_on=("base",),
+                ),
+            )
+            base: int = attr.field(default=21)
+
+        assert C().factor == 42
+
+    def test_only_live_factory_is_scheduled(self):
+        """
+        If an argument is passed, the factory's dependencies are not live.
+        """
+
+        calls = []
+
+        def factory(self):
+            calls.append("factory")
+            return 1
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    factory, takes_self=True, depends_on=("b",)
+                )
+            )
+            b: int = attr.field(default=2)
+
+        assert C(a=5).a == 5
+        assert calls == []
+
+    def test_only_live_converter_is_scheduled(self):
+        """
+        The converters are always live, regardless of whether an argument is
+        passed.
+        """
+
+        calls = []
+
+        def converter(v, self):
+            calls.append("converter")
+            return v
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(lambda self: 1, takes_self=True),
+                converter=attr.Converter(
+                    converter, takes_self=True, depends_on=("b",)
+                ),
+            )
+            b: int = attr.field(default=2)
+
+        assert C(a=5).a == 5
+        assert calls == ["converter"]
+
+    def test_inactive_factory_cycle_is_ignored(self):
+        """
+        A cycle that only exists between unused factories doesn't raise.
+        """
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.b, takes_self=True, depends_on=("b",)
+                )
+            )
+            b: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.a, takes_self=True, depends_on=("a",)
+                )
+            )
+
+        # Providing a breaks the cycle.
+        assert C(a=1).b == 1
+
+    def test_cycle_is_reported_before_running(self):
+        """
+        A live cycle raises only `CircularDependencyError` and runs neither
+        factory nor converter.
+        """
+        calls = []
+
+        def factory(self):
+            calls.append("factory")
+            return 1
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    factory, takes_self=True, depends_on=("b",)
+                )
+            )
+            b: int = attr.field(
+                default=attr.Factory(
+                    factory, takes_self=True, depends_on=("a",)
+                )
+            )
+
+        with pytest.raises(
+            attr.exceptions.CircularDependencyError, match="a"
+        ) as ei:
+            C()
+
+        assert "b" in str(ei.value)
+        assert calls == []
+
+    def test_init_false_factory_depends_on_completed(self):
+        """
+        An init=False factory whose dependencies are declared runs after them.
+        """
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.b * 2, takes_self=True, depends_on=("b",)
+                ),
+                init=False,
+            )
+            b: int = attr.field(default=21)
+
+        assert C().a == 42
+
+    def test_aliases(self):
+        """
+        ``alias`` is used for the argument, while dependencies refer to
+        attribute names.
+        """
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                alias="an_alias",
+                default=attr.Factory(
+                    lambda self: self.b, takes_self=True, depends_on=("b",)
+                ),
+            )
+            b: int = attr.field(default=2)
+
+        assert C(b=5).a == 5
+        assert C(an_alias=7).a == 7
+
+    def test_validators_keep_declaration_order(self):
+        """
+        Validators still run in declaration order, independent of the
+        dependency-scheduled assignments.
+        """
+        seen = []
+
+        def v1(inst, attribute, value):
+            seen.append(attribute.name)
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.b, takes_self=True, depends_on=("b",)
+                ),
+                validator=v1,
+            )
+            b: int = attr.field(default=2, validator=v1)
+
+        C()
+        assert seen == ["a", "b"]
+
+    def test_same_generated_signature(self):
+        """
+        Dependencies don't change the generated signature.
+        """
+        import inspect
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.b, takes_self=True, depends_on=("b",)
+                )
+            )
+            b: int = attr.field(default=2)
+
+        assert list(inspect.signature(C.__init__).parameters) == [
+            "self",
+            "a",
+            "b",
+        ]
+
+    def test_depends_on_aliases_are_mutually_exclusive(self):
+        """
+        The keyword spellings are aliases and can't be mixed.
+        """
+        with pytest.raises(TypeError, match="aliases"):
+            attr.Factory(list, depends_on=("a",), requires=("b",))
+
+    def test_depends_on_rejects_bare_string(self):
+        """
+        A bare string is ambiguous and rejected.
+        """
+        with pytest.raises(TypeError, match="collection"):
+            attr.Factory(list, depends_on="a")
+
+    @pytest.mark.parametrize("takes_self", [True, False])
+    @pytest.mark.parametrize("takes_field", [True, False])
+    def test_converter_depends_on_pickle(self, takes_self, takes_field):
+        """
+        `depends_on` survives pickling.
+        """
+        import pickle
+
+        c = attr.Converter(
+            int,
+            takes_self=takes_self,
+            takes_field=takes_field,
+            depends_on=("a",),
+        )
+        new = pickle.loads(pickle.dumps(c))
+
+        assert new.depends_on == ("a",)
+        assert new == c
+
+
+class TestDependenciesIntegration:
+    """
+    The record-building scenario from the feature request: column order stays,
+    but factories/converters declare what they read.
+    """
+
+    def _make(self, log):
+        def normalize_warehouse(value, self):
+            log.append(("warehouse.converter", value))
+            return str(value).upper()
+
+        def normalize_units(value, self):
+            log.append(("units.converter", value))
+            return int(value)
+
+        def warehouse_factory(self):
+            log.append(("warehouse.factory",))
+            return f"WH{self.units}"
+
+        def units_factory(self):
+            log.append(("units.factory",))
+            return int(str(self.warehouse)[2:]) + 1
+
+        def source_factory(self):
+            log.append(("source.factory",))
+            return f"{self.site}:{self.warehouse}:{self.units}"
+
+        @attr.define
+        class Shipment:
+            site: str
+            warehouse: str = attr.field(
+                default=attr.Factory(
+                    warehouse_factory,
+                    takes_self=True,
+                    depends_on=("units",),
+                ),
+                converter=attr.Converter(
+                    normalize_warehouse,
+                    takes_self=True,
+                    depends_on=("site",),
+                ),
+            )
+            units: int = attr.field(
+                default=attr.Factory(
+                    units_factory,
+                    takes_self=True,
+                    depends_on=("warehouse",),
+                ),
+                converter=attr.Converter(
+                    normalize_units,
+                    takes_self=True,
+                    depends_on=("site",),
+                ),
+            )
+            source: str = attr.field(
+                init=False,
+                default=attr.Factory(
+                    source_factory,
+                    takes_self=True,
+                    depends_on=("site", "warehouse", "units"),
+                ),
+            )
+
+        return Shipment
+
+    def test_only_warehouse(self):
+        """
+        Passing warehouse uses units' factory and both converters.
+        """
+        log = []
+        Shipment = self._make(log)
+
+        s = Shipment("harbor", warehouse="wh5")
+
+        assert (s.site, s.warehouse, s.units) == ("harbor", "WH5", 6)
+        assert s.source == "harbor:WH5:6"
+        assert ("warehouse.factory",) not in log
+        assert ("units.factory",) in log
+        assert log[-1] == ("source.factory",)
+
+    def test_only_units(self):
+        """
+        Passing units uses warehouse' factory; results match the other path.
+        """
+        log = []
+        Shipment = self._make(log)
+
+        s = Shipment("harbor", units="6")
+
+        assert (s.site, s.warehouse, s.units) == ("harbor", "WH6", 6)
+        assert ("units.factory",) not in log
+        assert ("warehouse.factory",) in log
+
+    def test_neither_raises_before_running(self):
+        """
+        With neither passed, the two factories form a live cycle that's
+        reported before either runs.
+        """
+        log = []
+        Shipment = self._make(log)
+
+        with pytest.raises(attr.exceptions.CircularDependencyError) as ei:
+            Shipment("harbor")
+
+        msg = str(ei.value)
+        assert "warehouse" in msg
+        assert "units" in msg
+        assert log == []
+
+    def test_attrs_init_outer_constructor(self):
+        """
+        The same scheduling works through ``__attrs_init__``.
+        """
+
+        @attr.define(init=False, kw_only=True)
+        class Ticket:
+            site: str = attr.field()
+            warehouse: str = attr.field(
+                default=attr.Factory(
+                    lambda self: f"WH{self.units}",
+                    takes_self=True,
+                    depends_on=("units",),
+                )
+            )
+            units: int = attr.field(
+                default=attr.Factory(
+                    lambda self: int(str(self.warehouse)[2:]) + 1,
+                    takes_self=True,
+                    depends_on=("warehouse",),
+                )
+            )
+
+            def __init__(self, **kw):
+                self.__attrs_init__(**kw)
+
+        t = Ticket(site="harbor", units=6)
+        assert (t.warehouse, t.units) == ("WH6", 6)
+
+    def test_parent_not_touched(self):
+        """
+        A subclass adding dependency declarations doesn't alter the parent.
+        """
+
+        @attr.define
+        class Base:
+            base: int = attr.field(default=1)
+
+        before = attr.fields(Base)
+
+        @attr.define
+        class Child(Base):
+            derived: int = attr.field(
+                default=attr.Factory(
+                    lambda self: self.base + 1,
+                    takes_self=True,
+                    depends_on=("base",),
+                )
+            )
+
+        assert attr.fields(Base) == before
+        assert Base().base == 1
+        assert Child().derived == 2
+
+
+class TestDependencyAliases:
+    def test_depends_on_init_alias(self):
+        """
+        Dependencies may be given by ``__init__`` alias.
+        """
+
+        @attr.define
+        class C:
+            a: int = attr.field(
+                alias="the_a",
+                default=attr.Factory(
+                    lambda self: self.b + 1,
+                    takes_self=True,
+                    depends_on=("the_b",),
+                ),
+            )
+            b: int = attr.field(alias="the_b", default=2)
+
+        assert C().a == 3
+
+    def test_attribute_name_wins_over_other_alias(self):
+        """
+        If an attribute is literally named like another attribute's alias, the
+        attribute name is used.
+        """
+
+        @attr.define
+        class C:
+            weird: int = attr.field(default=5, alias="other_alias")
+            other: int = attr.field(
+                alias="weird",
+                default=attr.Factory(
+                    lambda self: self.weird,
+                    takes_self=True,
+                    depends_on=("weird",),
+                ),
+            )
+
+        # Depends on the attribute `weird`, not on the alias of `other`.
+        assert C().other == 5

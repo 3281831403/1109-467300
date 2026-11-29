@@ -91,6 +91,23 @@ Core
       >>> C([1, 2, 3])
       C(x=[1, 2, 3], y={1, 2, 3})
 
+   If a factory reads other attributes, declare them using ``depends_on`` so
+   that the initializer initializes them first -- regardless of declaration
+   order:
+
+   .. doctest::
+
+      >>> @define
+      ... class C:
+      ...     a = field(default=attrs.Factory(
+      ...         lambda self: self.b * 2,
+      ...         takes_self=True,
+      ...         depends_on=("b",))
+      ...     )
+      ...     b = field(default=21)
+      >>> C()
+      C(a=42, b=21)
+
 
 .. autodata:: attrs.NOTHING
    :no-value:

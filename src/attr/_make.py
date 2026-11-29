@@ -28,6 +28,7 @@ from ._compat import (
     get_generic_base,
 )
 from .exceptions import (
+    CircularDependencyError,
     DefaultAlreadySetError,
     FrozenInstanceError,
     NotAnAttrsClassError,
@@ -2086,7 +2087,13 @@ def _make_init_script(
         # This makes typing.get_type_hints(CLS.__init__) resolve string types.
         globs.update(sys.modules[cls.__module__].__dict__)
 
-    globs.update({"NOTHING": NOTHING, "attr_dict": attr_dict})
+    globs.update(
+        {
+            "NOTHING": NOTHING,
+            "attr_dict": attr_dict,
+            "__attr_order_steps": _order_live_steps,
+        }
+    )
 
     if needs_cached_setattr:
         # Save the lookup overhead in __init__ if we need to circumvent
@@ -2184,6 +2191,154 @@ def _determine_setters(
     return (), _assign, _assign_with_converter
 
 
+def _converter_of(a):
+    """
+    Return *a*'s converter as a `Converter` instance or `None`.
+    """
+    converter = a.converter
+    if isinstance(converter, Converter):
+        return converter
+    return None
+
+
+def _factory_dependencies(a):
+    """
+    Return the declared dependencies of *a*'s factory, if any.
+    """
+    default = a.default
+    if isinstance(default, Factory) and default.depends_on:
+        return default.depends_on
+    return ()
+
+
+def _converter_dependencies(a):
+    """
+    Return the declared dependencies of *a*'s converter, if any.
+    """
+    converter = _converter_of(a)
+    if converter is not None and converter.depends_on:
+        return converter.depends_on
+    return ()
+
+
+def _resolve_dependency_aliases(steps, attrs):
+    """
+    Replace dependencies given as ``__init__`` aliases with attribute names.
+
+    ``depends_on`` may name an attribute either by its attribute name or by
+    its ``__init__`` alias.  The dependency graph works on attribute names.
+    """
+    alias_to_name = {a.alias: a.name for a in attrs if a.alias}
+    step_names = {step.name for step in steps}
+
+    def resolve(dep):
+        # Attribute names take precedence over aliases of other attributes.
+        if dep in step_names:
+            return dep
+        return alias_to_name.get(dep, dep)
+
+    for step in steps:
+        if step.converter_deps:
+            step.converter_deps = tuple(
+                resolve(dep) for dep in step.converter_deps
+            )
+        if step.factory_deps:
+            step.factory_deps = tuple(
+                resolve(dep) for dep in step.factory_deps
+            )
+
+
+class _InitStep:
+    """
+    One attribute's initialization.
+
+    *converter_deps* have to be satisfied whenever the step runs.
+    *factory_deps* only have to be satisfied if the factory actually runs,
+    i.e. if no argument was passed for the attribute.
+    """
+
+    __slots__ = ("arg_name", "body", "converter_deps", "factory_deps", "name")
+
+    def __init__(self, name, arg_name, body, converter_deps, factory_deps):
+        self.name = name
+        self.arg_name = arg_name
+        self.body = body
+        self.converter_deps = converter_deps
+        self.factory_deps = factory_deps
+
+    @property
+    def has_dependencies(self):
+        """
+        Whether this step declares any dependencies at all.
+        """
+        return bool(self.converter_deps or self.factory_deps)
+
+
+def _schedule_init_steps(steps):
+    """
+    Emit the initialization *steps* in dependency order.
+
+    Only the steps that are actually executed for a call are scheduled.  If a
+    step's factory is guarded by ``if ARG is not NOTHING``, the decision which
+    of the two assignments runs is taken at call time; the generated code
+    therefore plans the live dependencies first and only then executes the
+    steps.  This also means that a cycle between two unpassed factories is
+    reported before either factory runs.
+    """
+    step_names = tuple(step.name for step in steps)
+    by_name = {step.name: step for step in steps}
+
+    if not any(step.factory_deps for step in steps):
+        # No call-time branching: schedule statically.
+        order = _order_init_steps(
+            {step.name: step.converter_deps for step in steps}, step_names
+        )
+        lines = []
+        for name in order:
+            lines.extend(by_name[name].body)
+        return lines
+
+    # The generated function first collects which factory-only dependencies
+    # are live, topologically orders the live steps, and only then runs them.
+    spec_name = "__attr_dep_spec"
+    provided_name = "__attr_dep_provided"
+    live_order = "__attr_dep_order"
+
+    lines = [
+        "def __attr_step_run(name):",
+    ]
+    for step in steps:
+        lines.append(f"    if name == {step.name!r}:")
+        if step.body:
+            for body_line in step.body:
+                lines.append("        " + body_line)
+        else:
+            lines.append("        pass")
+        lines.append("        return")
+    lines.append("    raise AssertionError(name)")
+
+    spec = {
+        step.name: (step.converter_deps, step.factory_deps) for step in steps
+    }
+    lines.append(f"{spec_name} = {spec!r}")
+    # ``PROVIDED`` tells for every step with factory-only dependencies
+    # whether an argument was passed.  Steps without them are never looked
+    # at by the runtime ordering helper.
+    provided_fragments = [
+        f"{step.name!r}: {step.arg_name} is not NOTHING"
+        for step in steps
+        if step.factory_deps
+    ]
+    lines.append(f"{provided_name} = {{{', '.join(provided_fragments)}}}")
+    lines.append(
+        f"{live_order} = __attr_order_steps({spec_name}, {provided_name}, "
+        f"{step_names!r})"
+    )
+    lines.append(f"for __attr_step_name in {live_order}:")
+    lines.append("    __attr_step_run(__attr_step_name)")
+    return lines
+
+
 def _attrs_to_init_script(
     attrs: list[Attribute],
     is_frozen: bool,
@@ -2229,6 +2384,11 @@ def _attrs_to_init_script(
     names_for_globals = {}
     annotations = {"return": None}
 
+    # Every attribute produces one synchronization "step".  Steps know which
+    # other attributes they must wait for and are scheduled at the end.  If
+    # no dependencies were declared, the declaration order is kept verbatim.
+    steps = []
+
     for a in attrs:
         if a.validator:
             attrs_to_validate.append(a)
@@ -2249,11 +2409,15 @@ def _attrs_to_init_script(
         else:
             converter = a.converter
 
+        body = []
+        converter_deps = ()
+        factory_deps = ()
+
         if a.init is False:
             if has_factory:
                 init_factory_name = _INIT_FACTORY_PAT % (a.name,)
                 if converter is not None:
-                    lines.append(
+                    body.append(
                         fmt_setter_with_converter(
                             attr_name,
                             init_factory_name + f"({maybe_self})",
@@ -2265,7 +2429,7 @@ def _attrs_to_init_script(
                         converter.converter
                     )
                 else:
-                    lines.append(
+                    body.append(
                         fmt_setter(
                             attr_name,
                             init_factory_name + f"({maybe_self})",
@@ -2273,8 +2437,10 @@ def _attrs_to_init_script(
                         )
                     )
                 names_for_globals[init_factory_name] = a.default.factory
+                # init=False factories run unconditionally.
+                converter_deps = _factory_dependencies(a)
             elif converter is not None:
-                lines.append(
+                body.append(
                     fmt_setter_with_converter(
                         attr_name,
                         f"attr_dict['{attr_name}'].default",
@@ -2286,11 +2452,18 @@ def _attrs_to_init_script(
                     converter.converter
                 )
             else:
-                lines.append(
+                body.append(
                     fmt_setter(
                         attr_name,
                         f"attr_dict['{attr_name}'].default",
                         has_on_setattr,
+                    )
+                )
+
+            if converter is not None:
+                converter_deps = tuple(
+                    dict.fromkeys(
+                        (*converter_deps, *_converter_dependencies(a))
                     )
                 )
         elif a.default is not NOTHING and not has_factory:
@@ -2302,7 +2475,7 @@ def _attrs_to_init_script(
                 pre_init_args.append(arg_name)
 
             if converter is not None:
-                lines.append(
+                body.append(
                     fmt_setter_with_converter(
                         attr_name, arg_name, has_on_setattr, converter
                     )
@@ -2310,8 +2483,9 @@ def _attrs_to_init_script(
                 names_for_globals[converter._get_global_name(a.name)] = (
                     converter.converter
                 )
+                converter_deps = _converter_dependencies(a)
             else:
-                lines.append(fmt_setter(attr_name, arg_name, has_on_setattr))
+                body.append(fmt_setter(attr_name, arg_name, has_on_setattr))
 
         elif has_factory:
             arg = f"{arg_name}=NOTHING"
@@ -2320,18 +2494,18 @@ def _attrs_to_init_script(
             else:
                 args.append(arg)
                 pre_init_args.append(arg_name)
-            lines.append(f"if {arg_name} is not NOTHING:")
 
             init_factory_name = _INIT_FACTORY_PAT % (a.name,)
+            body.append(f"if {arg_name} is not NOTHING:")
             if converter is not None:
-                lines.append(
+                body.append(
                     "    "
                     + fmt_setter_with_converter(
                         attr_name, arg_name, has_on_setattr, converter
                     )
                 )
-                lines.append("else:")
-                lines.append(
+                body.append("else:")
+                body.append(
                     "    "
                     + fmt_setter_with_converter(
                         attr_name,
@@ -2343,12 +2517,13 @@ def _attrs_to_init_script(
                 names_for_globals[converter._get_global_name(a.name)] = (
                     converter.converter
                 )
+                converter_deps = _converter_dependencies(a)
             else:
-                lines.append(
+                body.append(
                     "    " + fmt_setter(attr_name, arg_name, has_on_setattr)
                 )
-                lines.append("else:")
-                lines.append(
+                body.append("else:")
+                body.append(
                     "    "
                     + fmt_setter(
                         attr_name,
@@ -2357,6 +2532,8 @@ def _attrs_to_init_script(
                     )
                 )
             names_for_globals[init_factory_name] = a.default.factory
+            factory_deps = _factory_dependencies(a)
+
         else:
             if a.kw_only:
                 kw_only_args.append(arg_name)
@@ -2365,7 +2542,7 @@ def _attrs_to_init_script(
                 pre_init_args.append(arg_name)
 
             if converter is not None:
-                lines.append(
+                body.append(
                     fmt_setter_with_converter(
                         attr_name, arg_name, has_on_setattr, converter
                     )
@@ -2373,8 +2550,9 @@ def _attrs_to_init_script(
                 names_for_globals[converter._get_global_name(a.name)] = (
                     converter.converter
                 )
+                converter_deps = _converter_dependencies(a)
             else:
-                lines.append(fmt_setter(attr_name, arg_name, has_on_setattr))
+                body.append(fmt_setter(attr_name, arg_name, has_on_setattr))
 
         if a.init is True:
             if a.type is not None and converter is None:
@@ -2382,6 +2560,18 @@ def _attrs_to_init_script(
             elif converter is not None and converter._first_param_type:
                 # Use the type from the converter if present.
                 annotations[arg_name] = converter._first_param_type
+
+        steps.append(
+            _InitStep(a.name, arg_name, body, converter_deps, factory_deps)
+        )
+
+    _resolve_dependency_aliases(steps, attrs)
+
+    if any(step.has_dependencies for step in steps):
+        lines.extend(_schedule_init_steps(steps))
+    else:
+        for step in steps:
+            lines.extend(step.body)
 
     if attrs_to_validate:  # we can skip this if there are no validators.
         names_for_globals["_config"] = _config
@@ -3081,6 +3271,158 @@ _cas = [
 ClassProps = _add_eq(_add_repr(ClassProps, attrs=_cas), attrs=_cas)
 
 
+def _normalize_depends_on(depends_on, aliases=()):
+    """
+    Normalize *depends_on* into a tuple of attribute names or `None`.
+
+    *aliases* are alternative spellings of the same declaration.  Specifying
+    more than one at once is ambiguous and rejected.
+    """
+    values = [depends_on, *aliases]
+    given = [v for v in values if v is not None]
+
+    if not given:
+        return None
+
+    if len(given) > 1:
+        msg = (
+            "depends_on / requires / reads / dependencies are aliases and "
+            "mutually exclusive."
+        )
+        raise TypeError(msg)
+
+    depends_on = given[0]
+
+    if isinstance(depends_on, str):
+        msg = (
+            "depends_on must be a collection of attribute names, not a single "
+            "string."
+        )
+        raise TypeError(msg)
+
+    return tuple(depends_on)
+
+
+def _order_init_steps(
+    deps: dict[str, tuple[str, ...]], step_names: tuple[str, ...]
+) -> list[str]:
+    """
+    Return *step_names* ordered so that every step comes after the steps it
+    depends on.
+
+    The ordering is stable: among steps whose dependencies are satisfied, the
+    one that was declared first wins.  Dependencies on names that are not
+    initialization steps are ignored -- they are expected to be provided by
+    the caller, `__attrs_pre_init__`, or the class itself.
+
+    Raises:
+        CircularDependencyError:
+            If the dependency graph of the steps contains a cycle.
+    """
+    known = set(step_names)
+    position = {name: i for i, name in enumerate(step_names)}
+
+    successors = {name: set() for name in step_names}
+    indegree = dict.fromkeys(step_names, 0)
+
+    for name in step_names:
+        for dep in deps.get(name, ()):
+            if dep not in known:
+                continue
+            if name not in successors[dep]:
+                successors[dep].add(name)
+                indegree[name] += 1
+
+    import heapq
+
+    ready = [position[name] for name in step_names if indegree[name] == 0]
+    heapq.heapify(ready)
+    by_position = {position[name]: name for name in step_names}
+
+    ordered = []
+    while ready:
+        name = by_position[heapq.heappop(ready)]
+        ordered.append(name)
+        for succ in successors[name]:
+            indegree[succ] -= 1
+            if indegree[succ] == 0:
+                heapq.heappush(ready, position[succ])
+
+    if len(ordered) != len(step_names):
+        cycle = _find_dependency_cycle(
+            deps, known, set(step_names) - set(ordered)
+        )
+        msg = "Circular dependency between attributes: " + " -> ".join(
+            [*cycle, cycle[0]]
+        )
+        raise CircularDependencyError(msg)
+
+    return ordered
+
+
+def _find_dependency_cycle(deps, known, remaining):
+    """
+    Return one cycle as a list of attribute names among *remaining*.
+    """
+    on_path = {}
+    path = []
+
+    def visit(name):
+        on_path[name] = len(path)
+        path.append(name)
+        for dep in deps.get(name, ()):
+            if dep not in known:
+                continue
+            if dep in on_path:
+                return path[on_path[dep] :]
+            found = visit(dep)
+            if found is not None:
+                return found
+        path.pop()
+        del on_path[name]
+        return None
+
+    for start in remaining:
+        found = visit(start)
+        if found is not None:
+            return found
+        path.clear()
+        on_path.clear()
+
+    # Unreachable if called after a cycle was detected.
+    return [next(iter(remaining))]
+
+
+def _order_live_steps(
+    spec: dict[str, tuple[tuple[str, ...], tuple[str, ...]]],
+    provided: dict[str, bool],
+    step_names: tuple[str, ...],
+) -> list[str]:
+    """
+    Return the steps that actually run for one initializer call, in dependency
+    order.
+
+    *spec* maps an attribute name to ``(converter_deps, factory_deps)``.
+    *provided* tells for every step with *factory_deps* whether an argument
+    was passed (``True``) -- in that case the factory does not run and its
+    dependencies are not live.
+
+    Raises:
+        CircularDependencyError:
+            If the live dependencies contain a cycle.
+    """
+    live = {}
+    for name in step_names:
+        converter_deps, factory_deps = spec[name]
+        deps = converter_deps
+        if factory_deps and not provided.get(name, False):
+            deps = (*converter_deps, *factory_deps)
+        # De-duplicate while keeping the declaration order.
+        live[name] = tuple(dict.fromkeys(deps))
+
+    return _order_init_steps(live, step_names)
+
+
 class Factory:
     """
     Stores a factory callable.
@@ -3097,14 +3439,35 @@ class Factory:
             Pass the partially initialized instance that is being initialized
             as a positional argument.
 
+        depends_on (tuple[str, ...] | None):
+            The names of attributes that *factory* reads from the instance.
+            If set, the generated initializer makes sure that those attributes
+            are initialized before *factory* runs -- even if they are declared
+            after the attribute that *factory* belongs to.  Only the factory
+            calls that are actually executed count.
+
+            .. versionadded:: 26.2.0
+
     .. versionadded:: 17.1.0  *takes_self*
     """
 
-    __slots__ = ("factory", "takes_self")
+    __slots__ = ("factory", "takes_self", "depends_on")  # noqa: RUF023
 
-    def __init__(self, factory, takes_self=False):
+    def __init__(
+        self,
+        factory,
+        takes_self=False,
+        *,
+        depends_on=None,
+        requires=None,
+        reads=None,
+        dependencies=None,
+    ):
         self.factory = factory
         self.takes_self = takes_self
+        self.depends_on = _normalize_depends_on(
+            depends_on, (requires, reads, dependencies)
+        )
 
     def __getstate__(self):
         """
@@ -3114,8 +3477,13 @@ class Factory:
 
     def __setstate__(self, state):
         """
-        Play nice with pickle.
+        Load instance from state.
+
+        Tolerates pickles that were created before *depends_on* existed.
         """
+        if len(state) < len(self.__slots__):
+            state = (*state, None)
+
         for name, value in zip(self.__slots__, state, strict=True):
             setattr(self, name, value)
 
@@ -3157,6 +3525,15 @@ class Converter:
             Pass the field definition (an :class:`Attribute`) into the
             converter as a positional argument. (default: `False`)
 
+        depends_on (tuple[str, ...] | None):
+            The names of attributes that *converter* reads from the instance.
+            If set, the generated initializer makes sure that those attributes
+            are initialized before *converter* runs -- even if they are
+            declared after the attribute that *converter* belongs to.  Only
+            the converter calls that are actually executed count.
+
+            .. versionadded:: 26.2.0
+
     .. versionadded:: 24.1.0
     """
 
@@ -3165,14 +3542,28 @@ class Converter:
         "_first_param_type",
         "_global_name",
         "converter",
+        "depends_on",
         "takes_field",
         "takes_self",
     )
 
-    def __init__(self, converter, *, takes_self=False, takes_field=False):
+    def __init__(
+        self,
+        converter,
+        *,
+        takes_self=False,
+        takes_field=False,
+        depends_on=None,
+        requires=None,
+        reads=None,
+        dependencies=None,
+    ):
         self.converter = converter
         self.takes_self = takes_self
         self.takes_field = takes_field
+        self.depends_on = _normalize_depends_on(
+            depends_on, (requires, reads, dependencies)
+        )
 
         ex = _AnnotationExtractor(converter)
         self._first_param_type = ex.get_first_param_type()
@@ -3228,12 +3619,17 @@ class Converter:
             "converter": self.converter,
             "takes_self": self.takes_self,
             "takes_field": self.takes_field,
+            "depends_on": self.depends_on,
         }
 
     def __setstate__(self, state):
         """
         Load instance from state.
+
+        Tolerates pickles that were created before *depends_on* existed.
         """
+        state = dict(state)
+        state.setdefault("depends_on", None)
         self.__init__(**state)
 
 
@@ -3250,7 +3646,7 @@ _f = [
         init=True,
         inherited=False,
     )
-    for name in ("converter", "takes_self", "takes_field")
+    for name in ("converter", "takes_self", "takes_field", "depends_on")
 ]
 
 Converter = _add_hash(
