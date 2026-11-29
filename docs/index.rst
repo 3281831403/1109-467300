@@ -108,6 +108,7 @@ Section listing
    :maxdepth: 2
 
    architecture
+   bidimultidict
    cacheutils
    debugutils
    dictutils

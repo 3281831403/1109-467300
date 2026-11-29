@@ -9,6 +9,7 @@ scheme (`YY.MINOR.MICRO`).
 
 _(unreleased)_
 
+- Added [`bidimultidict.BiDirectionalOrderedMultiDict`][bidimultidict.BiDirectionalOrderedMultiDict], a writable many-to-many mapping with two synchronized, order- and id-preserving views (`forward`/`reverse`), stable per-entry ids, O(log bucket size) anchored edits via per-bucket treaps, and atomic deferred `CorrectionOrder` commits
 - Added `key` and `reverse` support to [`listutils.BarrelList.sort`][listutils.BarrelList.sort] ([#550](https://github.com/mahmoud/boltons/pull/550))
 - Added `start` and `stop` support to [`listutils.BarrelList.index`][listutils.BarrelList.index] ([#592](https://github.com/mahmoud/boltons/pull/592))
 - Added timezone suffix support (`Z`, `+HH:MM`, `-HHMM`, optional seconds) to [`timeutils.isoparse`][timeutils.isoparse], returning aware datetimes so aware `isoformat()` output round-trips ([#594](https://github.com/mahmoud/boltons/pull/594))
@@ -1420,6 +1421,7 @@ added in this release.
 [statsutils.Stats.pearson_type]: https://boltons.readthedocs.io/en/latest/statsutils.html#boltons.statsutils.Stats.pearson_type
 [debugutils.wrap_trace]: https://boltons.readthedocs.io/en/latest/debugutils.html#boltons.debugutils.wrap_trace
 [dictutils.OrderedMultiDict.update]: https://boltons.readthedocs.io/en/latest/dictutils.html#boltons.dictutils.OrderedMultiDict.update
+[bidimultidict.BiDirectionalOrderedMultiDict]: https://boltons.readthedocs.io/en/latest/bidimultidict.html#boltons.bidimultidict.BiDirectionalOrderedMultiDict
 [excutils.ExceptionCauseMixin]: https://boltons.readthedocs.io/en/latest/excutils.html#boltons.excutils.ExceptionCauseMixin
 [fileutils.FilePerms.from_int]: https://boltons.readthedocs.io/en/latest/fileutils.html#boltons.fileutils.FilePerms.from_int
 [iterutils.chunked_filter]: https://boltons.readthedocs.io/en/latest/iterutils.html#boltons.iterutils.chunked_filter
