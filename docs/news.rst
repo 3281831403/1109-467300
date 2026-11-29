@@ -40,6 +40,19 @@ Backward-incompatible changes
     :class:`~twisted.python.failure.Failure` objects.
     (TBD)
 
+New features
+~~~~~~~~~~~~
+
+-   Added the :setting:`SHARED_DOWNLOAD_ATTEMPTS` setting, an opt-in collection
+    mode in which requests that are entries of the same issue share actual
+    download attempts. Entries are marked with the :reqmeta:`entry` request
+    meta key, and the assembled text is reused per :reqmeta:`parse_convention`.
+    Each entry keeps its own redirect budget and its own record of the URLs it
+    visited, of its retries, and of its final text or failure reason. The
+    records and the assembled content are saved in the :ref:`job directory
+    <job-dir>` and can be read through :attr:`Crawler.shared_attempts`.
+    (TBD)
+
 
 Scrapy 2.20.0 (2026-11-06)
 --------------------------

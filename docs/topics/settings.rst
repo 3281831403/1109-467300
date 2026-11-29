@@ -2442,6 +2442,35 @@ For available choices, see :setting:`SCHEDULER_MEMORY_QUEUE`.
     :start-after: queue-common-starts
     :end-before: queue-common-ends
 
+.. setting:: SHARED_DOWNLOAD_ATTEMPTS
+
+SHARED_DOWNLOAD_ATTEMPTS
+------------------------
+
+Default: ``False``
+
+Enables the collection mode in which requests that are entries of the same
+issue share actual download attempts. This is meant for spiders that assemble
+several entries of one issue, such as several directory entries of the same
+bulletin, where different entries often point at the same resource.
+
+When enabled, requests whose :reqmeta:`entry` request meta key names an issue
+and an entry, and that ask the site for the same public resource, share a
+single download while that download is in progress. The final content of a
+resource is stored together with the text assembled from it for each
+:reqmeta:`parse_convention`, so later entries of the issue reuse that text
+instead of downloading and parsing the resource again.
+
+Each entry keeps its own :setting:`REDIRECT_MAX_TIMES` budget, its own record
+of the URLs it visited and of the retries it went through, and its own final
+text or failure reason. Records and assembled content are saved in the
+:ref:`job directory <job-dir>` when :setting:`JOBDIR` is set, so a crawl that
+is stopped cleanly can resume finished entries and queued retries. Sending
+again an entry that already has a record queries that record instead of
+starting the entry anew.
+
+Spider code can read the records through :attr:`Crawler.shared_attempts`.
+
 .. setting:: SPIDER_CONTRACTS
 
 SPIDER_CONTRACTS

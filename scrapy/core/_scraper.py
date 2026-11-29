@@ -124,6 +124,14 @@ class Scraper:
         self.spidermw: SpiderMiddlewareManager = build_from_crawler(
             SpiderMiddlewareManager, crawler
         )
+        if crawler.settings.getbool("SHARED_DOWNLOAD_ATTEMPTS"):
+            from scrapy.core._shared import (  # noqa: PLC0415
+                SharedAttemptsSpiderMiddleware,
+            )
+
+            self.spidermw._add_middleware(
+                SharedAttemptsSpiderMiddleware.from_crawler(crawler)
+            )
         itemproc_cls: type[ItemPipelineManager] = load_object(
             crawler.settings["ITEM_PROCESSOR"]
         )

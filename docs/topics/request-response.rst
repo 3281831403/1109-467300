@@ -824,6 +824,7 @@ Those are:
 * :reqmeta:`download_slot`
 * :reqmeta:`download_timeout`
 * :reqmeta:`download_warnsize`
+* :reqmeta:`entry`
 * :reqmeta:`ftp_local_filename`
 * :reqmeta:`ftp_passive`
 * :reqmeta:`ftp_password`
@@ -836,6 +837,7 @@ Those are:
 * :reqmeta:`is_start_request`
 * :reqmeta:`link_text`
 * :reqmeta:`max_retry_times`
+* :reqmeta:`parse_convention`
 * :reqmeta:`priority_adjust`
 * :reqmeta:`proxy`
 * :reqmeta:`proxy_headers`
@@ -1004,6 +1006,29 @@ download_fail_on_dataloss
 Whether or not to fail on broken responses. See:
 :setting:`DOWNLOAD_FAIL_ON_DATALOSS`.
 
+.. reqmeta:: entry
+
+entry
+-----
+
+.. versionadded:: VERSION
+
+Identifies, for a request, the entry of an issue that it starts. It is a
+mapping with an ``"issue"`` key and an ``"id"`` key. Entries of the same issue
+whose requests ask for the same public resource share actual download attempts
+when :setting:`SHARED_DOWNLOAD_ATTEMPTS` is enabled, and each entry keeps its
+own record of the URLs it visited, of its retries, and of its final text or
+failure reason.
+
+For example:
+
+.. code-block:: python
+
+    Request(
+        "https://example.org/directory/a",
+        meta={"entry": {"issue": "2026-11-29", "id": "A"}},
+    )
+
 .. reqmeta:: ftp_local_filename
 
 ftp_local_filename
@@ -1074,6 +1099,19 @@ max_retry_times
 The meta key is used set retry times per request. When set, the
 :reqmeta:`max_retry_times` meta key takes higher precedence over the
 :setting:`RETRY_TIMES` setting.
+
+.. reqmeta:: parse_convention
+
+parse_convention
+----------------
+
+.. versionadded:: VERSION
+
+Names the parse convention that an entry uses to assemble the text of a
+resource. Entries of the same issue that ask for the same resource with the
+same parse convention reuse the text already assembled for it when
+:setting:`SHARED_DOWNLOAD_ATTEMPTS` is enabled. Entries that use different
+conventions each get their own text.
 
 .. reqmeta:: proxy_headers
 

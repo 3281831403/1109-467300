@@ -204,3 +204,7 @@ Where:
 
 -   :class:`~scrapy.extensions.spiderstate.SpiderState` creates the
     ``spider.state`` file.
+
+-   When :setting:`SHARED_DOWNLOAD_ATTEMPTS` is enabled, the shared download
+    attempts registry creates the ``shared_attempts.pickle`` file, with the
+    records of finished entries and the content assembled for them.

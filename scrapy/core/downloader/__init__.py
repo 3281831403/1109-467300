@@ -249,6 +249,12 @@ class Downloader:
         self.middleware: DownloaderMiddlewareManager = build_from_crawler(
             DownloaderMiddlewareManager, crawler
         )
+        if self.settings.getbool("SHARED_DOWNLOAD_ATTEMPTS"):
+            from scrapy.core._shared import SharedAttemptsMiddleware  # noqa: PLC0415
+
+            self.middleware._add_middleware(
+                SharedAttemptsMiddleware.from_crawler(crawler)
+            )
         self._slot_gc_loop: AsyncioLoopingCall[..., None] | LoopingCall | None = None
         self._accepting_requests: bool = True
         self._download_tasks: dict[Request, Deferred[None]] = {}

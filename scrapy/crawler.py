@@ -135,6 +135,7 @@ class Crawler:
     request_fingerprinter: _LateAttribute[RequestFingerprinterProtocol] = (
         _LateAttribute()
     )
+    _shared_attempts: Any = None
     stats: _LateAttribute[StatsCollector] = _LateAttribute()
 
     def __init__(
@@ -176,6 +177,19 @@ class Crawler:
     ) -> None:
         self._force_stop_callback = callback
 
+    @property
+    def shared_attempts(self) -> Any:
+        """The registry of the download attempts shared between entries of the
+        same issue when :setting:`SHARED_DOWNLOAD_ATTEMPTS` is enabled, or
+        ``None`` otherwise.
+
+        Entries and their parse conventions are set with the
+        :reqmeta:`entry` and :reqmeta:`parse_convention` request meta keys.
+
+        .. versionadded:: VERSION
+        """
+        return self._shared_attempts
+
     def _update_logging(self) -> None:
         if get_scrapy_root_handler() is not None:
             # scrapy root handler already installed: update it with new settings
@@ -201,6 +215,13 @@ class Crawler:
             load_object(self.settings["REQUEST_FINGERPRINTER_CLASS"]),
             self,
         )
+
+        if self.settings.getbool("SHARED_DOWNLOAD_ATTEMPTS"):
+            from scrapy.core._shared import SharedAttempts  # noqa: PLC0415
+
+            self._shared_attempts = SharedAttempts.from_crawler(self)
+        else:
+            self._shared_attempts = None
 
         use_reactor = self.settings.getbool("TWISTED_REACTOR_ENABLED")
         if use_reactor:

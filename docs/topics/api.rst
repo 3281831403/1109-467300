@@ -48,6 +48,22 @@ to how you :ref:`configure the downloader middlewares
         This is used from extensions and middlewares to build short, unique
         identifiers for requests. See :ref:`request-fingerprints`.
 
+    .. attribute:: shared_attempts
+
+        .. versionadded:: VERSION
+
+        The registry of the download attempts shared between entries of the
+        same issue when :setting:`SHARED_DOWNLOAD_ATTEMPTS` is enabled, or
+        ``None`` otherwise.
+
+        Use its ``query(issue, id)`` method to read the record of an entry
+        that was already sent. A record has ``visited_urls`` (the URLs the
+        entry requested, in order), ``retries`` (one mapping per retry, with
+        ``url``, ``status``, ``reason`` and ``times``), ``text`` (the text
+        assembled for the entry, or ``None``), ``failure`` (``None``, or a
+        mapping with ``url``, ``status``, ``reason`` and, for a redirect that
+        exceeded the entry's limit, ``location``), and ``done``.
+
     .. attribute:: settings
 
         The settings manager of this crawler.
