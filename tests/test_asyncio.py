@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import asyncio
+import contextlib
 import inspect
 import unittest
 from collections.abc import Callable, Coroutine
@@ -36,6 +37,7 @@ from tenacity import (
     RetryError,
     retry,
     retry_if_exception,
+    retry_if_exception_type,
     retry_if_result,
     stop_after_attempt,
 )
@@ -566,6 +568,202 @@ class TestContextManager(unittest.TestCase):
             for attempts in AsyncRetrying():
                 with attempts:
                     await _async_function(thing)
+
+
+class TestConcurrentRuns(unittest.TestCase):
+    @asynctest
+    async def test_same_controller_iterators_keep_separate_statistics(self) -> None:
+        """Two attempt iterators from one controller must not share a run."""
+        retrying = AsyncRetrying(
+            stop=stop_after_attempt(2),
+            retry=retry_if_exception_type(ValueError),
+        )
+        a_iter = retrying.__aiter__()
+        b_iter = retrying.__aiter__()
+
+        a1 = await a_iter.__anext__()
+        error = ValueError("a1")
+        a1.retry_state.set_exception((ValueError, error, error.__traceback__))
+        a1_stats = dict(a1.retry_state.retry_object.statistics)
+
+        b1 = await b_iter.__anext__()
+        with b1:
+            b1.retry_state.set_result("b1")
+        b1_stats = dict(b1.retry_state.retry_object.statistics)
+
+        # Advancing B to completion must not touch A's recorded statistics.
+        with pytest.raises(StopAsyncIteration):
+            await b_iter.__anext__()
+        assert a1_stats["attempt_number"] == 1
+        assert a1_stats["idle_for"] == 0
+        assert b1_stats["attempt_number"] == 1
+
+        a2 = await a_iter.__anext__()
+        with a2:
+            a2.retry_state.set_result("a2")
+        assert a1_stats["attempt_number"] == 1
+        assert a1_stats["idle_for"] == 0
+
+    @asynctest
+    async def test_nested_call_and_takeover_keep_run_statistics(self) -> None:
+        class Missing(Exception):
+            pass
+
+        class FormatError(Exception):
+            pass
+
+        counts = {"A": 0, "B": 0, "C": 0}
+        sleeps: list[float] = []
+        waiting = asyncio.Event()
+        samples: dict[str, list[dict[str, Any]]] = {"A": [], "B": []}
+        retrying: AsyncRetrying
+
+        async def fake_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            await asyncio.sleep(0)
+
+        async def validate(name: str, attempt: int) -> str:
+            counts[name] += 1
+            if name == "C":
+                raise FormatError("bad format")
+            if name == "A" and counts[name] >= 3:
+                return "A-ok"
+            if name == "B" and counts[name] >= 2:
+                return "B-ok"
+            raise Missing("temporarily unavailable")
+
+        async def before_sleep(retry_state: RetryCallState) -> None:
+            name = getattr(retry_state, "sample_name", None)
+            if name not in samples:
+                return
+            # The state still points at the controller the call was made with,
+            # and both views resolve to the owning run's statistics.
+            assert retry_state.retry_object is retrying
+            assert retrying.statistics is retry_state.retry_object.statistics
+            samples[name].append(retry_state.retry_object.statistics)
+            if name != "A" or retry_state.attempt_number != 1:
+                return
+            # Before entering C: still A's own outcome and statistics.
+            assert retry_state.outcome is not None
+            assert isinstance(retry_state.outcome.exception(), Missing)
+            assert retrying.statistics is retry_state.retry_object.statistics
+            assert retry_state.retry_object.statistics is samples["A"][0]
+            with contextlib.suppress(FormatError):
+                await retrying(validate, "C", 1)
+            # Reading through both the state and the external controller must
+            # still describe A's own run, not C's nested run.
+            assert retry_state.outcome is not None
+            assert retry_state.outcome.failed
+            assert isinstance(retry_state.outcome.exception(), Missing)
+            assert retrying.statistics is retry_state.retry_object.statistics
+            assert retry_state.retry_object.statistics is samples["A"][0]
+            await waiting.wait()
+            # B has finished in another task; A's callback is still on A.
+            assert retry_state.outcome is not None
+            assert retry_state.outcome.failed
+            assert isinstance(retry_state.outcome.exception(), Missing)
+            assert retrying.statistics is retry_state.retry_object.statistics
+            assert retry_state.retry_object.statistics is samples["A"][0]
+
+        async def next_attempt(iterator: Any, name: str) -> Any:
+            attempt = await iterator.__anext__()
+            attempt.retry_state.sample_name = name
+            return attempt
+
+        async def b_worker() -> None:
+            b2 = await next_attempt(b_iter, "B")
+            with b2:
+                await validate("B", counts["B"] + 1)
+            with pytest.raises(StopAsyncIteration):
+                await b_iter.__anext__()
+            # B has finished; A's paused callback must still see A's record.
+            assert retrying.statistics is samples["B"][-1]
+            waiting.set()
+
+        retrying = AsyncRetrying(
+            stop=stop_after_attempt(3),
+            wait=lambda retry_state: (
+                2 if getattr(retry_state, "sample_name", None) == "A" else 5
+            ),
+            retry=retry_if_exception_type(Missing),
+            sleep=fake_sleep,
+            before_sleep=before_sleep,
+        )
+        a_iter = retrying.__aiter__()
+        b_iter = retrying.__aiter__()
+
+        a1 = await next_attempt(a_iter, "A")
+        with a1:
+            await validate("A", 1)
+
+        b1 = await next_attempt(b_iter, "B")
+        with b1:
+            await validate("B", 1)
+
+        # Advancing A enters before_sleep, which validates C and then pauses.
+        advance_a = asyncio.create_task(next_attempt(a_iter, "A"))
+        for _ in range(4):
+            await asyncio.sleep(0)
+        assert not advance_a.done()
+
+        b_task = asyncio.create_task(b_worker())
+        await asyncio.wait_for(b_task, 2)
+
+        a2 = await asyncio.wait_for(advance_a, 2)
+        with a2:
+            await validate("A", 2)
+
+        a3 = await next_attempt(a_iter, "A")
+        with a3:
+            await validate("A", 3)
+        with pytest.raises(StopAsyncIteration):
+            await a_iter.__anext__()
+
+        assert counts == {"A": 3, "B": 2, "C": 1}
+        # A was paused before its first sleep, so B's 5s wait happens first.
+        assert sleeps == [5, 2, 2]
+        # The references recorded by each run describe that run's own totals.
+        assert samples["A"][0]["attempt_number"] == 3
+        assert samples["A"][0]["idle_for"] == 4
+        assert samples["B"][-1]["attempt_number"] == 2
+        assert samples["B"][-1]["idle_for"] == 5
+        a_record = dict(samples["A"][0])
+        b_record = dict(samples["B"][-1])
+
+        # A later run must not rewrite the records kept from earlier runs.
+        later = AsyncRetrying(stop=stop_after_attempt(1))
+        await later(validate, "B", 2)
+        assert dict(samples["A"][0]) == a_record
+        assert dict(samples["B"][-1]) == b_record
+
+    @asynctest
+    async def test_decorated_callback_statistics_reference_stays_stable(
+        self,
+    ) -> None:
+        """A decorated call's saved statistics must survive later calls."""
+        saved: list[dict[str, Any]] = []
+
+        def remember(retry_state: RetryCallState) -> None:
+            saved.append(retry_state.retry_object.statistics)
+
+        @retry(
+            stop=stop_after_attempt(2),
+            retry=retry_if_exception_type(ValueError),
+            before_sleep=remember,
+        )
+        async def flaky() -> str:
+            raise ValueError("nope")
+
+        with pytest.raises(RetryError):
+            await flaky()
+        with pytest.raises(RetryError):
+            await flaky()
+
+        assert len(saved) == 2
+        assert saved[0] is not saved[1]
+        assert saved[0]["attempt_number"] == 2
+        assert saved[0]["idle_for"] == 0
+        assert flaky.statistics["attempt_number"] == 2
 
 
 class TestDecoratorWrapper(unittest.TestCase):

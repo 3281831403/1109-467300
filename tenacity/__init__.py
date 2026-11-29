@@ -15,6 +15,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import contextlib
+import contextvars
 import dataclasses
 import functools
 import sys
@@ -133,6 +135,113 @@ class IterState:
         self.is_explicit_retry = False
 
 
+@dataclasses.dataclass(slots=True)
+class _RetryRun:
+    """State owned by one execution of a retrying object.
+
+    A retrying object can be used by several runs at once - for example, two
+    attempt iterators advanced in the same task, or a nested direct call made
+    from a callback. Each run keeps its own statistics and iteration state so
+    that those runs cannot overwrite one another.
+    """
+
+    retry_object: "BaseRetrying"
+    statistics: dict[str, t.Any] = dataclasses.field(default_factory=dict)
+    iter_state: IterState = dataclasses.field(default_factory=IterState)
+    # The controller external code holds. For a decorated call the execution
+    # runs on a copy, while callbacks may read through the wrapper's
+    # controller; both must resolve to this run.
+    alias: "BaseRetrying | None" = None
+
+
+class _RunStatistics(dict[str, t.Any]):
+    """Per-run statistics that also mirror into a wrapper's legacy dict.
+
+    The mirrored dictionary is only a live snapshot for code that reads
+    ``func.statistics`` while the call is in progress. The run's own storage
+    is what callbacks observe and may retain.
+    """
+
+    def __init__(self, mirror: dict[str, t.Any] | None = None) -> None:
+        super().__init__()
+        self._mirror = mirror
+
+    def _sync(self) -> None:
+        if self._mirror is not None:
+            self._mirror.clear()
+            self._mirror.update(self)
+
+    @override
+    def __setitem__(self, key: str, value: t.Any) -> None:
+        super().__setitem__(key, value)
+        self._sync()
+
+    @override
+    def __delitem__(self, key: str) -> None:
+        super().__delitem__(key)
+        self._sync()
+
+    @override
+    def clear(self) -> None:
+        super().clear()
+        self._sync()
+
+    @override
+    def update(self, *args: t.Any, **kwargs: t.Any) -> None:
+        super().update(*args, **kwargs)
+        self._sync()
+
+    @override
+    def setdefault(self, key: str, default: t.Any = None) -> t.Any:
+        value = super().setdefault(key, default)
+        self._sync()
+        return value
+
+    @override
+    def pop(self, key: str, *args: t.Any) -> t.Any:
+        value = super().pop(key, *args)
+        self._sync()
+        return value
+
+    @override
+    def popitem(self) -> tuple[str, t.Any]:
+        item = super().popitem()
+        self._sync()
+        return item
+
+
+@dataclasses.dataclass(slots=True)
+class _ActiveRun:
+    run: _RetryRun
+    owner: object | None
+
+
+def _current_task() -> object | None:
+    """Return the current asyncio task, if any.
+
+    This is only used to keep runs activated in one task from leaking into a
+    task created while that run was active. Outside of asyncio (including the
+    synchronous API) it returns ``None`` and every activation is visible.
+    """
+    asyncio_mod = sys.modules.get("asyncio")
+    current_task = getattr(asyncio_mod, "current_task", None)
+    if current_task is None:
+        return None
+    try:
+        return t.cast("object | None", current_task())
+    except RuntimeError:
+        # No running event loop: synchronous execution.
+        return None
+
+
+# The innermost run currently executing in this context. Callbacks use this to
+# resolve the statistics and iteration state of the run they belong to, even
+# when the same controller is also executing a nested or interleaved run.
+_active_retry_runs: contextvars.ContextVar[tuple[_ActiveRun, ...]] = (
+    contextvars.ContextVar("_active_retry_runs", default=())
+)
+
+
 class TryAgain(Exception):
     """Always retry the executed function when raised."""
 
@@ -224,11 +333,21 @@ class RetryError(Exception):
 class AttemptManager:
     """Manage attempt context."""
 
-    def __init__(self, retry_state: "RetryCallState") -> None:
+    def __init__(
+        self,
+        retry_state: "RetryCallState",
+        run: "_RetryRun | None" = None,
+    ) -> None:
         self.retry_state = retry_state
+        self._run = run
+        self._activation: contextlib.AbstractContextManager[_RetryRun] | None = None
 
     def __enter__(self) -> None:
-        pass
+        if self._run is not None:
+            self._activation = self.retry_state.retry_object._activate_run(  # noqa: SLF001
+                self._run
+            )
+            self._activation.__enter__()
 
     def __exit__(
         self,
@@ -236,15 +355,20 @@ class AttemptManager:
         exc_value: BaseException | None,
         traceback: "types.TracebackType | None",
     ) -> bool | None:
-        if exc_type is not None and exc_value is not None:
-            self.retry_state.set_exception((exc_type, exc_value, traceback))
-            return True  # Swallow exception.
-        # We don't have the result, actually.
-        self.retry_state.set_result(None)
-        return None
+        try:
+            if exc_type is not None and exc_value is not None:
+                self.retry_state.set_exception((exc_type, exc_value, traceback))
+                return True  # Swallow exception.
+            # We don't have the result, actually.
+            self.retry_state.set_result(None)
+            return None
+        finally:
+            if self._activation is not None:
+                activation, self._activation = self._activation, None
+                activation.__exit__(None, None, None)
 
     async def __aenter__(self) -> None:
-        pass
+        self.__enter__()
 
     async def __aexit__(
         self,
@@ -280,6 +404,13 @@ class BaseRetrying(ABC):
         self.before_sleep = before_sleep
         self.reraise = reraise
         self._local = threading.local()
+        # When set, the next execution uses this dictionary as its statistics
+        # storage instead of allocating a fresh one. The decorator sets it so
+        # that the dictionary exposed on the wrapper stays authoritative.
+        self._run_statistics: dict[str, t.Any] | None = None
+        # Controller external code holds for the next execution, if different
+        # from this one. See ``_RetryRun.alias``.
+        self._run_alias: BaseRetrying | None = None
         self.retry_error_cls = retry_error_cls
         self.retry_error_callback = retry_error_callback
         self._name = name
@@ -361,22 +492,69 @@ class BaseRetrying(ABC):
                      gathered or removed so before accessing keys ensure that
                      they actually exist and handle when they do not.
 
-        .. note:: The values in this dictionary are local to the thread
-                  running call (so if multiple threads share the same retrying
-                  object - either directly or indirectly) they will each have
-                  their own view of statistics they have collected (in the
-                  future we may provide a way to aggregate the various
-                  statistics from each thread).
+        .. note:: Each execution of the retrying object owns its statistics
+                  dictionary. Callbacks invoked by an execution see that
+                  execution's dictionary, and keeping a reference to it is
+                  safe: later executions never clear or reuse it. Outside of
+                  an execution, this returns the statistics of the most
+                  recent execution in the current context.
         """
+        run = self._active_run()
+        if run is not None:
+            return run.statistics
         if not hasattr(self._local, "statistics"):
             self._local.statistics = t.cast("dict[str, t.Any]", {})
         return self._local.statistics  # type: ignore[no-any-return]
 
     @property
     def iter_state(self) -> IterState:
+        run = self._active_run()
+        if run is not None:
+            return run.iter_state
         if not hasattr(self._local, "iter_state"):
             self._local.iter_state = IterState()
         return self._local.iter_state  # type: ignore[no-any-return]
+
+    def _active_run(self) -> _RetryRun | None:
+        # Search from the innermost run outwards: a callback may make a nested
+        # direct call on this very controller, and during that call the nested
+        # run must win. Once it returns, the outer run becomes visible again.
+        task = _current_task()
+        for active in reversed(_active_retry_runs.get()):
+            # A task created while another run was active inherits this context,
+            # but it is a different execution. Ignore runs owned by tasks other
+            # than the current one so that such a task cannot mistake the
+            # inherited run for its own.
+            if active.owner is not None and active.owner is not task:
+                continue
+            run = active.run
+            if run.retry_object is self or run.alias is self:
+                return run
+        return None
+
+    def _new_run(self, statistics: dict[str, t.Any] | None = None) -> _RetryRun:
+        if statistics is None:
+            statistics = self._run_statistics
+            self._run_statistics = None
+        if statistics is None:
+            statistics = _RunStatistics()
+        alias, self._run_alias = self._run_alias, None
+        return _RetryRun(retry_object=self, statistics=statistics, alias=alias)
+
+    @contextlib.contextmanager
+    def _activate_run(self, run: _RetryRun) -> t.Generator[_RetryRun, None, None]:
+        task = _current_task()
+        token = _active_retry_runs.set(
+            (*_active_retry_runs.get(), _ActiveRun(run=run, owner=task))
+        )
+        try:
+            yield run
+        finally:
+            # Remember this run's statistics for reads made outside of the
+            # execution, while keeping the per-run dictionary itself intact.
+            self._local.statistics = run.statistics
+            self._local.iter_state = run.iter_state
+            _active_retry_runs.reset(token)
 
     def wraps(self, f: t.Callable[P, R]) -> "_RetryDecorated[P, R]":
         """Wrap a function for retrying.
@@ -393,13 +571,15 @@ class BaseRetrying(ABC):
             # Always create a copy to prevent overwriting the local contexts when
             # calling the same wrapped functions multiple times in the same stack
             copy = self.copy()
-            # Reuse the same statistics dict rather than rebinding the attribute
-            # so that the stats stay visible through additional decorators that
-            # copy attributes via functools.wraps (which copies the reference to
-            # this dict into the outer wrapper's __dict__). See issue #519.
+            # Each call owns a fresh statistics dictionary so that a callback
+            # can keep a reference to the statistics of its own call without a
+            # later call clearing or rewriting that record. The dictionary on
+            # the wrapper is updated in place as a live snapshot, which keeps
+            # it visible through additional decorators that copy attributes via
+            # functools.wraps. See issue #519.
             stats = wrapped_f.statistics  # type: ignore[attr-defined]
-            stats.clear()
-            copy._local.statistics = stats  # noqa: SLF001
+            copy._run_statistics = _RunStatistics(stats)  # noqa: SLF001
+            copy._run_alias = self  # noqa: SLF001
             self._local.statistics = stats
             return copy(f, *args, **kw)
 
@@ -500,6 +680,7 @@ class BaseRetrying(ABC):
         self._add_action_func(lambda rs: DoSleep(rs.upcoming_sleep))
 
     def __iter__(self) -> t.Generator[AttemptManager, None, None]:
+        run = self._new_run()
         if not self.enabled:
             retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
             yield AttemptManager(retry_state=retry_state)
@@ -507,16 +688,19 @@ class BaseRetrying(ABC):
                 raise retry_state.outcome.exception()  # type: ignore[misc]
             return
 
-        self.begin()
+        with self._activate_run(run):
+            self.begin()
 
         retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
         while True:
-            do = self.iter(retry_state=retry_state)
+            with self._activate_run(run):
+                do = self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
-                yield AttemptManager(retry_state=retry_state)
+                yield AttemptManager(retry_state=retry_state, run=run)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
-                self.sleep(do)
+                with self._activate_run(run):
+                    self.sleep(do)
             else:
                 break
 
@@ -543,21 +727,26 @@ class Retrying(BaseRetrying):
         if not self.enabled:
             return fn(*args, **kwargs)
 
-        self.begin()
+        run = self._new_run()
+        with self._activate_run(run):
+            self.begin()
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = self.iter(retry_state=retry_state)
+            with self._activate_run(run):
+                do = self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
                 try:
-                    result = fn(*args, **kwargs)
+                    with self._activate_run(run):
+                        result = fn(*args, **kwargs)
                 except BaseException:
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
                     retry_state.set_result(result)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
-                self.sleep(do)
+                with self._activate_run(run):
+                    self.sleep(do)
             else:
                 return do  # type: ignore[no-any-return]
 

@@ -1,0 +1,13 @@
+---
+fixes:
+  - |
+    Keep statistics and iteration state per execution instead of per retrying
+    object. Concurrent attempt iterators created from the same controller,
+    iterators advanced from different tasks, and direct calls nested inside a
+    callback now each see their own ``statistics`` and ``iter_state``.
+  - |
+    Retain the statistics of a completed execution when a callback keeps a
+    reference to them. Later executions no longer clear or rewrite that
+    record. When a decorated function is wrapped by another
+    ``functools.wraps``-based decorator, ``func.statistics`` still exposes the
+    latest call in place.

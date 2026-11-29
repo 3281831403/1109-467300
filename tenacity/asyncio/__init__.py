@@ -28,6 +28,7 @@ from tenacity import (
     RetryCallState,
     RetryError,
     _RetryDecorated,
+    _RunStatistics,
     _utils,
     after_nothing,
     before_nothing,
@@ -119,24 +120,29 @@ class AsyncRetrying(BaseRetrying):
                 return await fn(*args, **kwargs)  # type: ignore[no-any-return]
             return fn(*args, **kwargs)  # type: ignore[return-value]
 
-        self.begin()
+        run = self._new_run()
+        with self._activate_run(run):
+            self.begin()
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = await self.iter(retry_state=retry_state)
+            with self._activate_run(run):
+                do = await self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
                 try:
-                    if is_async:
-                        result = await fn(*args, **kwargs)
-                    else:
-                        result = fn(*args, **kwargs)
+                    with self._activate_run(run):
+                        if is_async:
+                            result = await fn(*args, **kwargs)
+                        else:
+                            result = fn(*args, **kwargs)
                 except BaseException:
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
                     retry_state.set_result(result)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
+                with self._activate_run(run):
+                    await self.sleep(do)  # type: ignore[misc]
             else:
                 return do  # type: ignore[no-any-return]
 
@@ -175,37 +181,22 @@ class AsyncRetrying(BaseRetrying):
     def __iter__(self) -> t.Generator[AttemptManager, None, None]:
         raise TypeError("AsyncRetrying object is not iterable")
 
-    def __aiter__(self) -> "AsyncRetrying":
-        if not self.enabled:
-            self._retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
-            self._disabled_iter_done = False
-            return self
+    def __aiter__(self) -> "_AsyncRetryingIterator":
+        # Each call returns an independent iterator with its own run. Two
+        # iterators obtained from the same controller can therefore be
+        # advanced from different tasks without clobbering each other's
+        # attempt state or statistics.
+        return _AsyncRetryingIterator(self)
 
-        self.begin()
-        self._retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
-        return self
-
-    async def __anext__(self) -> AttemptManager:
-        if not self.enabled:
-            if self._disabled_iter_done:
-                outcome = self._retry_state.outcome
-                if outcome is not None and outcome.failed:
-                    raise outcome.exception()  # type: ignore[misc]
-                raise StopAsyncIteration
-            self._disabled_iter_done = True
-            return AttemptManager(retry_state=self._retry_state)
-
-        while True:
-            do = await self.iter(retry_state=self._retry_state)
-            if do is None:
-                raise StopAsyncIteration
-            if isinstance(do, DoAttempt):
-                return AttemptManager(retry_state=self._retry_state)
-            if isinstance(do, DoSleep):
-                self._retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
-            else:
-                raise StopAsyncIteration
+    def __anext__(self) -> t.Awaitable[AttemptManager]:
+        # Backwards compatibility for callers that advance the controller
+        # itself instead of the object returned by ``__aiter__``. Each
+        # controller gets one implicit iterator, which still has a run of its
+        # own and therefore stays isolated from the explicit iterators.
+        iterator = getattr(self, "_implicit_iterator", None)
+        if iterator is None:
+            iterator = self._implicit_iterator = _AsyncRetryingIterator(self)
+        return iterator.__anext__()
 
     @override
     def wraps(self, fn: t.Callable[P, R]) -> _RetryDecorated[P, R]:
@@ -221,13 +212,15 @@ class AsyncRetrying(BaseRetrying):
             # Always create a copy to prevent overwriting the local contexts when
             # calling the same wrapped functions multiple times in the same stack
             copy = self.copy()
-            # Reuse the same statistics dict rather than rebinding the attribute
-            # so that the stats stay visible through additional decorators that
-            # copy attributes via functools.wraps (which copies the reference to
-            # this dict into the outer wrapper's __dict__). See issue #519.
+            # Each call owns a fresh statistics dictionary so that a callback
+            # can keep a reference to the statistics of its own call without a
+            # later call clearing or rewriting that record. The dictionary on
+            # the wrapper is updated in place as a live snapshot, which keeps
+            # it visible through additional decorators that copy attributes via
+            # functools.wraps. See issue #519.
             stats = async_wrapped.statistics  # type: ignore[attr-defined]
-            stats.clear()
-            copy._local.statistics = stats  # noqa: SLF001
+            copy._run_statistics = _RunStatistics(stats)  # noqa: SLF001
+            copy._run_alias = self  # noqa: SLF001
             self._local.statistics = stats
             return await copy(fn, *args, **kwargs)  # type: ignore[type-var]
 
@@ -237,6 +230,50 @@ class AsyncRetrying(BaseRetrying):
         async_wrapped.statistics = {}  # type: ignore[attr-defined]
 
         return t.cast("_RetryDecorated[P, R]", async_wrapped)
+
+
+class _AsyncRetryingIterator:
+    """One execution of an AsyncRetrying object as an async iterator."""
+
+    def __init__(self, retrying: AsyncRetrying) -> None:
+        self.retrying = retrying
+        self.run = retrying._new_run()  # noqa: SLF001
+        self.retry_state = RetryCallState(retrying, fn=None, args=(), kwargs={})
+        self._started = False
+        self._disabled_iter_done = False
+
+    def __aiter__(self) -> "_AsyncRetryingIterator":
+        return self
+
+    async def __anext__(self) -> AttemptManager:
+        retrying = self.retrying
+        if not retrying.enabled:
+            if self._disabled_iter_done:
+                outcome = self.retry_state.outcome
+                if outcome is not None and outcome.failed:
+                    raise outcome.exception()  # type: ignore[misc]
+                raise StopAsyncIteration
+            self._disabled_iter_done = True
+            return AttemptManager(retry_state=self.retry_state)
+
+        if not self._started:
+            self._started = True
+            with retrying._activate_run(self.run):  # noqa: SLF001
+                retrying.begin()
+
+        while True:
+            with retrying._activate_run(self.run):  # noqa: SLF001
+                do = await retrying.iter(retry_state=self.retry_state)
+            if do is None:
+                raise StopAsyncIteration
+            if isinstance(do, DoAttempt):
+                return AttemptManager(retry_state=self.retry_state, run=self.run)
+            if isinstance(do, DoSleep):
+                self.retry_state.prepare_for_next_attempt()
+                with retrying._activate_run(self.run):  # noqa: SLF001
+                    await retrying.sleep(do)  # type: ignore[misc]
+            else:
+                raise StopAsyncIteration
 
 
 __all__ = [
