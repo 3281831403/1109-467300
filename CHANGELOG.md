@@ -12,6 +12,15 @@ The glom team's approach to updates can be summed up as:
 Check this page when upgrading, we strive to keep the updates
 summarized and well-linked.
 
+## Unreleased
+
+- Add `glom.Unbatch`, a streaming specifier which reassembles rows from
+  a forward-only stream of column-paginated batch messages (header,
+  data pages, and per-column seals). Rows are yielded in original row
+  order, each paired with a picklable `glom.unbatch.Checkpoint` which
+  can resume the batch from another process via `Unbatch.resume()`.
+  Also adds the `glom.UnbatchError` exception type.
+
 ## 25.12.0
 
 _(December 28, 2025)_

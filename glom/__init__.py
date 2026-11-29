@@ -48,4 +48,6 @@ from glom.mutation import Assign, Delete, assign, delete, PathDeleteError
 # elsewhere. (maybe procrastination :P)
 from glom.streaming import Iter
 
+from glom.unbatch import Unbatch, UnbatchError, Checkpoint
+
 from glom._version import __version__

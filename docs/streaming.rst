@@ -22,3 +22,16 @@ Streaming & Iteration
    .. automethod:: dropwhile
    .. automethod:: all
    .. automethod:: first
+
+Resumable Batches & Unbatch
+===========================
+
+.. automodule:: glom.unbatch
+
+.. autoclass:: glom.Unbatch
+
+   .. automethod:: resume
+
+.. autoclass:: glom.unbatch.Checkpoint
+
+.. autoexception:: glom.UnbatchError

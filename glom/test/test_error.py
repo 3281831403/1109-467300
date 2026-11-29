@@ -499,6 +499,9 @@ def test_all_public_errors():
 
     _test_exc(glom.PathDeleteError, object(), glom.Delete('a'))
 
+    _test_exc(glom.UnbatchError, [{'kind': 'page', 'cursor': 0}],
+              (glom.Unbatch(('a',), window=1), list))
+
     _test_exc(MatchError, 1, M == 2)
 
     _test_exc(TypeMatchError, 1, Match(str))
