@@ -1,0 +1,25 @@
+---
+features:
+  - |
+    Attempts can now register staged writes to be retracted with
+    ``RetryCallState.add_undo_action`` (also available on the attempt object
+    yielded by ``for attempt in Retrying(...)`` / ``async for attempt in
+    AsyncRetrying(...)`` and as the module-level ``tenacity.add_undo``).
+    A successful attempt hands its writes to its enclosing attempt so that they
+    can still be retracted before the outer scope finishes, while writes left by
+    a failed attempt are retracted when that attempt ends.
+  - |
+    Every retraction runs in the reverse order of the actual writes, at most
+    once per write, even when it spans nested attempts. If an undo callback
+    itself fails, the remaining writes are still retracted and the failure is
+    attached to the error reported to the caller as ``rollback_errors``.
+  - |
+    ``RetryRequest`` (aliases ``RedoRequest`` and ``RerunRequest``) lets an
+    inner attempt explicitly ask for a still-running upper attempt to run
+    again. ``AttemptManager.request_retry(target)`` and
+    ``make_retry_request(target)`` raise such a request, carrying the exception
+    that motivated it and the location where it was discovered. A layer which
+    only relays the request performs no retry decision, wait, or exhaustion
+    handling of its own. Requests aimed at an attempt which already ended are
+    never honoured: only the current unpublished round is retracted and the
+    caller receives the original exception with its original location.

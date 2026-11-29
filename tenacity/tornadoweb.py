@@ -17,7 +17,13 @@ import typing
 
 from tornado import gen
 
-from tenacity import BaseRetrying, DoAttempt, DoSleep, RetryCallState
+from tenacity import (
+    AttemptManager,
+    BaseRetrying,
+    DoAttempt,
+    DoSleep,
+    RetryCallState,
+)
 from tenacity._utils import override
 
 if typing.TYPE_CHECKING:
@@ -49,16 +55,26 @@ class TornadoRetrying(BaseRetrying):
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = self.iter(retry_state=retry_state)
+            try:
+                do = self.iter(retry_state=retry_state)
+            except BaseException as exc:
+                self._discard_attempt_scope(retry_state, exc)
+                raise
             if isinstance(do, DoAttempt):
+                attempt = AttemptManager(retry_state=retry_state)
+                attempt._ensure_scope()  # noqa: SLF001
                 try:
                     result = yield fn(*args, **kwargs)
                 except BaseException:
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
-                    retry_state.set_result(result)
+                    if not attempt._captured:  # noqa: SLF001
+                        retry_state.set_result(result)
+                finally:
+                    attempt._driver_leave()  # noqa: SLF001
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 yield self.sleep(do)
             else:
+                retry_state.finalize_attempt(success=True)
                 raise gen.Return(do)

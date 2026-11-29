@@ -123,21 +123,32 @@ class AsyncRetrying(BaseRetrying):
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = await self.iter(retry_state=retry_state)
+            try:
+                do = await self.iter(retry_state=retry_state)
+            except BaseException as exc:
+                self._discard_attempt_scope(retry_state, exc)
+                raise
             if isinstance(do, DoAttempt):
+                attempt = AttemptManager(retry_state=retry_state)
+                attempt._ensure_scope()  # noqa: SLF001
                 try:
                     if is_async:
                         result = await fn(*args, **kwargs)
                     else:
                         result = fn(*args, **kwargs)
                 except BaseException:
-                    retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    if retry_state.outcome is None:
+                        retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
-                    retry_state.set_result(result)
+                    if not attempt._captured:  # noqa: SLF001
+                        retry_state.set_result(result)
+                finally:
+                    attempt._driver_leave()  # noqa: SLF001
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 await self.sleep(do)  # type: ignore[misc]
             else:
+                retry_state.finalize_attempt(success=True)
                 return do  # type: ignore[no-any-return]
 
     @override
@@ -196,15 +207,22 @@ class AsyncRetrying(BaseRetrying):
             return AttemptManager(retry_state=self._retry_state)
 
         while True:
-            do = await self.iter(retry_state=self._retry_state)
+            try:
+                do = await self.iter(retry_state=self._retry_state)
+            except BaseException as exc:
+                self._discard_attempt_scope(self._retry_state, exc)
+                raise
             if do is None:
                 raise StopAsyncIteration
             if isinstance(do, DoAttempt):
-                return AttemptManager(retry_state=self._retry_state)
+                attempt = AttemptManager(retry_state=self._retry_state)
+                attempt._ensure_scope()  # noqa: SLF001
+                return attempt
             if isinstance(do, DoSleep):
                 self._retry_state.prepare_for_next_attempt()
                 await self.sleep(do)  # type: ignore[misc]
             else:
+                self._retry_state.finalize_attempt(success=True)
                 raise StopAsyncIteration
 
     @override

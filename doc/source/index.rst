@@ -737,6 +737,53 @@ You can use alternative event loops by passing the correct sleep function:
     async def my_async_trio_function_with_sleep():
         ...
 
+Scoped Undo and Upper-Attempt Retries
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Long-running attempts sometimes stage writes that must only become visible once
+an enclosing attempt finishes. Register an undo callback when the write is
+staged; it is invoked at most once, in the reverse order of the actual writes:
+
+.. code-block:: python
+
+    import tenacity
+
+    def read_page(page):
+        amount = fetch_amount(page)
+        staging.write(page, amount)
+        tenacity.add_undo(staging.remove, page)
+        return amount
+
+    for attempt in tenacity.Retrying(stop=tenacity.stop_after_attempt(3)):
+        with attempt:
+            read_page(1)
+            read_page(2)
+
+Writes staged by a successful attempt are handed to its enclosing attempt, so
+they can still be retracted if an outer scope fails. Writes staged by a failed
+attempt are retracted as soon as that attempt ends, before the next try.
+
+An inner attempt can also explicitly request that a still-running upper attempt
+be run again. The exception is carried along with the request so the caller can
+still see the original failure and the location where it was discovered:
+
+.. code-block:: python
+
+    for attempt in tenacity.Retrying(stop=tenacity.stop_after_attempt(3)):
+        with attempt:
+            archive = open_archive()
+            try:
+                read_all_pages(archive)
+            except VersionChanged as exc:
+                raise attempt.make_retry_request(attempt, exc) from exc
+
+Requests aimed at an attempt which already ended are never honoured: only the
+current unpublished round is retracted, and the caller receives the original
+exception with its original traceback location. A layer which merely relays a
+request does not run its own retry predicate, wait, or exhaustion handling.
+Undo callbacks which fail do not stop the rest from running; their errors are
+available on the reported exception as ``rollback_errors``.
+
 Generators
 ~~~~~~~~~~
 

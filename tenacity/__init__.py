@@ -26,6 +26,28 @@ from abc import ABC, abstractmethod
 from concurrent import futures
 
 from . import _utils
+from ._scope import (
+    AttemptScope,
+    RedoRequest,
+    RerunRequest,
+    RetryRequest,
+    RollbackError,
+    UndoAction,
+    UndoError,
+    add_undo,
+    add_undo_action,
+    current_attempt,
+    current_scope,
+    get_current_attempt,
+    is_aborted,
+    is_retry_request,
+    mark_aborted,
+    pop_scope,
+    publish,
+    push_scope,
+    raise_request_failure,
+    register_undo,
+)
 from ._utils import override
 
 # Import all built-in after strategies for easier usage.
@@ -125,12 +147,18 @@ class IterState:
     retry_run_result: bool = False
     stop_run_result: bool = False
     is_explicit_retry: bool = False
+    is_retry_request: bool = False
+    is_aborted: bool = False
+    retry_request: RetryRequest | None = None
 
     def reset(self) -> None:
         self.actions = []
         self.retry_run_result = False
         self.stop_run_result = False
         self.is_explicit_retry = False
+        self.is_retry_request = False
+        self.is_aborted = False
+        self.retry_request = None
 
 
 class TryAgain(Exception):
@@ -226,9 +254,79 @@ class AttemptManager:
 
     def __init__(self, retry_state: "RetryCallState") -> None:
         self.retry_state = retry_state
+        self._scope: AttemptScope | None = None
+        self._pushed = False
+        self._captured = False
+        self._entry_outcome = retry_state.outcome
+
+    @property
+    def scope(self) -> AttemptScope | None:
+        return (
+            self._scope if self._scope is not None else self.retry_state.attempt_scope
+        )
+
+    @property
+    def attempt_number(self) -> int:
+        return self.retry_state.attempt_number
+
+    def add_undo_action(
+        self, action: t.Any, *args: t.Any, **kwargs: t.Any
+    ) -> UndoAction:
+        return self._ensure_scope().add_undo_action(action, *args, **kwargs)
+
+    add_undo = register_undo = register_undo_action = add_undo_action
+    add_rollback = add_rollback_action = register_rollback = add_undo_action
+    register_rollback_action = stage_undo = defer_undo = add_undo_action
+    on_rollback = add_cleanup = add_undo_action
+
+    def request_retry(
+        self,
+        target: t.Any = None,
+        exception: BaseException | None = None,
+        **kwargs: t.Any,
+    ) -> t.NoReturn:
+        raise RetryRequest(
+            target=self if target is None else target,
+            exception=exception,
+            **kwargs,
+        )
+
+    request_redo = request_rerun = request_retry
+    retry_attempt = redo_attempt = rerun_attempt = request_retry
+    retry_upper = redo_upper = rerun_upper = request_retry
+    request_retry_of = request_redo_of = request_rerun_of = request_retry
+
+    def make_retry_request(
+        self,
+        target: t.Any = None,
+        exception: BaseException | None = None,
+        **kwargs: t.Any,
+    ) -> RetryRequest:
+        return RetryRequest(
+            target=self if target is None else target,
+            exception=exception,
+            **kwargs,
+        )
+
+    make_redo_request = make_rerun_request = make_retry_request
+    new_retry_request = create_retry_request = make_retry_request
 
     def __enter__(self) -> None:
-        pass
+        self._entry_outcome = self.retry_state.outcome
+        self._ensure_scope()
+
+    def _ensure_scope(self) -> AttemptScope:
+        if self._scope is not None:
+            return self._scope
+        scope = self.retry_state.start_attempt_scope(self)
+        self._scope = scope
+        self._pushed = True
+        return scope
+
+    def _driver_leave(self) -> None:
+        if self._pushed:
+            pop_scope(self._scope)  # type: ignore[arg-type]
+            self._pushed = False
 
     def __exit__(
         self,
@@ -236,15 +334,27 @@ class AttemptManager:
         exc_value: BaseException | None,
         traceback: "types.TracebackType | None",
     ) -> bool | None:
+        self._driver_leave()
         if exc_type is not None and exc_value is not None:
             self.retry_state.set_exception((exc_type, exc_value, traceback))
+            self._captured = True
+            if self._scope is not None:
+                self._scope.completed = False
             return True  # Swallow exception.
+        # A nested attempt block may already have recorded an outcome for this
+        # attempt (for example a retry request aimed at an upper layer). Do not
+        # mask it with the implicit success of the surrounding block.
+        if self.retry_state.outcome is not self._entry_outcome:
+            return None
         # We don't have the result, actually.
         self.retry_state.set_result(None)
+        self._captured = True
+        if self._scope is not None:
+            self._scope.completed = True
         return None
 
     async def __aenter__(self) -> None:
-        pass
+        self._ensure_scope()
 
     async def __aexit__(
         self,
@@ -450,16 +560,38 @@ class BaseRetrying(ABC):
             self._add_action_func(lambda rs: DoAttempt())
             return
 
+        exception = fut.exception() if fut.failed else None
+        if is_aborted(exception):
+            self.iter_state.is_aborted = True
+            self._add_action_func(self._raise_aborted)
+            return
+
         self.iter_state.is_explicit_retry = fut.failed and isinstance(
-            fut.exception(), TryAgain
+            exception, TryAgain
         )
+        if isinstance(exception, RetryRequest):
+            self.iter_state.is_retry_request = True
+            self.iter_state.retry_request = exception
+            target = exception.target_scope
+            if target is not None and target.retry_state is not retry_state:
+                # Request aimed at another layer: relay it without consuming
+                # this layer's retry decision or exhaustion handling.
+                self._add_action_func(self._raise_forwarded_request)
+            else:
+                self._add_action_func(self._handle_retry_request)
+            return
         if not self.iter_state.is_explicit_retry:
             self._add_action_func(self._run_retry)
         self._add_action_func(self._post_retry_check_actions)
 
+    def _raise_aborted(self, retry_state: "RetryCallState") -> t.NoReturn:
+        outcome = retry_state.outcome
+        assert outcome is not None and outcome.failed
+        raise outcome.exception()  # type: ignore[misc]
+
     def _post_retry_check_actions(self, retry_state: "RetryCallState") -> None:
         if not (self.iter_state.is_explicit_retry or self.iter_state.retry_run_result):
-            self._add_action_func(lambda rs: rs.outcome.result())
+            self._add_action_func(self._raise_outcome)
             return
 
         if self.after is not None:
@@ -469,15 +601,114 @@ class BaseRetrying(ABC):
         self._add_action_func(self._run_stop)
         self._add_action_func(self._post_stop_check_actions)
 
+    def _request_disposition(
+        self, retry_state: "RetryCallState"
+    ) -> tuple[str, AttemptScope | None]:
+        request = self.iter_state.retry_request
+        scope = retry_state.attempt_scope or current_scope()
+        if request is None:
+            return "current", scope
+        target = request.target_scope
+        if target is None:
+            return "forward", scope
+        if target.retry_state is not retry_state:
+            return "forward", scope
+        if target is not scope:
+            return "stale", scope
+        return "current", scope
+
+    def _raise_forwarded_request(self, retry_state: "RetryCallState") -> t.NoReturn:
+        assert retry_state.outcome is not None
+        request = retry_state.outcome.exception()
+        assert isinstance(request, RetryRequest)
+        raise request
+
+    def _handle_retry_request(self, retry_state: "RetryCallState") -> None:
+        request = self.iter_state.retry_request
+        if request is None:
+            return
+        disposition, scope = self._request_disposition(retry_state)
+
+        if disposition == "forward":
+            # This layer only relays the request. It must not run its own
+            # retry predicate, wait, exhaustion handling, or rollback: the
+            # target layer retracts the whole attempt scope, including this
+            # nested one, in global write order.
+            raise request
+
+        if disposition == "stale":
+            # The target attempt already ended: never start another outer
+            # attempt. Retract only what the current, unpublished round left
+            # behind (earlier rounds are already marked done), then surface the
+            # request's original failure and location.
+            root = scope.root() if scope is not None else None
+            errors = root.rollback() if root is not None else []
+            raise_request_failure(request, errors)
+
+        # This layer owns the requested attempt. Retract everything that
+        # attempt (and its nested scopes) staged, in reverse write order, once.
+        errors = scope.rollback() if scope is not None else []
+        if errors:
+            raise_request_failure(request, errors)
+        request.undo_errors.clear()
+
+        # A request is an explicit retry: it bypasses the retry predicate but
+        # still honours this layer's configured wait/stop handling.
+        self.iter_state.is_explicit_retry = True
+        if self.after is not None:
+            self._add_action_func(self.after)
+        self._add_action_func(self._run_wait)
+        self._add_action_func(self._run_stop)
+        self._add_action_func(self._post_stop_check_actions)
+
+    def _raise_outcome(self, retry_state: "RetryCallState") -> t.Any:
+        outcome = retry_state.outcome
+        assert outcome is not None
+        if not outcome.failed:
+            return outcome.result()
+        # The layer itself does not retry this failure, so whatever its
+        # current attempt staged is not part of a published result.
+        errors = self._rollback_current(retry_state)
+        if errors:
+            mark_aborted(
+                outcome.exception(),  # type: ignore[arg-type]
+                self.iter_state.retry_request or RetryRequest(),
+                errors,
+            )
+        raise outcome.exception()  # type: ignore[misc]
+
     def _post_stop_check_actions(self, retry_state: "RetryCallState") -> None:
         if self.iter_state.stop_run_result:
+            request = self.iter_state.retry_request
             if self.retry_error_callback:
+                scope = retry_state.attempt_scope or current_scope()
+                errors = scope.rollback() if scope is not None else []
+                if errors:
+                    outcome = retry_state.outcome
+                    if outcome is not None and outcome.failed:
+                        mark_aborted(
+                            outcome.exception(),  # type: ignore[arg-type]
+                            request or RetryRequest(),
+                            errors,
+                        )
                 self._add_action_func(self.retry_error_callback)
                 return
 
             def exc_check(rs: "RetryCallState") -> None:
                 fut = t.cast("Future", rs.outcome)
+                if request is not None and self.reraise:
+                    # The request already retracted this attempt. With
+                    # reraise, surface the failure which motivated it, with its
+                    # original location, rather than an opaque wrapper.
+                    raise_request_failure(request)
+                errors = self._rollback_current(rs)
                 retry_exc = self.retry_error_cls(fut)
+                if errors and fut.failed:
+                    mark_aborted(
+                        fut.exception(),  # type: ignore[arg-type]
+                        RetryRequest(),
+                        errors,
+                    )
                 if self.reraise:
                     retry_exc.reraise()
                 raise retry_exc from fut.exception()
@@ -499,6 +730,10 @@ class BaseRetrying(ABC):
 
         self._add_action_func(lambda rs: DoSleep(rs.upcoming_sleep))
 
+    def _rollback_current(self, retry_state: "RetryCallState") -> list[BaseException]:
+        scope = retry_state.attempt_scope or current_scope()
+        return scope.rollback() if scope is not None else []
+
     def __iter__(self) -> t.Generator[AttemptManager, None, None]:
         if not self.enabled:
             retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
@@ -511,14 +746,35 @@ class BaseRetrying(ABC):
 
         retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
         while True:
-            do = self.iter(retry_state=retry_state)
+            try:
+                do = self.iter(retry_state=retry_state)
+            except BaseException as exc:
+                self._discard_attempt_scope(retry_state, exc)
+                raise
             if isinstance(do, DoAttempt):
-                yield AttemptManager(retry_state=retry_state)
+                attempt = AttemptManager(retry_state=retry_state)
+                attempt._ensure_scope()  # noqa: SLF001
+                yield attempt
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
             else:
+                retry_state.finalize_attempt(success=True)
                 break
+
+    def _discard_attempt_scope(
+        self, retry_state: "RetryCallState", exc: BaseException | None = None
+    ) -> None:
+        scope = retry_state.attempt_scope
+        forwarded = (
+            isinstance(exc, RetryRequest)
+            and exc.target_scope is not None
+            and exc.target_scope.retry_state is not retry_state
+        )
+        if scope is not None and not scope.rolled_back and not forwarded:
+            scope.rollback()
+        if retry_state.attempt_manager is not None:
+            retry_state.attempt_manager._driver_leave()  # noqa: SLF001
 
     @abstractmethod
     def __call__(
@@ -547,18 +803,29 @@ class Retrying(BaseRetrying):
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = self.iter(retry_state=retry_state)
+            try:
+                do = self.iter(retry_state=retry_state)
+            except BaseException as exc:
+                self._discard_attempt_scope(retry_state, exc)
+                raise
             if isinstance(do, DoAttempt):
+                attempt = AttemptManager(retry_state=retry_state)
+                attempt._ensure_scope()  # noqa: SLF001
                 try:
                     result = fn(*args, **kwargs)
                 except BaseException:
-                    retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    if retry_state.outcome is None:
+                        retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
-                    retry_state.set_result(result)
+                    if not attempt._captured:  # noqa: SLF001
+                        retry_state.set_result(result)
+                finally:
+                    attempt._driver_leave()  # noqa: SLF001
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
             else:
+                retry_state.finalize_attempt(success=True)
                 return do  # type: ignore[no-any-return]
 
 
@@ -620,6 +887,53 @@ class RetryCallState:
         self.next_action: RetryAction | None = None
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
+        #: Undo bookkeeping for the attempt currently being executed.
+        self.attempt_scope: AttemptScope | None = None
+        #: Manager handle for the attempt currently being executed.
+        self.attempt_manager: AttemptManager | None = None
+
+    def add_undo_action(
+        self, action: t.Any, *args: t.Any, **kwargs: t.Any
+    ) -> UndoAction:
+        scope = self.attempt_scope
+        if scope is None or not scope.active:
+            scope = current_scope()
+        if scope is None:
+            raise RuntimeError("no active attempt to register an undo action on")
+        return scope.add_undo_action(action, *args, **kwargs)
+
+    add_undo = register_undo = register_undo_action = add_undo_action
+    add_rollback = add_rollback_action = register_rollback = add_undo_action
+    register_rollback_action = stage_undo = defer_undo = add_undo_action
+    on_rollback = add_cleanup = add_undo_action
+
+    def request_retry(
+        self,
+        target: t.Any = None,
+        exception: BaseException | None = None,
+        **kwargs: t.Any,
+    ) -> t.NoReturn:
+        if target is None:
+            target = self.attempt_manager or self.attempt_scope or self
+        raise RetryRequest(target=target, exception=exception, **kwargs)
+
+    request_redo = request_rerun = request_retry
+    retry_attempt = redo_attempt = rerun_attempt = request_retry
+    retry_upper = redo_upper = rerun_upper = request_retry
+    request_retry_of = request_redo_of = request_rerun_of = request_retry
+
+    def make_retry_request(
+        self,
+        target: t.Any = None,
+        exception: BaseException | None = None,
+        **kwargs: t.Any,
+    ) -> RetryRequest:
+        if target is None:
+            target = self.attempt_manager or self.attempt_scope or self
+        return RetryRequest(target=target, exception=exception, **kwargs)
+
+    make_redo_request = make_rerun_request = make_retry_request
+    new_retry_request = create_retry_request = make_retry_request
 
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
@@ -639,10 +953,63 @@ class RetryCallState:
         return self.outcome_timestamp - self.start_time
 
     def prepare_for_next_attempt(self) -> None:
+        # Every completed attempt settles its own scope before the next try.
+        if self.attempt_scope is not None:
+            self._finish_attempt(
+                success=self.outcome is not None and not self.outcome.failed
+            )
         self.outcome = None
         self.outcome_timestamp = None
         self.attempt_number += 1
         self.next_action = None
+        self.attempt_scope = None
+        self.attempt_manager = None
+
+    def _finish_attempt(self, success: bool) -> list[BaseException]:
+        scope = self.attempt_scope
+        errors: list[BaseException] = []
+        if scope is not None:
+            if success and not scope.published:
+                scope.completed = True
+                if scope.parent is not None:
+                    scope.parent.adopt(scope)
+                else:
+                    scope.active = False
+            elif not success:
+                errors = scope.rollback()
+        if self.attempt_manager is not None:
+            self.attempt_manager._driver_leave()  # noqa: SLF001
+        return errors
+
+    def finalize_attempt(self, success: bool) -> list[BaseException]:
+        """Settle the last attempt, rolling it back on failure."""
+        return self._finish_attempt(success)
+
+    def start_attempt_scope(self, manager: "AttemptManager") -> AttemptScope:
+        scope = AttemptScope(self, manager)
+        self.attempt_scope = scope
+        self.attempt_manager = manager
+        push_scope(scope)
+        return scope
+
+    def rollback(self) -> list[BaseException]:
+        scope = self.attempt_scope
+        if scope is None:
+            scope = current_scope()
+        if scope is None:
+            return []
+        return scope.rollback()
+
+    undo = rollback
+
+    def publish(self) -> None:
+        scope = self.attempt_scope
+        if scope is None:
+            scope = current_scope()
+        if scope is not None:
+            scope.publish()
+
+    commit = publish
 
     def set_result(self, val: t.Any) -> None:
         ts = time.monotonic()
@@ -817,23 +1184,38 @@ __all__ = [
     "NO_RESULT",
     "AsyncRetrying",
     "AttemptManager",
+    "AttemptScope",
     "BaseAction",
     "BaseRetrying",
     "DoAttempt",
     "DoSleep",
     "Future",
+    "RedoRequest",
+    "RerunRequest",
     "RetryAction",
     "RetryCallState",
     "RetryError",
+    "RetryRequest",
     "Retrying",
+    "RollbackError",
     "TryAgain",
+    "UndoAction",
+    "UndoError",
     "WrappedFn",
+    "add_undo",
+    "add_undo_action",
     "after_log",
     "after_nothing",
     "before_log",
     "before_nothing",
     "before_sleep_log",
     "before_sleep_nothing",
+    "current_attempt",
+    "current_scope",
+    "get_current_attempt",
+    "is_retry_request",
+    "publish",
+    "register_undo",
     "retry",
     "retry_all",
     "retry_always",
