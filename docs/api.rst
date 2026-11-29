@@ -77,6 +77,27 @@ details.
 
         The document's id
 
+``tinydb.draft``
+----------------
+
+.. autoclass:: tinydb.draft.Draft
+    :members:
+    :member-order: bysource
+
+.. autoclass:: tinydb.draft.Preview
+    :members:
+    :member-order: bysource
+
+.. autoclass:: tinydb.draft.DraftConflict
+    :members:
+    :member-order: bysource
+
+.. autoclass:: tinydb.draft.DraftPreviewConflict
+    :show-inheritance:
+
+.. autoclass:: tinydb.draft.DraftRowReplacementConflict
+    :show-inheritance:
+
 ``tinydb.queries``
 ------------------
 

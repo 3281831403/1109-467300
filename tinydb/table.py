@@ -3,7 +3,15 @@ This module implements tables, the central place for accessing and manipulating
 data in TinyDB.
 """
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, MutableMapping
+import copy
+import threading
+from collections.abc import (
+    Callable,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableMapping,
+)
 from typing import (
     NoReturn,
     Optional,
@@ -12,6 +20,7 @@ from typing import (
     overload
 )
 
+from .draft import Draft
 from .queries import QueryLike
 from .storages import Storage
 from .utils import LRUCache
@@ -108,6 +117,20 @@ class Table:
             = self.query_cache_class(capacity=cache_size)
 
         self._next_id: Optional[int] = None
+
+        # Protects read-modify-write cycles.  Draft validation and rule
+        # evaluation deliberately run *without* this lock so that slow
+        # conditions never block normal reads or writes.
+        self._lock = threading.RLock()
+
+        # Monotonic counter used to detect documents that were removed and
+        # then inserted again under the same document ID.  Regular updates
+        # keep the token, while a removal drops it and an insertion allocates
+        # a fresh one.  Drafts compare these tokens when committing.
+        self._generation_counter = 0
+        self._generations: dict[int, int] = {}
+        self._version = 0
+
         # Only persist a brand-new empty table. Never clear existing documents
         # when reopen/construct with persist_empty=True (see issue #636).
         if persist_empty and not self._read_table():
@@ -815,40 +838,166 @@ class Table:
         document class, as the table data will *not* be returned to the user.
         """
 
-        tables = self._storage.read()
+        with self._lock:
+            tables = self._storage.read()
 
+            if tables is None:
+                # The database is empty
+                tables = {}
+
+            try:
+                raw_table = tables[self.name]
+            except KeyError:
+                # The table does not exist yet, so it is empty
+                raw_table = {}
+
+            # Convert the document IDs to the document ID class.
+            # This is required as the rest of TinyDB expects the document IDs
+            # to be an instance of ``self.document_id_class`` but the storage
+            # might convert dict keys to strings.
+            table = {
+                self.document_id_class(doc_id): doc
+                for doc_id, doc in raw_table.items()
+            }
+
+            # Remember which documents existed before the update so that we
+            # can keep their identity tokens.  New documents get a fresh
+            # token below, which is how drafts detect a document that was
+            # removed and re-inserted under the same ID.
+            before = dict(table)
+
+            # Perform the table update operation
+            updater(table)
+
+            # Convert the document IDs back to strings.
+            # This is required as some storages (most notably the JSON file
+            # format) don't support IDs other than strings.
+            tables[self.name] = {
+                str(doc_id): doc
+                for doc_id, doc in table.items()
+            }
+
+            # Write the newly updated data back to the storage
+            self._storage.write(tables)
+
+            self._sync_generations(before, table)
+
+            # Clear the query cache, as the table contents have changed
+            self.clear_cache()
+
+    def _allocate_generation(self) -> int:
+        with self._lock:
+            self._generation_counter += 1
+            return self._generation_counter
+
+    def _sync_generations(self, before: Mapping, after: Mapping) -> None:
+        """
+        Keep the per-document identity tokens in sync with the table.
+
+        Documents that survive an update keep their token.  Documents that
+        disappeared lose it, and new documents (including ones inserted again
+        under a previously removed ID) receive a fresh token because the
+        removal already dropped the old token from :attr:`_generations`.
+        """
+
+        after_ids = set(after)
+
+        for doc_id in list(self._generations):
+            if doc_id not in after_ids:
+                del self._generations[doc_id]
+
+        for doc_id in after_ids:
+            if doc_id not in self._generations:
+                self._generations[doc_id] = self._allocate_generation()
+
+        # Every write invalidates any in-flight draft validation.
+        self._version += 1
+
+    def _snapshot_state(self):
+        """
+        Return a consistent snapshot of the committed table.
+
+        Returns ``(documents, generations, version)`` where ``documents`` maps
+        document IDs to deep copies of the stored documents.
+        """
+
+        with self._lock:
+            return self._snapshot_state_locked()
+
+    def _snapshot_state_locked(self):
+        raw = self._read_table()
+
+        documents: dict[int, dict] = {}
+        generations: dict[int, int] = {}
+
+        for key, doc in raw.items():
+            doc_id = self.document_id_class(key)
+            documents[doc_id] = copy.deepcopy(dict(doc))
+            generation = self._generations.get(doc_id)
+            if generation is None:
+                generation = self._allocate_generation()
+                self._generations[doc_id] = generation
+            generations[doc_id] = generation
+
+        # Drop tokens for documents that no longer exist (for example after
+        # external storage changes).
+        for doc_id in list(self._generations):
+            if doc_id not in documents:
+                del self._generations[doc_id]
+
+        return documents, generations, self._version
+
+    def _write_documents_locked(self, documents: Mapping[int, Mapping],
+                                generations: Optional[Mapping[int, int]] = None
+                                ) -> None:
+        """
+        Atomically replace the table contents with ``documents``.
+
+        The caller must hold :attr:`_lock`.  The query cache is always
+        cleared, so searches that were cached before the write observe the new
+        documents immediately.  When ``generations`` is given, those identity
+        tokens are kept for the written documents (used by draft commits so
+        that later drafts still detect row replacements).
+        """
+
+        tables = self._storage.read()
         if tables is None:
-            # The database is empty
             tables = {}
 
-        try:
-            raw_table = tables[self.name]
-        except KeyError:
-            # The table does not exist yet, so it is empty
-            raw_table = {}
+        before = set(self._generations)
 
-        # Convert the document IDs to the document ID class.
-        # This is required as the rest of TinyDB expects the document IDs
-        # to be an instance of ``self.document_id_class`` but the storage
-        # might convert dict keys to strings.
-        table = {
-            self.document_id_class(doc_id): doc
-            for doc_id, doc in raw_table.items()
-        }
-
-        # Perform the table update operation
-        updater(table)
-
-        # Convert the document IDs back to strings.
-        # This is required as some storages (most notably the JSON file format)
-        # don't support IDs other than strings.
         tables[self.name] = {
-            str(doc_id): doc
-            for doc_id, doc in table.items()
+            str(doc_id): copy.deepcopy(dict(doc))
+            for doc_id, doc in documents.items()
         }
-
-        # Write the newly updated data back to the storage
         self._storage.write(tables)
 
-        # Clear the query cache, as the table contents have changed
+        after = set(documents)
+        self._sync_generations(before, documents)
+
+        if generations is not None:
+            for doc_id in after:
+                if doc_id in generations:
+                    self._generations[doc_id] = generations[doc_id]
+
+        # The query cache can contain results computed before the commit.
+        # Clearing it guarantees that even cached searches see the newly
+        # committed documents.
         self.clear_cache()
+
+    def draft(self) -> Draft:
+        """
+        Open a previewable draft based on the current committed documents.
+
+        Changes staged in the draft are not visible to ordinary reads or
+        writes until :meth:`~tinydb.draft.Draft.commit` succeeds.
+
+        .. versionadded:: 4.10
+        """
+
+        return Draft(self)
+
+    # Convenience aliases for opening a draft.
+    begin_draft = draft
+    open_draft = draft
+    new_draft = draft

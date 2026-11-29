@@ -693,6 +693,49 @@ of these ways:
     # Using the close function
     db.close()
 
+Drafts
+------
+
+A draft lets you stage field changes, preview the result, and only write the
+changes when you are ready.  Drafts are created from a table and start from
+the committed documents at the moment they are opened:
+
+.. code-block:: python
+
+    draft = table.draft()
+
+    # Stage changes by document ID
+    draft.update({'on_shelf': False}, doc_id=12)
+    draft.set(19, {'on_shelf': True})
+
+    # Preview by query and selected fields
+    candidates = (where('store') == 'north') & (where('on_shelf') == False)
+    rows = draft.preview(candidates, ['sku'])
+    print([row['sku'] for row in rows])
+
+    # Validate every preview against the latest data and write atomically
+    draft.commit()
+
+Each preview is an independent snapshot: it sees the committed documents from
+when the draft was opened plus the draft changes made before the preview.
+Calling ``preview`` again with the same condition simply evaluates the current
+draft content again.  Returned rows are copies, so modifying them does not
+change the draft or the table.
+
+When ``commit`` runs, every preview is replayed in its original order against
+the current committed data.  If a preview's rows (including their row numbers)
+or displayed fields changed, or if a document the draft edits was removed and
+inserted again under the same ID, :class:`~tinydb.draft.DraftConflict` is
+raised and no part of the draft is written.  Other writers' changes to fields
+the draft does not touch are kept.
+
+:meth:`~tinydb.table.Table.draft` can also be used as a context manager, which
+commits on success and discards the draft when an exception is raised::
+
+    with table.draft() as draft:
+        draft.set(12, {'on_shelf': False})
+        draft.preview(where('store') == 'north', ['sku'])
+
 .. _mypy_type_checking:
 
 MyPy Type Checking
