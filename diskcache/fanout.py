@@ -9,7 +9,25 @@ import sqlite3
 import tempfile
 import time
 
-from .core import DEFAULT_SETTINGS, ENOVAL, Cache, Disk, Timeout
+from .core import (
+    BATCH_DRAFT,
+    BATCH_EXPIRED,
+    BATCH_MISSING,
+    BATCH_PUBLISHED,
+    BATCH_RETIRED,
+    ENTRY_BLOB,
+    ENTRY_INLINE,
+    ENTRY_REMOVED,
+    TICKET_OPEN,
+    DEFAULT_SETTINGS,
+    ENOVAL,
+    BatchDraft,
+    BatchTicket,
+    Cache,
+    Disk,
+    NoBatchAvailable,
+    Timeout,
+)
 from .persistent import Deque, Index
 
 
@@ -682,6 +700,288 @@ class FanoutCache:
             index = Index.fromcache(cache)
             _indexes[name] = index
             return index
+
+
+    # ------------------------------------------------------------------
+    # Settlement batches
+    # ------------------------------------------------------------------
+    #
+    # Shard zero is the coordinator: it owns batch metadata and read
+    # tickets. Every batch entry and blob lives on the shard selected by
+    # the key hash, so large payloads never cross shard boundaries and the
+    # ordinary write shards stay available while a transfer is in flight.
+
+    def _batch_coord(self):
+        return self._shards[0]
+
+    def _batch_ensure(self):
+        """Create the batch tables on every shard on first batch use."""
+        for shard in self._shards:
+            shard._batch_ensure()
+
+    def _batch_table_exists(self):
+        return self._shards[0]._batch_table_exists()
+
+    def _batch_owner(self, key):
+        index = self._hash(key) % self._count
+        return index, self._shards[index]
+
+    def open_batch(
+        self, batch_id, point, parent=None, inherit=(), retry=False
+    ):
+        """Open a new settlement batch draft.
+
+        See :meth:`Cache.open_batch` for semantics. Inherited entries are
+        snapshotted directly inside their owner shards without reading or
+        rewriting the payload files.
+
+        """
+        self._batch_ensure()
+        coord = self._batch_coord()
+        coord._batch_shard_create(batch_id, point, retry)
+
+        try:
+            if parent is not None:
+                if coord._batch_shard_status(parent) != BATCH_PUBLISHED:
+                    raise NoBatchAvailable(
+                        'batch %r is not published' % (parent,)
+                    )
+
+                for key in inherit:
+                    index, shard = self._batch_owner(key)
+                    entry = shard._batch_shard_find(parent, key)
+
+                    if (
+                        entry is None
+                        or entry['state'] == ENTRY_REMOVED
+                    ):
+                        raise KeyError(key)
+
+                    entry['shard'] = index
+                    shard._batch_shard_inherit(
+                        batch_id, key, entry, retry
+                    )
+        except BaseException:
+            for shard in self._shards:
+                with cl.suppress(Exception):
+                    shard._batch_shard_drop_entries(batch_id, retry)
+            with cl.suppress(Exception):
+                coord._batch_shard_delete_batch(batch_id, retry)
+            raise
+
+        return BatchDraft(coord, batch_id, point, self)
+
+    def batch_set(
+        self,
+        batch_id,
+        key,
+        value,
+        expire=None,
+        read=False,
+        expire_at=None,
+        retry=False,
+    ):
+        """Submit a value to an open batch draft on the key's shard."""
+        self._batch_ensure()
+        coord = self._batch_coord()
+
+        if coord._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError('batch %r is not open' % (batch_id,))
+
+        index, shard = self._batch_owner(key)
+        fields = shard._batch_blob_put(
+            key, value, read, expire, expire_at, retry
+        )
+        fields['shard'] = index
+
+        try:
+            shard._batch_shard_upsert(batch_id, key, fields, retry)
+        except BaseException:
+            if fields['filename'] is not None:
+                shard._batch_blob_release(fields['filename'], retry)
+            raise
+
+        return True
+
+    def batch_remove(self, batch_id, key, retry=False):
+        """Explicitly remove an inherited or submitted key from a draft."""
+        self._batch_ensure()
+        coord = self._batch_coord()
+
+        if coord._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError('batch %r is not open' % (batch_id,))
+
+        _, shard = self._batch_owner(key)
+        return shard._batch_shard_remove(batch_id, key, retry)
+
+    def publish_batch(self, batch_id, retry=False):
+        """Publish a batch once every shard holds complete entries."""
+        self._batch_ensure()
+        coord = self._batch_coord()
+
+        if coord._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError('batch %r is not open' % (batch_id,))
+
+        count = sum(
+            shard._batch_shard_entry_count(batch_id)
+            for shard in self._shards
+        )
+
+        if count == 0:
+            raise RuntimeError(
+                'batch %r is incomplete: no entries submitted'
+                % (batch_id,)
+            )
+
+        coord._batch_shard_publish(batch_id, retry)
+        return True
+
+    def discard_batch(self, batch_id, retry=False):
+        """Abandon a draft and release every value it holds."""
+        self._batch_ensure()
+        coord = self._batch_coord()
+
+        if coord._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError('batch %r is not open' % (batch_id,))
+
+        for shard in self._shards:
+            shard._batch_shard_drop_entries(batch_id, retry)
+
+        coord._batch_shard_delete_batch(batch_id, retry)
+        return True
+
+    def retire_batch(self, batch_id, retry=False):
+        """Retire a published batch; existing tickets stay readable."""
+        self._batch_ensure()
+        coord = self._batch_coord()
+
+        if coord._batch_shard_status(batch_id) != BATCH_PUBLISHED:
+            raise ValueError(
+                'batch %r is not published' % (batch_id,)
+            )
+
+        coord._batch_shard_retire(batch_id, retry)
+        return True
+
+    def ticket(self, batch=None, retry=False):
+        """Issue a read ticket for `batch` or the latest published batch."""
+        if not self._batch_table_exists():
+            raise NoBatchAvailable('no published batch available')
+
+        coord = self._batch_coord()
+
+        if batch is None:
+            batch = coord._batch_shard_latest()
+        else:
+            try:
+                status = coord._batch_shard_status(batch)
+            except KeyError:
+                raise NoBatchAvailable(
+                    'batch %r is not published' % (batch,)
+                ) from None
+
+            if status != BATCH_PUBLISHED:
+                raise NoBatchAvailable(
+                    'batch %r is not published' % (batch,)
+                )
+
+        ticket_id = coord._batch_shard_insert_ticket(batch, retry)
+        return BatchTicket(coord, ticket_id, batch, self)
+
+    def open_ticket(self, ticket_id):
+        """Reattach to a previously issued ticket by its integer id."""
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        coord = self._batch_coord()
+        row = coord._batch_shard_ticket_row(ticket_id)
+
+        if row is None or row[1] != TICKET_OPEN:
+            raise KeyError(ticket_id)
+
+        return BatchTicket(coord, ticket_id, row[0], self)
+
+    def ticket_get(self, ticket_id, key, read=False, retry=False):
+        """Read `key` through a ticket using the key's owner shard.
+
+        Returns BATCH_MISSING, BATCH_EXPIRED, or the stored value (which
+        may be None).
+
+        """
+        # pylint: disable=unused-argument
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        coord = self._batch_coord()
+        row = coord._batch_shard_ticket_row(ticket_id)
+
+        if row is None or row[1] != TICKET_OPEN:
+            raise KeyError(ticket_id)
+
+        batch_id = row[0]
+        point = coord._batch_shard_point(batch_id)
+        _, shard = self._batch_owner(key)
+        entry = shard._batch_shard_find(batch_id, key)
+
+        if entry is None or entry['state'] == ENTRY_REMOVED:
+            return BATCH_MISSING
+
+        if (
+            entry['expire_time'] is not None
+            and entry['expire_time'] <= point
+        ):
+            return BATCH_EXPIRED
+
+        if entry['state'] == ENTRY_INLINE:
+            return shard.disk.fetch(
+                entry['mode'], None, entry['value'], read
+            )
+
+        return shard._batch_blob_fetch(
+            entry['filename'], entry['mode'], read
+        )
+
+    def ticket_close(self, ticket_id, retry=False):
+        """Settle a ticket so its batch can become reclaimable."""
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        return self._batch_coord()._batch_shard_close_ticket(
+            ticket_id, retry
+        )
+
+    def reclaim_mark(self, limit=100, retry=False):
+        """Mark retired batches with no open tickets for reclamation."""
+        if not self._batch_table_exists():
+            return 0
+
+        coord = self._batch_coord()
+        candidates = coord._batch_shard_reclaim_candidates(limit)
+
+        for batch_id in candidates:
+            for shard in self._shards:
+                shard._batch_shard_drop_entries(batch_id, retry)
+            coord._batch_shard_delete_batch(batch_id, retry)
+
+        return len(candidates)
+
+    def reclaim_delete(self, limit=100, retry=False):
+        """Physically delete pending blob files across every shard."""
+        if not self._batch_table_exists():
+            return 0
+
+        removed = 0
+
+        for shard in self._shards:
+            removed += shard._batch_blob_pending_delete(limit, retry)
+
+        return removed
+
+    def reclaim_batches(self, limit=100, retry=False):
+        """Run both reclamation phases and return (batches, files) counts."""
+        batches = self.reclaim_mark(limit, retry)
+        files = self.reclaim_delete(limit, retry)
+        return batches, files
 
 
 FanoutCache.memoize = Cache.memoize  # type: ignore

@@ -5,6 +5,7 @@ import codecs
 import contextlib as cl
 import errno
 import functools as ft
+import hashlib
 import io
 import json
 import os
@@ -38,6 +39,28 @@ class Constant(tuple):
 DBNAME = 'cache.db'
 ENOVAL = Constant('ENOVAL')
 UNKNOWN = Constant('UNKNOWN')
+
+BATCH_MISSING = Constant('BATCH_MISSING')
+BATCH_EXPIRED = Constant('BATCH_EXPIRED')
+
+BATCH_DRAFT = 0
+BATCH_PUBLISHED = 1
+BATCH_RETIRED = 2
+
+TICKET_OPEN = 0
+TICKET_CLOSED = 1
+
+# Status values used by the Blobs table to coordinate reclamation across
+# processes. Orphan blobs are first marked "pending" (eligible for deletion)
+# and only physically removed in a later pass, so a concurrent submission of
+# identical content can still claim the file before it is unlinked.
+BLOB_LIVE = 0
+BLOB_PENDING = 1
+
+# Entry states recorded in BatchEntries.state.
+ENTRY_REMOVED = 0
+ENTRY_INLINE = 1
+ENTRY_BLOB = 2
 
 MODE_NONE = 0
 MODE_RAW = 1
@@ -533,6 +556,10 @@ class Cache:
             'CREATE INDEX IF NOT EXISTS Cache_expire_time ON'
             ' Cache (expire_time) WHERE expire_time IS NOT NULL'
         )
+
+        # Batch tables are created lazily on first use so caches that only
+        # rely on ordinary get/set keep their baseline disk footprint.
+        self._batch_ready = False
 
         query = EVICTION_POLICY[self.eviction_policy]['init']
 
@@ -1960,6 +1987,30 @@ class Cache:
                     if fix:
                         sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
 
+                # Batch blobs are reference-counted files outside the Cache
+                # table but must still count as known files.
+
+                if self._batch_table_exists():
+                    blob_rows = sql(
+                        'SELECT filename FROM Blobs'
+                        ' WHERE filename IS NOT NULL'
+                    ).fetchall()
+
+                    for (filename,) in blob_rows:
+                        full_path = op.join(self._directory, filename)
+                        filenames.add(full_path)
+
+                        if not op.exists(full_path):
+                            warnings.warn(
+                                'batch blob file not found: %s' % full_path
+                            )
+
+                            if fix:
+                                sql(
+                                    'DELETE FROM Blobs WHERE filename = ?',
+                                    (filename,),
+                                )
+
                 # Check file system against Cache.filename.
 
                 for dirpath, _, files in os.walk(self._directory):
@@ -2453,3 +2504,893 @@ class Cache:
 
         setattr(self, key, value)
         return value
+
+    # ------------------------------------------------------------------
+    # Settlement batches
+    # ------------------------------------------------------------------
+    #
+    # The batch feature keeps its data in separate tables so that ordinary
+    # get/set/cleanup operations are unaffected. Large values are stored as
+    # files exactly like Cache values but are tracked by the Blobs table.
+    # Each blob is content-addressed by a SHA-256 digest and reference
+    # counted: identical payloads submitted to different batches share one
+    # file, and the file is only reclaimed once the last batch or read
+    # ticket needing it is gone.
+
+    def _batch_ensure(self):
+        """Create the batch tables on first use by this cache instance."""
+        if self._batch_ready:
+            return
+
+        self._batch_init(self._sql)
+        self._batch_ready = True
+
+    def _batch_table_exists(self):
+        """Return whether another client has created the Blobs table."""
+        rows = self._sql(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table'"
+            " AND name = 'Blobs'"
+        ).fetchall()
+        exists = bool(rows)
+        self._batch_ready = exists
+        return exists
+
+    def _batch_init(self, sql):
+        """Create the batch tables and indexes if they do not exist."""
+        sql(
+            'CREATE TABLE IF NOT EXISTS Blobs ('
+            ' filename TEXT PRIMARY KEY,'
+            ' hash BLOB,'
+            ' size INTEGER,'
+            ' mode INTEGER,'
+            ' refs INTEGER NOT NULL,'
+            ' status INTEGER NOT NULL)'
+        )
+        sql('CREATE INDEX IF NOT EXISTS Blobs_hash ON Blobs(hash)')
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS Batches ('
+            ' id INTEGER PRIMARY KEY,'
+            ' point REAL NOT NULL,'
+            ' status INTEGER NOT NULL,'
+            ' created REAL NOT NULL,'
+            ' published REAL,'
+            ' retired REAL)'
+        )
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS BatchEntries ('
+            ' batch_id INTEGER NOT NULL,'
+            ' shard INTEGER NOT NULL DEFAULT 0,'
+            ' key BLOB NOT NULL,'
+            ' raw INTEGER NOT NULL,'
+            ' state INTEGER NOT NULL,'
+            ' mode INTEGER,'
+            ' value BLOB,'
+            ' filename TEXT,'
+            ' expire_time REAL)'
+        )
+        sql(
+            'CREATE UNIQUE INDEX IF NOT EXISTS BatchEntries_key ON'
+            ' BatchEntries(batch_id, key, raw)'
+        )
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS BatchTickets ('
+            ' ticket_id INTEGER PRIMARY KEY AUTOINCREMENT,'
+            ' batch_id INTEGER NOT NULL,'
+            ' created REAL NOT NULL,'
+            ' status INTEGER NOT NULL)'
+        )
+        sql(
+            'CREATE INDEX IF NOT EXISTS BatchTickets_batch ON'
+            ' BatchTickets(batch_id)'
+        )
+
+    def _batch_blob_put(
+        self, key, value, read, expire=None, expire_at=None, retry=False
+    ):
+        """Store a batch value, deduplicating large payloads by content.
+
+        Returns a dict of BatchEntries columns. Small (inline) values carry
+        the serialized database value directly; large values are written to
+        a file and registered in Blobs with a reference count of one.
+
+        """
+        now = time.time()
+
+        if expire_at is not None:
+            expire_time = expire_at
+        elif expire is not None:
+            expire_time = now + expire
+        else:
+            expire_time = None
+
+        size, mode, filename, db_value = self._disk.store(
+            value, read, key=key
+        )
+
+        if filename is None:
+            return {
+                'state': ENTRY_INLINE,
+                'shard': 0,
+                'mode': mode,
+                'value': db_value,
+                'filename': None,
+                'expire_time': expire_time,
+            }
+
+        digest = hashlib.sha256()
+        full_path = op.join(self._directory, filename)
+
+        with open(full_path, 'rb') as reader:
+            for chunk in iter(ft.partial(reader.read, 1 << 20), b''):
+                digest.update(chunk)
+
+        digest = digest.digest()
+
+        with self._transact(retry, filename) as (sql, cleanup):
+            rows = sql(
+                'SELECT filename, status FROM Blobs'
+                ' WHERE hash = ? AND mode = ? LIMIT 1',
+                (digest, mode),
+            ).fetchall()
+
+            if rows:
+                # Identical content already exists (possibly awaiting
+                # reclamation). Reuse it and drop the freshly written file.
+                ((other, status),) = rows
+                cleanup(filename)
+
+                if status == BLOB_PENDING:
+                    sql(
+                        'UPDATE Blobs SET status = ?, refs = refs + 1'
+                        ' WHERE filename = ?',
+                        (BLOB_LIVE, other),
+                    )
+                else:
+                    sql(
+                        'UPDATE Blobs SET refs = refs + 1'
+                        ' WHERE filename = ?',
+                        (other,),
+                    )
+
+                filename = other
+            else:
+                sql(
+                    'INSERT INTO Blobs('
+                    ' filename, hash, size, mode, refs, status'
+                    ') VALUES (?, ?, ?, ?, ?, ?)',
+                    (filename, digest, size, mode, 1, BLOB_LIVE),
+                )
+
+        return {
+            'state': ENTRY_BLOB,
+            'shard': 0,
+            'mode': mode,
+            'value': None,
+            'filename': filename,
+            'expire_time': expire_time,
+        }
+
+    def _batch_blob_release_sql(self, sql, filename):
+        """Drop a blob reference within an open transaction."""
+        rows = sql(
+            'SELECT refs FROM Blobs WHERE filename = ?',
+            (filename,),
+        ).fetchall()
+
+        if not rows:
+            return
+
+        ((refs,),) = rows
+
+        if refs <= 1:
+            sql(
+                'UPDATE Blobs SET refs = 0, status = ? WHERE filename = ?',
+                (BLOB_PENDING, filename),
+            )
+        else:
+            sql(
+                'UPDATE Blobs SET refs = refs - 1 WHERE filename = ?',
+                (filename,),
+            )
+
+    def _batch_blob_release(self, filename, retry=False):
+        """Drop a blob reference in this shard."""
+        with self._transact(retry) as (sql, _):
+            self._batch_blob_release_sql(sql, filename)
+
+    def _batch_blob_fetch(self, filename, mode, read):
+        """Fetch a blob value held in this shard."""
+        return self._disk.fetch(mode, filename, None, read)
+
+    def _batch_blob_pending_delete(self, limit, retry=False):
+        """Physically remove up to `limit` blobs awaiting reclamation."""
+        sql = self._sql
+        rows = sql(
+            'SELECT filename FROM Blobs WHERE status = ? LIMIT ?',
+            (BLOB_PENDING, limit),
+        ).fetchall()
+
+        removed = 0
+
+        for (filename,) in rows:
+            with self._transact(retry) as (txn_sql, _):
+                row = txn_sql(
+                    'SELECT status FROM Blobs WHERE filename = ?',
+                    (filename,),
+                ).fetchone()
+
+                if row is None or row[0] != BLOB_PENDING:
+                    continue
+
+                txn_sql(
+                    'DELETE FROM Blobs WHERE filename = ?',
+                    (filename,),
+                )
+
+            self._disk.remove(filename)
+            removed += 1
+
+        return removed
+
+    # Metadata helpers. These only touch the batch tables and work on the
+    # shard that owns the batch metadata (shard zero for FanoutCache).
+
+    def _batch_meta_create(self, sql, batch_id, point):
+        cur = sql(
+            'INSERT INTO Batches(id, point, status, created, published,'
+            ' retired) SELECT ?, ?, ?, ?, NULL, NULL'
+            ' WHERE NOT EXISTS (SELECT 1 FROM Batches WHERE id = ?)',
+            (batch_id, point, BATCH_DRAFT, time.time(), batch_id),
+        )
+
+        if cur.rowcount == 0:
+            raise ValueError('batch %r already exists' % (batch_id,))
+
+    def _batch_meta_status(self, sql, batch_id):
+        rows = sql(
+            'SELECT status FROM Batches WHERE id = ?',
+            (batch_id,),
+        ).fetchall()
+
+        if not rows:
+            raise KeyError(batch_id)
+
+        return rows[0][0]
+
+    def _batch_meta_require_status(self, sql, batch_id, status):
+        current = self._batch_meta_status(sql, batch_id)
+
+        if current != status:
+            raise ValueError(
+                'batch %r is not in status %r' % (batch_id, status)
+            )
+
+    def _batch_meta_latest(self, sql):
+        rows = sql(
+            'SELECT id FROM Batches WHERE status = ?'
+            ' ORDER BY id DESC LIMIT 1',
+            (BATCH_PUBLISHED,),
+        ).fetchall()
+
+        if not rows:
+            raise NoBatchAvailable('no published batch available')
+
+        return rows[0][0]
+
+    def _batch_meta_find_entry(self, sql, batch_id, key):
+        db_key, raw = self._disk.put(key)
+        rows = sql(
+            'SELECT state, shard, mode, value, filename, expire_time'
+            ' FROM BatchEntries WHERE batch_id = ? AND key = ? AND raw = ?',
+            (batch_id, db_key, raw),
+        ).fetchall()
+
+        if not rows:
+            return None
+
+        return {
+            'key': db_key,
+            'raw': raw,
+            'state': rows[0][0],
+            'shard': rows[0][1],
+            'mode': rows[0][2],
+            'value': rows[0][3],
+            'filename': rows[0][4],
+            'expire_time': rows[0][5],
+        }
+
+    def _batch_meta_upsert_entry(self, sql, batch_id, key, fields):
+        db_key, raw = self._disk.put(key)
+        sql(
+            'INSERT OR REPLACE INTO BatchEntries('
+            ' batch_id, shard, key, raw, state, mode, value, filename,'
+            ' expire_time'
+            ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                batch_id,
+                fields['shard'],
+                db_key,
+                raw,
+                fields['state'],
+                fields['mode'],
+                fields['value'],
+                fields['filename'],
+                fields['expire_time'],
+            ),
+        )
+
+    def _batch_meta_insert_removed(self, sql, batch_id, key):
+        db_key, raw = self._disk.put(key)
+        sql(
+            'INSERT OR REPLACE INTO BatchEntries('
+            ' batch_id, shard, key, raw, state, mode, value, filename,'
+            ' expire_time'
+            ') VALUES (?, 0, ?, ?, ?, NULL, NULL, NULL, NULL)',
+            (batch_id, db_key, raw, ENTRY_REMOVED),
+        )
+
+    def _batch_meta_entries(self, sql, batch_id):
+        return sql(
+            'SELECT state, shard, mode, value, filename, expire_time'
+            ' FROM BatchEntries WHERE batch_id = ?',
+            (batch_id,),
+        ).fetchall()
+
+    def _batch_meta_delete_batch(self, sql, batch_id):
+        sql(
+            'DELETE FROM BatchTickets WHERE batch_id = ?',
+            (batch_id,),
+        )
+        sql(
+            'DELETE FROM BatchEntries WHERE batch_id = ?',
+            (batch_id,),
+        )
+        sql('DELETE FROM Batches WHERE id = ?', (batch_id,))
+
+    def open_batch(
+        self, batch_id, point, parent=None, inherit=(), retry=False
+    ):
+        """Open a new settlement batch draft.
+
+        :param int batch_id: caller-chosen batch number
+        :param float point: settlement point used to judge inherited expiry
+        :param int parent: published batch to inherit keys from (default
+            None, no inheritance)
+        :param iterable inherit: keys inherited from `parent`; their values
+            are snapshotted when the batch opens, including absolute expiry
+        :param bool retry: retry if database timeout occurs
+        :return: :class:`BatchDraft`
+        :raises KeyError: if an inherited key is missing from `parent`
+        :raises NoBatchAvailable: if `parent` is not currently published
+        :raises ValueError: if `batch_id` is already used
+
+        """
+        self._batch_ensure()
+        self._batch_shard_create(batch_id, point, retry)
+
+        if parent is not None:
+            if self._batch_shard_status(parent) != BATCH_PUBLISHED:
+                self._batch_shard_delete_batch(batch_id, retry)
+                raise NoBatchAvailable(
+                    'batch %r is not published' % (parent,)
+                )
+
+            try:
+                for key in inherit:
+                    entry = self._batch_shard_find(parent, key)
+
+                    if entry is None or entry['state'] == ENTRY_REMOVED:
+                        raise KeyError(key)
+
+                    self._batch_shard_inherit(
+                        batch_id, key, entry, retry
+                    )
+            except BaseException:
+                self._batch_shard_drop_entries(batch_id, retry)
+                self._batch_shard_delete_batch(batch_id, retry)
+                raise
+
+        return BatchDraft(self, batch_id, point, self)
+
+    def batch_set(
+        self,
+        batch_id,
+        key,
+        value,
+        expire=None,
+        read=False,
+        expire_at=None,
+        retry=False,
+    ):
+        """Submit a value to an open batch draft.
+
+        Overwrites a previously submitted or inherited entry. Large values
+        are content-deduplicated against existing blob files.
+
+        :param float expire: relative seconds until the value expires
+        :param float expire_at: absolute expiry timestamp; takes precedence
+            over `expire`. The value is reported as BATCH_EXPIRED by a
+            ticket whose batch point is greater than or equal to it.
+
+        """
+        self._batch_ensure()
+        fields = self._batch_blob_put(
+            key, value, read, expire, expire_at, retry
+        )
+
+        try:
+            with self._transact(retry) as (sql, _):
+                self._batch_meta_require_status(
+                    sql, batch_id, BATCH_DRAFT
+                )
+                old = self._batch_meta_find_entry(sql, batch_id, key)
+
+                if old is not None and old['filename'] is not None:
+                    self._batch_blob_release_sql(sql, old['filename'])
+
+                self._batch_meta_upsert_entry(sql, batch_id, key, fields)
+        except BaseException:
+            if fields['filename'] is not None:
+                self._batch_blob_release(fields['filename'], retry)
+            raise
+
+        return True
+
+    def batch_remove(self, batch_id, key, retry=False):
+        """Explicitly remove an inherited or submitted key from a draft."""
+        self._batch_ensure()
+        if self._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError(
+                'batch %r is not open' % (batch_id,)
+            )
+
+        return self._batch_shard_remove(batch_id, key, retry)
+
+    def publish_batch(self, batch_id, retry=False):
+        """Publish a batch once all its entries are complete."""
+        self._batch_ensure()
+        if self._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError(
+                'batch %r is not open' % (batch_id,)
+            )
+
+        if self._batch_shard_entry_count(batch_id) == 0:
+            raise RuntimeError(
+                'batch %r is incomplete: no entries submitted'
+                % (batch_id,)
+            )
+
+        self._batch_shard_publish(batch_id, retry)
+        return True
+
+    def discard_batch(self, batch_id, retry=False):
+        """Abandon a draft and release every value it holds."""
+        self._batch_ensure()
+        if self._batch_shard_status(batch_id) != BATCH_DRAFT:
+            raise ValueError(
+                'batch %r is not open' % (batch_id,)
+            )
+
+        self._batch_shard_drop_entries(batch_id, retry)
+        self._batch_shard_delete_batch(batch_id, retry)
+        return True
+
+    def retire_batch(self, batch_id, retry=False):
+        """Retire a published batch.
+
+        Retired batches stop issuing new read tickets, but tickets already
+        handed out keep returning the batch's original results until closed.
+
+        """
+        self._batch_ensure()
+        if self._batch_shard_status(batch_id) != BATCH_PUBLISHED:
+            raise ValueError(
+                'batch %r is not published' % (batch_id,)
+            )
+
+        self._batch_shard_retire(batch_id, retry)
+        return True
+
+    def ticket(self, batch=None, retry=False):
+        """Issue a read ticket for `batch` or for the latest published batch.
+
+        :param int batch: batch number, or None for the latest published
+        :return: :class:`BatchTicket` whose integer id may be stored and
+            reused from another process via :meth:`open_ticket`
+        :raises NoBatchAvailable: if no published batch is available
+
+        """
+        if not self._batch_table_exists():
+            raise NoBatchAvailable('no published batch available')
+
+        if batch is None:
+            batch = self._batch_shard_latest()
+        else:
+            try:
+                status = self._batch_shard_status(batch)
+            except KeyError:
+                raise NoBatchAvailable(
+                    'batch %r is not published' % (batch,)
+                ) from None
+
+            if status != BATCH_PUBLISHED:
+                raise NoBatchAvailable(
+                    'batch %r is not published' % (batch,)
+                )
+
+        ticket_id = self._batch_shard_insert_ticket(batch, retry)
+        return BatchTicket(self, ticket_id, batch, self)
+
+    def open_ticket(self, ticket_id):
+        """Reattach to a previously issued ticket by its integer id."""
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        row = self._batch_shard_ticket_row(ticket_id)
+
+        if row is None or row[1] != TICKET_OPEN:
+            raise KeyError(ticket_id)
+
+        return BatchTicket(self, ticket_id, row[0], self)
+
+    def ticket_get(self, ticket_id, key, read=False, retry=False):
+        """Read `key` through a ticket.
+
+        :return: the stored value (which may be None), BATCH_MISSING if the
+            key is absent or explicitly removed, or BATCH_EXPIRED if the
+            value's absolute expiry is at or before the batch point
+
+        """
+        # pylint: disable=unused-argument
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        row = self._batch_shard_ticket_row(ticket_id)
+
+        if row is None or row[1] != TICKET_OPEN:
+            raise KeyError(ticket_id)
+
+        batch_id = row[0]
+        point = self._batch_shard_point(batch_id)
+        entry = self._batch_shard_find(batch_id, key)
+
+        if entry is None or entry['state'] == ENTRY_REMOVED:
+            return BATCH_MISSING
+
+        if (
+            entry['expire_time'] is not None
+            and entry['expire_time'] <= point
+        ):
+            return BATCH_EXPIRED
+
+        if entry['state'] == ENTRY_INLINE:
+            return self._disk.fetch(
+                entry['mode'], None, entry['value'], read
+            )
+
+        return self._batch_blob_fetch(
+            entry['filename'], entry['mode'], read
+        )
+
+    def ticket_close(self, ticket_id, retry=False):
+        """Settle a ticket so its batch can become reclaimable."""
+        if not self._batch_table_exists():
+            raise KeyError(ticket_id)
+
+        return self._batch_shard_close_ticket(ticket_id, retry)
+
+    def reclaim_mark(self, limit=100, retry=False):
+        """Mark retired batches with no open tickets for reclamation.
+
+        Drops batch metadata and releases blob references; orphaned blobs
+        move to the pending state but keep their files until
+        :meth:`reclaim_delete` runs. Returns the number of batches removed.
+
+        """
+        if not self._batch_table_exists():
+            return 0
+
+        candidates = self._batch_shard_reclaim_candidates(limit)
+
+        for batch_id in candidates:
+            self._batch_shard_drop_entries(batch_id, retry)
+            self._batch_shard_delete_batch(batch_id, retry)
+
+        return len(candidates)
+
+    def reclaim_delete(self, limit=100, retry=False):
+        """Physically delete blob files marked pending by reclaim_mark."""
+        if not self._batch_table_exists():
+            return 0
+
+        return self._batch_blob_pending_delete(limit, retry)
+
+    def reclaim_batches(self, limit=100, retry=False):
+        """Run both reclamation phases and return (batches, files) counts."""
+        batches = self.reclaim_mark(limit, retry)
+        files = self.reclaim_delete(limit, retry)
+        return batches, files
+
+    # Per-shard primitives used by FanoutCache. A single Cache behaves as a
+    # fanout with one shard, so the public methods above are built from the
+    # same operations. Each primitive assumes batch-level status checks have
+    # already been performed by the caller on the coordinator shard.
+
+    def _batch_shard_create(self, batch_id, point, retry=False):
+        with self._transact(retry) as (sql, _):
+            self._batch_meta_create(sql, batch_id, point)
+
+    def _batch_shard_status(self, batch_id):
+        return self._batch_meta_status(self._sql, batch_id)
+
+    def _batch_shard_latest(self):
+        return self._batch_meta_latest(self._sql)
+
+    def _batch_shard_point(self, batch_id):
+        rows = self._sql(
+            'SELECT point FROM Batches WHERE id = ?',
+            (batch_id,),
+        ).fetchall()
+
+        if not rows:
+            raise KeyError(batch_id)
+
+        return rows[0][0]
+
+    def _batch_shard_find(self, batch_id, key):
+        return self._batch_meta_find_entry(self._sql, batch_id, key)
+
+    def _batch_shard_upsert(self, batch_id, key, fields, retry=False):
+        with self._transact(retry) as (sql, _):
+            old = self._batch_meta_find_entry(sql, batch_id, key)
+
+            if old is not None and old['filename'] is not None:
+                self._batch_blob_release_sql(sql, old['filename'])
+
+            self._batch_meta_upsert_entry(sql, batch_id, key, fields)
+
+    def _batch_shard_inherit(self, batch_id, key, fields, retry=False):
+        """Snapshot an inherited entry, pinning its blob on this shard."""
+        with self._transact(retry) as (sql, _):
+            if fields['state'] == ENTRY_BLOB:
+                sql(
+                    'UPDATE Blobs SET refs = refs + 1'
+                    ' WHERE filename = ?',
+                    (fields['filename'],),
+                )
+
+            self._batch_meta_upsert_entry(sql, batch_id, key, fields)
+
+    def _batch_shard_remove(self, batch_id, key, retry=False):
+        with self._transact(retry) as (sql, _):
+            old = self._batch_meta_find_entry(sql, batch_id, key)
+
+            if old is None:
+                raise KeyError(key)
+
+            if old['filename'] is not None:
+                self._batch_blob_release_sql(sql, old['filename'])
+
+            self._batch_meta_insert_removed(sql, batch_id, key)
+
+    def _batch_shard_publish(self, batch_id, retry=False):
+        with self._transact(retry) as (sql, _):
+            sql(
+                'UPDATE Batches SET status = ?, published = ? WHERE id = ?',
+                (BATCH_PUBLISHED, time.time(), batch_id),
+            )
+
+    def _batch_shard_retire(self, batch_id, retry=False):
+        with self._transact(retry) as (sql, _):
+            sql(
+                'UPDATE Batches SET status = ?, retired = ? WHERE id = ?',
+                (BATCH_RETIRED, time.time(), batch_id),
+            )
+
+    def _batch_shard_insert_ticket(self, batch_id, retry=False):
+        with self._transact(retry) as (sql, _):
+            cur = sql(
+                'INSERT INTO BatchTickets(batch_id, created, status)'
+                ' VALUES (?, ?, ?)',
+                (batch_id, time.time(), TICKET_OPEN),
+            )
+            return cur.lastrowid
+
+    def _batch_shard_ticket_row(self, ticket_id):
+        rows = self._sql(
+            'SELECT batch_id, status FROM BatchTickets'
+            ' WHERE ticket_id = ?',
+            (ticket_id,),
+        ).fetchall()
+
+        if not rows:
+            return None
+
+        return rows[0]
+
+    def _batch_shard_close_ticket(self, ticket_id, retry=False):
+        with self._transact(retry) as (sql, _):
+            rows = sql(
+                'SELECT status FROM BatchTickets WHERE ticket_id = ?',
+                (ticket_id,),
+            ).fetchall()
+
+            if not rows or rows[0][0] != TICKET_OPEN:
+                raise KeyError(ticket_id)
+
+            sql(
+                'UPDATE BatchTickets SET status = ? WHERE ticket_id = ?',
+                (TICKET_CLOSED, ticket_id),
+            )
+
+    def _batch_shard_reclaim_candidates(self, limit):
+        rows = self._sql(
+            'SELECT id FROM Batches WHERE status = ? AND NOT EXISTS ('
+            ' SELECT 1 FROM BatchTickets t WHERE t.batch_id = Batches.id'
+            ' AND t.status = ?) LIMIT ?',
+            (BATCH_RETIRED, TICKET_OPEN, limit),
+        ).fetchall()
+        return [row[0] for row in rows]
+
+    def _batch_shard_drop_entries(self, batch_id, retry=False):
+        """Release blobs and delete entry rows held by this shard."""
+        with self._transact(retry) as (sql, _):
+            for entry in self._batch_meta_entries(sql, batch_id):
+                filename = entry[4]
+
+                if filename is not None:
+                    self._batch_blob_release_sql(sql, filename)
+
+            sql(
+                'DELETE FROM BatchEntries WHERE batch_id = ?',
+                (batch_id,),
+            )
+
+    def _batch_shard_delete_batch(self, batch_id, retry=False):
+        with self._transact(retry) as (sql, _):
+            self._batch_meta_delete_batch(sql, batch_id)
+
+    def _batch_shard_entry_count(self, batch_id):
+        return self._sql(
+            'SELECT COUNT(*) FROM BatchEntries WHERE batch_id = ?',
+            (batch_id,),
+        ).fetchone()[0]
+
+
+class NoBatchAvailable(Exception):
+    """Raised when no published batch can satisfy a ticket request."""
+
+
+class BatchDraft:
+    """Handle for an in-progress settlement batch.
+
+    Use as a context manager to discard the draft automatically if it is
+    still open when the block exits.
+
+    """
+
+    def __init__(self, cache, batch_id, point, facade=None):
+        self._cache = cache
+        self._facade = cache if facade is None else facade
+        self._batch_id = batch_id
+        self._point = point
+        self._open = True
+
+    @property
+    def id(self):
+        """Batch number."""
+        return self._batch_id
+
+    @property
+    def point(self):
+        """Settlement point declared when the batch was opened."""
+        return self._point
+
+    def _check_open(self):
+        if not self._open:
+            raise ValueError('batch %r is no longer open' % self._batch_id)
+
+    def set(
+        self,
+        key,
+        value,
+        expire=None,
+        read=False,
+        expire_at=None,
+        retry=False,
+    ):
+        """Submit or replace a value in the draft."""
+        self._check_open()
+        return self._facade.batch_set(
+            self._batch_id,
+            key,
+            value,
+            expire,
+            read,
+            expire_at,
+            retry,
+        )
+
+    def remove(self, key, retry=False):
+        """Explicitly remove an inherited or submitted key."""
+        self._check_open()
+        return self._facade.batch_remove(self._batch_id, key, retry)
+
+    def publish(self, retry=False):
+        """Publish the draft; the handle is closed afterwards."""
+        self._check_open()
+        result = self._facade.publish_batch(self._batch_id, retry)
+        self._open = False
+        return result
+
+    def discard(self, retry=False):
+        """Abandon the draft; the handle is closed afterwards."""
+        if not self._open:
+            return False
+
+        result = self._facade.discard_batch(self._batch_id, retry)
+        self._open = False
+        return result
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        if self._open:
+            self.discard()
+        return False
+
+
+class BatchTicket:
+    """Read ticket for an immutable published batch snapshot."""
+
+    def __init__(self, cache, ticket_id, batch_id, facade=None):
+        self._cache = cache
+        self._facade = cache if facade is None else facade
+        self._ticket_id = ticket_id
+        self._batch_id = batch_id
+
+    @property
+    def id(self):
+        """Persistent ticket id; safe to store and reuse across processes."""
+        return self._ticket_id
+
+    @property
+    def batch_id(self):
+        """Batch number this ticket reads."""
+        return self._batch_id
+
+    def get(self, key, read=False, retry=False):
+        """Read a key; see Cache.ticket_get for sentinel semantics."""
+        return self._facade.ticket_get(
+            self._ticket_id, key, read, retry
+        )
+
+    def read(self, key):
+        """Return an open binary file handle for a blob value."""
+        handle = self.get(key, read=True, retry=True)
+
+        if handle is BATCH_MISSING or handle is BATCH_EXPIRED:
+            raise KeyError(key)
+
+        return handle
+
+    def close(self, retry=False):
+        """Settle the ticket."""
+        return self._facade.ticket_close(self._ticket_id, retry)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.close()
+        return False
+
+    def __repr__(self):
+        return 'BatchTicket(ticket_id=%r, batch_id=%r)' % (
+            self._ticket_id,
+            self._batch_id,
+        )

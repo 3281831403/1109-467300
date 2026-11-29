@@ -6,14 +6,19 @@ The :doc:`tutorial` provides a helpful walkthrough of most methods.
 """
 
 from .core import (
+    BATCH_EXPIRED,
+    BATCH_MISSING,
     DEFAULT_SETTINGS,
     ENOVAL,
     EVICTION_POLICY,
     UNKNOWN,
+    BatchDraft,
+    BatchTicket,
     Cache,
     Disk,
     EmptyDirWarning,
     JSONDisk,
+    NoBatchAvailable,
     Timeout,
     UnknownFileWarning,
 )
@@ -31,7 +36,11 @@ from .recipes import (
 
 __all__ = [
     'Averager',
+    'BATCH_EXPIRED',
+    'BATCH_MISSING',
     'BoundedSemaphore',
+    'BatchDraft',
+    'BatchTicket',
     'Cache',
     'DEFAULT_SETTINGS',
     'Deque',
@@ -43,6 +52,7 @@ __all__ = [
     'Index',
     'JSONDisk',
     'Lock',
+    'NoBatchAvailable',
     'RLock',
     'Timeout',
     'UNKNOWN',
