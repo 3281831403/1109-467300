@@ -29,6 +29,14 @@ Container
 .. autoclass:: tomlkit.container.Container
 
 
+Release Orders
+--------------
+
+.. automodule:: tomlkit.release
+   :members:
+   :show-inheritance:
+
+
 TOML File
 ---------
 

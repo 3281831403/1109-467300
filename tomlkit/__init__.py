@@ -1,5 +1,8 @@
+from tomlkit.api import ReleaseOrder
+from tomlkit.api import ReleaseResult
 from tomlkit.api import TOMLDocument
 from tomlkit.api import aot
+from tomlkit.api import apply_release
 from tomlkit.api import array
 from tomlkit.api import boolean
 from tomlkit.api import comment
@@ -29,8 +32,11 @@ from tomlkit.api import ws
 
 __version__ = "0.15.2"
 __all__ = [
+    "ReleaseOrder",
+    "ReleaseResult",
     "TOMLDocument",
     "aot",
+    "apply_release",
     "array",
     "boolean",
     "comment",

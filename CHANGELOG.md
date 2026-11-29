@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add `tomlkit.apply_release()` (with `ReleaseOrder` and `ReleaseResult`) to apply a release order to a shared collector configuration: the sources it names are switched to a new address for both the old (`old_pool` under `[legacy]`) and the new (`new_pool` under `[current]`) collector generation, while every other source keeps the address each generation read before. The release picks the result with the fewest newly added source-level `endpoint` entries (bounded by `max_new_endpoints`), then the fewest changed pool addresses, keeps manually pinned endpoints, comments and layout untouched, and produces byte-identical output regardless of the release order's entry order. Invalid orders (duplicate or unknown sources, targets with a pinned endpoint, unresolvable pool references, an insufficient endpoint quota) raise an error naming the offenders and leave the document unchanged.
+
 ### Changed
 
 - Speed up repeated array appends by keeping existing indexes instead of rebuilding them.

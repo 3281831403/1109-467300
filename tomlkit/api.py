@@ -37,6 +37,9 @@ from tomlkit.items import Trivia
 from tomlkit.items import Whitespace
 from tomlkit.items import item as item
 from tomlkit.parser import Parser
+from tomlkit.release import ReleaseOrder as ReleaseOrder
+from tomlkit.release import ReleaseResult as ReleaseResult
+from tomlkit.release import apply_release as apply_release
 from tomlkit.toml_document import TOMLDocument as TOMLDocument
 
 
