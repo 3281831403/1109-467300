@@ -1,0 +1,26 @@
+---
+features:
+  - |
+    Added optional cross-process handover and takeover for the direct
+    invocation of ``Retrying`` and ``AsyncRetrying`` via the new
+    ``tenacity.handover`` module (``HandoverEngine`` /
+    ``AsyncHandoverEngine``). A run can be handed over while a confirmed
+    failure is being waited on and before the next read is issued; a new
+    process continues the same read sequence using the ``Handover`` record,
+    the scheduler's ``SchedulePlan`` credentials, a source-side
+    ``ReadRegistry`` and the confirmed downtime.
+  - |
+    Every remedial read keeps the read sequence number of the original run.
+    A read the previous process issued but never heard back from is recovered
+    through the registry (never accepted, accepted but pending, completed, or
+    temporarily unknown): pending/unknown answers are polled without issuing
+    another read, without invoking the business retry strategy and without
+    firing the exhaustion callback. The deadline gates only the initiation of
+    new reads, so an already accepted read can still be retrieved after it.
+  - |
+    Waiting credentials are bound to the exact failure receipt and the drawn
+    sample of the run. A wait carried over from another handover -- even one
+    with the same partition, read number and error code -- raises
+    ``PlanMismatch`` before any waiting, registry lookup or request.
+    Registered waits, confirmed results and the attempt cap are preserved
+    across takeovers, and past notifications and draws are not replayed.

@@ -809,23 +809,53 @@ def retry(*dargs: t.Any, **dkw: t.Any) -> t.Any:
 
 from tenacity.asyncio import AsyncRetrying  # noqa: E402
 
+# Cross-process handover / takeover support. Imported late because it builds on
+# the core Retrying machinery defined above.
+from tenacity.handover import (  # noqa: E402
+    AsyncHandoverEngine,
+    CommittedOutcome,
+    FailureReceipt,
+    Handover,
+    HandoverEngine,
+    HandoverFailure,
+    PlanMismatch,
+    ReadOutcome,
+    ReadReceipt,
+    ReadStatus,
+    RegisteredWait,
+    SchedulePlan,
+    failure_code_of,
+)
+
 if _has_tornado():
     from tenacity.tornadoweb import TornadoRetrying
 
 
 __all__ = [
     "NO_RESULT",
+    "AsyncHandoverEngine",
     "AsyncRetrying",
     "AttemptManager",
     "BaseAction",
     "BaseRetrying",
+    "CommittedOutcome",
     "DoAttempt",
     "DoSleep",
+    "FailureReceipt",
     "Future",
+    "Handover",
+    "HandoverEngine",
+    "HandoverFailure",
+    "PlanMismatch",
+    "ReadOutcome",
+    "ReadReceipt",
+    "ReadStatus",
+    "RegisteredWait",
     "RetryAction",
     "RetryCallState",
     "RetryError",
     "Retrying",
+    "SchedulePlan",
     "TryAgain",
     "WrappedFn",
     "after_log",
@@ -834,6 +864,7 @@ __all__ = [
     "before_nothing",
     "before_sleep_log",
     "before_sleep_nothing",
+    "failure_code_of",
     "retry",
     "retry_all",
     "retry_always",

@@ -82,3 +82,20 @@ Those functions can be used as the `wait` keyword argument of
 
 .. automodule:: tenacity.wait
    :members:
+
+Cross-process Handover
+----------------------
+
+A collection run can be handed from one process to the next while a confirmed
+failure is being waited on and before the next read is issued. Build a
+:class:`~tenacity.HandoverEngine` (or
+:class:`~tenacity.AsyncHandoverEngine`) around a ``Retrying`` /
+``AsyncRetrying`` controller and a source-side read registry. The new process
+takes over with the :class:`~tenacity.Handover` record, the scheduler's
+:class:`~tenacity.SchedulePlan` credentials and the confirmed downtime, then
+continues the same read sequence. A wait credential that belongs to another
+run raises :class:`~tenacity.PlanMismatch` before any waiting, lookup or
+request.
+
+.. automodule:: tenacity.handover
+   :members:
