@@ -47,6 +47,9 @@ __all__ = [
     'circular_shifts',
     'classify_unique',
     'collapse',
+    'comparison_update_rows',
+    'comparison_updates',
+    'ComparisonUpdates',
     'combination_index',
     'combination_with_replacement_index',
     'concurrent_tee',
@@ -113,6 +116,7 @@ __all__ = [
     'powerset_of_sets',
     'product_index',
     'raise_',
+    'review_updates',
     'random_ordered_range',
     'repeat_each',
     'repeat_last',
@@ -1020,3 +1024,199 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+
+# comparison_updates
+_ComparisonEvent: TypeAlias = (
+    Mapping[str, Any] | tuple[Any, ...] | list[Any] | int
+)
+
+class _ReviewColumn(Mapping[str, Any]):
+    sample: Any
+    reading: Any
+    status: str
+    def __init__(self, sample: Any, reading: Any, status: str) -> None: ...
+    @property
+    def source(self) -> Any: ...
+    @property
+    def source_sample(self) -> Any: ...
+    @property
+    def sample_number(self) -> Any: ...
+    @property
+    def value(self) -> Any: ...
+    @property
+    def reading_value(self) -> Any: ...
+    @property
+    def matched(self) -> bool: ...
+    @property
+    def found(self) -> bool: ...
+    @property
+    def waiting(self) -> bool: ...
+    @property
+    def missing(self) -> bool: ...
+    @property
+    def sources(self) -> tuple[Any]: ...
+    def __hash__(self) -> int: ...
+    def as_tuple(self) -> tuple[Any, Any]: ...
+    def __getitem__(self, key: str) -> Any: ...
+    def __iter__(self) -> Iterator[str]: ...
+    def __len__(self) -> int: ...
+    def get(self, key: Any, default: Any = ...) -> Any: ...
+
+class _ReviewRow(Mapping[str, Any]):
+    sample: Any
+    second: int
+    delay: int
+    ranks: tuple[int, ...]
+    columns: list[_ReviewColumn]
+    status: str
+    def __init__(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: tuple[int, ...],
+        columns: list[_ReviewColumn],
+        status: str,
+    ) -> None: ...
+    @property
+    def id(self) -> Any: ...
+    @property
+    def sample_number(self) -> Any: ...
+    @property
+    def time(self) -> int: ...
+    @property
+    def delay_seconds(self) -> int: ...
+    @property
+    def column_values(self) -> list[_ReviewColumn]: ...
+    @property
+    def sources(self) -> tuple[Any, ...]: ...
+    @property
+    def readings(self) -> tuple[Any, ...]: ...
+    @property
+    def statuses(self) -> tuple[str, ...]: ...
+    def __hash__(self) -> int: ...
+    @property
+    def anchor(self) -> int: ...
+    def as_tuple(
+        self,
+    ) -> tuple[Any, int, int, list[_ReviewColumn]]: ...
+    def __getitem__(self, key: str) -> Any: ...
+    def __iter__(self) -> Iterator[str]: ...
+    def __len__(self) -> int: ...
+    def get(self, key: Any, default: Any = ...) -> Any: ...
+
+class ComparisonUpdates:
+    max_delay: int | None
+    max_ranks: int | None
+    def __init__(
+        self,
+        max_delay: int | None = ...,
+        max_ranks: int | None = ...,
+        **kwargs: Any,
+    ) -> None: ...
+    def add_baseline(
+        self,
+        sample: Any,
+        second: int,
+        reading: Any,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    baseline = add_baseline
+    def add_sample(
+        self,
+        sample: Any,
+        second: int,
+        reading: Any,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def report_baseline(
+        self,
+        sample: Any,
+        second: int,
+        reading: Any,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def correction(
+        self,
+        retract: Iterable[Any] = ...,
+        add: Iterable[Any] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    correct = correction
+    def seal(self, second: int, generation: Any = ...) -> list[_ReviewRow]: ...
+    def close(
+        self, second: int, generation: Any = ...
+    ) -> list[_ReviewRow]: ...
+    def finalize(
+        self, second: int, generation: Any = ...
+    ) -> list[_ReviewRow]: ...
+    def seal_to(
+        self, second: int, generation: Any = ...
+    ) -> list[_ReviewRow]: ...
+    def advance_seal(
+        self, second: int, generation: Any = ...
+    ) -> list[_ReviewRow]: ...
+    def review(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def register(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def observe(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def register_review(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def add_review(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def review_row(
+        self,
+        sample: Any,
+        second: int,
+        delay: int,
+        ranks: Iterable[int] = ...,
+        generation: Any = ...,
+    ) -> list[_ReviewRow]: ...
+    def generation(self, key: Any = ...) -> Any: ...
+    def push(
+        self, kind: str, *args: Any, **kwargs: Any
+    ) -> list[_ReviewRow]: ...
+    def feed(self, event: _ComparisonEvent) -> list[_ReviewRow]: ...
+    def __call__(self, event: _ComparisonEvent) -> list[_ReviewRow]: ...
+
+def comparison_updates(
+    events: Iterable[_ComparisonEvent],
+    max_delay: int | None = ...,
+    max_ranks: int | None = ...,
+    **kwargs: Any,
+) -> Iterator[_ReviewRow]: ...
+
+review_updates = comparison_updates
+comparison_update_rows = comparison_updates

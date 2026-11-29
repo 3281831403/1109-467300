@@ -7514,3 +7514,459 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class ComparisonUpdatesTests(TestCase):
+    """Tests for ``comparison_updates()``"""
+
+    def rows(self, events, **kwargs):
+        return [
+            (
+                row.sample,
+                [(col.sample, col.reading, col.status) for col in row.columns],
+            )
+            for row in mi.comparison_updates(events, **kwargs)
+        ]
+
+    def test_example_sequence(self):
+        events = [
+            ('baseline', 'A', 10, None),
+            ('baseline', 'C', 18, 18),
+            ('seal', 15),
+            ('review', 'R', 50, 30, (1, 2, 1)),
+            ('review', 'S', 55, 30, (1,)),
+            ('review', 'T', 45, 28, (1, 2)),
+            ('correction', [(18, 'C')], [('C', 24, 18), ('B', 19, 19)]),
+            ('seal', 20),
+            ('correction', [(19, 'B')], [('X', 28, 28)]),
+            ('baseline', 'D', 40, 40),
+            ('seal', 50),
+            ('review', 'U', 60, 40, (1, 2, 1)),
+        ]
+        actual = self.rows(events, max_delay=40, max_ranks=2)
+        self.assertEqual(
+            actual,
+            [
+                (
+                    'R',
+                    [
+                        ('C', 18, 'matched'),
+                        ('A', None, 'matched'),
+                        ('C', 18, 'matched'),
+                    ],
+                ),
+                ('S', [('C', 18, 'matched')]),
+                ('T', [('A', None, 'matched'), (None, None, 'waiting')]),
+                (
+                    'R',
+                    [
+                        ('B', 19, 'matched'),
+                        ('A', None, 'matched'),
+                        ('B', 19, 'matched'),
+                    ],
+                ),
+                ('T', [('A', None, 'matched'), (None, None, 'missing')]),
+                (
+                    'U',
+                    [
+                        ('B', 19, 'matched'),
+                        ('A', None, 'matched'),
+                        ('B', 19, 'matched'),
+                    ],
+                ),
+            ],
+        )
+
+    def test_none_reading_is_a_match(self):
+        events = [
+            ('baseline', 'A', 10, None),
+            ('seal', 11),
+            ('review', 'R', 20, 5, (1,)),
+        ]
+        self.assertEqual(self.rows(events), [('R', [('A', None, 'matched')])])
+
+    def test_empty_ranks_yield_no_columns(self):
+        events = [
+            ('baseline', 'A', 10, 1),
+            ('review', 'R', 20, 5, ()),
+        ]
+        rows = list(mi.comparison_updates(events))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].columns, [])
+        self.assertEqual(rows[0].status, 'matched')
+
+    def test_repeated_ranks_preserve_declared_order(self):
+        events = [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 11, 'b'),
+            ('review', 'R', 20, 5, (2, 1, 2, 1)),
+        ]
+        rows = list(mi.comparison_updates(events))
+        self.assertEqual(
+            [(col.sample, col.reading) for col in rows[0].columns],
+            [('A', 'a'), ('B', 'b'), ('A', 'a'), ('B', 'b')],
+        )
+
+    def test_same_second_prefers_larger_sample(self):
+        events = [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 10, 'b'),
+            ('seal', 10),
+            ('review', 'R', 20, 5, (1, 2)),
+        ]
+        self.assertEqual(
+            self.rows(events),
+            [('R', [('B', 'b', 'matched'), ('A', 'a', 'matched')])],
+        )
+
+    def test_generations_are_independent(self):
+        events = [
+            ('baseline', 'g1', 'A', 10, 'a'),
+            ('baseline', 'g2', 'B', 10, 'b'),
+            ('review', 'g1', 'R1', 20, 5, (1,)),
+            ('review', 'g2', 'R2', 20, 5, (1,)),
+        ]
+        self.assertEqual(
+            self.rows(events),
+            [
+                ('R1', [('A', 'a', 'matched')]),
+                ('R2', [('B', 'b', 'matched')]),
+            ],
+        )
+
+    def test_seal_does_not_seal_other_generations(self):
+        events = [
+            ('baseline', 'g1', 'A', 10, 'a'),
+            ('baseline', 'g2', 'B', 30, 'b'),
+            ('seal', 'g1', 15),
+            ('review', 'g2', 'R', 40, 5, (1,)),
+        ]
+        self.assertEqual(self.rows(events), [('R', [('B', 'b', 'matched')])])
+
+    def test_backfilled_baselines_may_arrive_out_of_order(self):
+        events = [
+            ('baseline', 'C', 18, 'c'),
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 14, 'b'),
+            ('review', 'R', 25, 5, (1, 2, 3)),
+        ]
+        self.assertEqual(
+            self.rows(events),
+            [
+                (
+                    'R',
+                    [
+                        ('C', 'c', 'matched'),
+                        ('B', 'b', 'matched'),
+                        ('A', 'a', 'matched'),
+                    ],
+                )
+            ],
+        )
+
+    def test_correction_is_atomic(self):
+        events = [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 11, 'b'),
+            ('review', 'R', 20, 5, (1, 2)),
+            ('correction', [(11, 'B'), (999, 'Z')], [('C', 12, 'c')]),
+        ]
+        self.assertEqual(
+            self.rows(events),
+            [('R', [('B', 'b', 'matched'), ('A', 'a', 'matched')])],
+        )
+
+    def test_correction_moves_a_sample_to_another_second(self):
+        state = mi.ComparisonUpdates(max_delay=40, max_ranks=2)
+        for event in [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'C', 18, 'c'),
+            ('review', 'R', 20, 5, (1,)),
+        ]:
+            state.feed(event)
+        self.assertEqual(
+            state.feed(('correction', [(18, 'C')], [('C', 24, 'c')])),
+            [],
+        )
+        self.assertEqual(
+            [
+                (
+                    row.sample,
+                    [(col.sample, col.reading) for col in row.columns],
+                )
+                for row in state.feed(('seal', 24))
+            ],
+            [],
+        )
+        rows = state.feed(('review', 'S', 30, 5, (1,)))
+        self.assertEqual(
+            [(row.sample, row.columns[0].sample) for row in rows],
+            [('S', 'C')],
+        )
+
+    def test_correction_touching_sealed_position_rejects_all(self):
+        state = mi.ComparisonUpdates(max_delay=40, max_ranks=2)
+        state.feed(('baseline', 'A', 10, 'a'))
+        state.feed(('baseline', 'B', 12, 'b'))
+        state.feed(('seal', 11))
+        self.assertEqual(
+            state.feed(('correction', [(12, 'B')], [('C', 10, 'c')])), []
+        )
+        self.assertEqual(
+            state.feed(('correction', [(12, 'B'), (10, 'A')], [])), []
+        )
+        rows = state.feed(('review', 'R', 20, 5, (1, 2)))
+        self.assertEqual(
+            [(col.sample, col.reading) for col in rows[0].columns],
+            [('B', 'b'), ('A', 'a')],
+        )
+
+    def test_baseline_at_sealed_position_is_ignored(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('seal', 15))
+        state.feed(('baseline', 'A', 15, 'a'))
+        rows = state.feed(('review', 'R', 20, 5, (1,)))
+        self.assertEqual(
+            [(col.sample, col.status) for col in rows[0].columns],
+            [(None, 'missing')],
+        )
+
+    def test_review_at_or_before_seal_is_not_registered(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('baseline', 'A', 10, 'a'))
+        state.feed(('seal', 15))
+        self.assertEqual(state.feed(('review', 'R', 15, 3, (1,))), [])
+        self.assertEqual(
+            [
+                (col.sample, col.reading)
+                for col in state.feed(('review', 'R', 16, 3, (1,)))[0].columns
+            ],
+            [('A', 'a')],
+        )
+        self.assertEqual(state.feed(('review', 'R', 17, 3, (1,))), [])
+
+    def test_sealed_baselines_remain_available_to_new_rows(self):
+        state = mi.ComparisonUpdates(max_delay=60, max_ranks=2)
+        for event in [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 20, 'b'),
+            ('seal', 20),
+            ('baseline', 'C', 40, 'c'),
+            ('seal', 50),
+        ]:
+            state.feed(event)
+        rows = state.feed(('review', 'R', 60, 40, (1, 2)))
+        self.assertEqual(
+            [(col.sample, col.reading, col.status) for col in rows[0].columns],
+            [
+                ('B', 'b', 'matched'),
+                ('A', 'a', 'matched'),
+            ],
+        )
+
+    def test_waiting_becomes_missing_only_when_anchor_is_sealed(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('review', 'R', 30, 10, (1,)))
+        self.assertEqual(state.feed(('seal', 10)), [])
+        rows = state.feed(('seal', 20))
+        self.assertEqual(rows[0].columns[0].status, 'missing')
+
+    def test_row_is_reemitted_only_after_a_change(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('baseline', 'A', 10, 'a'))
+        state.feed(('review', 'R', 20, 5, (1,)))
+        self.assertEqual(
+            [row.sample for row in state.feed(('baseline', 'B', 14, 'b'))],
+            ['R'],
+        )
+        self.assertEqual(state.feed(('baseline', 'C', 9, 'c')), [])
+        self.assertEqual(
+            state.feed(('correction', [(14, 'B')], [('B', 14, 'b')])), []
+        )
+        self.assertEqual(
+            [
+                row.sample
+                for row in state.feed(
+                    ('correction', [(14, 'B')], [('B', 14, 'B')])
+                )
+            ],
+            ['R'],
+        )
+
+    def test_end_does_not_seal(self):
+        events = [
+            ('baseline', 'A', 10, 'a'),
+            ('review', 'R', 30, 25, (1, 2)),
+            ('end',),
+        ]
+        rows = self.rows(events)
+        self.assertEqual(rows[0][1][1], (None, None, 'waiting'))
+
+    def test_delay_and_rank_bounds_are_enforced(self):
+        with self.assertRaises(ValueError):
+            list(
+                mi.comparison_updates(
+                    [('review', 'R', 20, 0, (1,))], max_delay=40
+                )
+            )
+        with self.assertRaises(ValueError):
+            list(
+                mi.comparison_updates(
+                    [('review', 'R', 20, 41, (1,))], max_delay=40
+                )
+            )
+        with self.assertRaises(ValueError):
+            list(
+                mi.comparison_updates(
+                    [('review', 'R', 20, 5, (3,))], max_ranks=2
+                )
+            )
+        with self.assertRaises(ValueError):
+            list(
+                mi.comparison_updates(
+                    [('review', 'R', 20, 5, (0,))], max_ranks=2
+                )
+            )
+
+    def test_backpressure_does_not_advance_the_source(self):
+        pulled = []
+
+        def events():
+            for index, event in enumerate(
+                [
+                    ('baseline', 'A', 10, 'a'),
+                    ('baseline', 'B', 11, 'b'),
+                    ('review', 'R', 20, 5, (1,)),
+                ]
+            ):
+                pulled.append(index)
+                yield event
+
+        iterator = mi.comparison_updates(events())
+        self.assertEqual(pulled, [])
+        self.assertEqual(next(iterator).sample, 'R')
+        self.assertEqual(pulled, [0, 1, 2])
+
+    def test_memory_is_bounded_after_sealing(self):
+        state = mi.ComparisonUpdates(max_delay=3, max_ranks=2)
+        for second in range(1000):
+            state.feed(('baseline', second, second, second))
+        state.feed(('seal', 999))
+        generation = state.generation()
+        self.assertLessEqual(len(generation.store.seconds), 4)
+        self.assertLessEqual(
+            sum(
+                len(readings)
+                for _, readings in generation.store.by_second.values()
+            ),
+            2 * 4,
+        )
+
+    def test_far_away_review_rows_are_not_examined(self):
+        state = mi.ComparisonUpdates(max_delay=40, max_ranks=2)
+        for event in [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'C', 18, 'c'),
+            ('review', 'R', 50, 30, (1, 2, 1)),
+        ]:
+            state.feed(event)
+        state.feed(('seal', 15))
+        state.feed(('baseline', 'B', 40, 'b'))
+        state.feed(('baseline', 'D', 41, 'd'))
+        for index in range(50000):
+            state.feed(('review', 'far' + str(index), 1000 + index, 40, (1,)))
+        calls = []
+        original = state._compute
+
+        def counting_compute(gen, review):
+            calls.append(review.sample)
+            return original(gen, review)
+
+        state._compute = counting_compute
+        state.feed(('correction', [(18, 'C')], [('C', 24, 'c')]))
+        state.feed(('seal', 20))
+        self.assertEqual(calls, ['R', 'R'])
+        self.assertLessEqual(
+            len(state.generation().horizons),
+            2 * 50003,
+        )
+
+    def test_one_delivery_per_message_for_multiple_rows(self):
+        state = mi.ComparisonUpdates(max_delay=40, max_ranks=2)
+        for event in [
+            ('baseline', 'A', 10, 'a'),
+            ('baseline', 'B', 12, 'b'),
+            ('review', 'R', 20, 5, (1,)),
+            ('review', 'S', 20, 5, (1, 2)),
+        ]:
+            state.feed(event)
+        rows = state.feed(
+            ('correction', [(12, 'B')], [('B', 13, 'b'), ('C', 14, 'c')])
+        )
+        self.assertEqual([row.sample for row in rows], ['R', 'S'])
+        rows = state.feed(('correction', [(13, 'B')], [('B', 13, 'b')]))
+        self.assertEqual(rows, [])
+
+    def test_correction_is_scoped_to_one_generation(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('baseline', 'g1', 'A', 10, 'a'))
+        state.feed(('baseline', 'g2', 'A', 10, 'b'))
+        state.feed(('review', 'g1', 'R1', 20, 5, (1,)))
+        state.feed(('review', 'g2', 'R2', 20, 5, (1,)))
+        rows = state.feed(('correction', 'g1', [(10, 'A')], [('A', 12, 'a2')]))
+        self.assertEqual(
+            [(row.sample, row.columns[0].reading) for row in rows],
+            [('R1', 'a2')],
+        )
+
+    def test_addition_only_correction(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('review', 'R', 20, 5, (1, 2)))
+        rows = state.feed(('correction', [], [('A', 10, 'a')]))
+        self.assertEqual(
+            [(col.sample, col.status) for col in rows[0].columns],
+            [('A', 'matched'), (None, 'waiting')],
+        )
+
+    def test_baseline_after_anchor_does_not_affect_a_row(self):
+        state = mi.ComparisonUpdates()
+        state.feed(('review', 'R', 20, 5, (1,)))
+        self.assertEqual(state.feed(('baseline', 'A', 16, 'a')), [])
+        rows = state.feed(('baseline', 'B', 15, 'b'))
+        self.assertEqual(
+            [(col.sample, col.reading) for col in rows[0].columns],
+            [('B', 'b')],
+        )
+
+    def test_backpressure_covers_all_rows_of_one_message(self):
+        pulled = []
+
+        def events():
+            for index, event in enumerate(
+                [
+                    ('baseline', 'A', 10, 'a'),
+                    ('baseline', 'B', 11, 'b'),
+                    ('review', 'R', 20, 5, (1,)),
+                    ('review', 'S', 20, 5, (1,)),
+                    ('correction', [(11, 'B')], [('B', 12, 'b2')]),
+                    ('baseline', 'Z', 1, 'z'),
+                ]
+            ):
+                pulled.append(index)
+                yield event
+
+        iterator = mi.comparison_updates(events())
+        self.assertEqual(next(iterator).sample, 'R')
+        self.assertEqual(next(iterator).sample, 'S')
+        first = next(iterator)
+        self.assertEqual(first.sample, 'R')
+        self.assertEqual(pulled, [0, 1, 2, 3, 4])
+        second = next(iterator)
+        self.assertEqual(second.sample, 'S')
+        self.assertEqual(pulled, [0, 1, 2, 3, 4])
+
+    def test_stagger_still_works(self):
+        self.assertEqual(
+            list(mi.stagger([0, 1, 2, 3])),
+            [(None, 0, 1), (0, 1, 2), (1, 2, 3)],
+        )

@@ -33,6 +33,8 @@ Python iterables.
 |                        | `peekable <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.peekable>`_,                                                                             |
 |                        | `seekable <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.seekable>`_                                                                              |
 +------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Comparison             | `comparison_updates <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.comparison_updates>`_                                                          |
++------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | Windowing              | `windowed <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.windowed>`_,                                                                             |
 |                        | `substrings <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.substrings>`_,                                                                         |
 |                        | `substrings_indexes <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.substrings_indexes>`_,                                                         |

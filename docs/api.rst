@@ -53,6 +53,14 @@ These tools peek at an iterable's values without advancing it.
 .. autoclass:: seekable
 
 
+Comparison
+==========
+
+.. autofunction:: comparison_updates
+.. autoclass:: ComparisonUpdates
+   :members:
+
+
 Windowing
 =========
 

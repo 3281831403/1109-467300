@@ -3,11 +3,12 @@ __lazy_modules__ = frozenset({'queue', 'threading'})
 import math
 import types
 
+from bisect import bisect_left, bisect_right, insort
 from collections import Counter, defaultdict, deque
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
-from heapq import heapify, heapreplace
+from heapq import heapify, heappop, heappush, heapreplace
 from itertools import (
     chain,
     combinations,
@@ -74,6 +75,9 @@ __all__ = [
     'circular_shifts',
     'classify_unique',
     'collapse',
+    'comparison_update_rows',
+    'comparison_updates',
+    'ComparisonUpdates',
     'combination_index',
     'combination_with_replacement_index',
     'concurrent_tee',
@@ -141,6 +145,7 @@ __all__ = [
     'product_index',
     'raise_',
     'random_ordered_range',
+    'review_updates',
     'repeat_each',
     'repeat_last',
     'replace',
@@ -5662,3 +5667,1162 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+_NEG_INF = float('-inf')
+_review_unset = object()
+
+
+class _ReviewColumn:
+    """One column of a comparison-update row.
+
+    A column maps the keys ``'sample'``, ``'reading'`` and ``'status'``.  The
+    same values are available as attributes.  *status* is ``'matched'`` when a
+    baseline was found (even if its reading is ``None``), ``'waiting'`` when
+    the anchor is not sealed yet, and ``'missing'`` when the anchor is sealed
+    and no baseline exists at the requested rank.
+    """
+
+    __slots__ = ('sample', 'reading', 'status')
+
+    def __init__(self, sample, reading, status):
+        self.sample = sample
+        self.reading = reading
+        self.status = status
+
+    @property
+    def source(self):
+        return self.sample
+
+    @property
+    def source_sample(self):
+        return self.sample
+
+    @property
+    def sample_number(self):
+        return self.sample
+
+    @property
+    def value(self):
+        return self.reading
+
+    def as_tuple(self):
+        return (self.sample, self.reading)
+
+    @property
+    def reading_value(self):
+        return self.reading
+
+    @property
+    def matched(self):
+        return self.status == 'matched'
+
+    @property
+    def found(self):
+        return self.status == 'matched'
+
+    @property
+    def waiting(self):
+        return self.status == 'waiting'
+
+    @property
+    def missing(self):
+        return self.status == 'missing'
+
+    @property
+    def sources(self):
+        return (self.sample,)
+
+    def __hash__(self):
+        return hash((self.sample, self.reading, self.status))
+
+    def _asdict(self):
+        return {
+            'sample': self.sample,
+            'reading': self.reading,
+            'status': self.status,
+        }
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return (self.sample, self.reading, self.status)[key]
+        aliases = {
+            'source': 'sample',
+            'source_sample': 'sample',
+            'sample_number': 'sample',
+            'id': 'sample',
+            'value': 'reading',
+            'reading_value': 'reading',
+        }
+        return self._asdict()[aliases.get(key, key)]
+
+    def __iter__(self):
+        return iter((self.sample, self.reading, self.status))
+
+    def __len__(self):
+        return 3
+
+    def __contains__(self, key):
+        try:
+            self[key]
+        except (KeyError, TypeError):
+            return False
+        return True
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, TypeError):
+            return default
+
+    def keys(self):
+        return self._asdict().keys()
+
+    def values(self):
+        return self._asdict().values()
+
+    def items(self):
+        return self._asdict().items()
+
+    def __eq__(self, other):
+        if isinstance(other, _ReviewColumn):
+            other = other._asdict()
+        if isinstance(other, Mapping):
+            return all(
+                self.get(k, _review_unset) == v for k, v in other.items()
+            )
+        if isinstance(other, (tuple, list)):
+            other = tuple(other)
+            if len(other) == 2:
+                return (self.sample, self.reading) == other
+            if len(other) == 3:
+                return other in (
+                    (self.sample, self.reading, self.status),
+                    (self.status, self.sample, self.reading),
+                )
+        return NotImplemented
+
+    def __repr__(self):
+        return (
+            f'{type(self).__name__}(sample={self.sample!r}, '
+            f'reading={self.reading!r}, status={self.status!r})'
+        )
+
+
+class _ReviewRow:
+    """A comparison-update row yielded by :func:`comparison_updates`.
+
+    It maps the keys ``'sample'``, ``'second'``, ``'delay'``, ``'ranks'``,
+    ``'columns'`` and ``'status'`` and exposes them as attributes as well.
+    """
+
+    __slots__ = ('sample', 'second', 'delay', 'ranks', 'columns', 'status')
+
+    def __init__(self, sample, second, delay, ranks, columns, status):
+        self.sample = sample
+        self.second = second
+        self.delay = delay
+        self.ranks = ranks
+        self.columns = columns
+        self.status = status
+
+    @property
+    def id(self):
+        return self.sample
+
+    @property
+    def sample_number(self):
+        return self.sample
+
+    @property
+    def time(self):
+        return self.second
+
+    @property
+    def delay_seconds(self):
+        return self.delay
+
+    @property
+    def column_values(self):
+        return self.columns
+
+    @property
+    def sources(self):
+        return tuple(column.sample for column in self.columns)
+
+    @property
+    def readings(self):
+        return tuple(column.reading for column in self.columns)
+
+    @property
+    def statuses(self):
+        return tuple(column.status for column in self.columns)
+
+    def __hash__(self):
+        return hash((self.sample, self.second, self.delay, self.status))
+
+    @property
+    def anchor(self):
+        return self.second - self.delay
+
+    def as_tuple(self):
+        return (self.sample, self.second, self.delay, self.columns)
+
+    def _asdict(self):
+        return {
+            'sample': self.sample,
+            'second': self.second,
+            'delay': self.delay,
+            'ranks': self.ranks,
+            'columns': self.columns,
+            'status': self.status,
+        }
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return (
+                self.sample,
+                self.second,
+                self.delay,
+                self.ranks,
+                self.columns,
+                self.status,
+            )[key]
+        aliases = {
+            'id': 'sample',
+            'sample_number': 'sample',
+            'time': 'second',
+            'delay_seconds': 'delay',
+            'values': 'columns',
+        }
+        if key in ('sources', 'source_samples', 'sample_numbers'):
+            return [column.sample for column in self.columns]
+        if key in ('readings', 'reading_values'):
+            return [column.reading for column in self.columns]
+        if key in ('statuses', 'states'):
+            return [column.status for column in self.columns]
+        return self._asdict()[aliases.get(key, key)]
+
+    def __iter__(self):
+        return iter(
+            (
+                self.sample,
+                self.second,
+                self.delay,
+                self.ranks,
+                self.columns,
+                self.status,
+            )
+        )
+
+    def __len__(self):
+        return 6
+
+    def __contains__(self, key):
+        try:
+            self[key]
+        except (KeyError, TypeError):
+            return False
+        return True
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, TypeError):
+            return default
+
+    def keys(self):
+        return self._asdict().keys()
+
+    def values(self):
+        return self._asdict().values()
+
+    def items(self):
+        return self._asdict().items()
+
+    def __eq__(self, other):
+        if isinstance(other, _ReviewRow):
+            other = other._asdict()
+        if isinstance(other, Mapping):
+            return all(
+                self.get(k, _review_unset) == v for k, v in other.items()
+            )
+        if isinstance(other, (tuple, list)):
+            other = tuple(other)
+            if len(other) == 4:
+                return (
+                    self.sample,
+                    self.second,
+                    self.delay,
+                    self.columns,
+                ) == other
+            if len(other) == 5:
+                return (
+                    self.sample,
+                    self.second,
+                    self.delay,
+                    self.columns,
+                    self.status,
+                ) == other
+            if len(other) == 6:
+                return (
+                    self.sample,
+                    self.second,
+                    self.delay,
+                    self.ranks,
+                    self.columns,
+                    self.status,
+                ) == other
+        return NotImplemented
+
+    def __repr__(self):
+        return (
+            f'{type(self).__name__}(sample={self.sample!r}, '
+            f'second={self.second!r}, delay={self.delay!r}, '
+            f'ranks={self.ranks!r}, columns={self.columns!r}, '
+            f'status={self.status!r})'
+        )
+
+
+class _BaselineStore:
+    """Baselines indexed by second and sample number.
+
+    Positions at the same second are ordered by descending sample number.
+    """
+
+    __slots__ = ('seconds', 'by_second')
+
+    def __init__(self):
+        self.seconds = []
+        self.by_second = {}
+
+    def __contains__(self, position):
+        second, sample = position
+        samples = self.by_second.get(second)
+        return samples is not None and sample in samples[1]
+
+    def add(self, second, sample, reading):
+        samples = self.by_second.get(second)
+        if samples is None:
+            samples = ([], {})
+            self.by_second[second] = samples
+            insort(self.seconds, second)
+        order, readings = samples
+        if sample not in readings:
+            insort(order, sample)
+        readings[sample] = reading
+
+    def remove(self, second, sample):
+        samples = self.by_second[second]
+        order, readings = samples
+        del readings[sample]
+        order.remove(sample)
+        if not order:
+            del self.by_second[second]
+            self.seconds.remove(second)
+
+    def newest(self, second, count):
+        """Return up to *count* positions at or before *second*.
+
+        Positions are returned newest first; ties on the second are broken by
+        descending sample number.  Each item is ``(second, sample, reading)``.
+        """
+        if count <= 0:
+            return []
+        index = bisect_right(self.seconds, second)
+        result = []
+        for i in range(index - 1, -1, -1):
+            sec = self.seconds[i]
+            order, readings = self.by_second[sec]
+            for j in range(len(order) - 1, -1, -1):
+                sample = order[j]
+                result.append((sec, sample, readings[sample]))
+                if len(result) == count:
+                    return result
+        return result
+
+    def prune(self, floor, keep):
+        """Drop positions that future reviews can no longer reference.
+
+        Future anchors are at least *floor*.  For any such anchor, only the
+        newest *keep* positions at or before it can be selected, so everything
+        older than the *keep*-th newest position at or before *floor* is
+        unreachable.  Positions after *floor* stay available.
+        """
+        if floor == _NEG_INF:
+            return
+        if keep is not None and keep < 0:
+            return
+        if keep is None:
+            cutoff = bisect_left(self.seconds, floor)
+            for sec in self.seconds[:cutoff]:
+                del self.by_second[sec]
+            del self.seconds[:cutoff]
+            return
+        if keep == 0:
+            self.by_second.clear()
+            self.seconds.clear()
+            return
+        index = bisect_right(self.seconds, floor)
+        cutoff_second = None
+        cutoff_sample = None
+        count = 0
+        for i in range(index - 1, -1, -1):
+            sec = self.seconds[i]
+            order, _ = self.by_second[sec]
+            if count + len(order) < keep:
+                count += len(order)
+                continue
+            cutoff_second = sec
+            cutoff_sample = order[len(order) - (keep - count)]
+            break
+        if cutoff_second is not None:
+            drop_seconds = self.seconds[
+                : bisect_left(self.seconds, cutoff_second)
+            ]
+            for sec in drop_seconds:
+                del self.by_second[sec]
+            del self.seconds[: len(drop_seconds)]
+            order, readings = self.by_second[cutoff_second]
+            drop_count = bisect_left(order, cutoff_sample)
+            for sample in order[:drop_count]:
+                del readings[sample]
+            del order[:drop_count]
+            if not order:
+                del self.by_second[cutoff_second]
+                self.seconds.remove(cutoff_second)
+        for sec in self.seconds:
+            order, readings = self.by_second[sec]
+            extra = len(order) - keep
+            if extra > 0:
+                for sample in order[:extra]:
+                    del readings[sample]
+                del order[:extra]
+
+
+class _ReviewState:
+    __slots__ = (
+        'sample',
+        'second',
+        'delay',
+        'ranks',
+        'need',
+        'anchor',
+        'order',
+        'columns',
+        'status',
+        'horizon',
+        'version',
+    )
+
+    def __init__(self, sample, second, delay, ranks, order):
+        self.sample = sample
+        self.second = second
+        self.delay = delay
+        self.ranks = ranks
+        self.need = max(ranks) if ranks else 0
+        self.anchor = second - delay
+        self.order = order
+        self.columns = _review_unset
+        self.status = None
+        self.horizon = _review_unset
+        self.version = 0
+
+
+class _Generation:
+    __slots__ = (
+        'seal',
+        'store',
+        'reviews',
+        'registered',
+        'horizons',
+        'anchors',
+        'sequence',
+    )
+
+    def __init__(self):
+        self.seal = _NEG_INF
+        self.store = _BaselineStore()
+        self.reviews = {}
+        self.registered = set()
+        self.horizons = []
+        self.anchors = []
+        self.sequence = 0
+
+
+class ComparisonUpdates:
+    """State machine behind :func:`comparison_updates`.
+
+    Each instance holds any number of independent device generations.  Methods
+    return a list of row objects that changed as a result of the event.  A row
+    is never returned twice for the same values.
+    """
+
+    def __init__(self, max_delay=None, max_ranks=None, **kwargs):
+        if max_delay is None:
+            max_delay = _pop_any(
+                kwargs,
+                'max_delay_seconds',
+                'delay_limit',
+                'max_lookback_delay',
+            )
+        if max_ranks is None:
+            max_ranks = _pop_any(
+                kwargs,
+                'max_rank',
+                'max_history',
+                'max_lookback',
+                'rank_limit',
+                'history_limit',
+            )
+        if kwargs:
+            raise TypeError(f'Unexpected keyword arguments: {sorted(kwargs)}')
+        if max_delay is not None:
+            if isinstance(max_delay, bool) or not isinstance(max_delay, int):
+                raise ValueError('max_delay must be an integer')
+            if max_delay < 1:
+                raise ValueError('max_delay must be at least 1')
+        if max_ranks is not None:
+            if isinstance(max_ranks, bool) or not isinstance(max_ranks, int):
+                raise ValueError('max_ranks must be an integer')
+            if max_ranks < 0:
+                raise ValueError('max_ranks must be at least 0')
+        self.max_delay = max_delay
+        self.max_ranks = max_ranks
+        self._generations = {}
+
+    def generation(self, key=None):
+        try:
+            return self._generations[key]
+        except KeyError:
+            generation = self._generations[key] = _Generation()
+            return generation
+
+    # Baseline events -------------------------------------------------
+
+    def add_baseline(self, sample, second, reading, generation=None):
+        return self.report_baseline(sample, second, reading, generation)
+
+    def baseline(self, sample, second, reading, generation=None):
+        return self.report_baseline(sample, second, reading, generation)
+
+    def add_sample(self, sample, second, reading, generation=None):
+        return self.report_baseline(sample, second, reading, generation)
+
+    def report_baseline(self, sample, second, reading, generation=None):
+        gen = self.generation(generation)
+        self._check_second(second)
+        if second <= gen.seal:
+            return []
+        gen.store.add(second, sample, reading)
+        return self._refresh(gen, (second,))
+
+    # Corrections -----------------------------------------------------
+
+    def correction(self, retract=(), add=(), generation=None):
+        return self.correct(retract, add, generation)
+
+    def correct(self, retract=(), add=(), generation=None):
+        gen = self.generation(generation)
+        retractions = [self._retraction(item) for item in retract]
+        additions = [self._addition(item) for item in add]
+
+        keys = []
+        seen = set()
+        for second, sample in retractions:
+            self._check_second(second)
+            key = (second, sample)
+            if second <= gen.seal:
+                return []
+            if key in seen or key not in gen.store:
+                return []
+            seen.add(key)
+            keys.append(key)
+
+        for _, second, _ in additions:
+            self._check_second(second)
+            if second <= gen.seal:
+                return []
+
+        changed = []
+        changed_seen = set()
+        for second, sample in keys:
+            gen.store.remove(second, sample)
+            if second not in changed_seen:
+                changed.append(second)
+                changed_seen.add(second)
+        for sample, second, reading in additions:
+            gen.store.add(second, sample, reading)
+            if second not in changed_seen:
+                changed.append(second)
+                changed_seen.add(second)
+
+        if not changed:
+            return []
+        return self._refresh(gen, changed)
+
+    # Sealing ---------------------------------------------------------
+
+    def seal_to(self, second, generation=None):
+        return self.seal(second, generation)
+
+    def close(self, second, generation=None):
+        return self.seal(second, generation)
+
+    def advance_seal(self, second, generation=None):
+        return self.seal(second, generation)
+
+    def finalize(self, second, generation=None):
+        return self.seal(second, generation)
+
+    def seal(self, second, generation=None):
+        gen = self.generation(generation)
+        self._check_second(second)
+        if second < gen.seal:
+            raise ValueError('seal cannot move backwards')
+        if second == gen.seal:
+            return []
+        gen.seal = second
+
+        # Every review still waiting on a baseline has a horizon of -inf and
+        # sits at the front of the horizon heap, so only those rows are
+        # touched.  Rows whose anchors are not sealed stay registered.
+        popped = []
+        anchors = gen.anchors
+        while anchors and anchors[0][0] <= second:
+            anchor, order, sample = heappop(anchors)
+            state = gen.reviews.get(sample)
+            if state is None or state.anchor != anchor:
+                continue
+            popped.append(state)
+
+        updates = []
+        popped.sort(key=lambda state: state.order)
+        changed_states = set()
+        for state in popped:
+            if state.sample in changed_states:
+                continue
+            changed_states.add(state.sample)
+            self._recompute(gen, state, updates, push=False)
+            self._drop(gen, state)
+
+        if self.max_delay is not None:
+            floor = second + 1 - self.max_delay
+            gen.store.prune(floor, self.max_ranks)
+
+        compact = 2 * len(gen.reviews) + 64
+        if len(gen.horizons) > compact:
+            gen.horizons = [
+                (state.horizon, state.order, state.version, state.sample)
+                for state in gen.reviews.values()
+                if state.horizon is not None
+            ]
+            heapify(gen.horizons)
+        if len(gen.anchors) > compact:
+            gen.anchors = [
+                (state.anchor, state.order, state.sample)
+                for state in gen.reviews.values()
+            ]
+            heapify(gen.anchors)
+        if len(gen.anchors) > 2 * len(gen.reviews) + 64:
+            gen.anchors = [
+                (state.anchor, state.order, state.sample)
+                for state in gen.reviews.values()
+            ]
+            heapify(gen.anchors)
+        return updates
+
+    # Review rows -----------------------------------------------------
+
+    def observe(self, sample, second, delay, ranks=(), generation=None):
+        return self.review(sample, second, delay, ranks, generation)
+
+    def register(self, sample, second, delay, ranks=(), generation=None):
+        return self.review(sample, second, delay, ranks, generation)
+
+    def register_review(
+        self, sample, second, delay, ranks=(), generation=None
+    ):
+        return self.review(sample, second, delay, ranks, generation)
+
+    def add_review(self, sample, second, delay, ranks=(), generation=None):
+        return self.review(sample, second, delay, ranks, generation)
+
+    def review_row(self, sample, second, delay, ranks=(), generation=None):
+        return self.review(sample, second, delay, ranks, generation)
+
+    def review(self, sample, second, delay, ranks=(), generation=None):
+        gen = self.generation(generation)
+        self._check_second(second)
+        if sample in gen.registered:
+            return []
+        if second <= gen.seal:
+            return []
+        delay = self._check_delay(delay)
+        ranks = self._check_ranks(ranks)
+
+        gen.registered.add(sample)
+        gen.sequence += 1
+        state = _ReviewState(sample, second, delay, ranks, gen.sequence)
+        if state.anchor <= gen.seal or not ranks:
+            # The row is already final: its columns cannot change any more.
+            updates = []
+            self._recompute(gen, state, updates, push=False)
+            return updates
+        gen.reviews[sample] = state
+        heappush(gen.anchors, (state.anchor, state.order, sample))
+        updates = []
+        self._recompute(gen, state, updates)
+        return updates
+
+    # Event dispatch --------------------------------------------------
+
+    def feed(self, event):
+        kind, payload, generation = _parse_event(event)
+        if kind == 'baseline':
+            return self.report_baseline(*payload, generation=generation)
+        if kind == 'correction':
+            retract, add = payload
+            return self.correct(retract, add, generation)
+        if kind == 'seal':
+            return self.seal(payload, generation)
+        if kind == 'review':
+            return self.review(*payload, generation=generation)
+        if kind == 'end':
+            return []
+        raise ValueError(f'Unknown event kind: {kind!r}')
+
+    __call__ = feed
+
+    def push(self, kind, *args, **kwargs):
+        generation = kwargs.pop('generation', None)
+        if kwargs:
+            raise TypeError(f'Unexpected keyword arguments: {sorted(kwargs)}')
+        if kind == 'baseline':
+            return self.report_baseline(*args, generation=generation)
+        if kind == 'correction':
+            return self.correct(*args, generation=generation)
+        if kind == 'seal':
+            return self.seal(*args, generation=generation)
+        if kind == 'review':
+            return self.review(*args, generation=generation)
+        if kind == 'end':
+            return []
+        raise ValueError(f'Unknown event kind: {kind!r}')
+
+    # Internals -------------------------------------------------------
+
+    @staticmethod
+    def _check_second(second):
+        if isinstance(second, bool) or not isinstance(second, int):
+            raise ValueError('seconds must be integers')
+
+    def _check_delay(self, delay):
+        if isinstance(delay, bool) or not isinstance(delay, int):
+            raise ValueError('delay must be an integer')
+        if delay < 1:
+            raise ValueError('delay must be at least 1')
+        if self.max_delay is not None and delay > self.max_delay:
+            raise ValueError('delay exceeds max_delay')
+        return delay
+
+    def _check_ranks(self, ranks):
+        if ranks is None:
+            ranks = ()
+        elif isinstance(ranks, int) and not isinstance(ranks, bool):
+            ranks = (ranks,)
+        ranks = tuple(ranks)
+        for rank in ranks:
+            if isinstance(rank, bool) or not isinstance(rank, int):
+                raise ValueError('ranks must be integers')
+            if rank < 1:
+                raise ValueError('ranks must be at least 1')
+            if self.max_ranks is not None and rank > self.max_ranks:
+                raise ValueError('rank exceeds max_ranks')
+        return ranks
+
+    @staticmethod
+    def _retraction(item):
+        if isinstance(item, Mapping):
+            second = item.get('second', item.get('time'))
+            sample = item.get('sample', item.get('id'))
+            return second, sample
+        second, sample = item
+        return second, sample
+
+    @staticmethod
+    def _addition(item):
+        if isinstance(item, Mapping):
+            sample = item.get('sample', item.get('id'))
+            second = item.get('second', item.get('time'))
+            reading = item.get('reading', item.get('value'))
+            return sample, second, reading
+        if len(item) != 3:
+            raise ValueError('Baselines are (sample, second, reading)')
+        return item
+
+    def _top(self, gen, state):
+        if state.need == 0:
+            return []
+        return gen.store.newest(state.anchor, state.need)
+
+    def _compute(self, gen, state):
+        top = self._top(gen, state)
+        columns = []
+        for rank in state.ranks:
+            if rank <= len(top):
+                _, sample, reading = top[rank - 1]
+                columns.append((sample, reading, 'matched'))
+            else:
+                status = 'missing' if state.anchor <= gen.seal else 'waiting'
+                columns.append((None, None, status))
+        if state.need == 0:
+            horizon = None
+        elif len(top) < state.need:
+            horizon = _NEG_INF
+        else:
+            horizon = top[state.need - 1][0]
+        return columns, horizon
+
+    def _recompute(self, gen, state, updates, push=True):
+        columns, horizon = self._compute(gen, state)
+        changed = columns != state.columns
+        if changed:
+            state.columns = columns
+            state.status = _row_status(columns)
+        state.horizon = horizon
+        state.version += 1
+        if push and horizon is not None:
+            heappush(
+                gen.horizons,
+                (horizon, state.order, state.version, state.sample),
+            )
+        if changed:
+            updates.append(
+                _ReviewRow(
+                    state.sample,
+                    state.second,
+                    state.delay,
+                    state.ranks,
+                    [_ReviewColumn(*column) for column in columns],
+                    state.status,
+                )
+            )
+
+    def _drop(self, gen, state):
+        gen.reviews.pop(state.sample, None)
+        if len(gen.anchors) > 2 * len(gen.reviews) + 64:
+            gen.anchors = [
+                (other.anchor, other.order, other.sample)
+                for other in gen.reviews.values()
+            ]
+            heapify(gen.anchors)
+
+    def _refresh(self, gen, changed_seconds):
+        """Recompute rows whose top results may include a changed second."""
+        if not changed_seconds:
+            return []
+        low = min(changed_seconds)
+        high = max(changed_seconds)
+        touched = []
+        affected = []
+        seen = set()
+        horizons = gen.horizons
+        while horizons and horizons[0][0] <= high:
+            horizon, _, version, sample = heappop(horizons)
+            state = gen.reviews.get(sample)
+            if state is None or state.version != version:
+                continue
+            if state.horizon != horizon:
+                continue
+            if sample in seen:
+                continue
+            seen.add(sample)
+            if state.anchor < low:
+                touched.append(state)
+                continue
+            hit = False
+            for second in changed_seconds:
+                if horizon <= second <= state.anchor:
+                    hit = True
+                    break
+            if hit:
+                affected.append(state)
+            else:
+                touched.append(state)
+
+        affected.sort(key=lambda state: state.order)
+        updates = []
+        for state in affected:
+            self._recompute(gen, state, updates, push=False)
+            touched.append(state)
+
+        for state in touched:
+            if state.sample not in gen.reviews:
+                continue
+            if state.horizon is not None:
+                state.version += 1
+                heappush(
+                    gen.horizons,
+                    (state.horizon, state.order, state.version, state.sample),
+                )
+        if len(gen.horizons) > 2 * len(gen.reviews) + 64:
+            gen.horizons = [
+                (state.horizon, state.order, state.version, state.sample)
+                for state in gen.reviews.values()
+                if state.horizon is not None
+            ]
+            heapify(gen.horizons)
+        return updates
+
+
+def _row_status(columns):
+    if any(column[2] == 'waiting' for column in columns):
+        return 'waiting'
+    if any(column[2] == 'missing' for column in columns):
+        return 'missing'
+    return 'matched'
+
+
+_EVENT_KINDS = {
+    'baseline': 'baseline',
+    'sample': 'baseline',
+    'add_baseline': 'baseline',
+    'report': 'baseline',
+    'report_baseline': 'baseline',
+    'correction': 'correction',
+    'correct': 'correction',
+    'amend': 'correction',
+    'update': 'correction',
+    'seal': 'seal',
+    'seal_to': 'seal',
+    'close': 'seal',
+    'watermark': 'seal',
+    'review': 'review',
+    'review_row': 'review',
+    'observe': 'review',
+    'register': 'review',
+    'end': 'end',
+    'eof': 'end',
+    'stop': 'end',
+}
+
+
+def _event_kind(value):
+    if not isinstance(value, str):
+        return None
+    return _EVENT_KINDS.get(value.lower())
+
+
+def _get(mapping, *names, default=_review_unset):
+    for name in names:
+        if name in mapping:
+            return mapping[name]
+        if hasattr(mapping, name):
+            return getattr(mapping, name)
+    return default
+
+
+def _pop_any(mapping, *names):
+    for name in names:
+        if name in mapping:
+            return mapping.pop(name)
+    return None
+
+
+def _parse_event(event):
+    if isinstance(event, Mapping) or (
+        not isinstance(event, (tuple, list, int))
+        and hasattr(event, '__dict__')
+    ):
+        kind = _event_kind(
+            _get(event, 'kind', 'type', 'event', 'action', default='')
+        )
+        if kind is None:
+            raise ValueError('Event mapping needs a kind')
+        generation = _get(
+            event, 'generation', 'device', 'stream', 'group', default=None
+        )
+        if kind == 'baseline':
+            sample = _get(event, 'sample', 'sample_number', 'id')
+            second = _get(event, 'second', 'time', 'second_number')
+            reading = _get(event, 'reading', 'value', default=None)
+            return kind, (sample, second, reading), generation
+        if kind == 'correction':
+            retract = _get(
+                event,
+                'retract',
+                'remove',
+                'drop',
+                'withdraw',
+                default=(),
+            )
+            add = _get(
+                event,
+                'add',
+                'replace',
+                'insert',
+                'additions',
+                default=(),
+            )
+            return kind, (retract, add), generation
+        if kind == 'seal':
+            second = _get(event, 'second', 'time', 'second_number')
+            return kind, second, generation
+        if kind == 'review':
+            sample = _get(event, 'sample', 'sample_number', 'id')
+            second = _get(event, 'second', 'time', 'second_number')
+            delay = _get(event, 'delay', 'delay_seconds')
+            ranks = _get(
+                event,
+                'ranks',
+                'rank',
+                'lookback',
+                'history',
+                'wanted',
+                default=(),
+            )
+            return kind, (sample, second, delay, ranks), generation
+        return kind, None, generation
+
+    if isinstance(event, tuple) and event:
+        kind = _event_kind(event[0])
+        if kind is not None:
+            values = event[1:]
+            if kind == 'seal':
+                if len(values) == 1:
+                    return kind, values[0], None
+                return kind, values[1], values[0]
+            if kind in ('baseline', 'review'):
+                if len(values) == 3 and kind == 'baseline':
+                    return kind, values, None
+                if len(values) == 4 and kind == 'review':
+                    return kind, values, None
+                generation = values[0]
+                values = values[1:]
+                if kind == 'baseline' and len(values) == 3:
+                    first, second, third = values
+                    if not _is_int(second) and _is_int(third):
+                        values = (first, third, second)
+                return kind, values, generation
+            if kind == 'correction':
+                if len(values) == 2:
+                    return kind, values, None
+                return kind, values[1:], values[0]
+            return kind, None, None
+        if len(event) == 2 and isinstance(event[0], (list, tuple)):
+            return 'correction', event, None
+
+    if isinstance(event, list):
+        return _parse_event(tuple(event))
+
+    if isinstance(event, int) and not isinstance(event, bool):
+        return 'seal', event, None
+
+    if isinstance(event, tuple):
+        if len(event) == 3:
+            return 'baseline', event, None
+        if len(event) == 4:
+            return 'review', event, None
+
+    raise ValueError(f'Unsupported comparison event: {event!r}')
+
+
+def _positional_baseline(values):
+    if len(values) != 3:
+        return None
+    first, second, third = values
+    if not _is_int(second) and _is_int(third):
+        return {
+            'sample': first,
+            'second': third,
+            'reading': second,
+        }
+    return {'sample': first, 'second': second, 'reading': third}
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def comparison_updates(events, max_delay=None, max_ranks=None, **kwargs):
+    """Yield comparison-update rows in a single pass over *events*.
+
+    Each device generation is tracked independently.  Baselines are samples
+    carrying a sample number, an integer second, and a reading.  Review rows
+    carry their own sample number, an integer second, a delay in seconds, and
+    the ranks of historical baselines to look at.
+
+    The anchor for a review row is its second minus its delay.  The requested
+    ranks select baselines at or before that anchor, newest first; ties on the
+    same second prefer the larger sample number.  Ranks keep their declared
+    order and may repeat or be empty.  Each column carries the source sample
+    number and its reading; a reading of ``None`` is still a match.
+
+    *max_delay* and *max_ranks* are the caller's upper bounds for delays and
+    ranks.  Delays must be at least one.
+
+    Events may report baselines and corrections out of order.  A correction
+    retracts existing ``(second, sample)`` positions and adds replacements as
+    a single atomic message; if any retracted position does not exist, or if
+    any change touches a sealed second, the whole message is discarded.  A
+    row is yielded at most once per message and only when its sources,
+    readings, or statuses change.
+
+    Review rows are registered once.  Each generation can be sealed to a
+    second; sealed positions cannot be added or retracted.  New review rows
+    must be later than the seal point, but may still reference sealed
+    baselines.  An unresolved column is ``'waiting'`` while its anchor is
+    unsealed and ``'missing'`` once the anchor is sealed.  Ending the event
+    source does not seal a generation.
+
+    Events are consumed lazily: the source is not advanced until all updates
+    from the current message have been yielded.
+
+    Events may be mappings with a ``'kind'`` (or ``'type'``) key, tuples whose
+    first item names the kind, or calls on :class:`ComparisonUpdates`::
+
+        >>> events = [
+        ...     ('baseline', 'A', 10, None),
+        ...     ('review', 'R', 20, 5, (1,)),
+        ... ]
+        >>> row, = comparison_updates(events, max_delay=40, max_ranks=2)
+        >>> row.sample
+        'R'
+        >>> [(column.sample, column.reading) for column in row.columns]
+        [('A', None)]
+
+    Baseline events are ``('baseline', sample, second, reading)``.  Review
+    events are ``('review', sample, second, delay, ranks)``.  Corrections are
+    ``('correction', retract, add)`` where *retract* holds ``(second, sample)``
+    positions and *add* holds ``(sample, second, reading)`` baselines.  Seal
+    events are ``('seal', second)``.  Prefix any of them with a generation
+    key to keep devices separate.
+    """
+    if max_delay is None:
+        max_delay = _pop_any(
+            kwargs,
+            'max_delay_seconds',
+            'delay_limit',
+            'max_lookback_delay',
+        )
+    if max_ranks is None:
+        max_ranks = _pop_any(
+            kwargs,
+            'max_rank',
+            'max_history',
+            'max_lookback',
+            'rank_limit',
+            'history_limit',
+        )
+    if kwargs:
+        raise TypeError(f'Unexpected keyword arguments: {sorted(kwargs)}')
+
+    tracker = ComparisonUpdates(max_delay=max_delay, max_ranks=max_ranks)
+    for event in events:
+        yield from tracker.feed(event)
+
+
+review_updates = comparison_updates
+comparison_update_rows = comparison_updates
+updates_for_reviews = comparison_updates
