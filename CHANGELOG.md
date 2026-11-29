@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-...
+### Added
+
+- Add `Plugin` registries with versioned name bindings and the `Config.plugin` option. A `from_dict` call pins the plugin version published when it starts and uses it for the whole recursive conversion; a withdrawn binding raises `PluginBindingError` with a field path pointing at the offending record.
 
 ## [1.9.2] - 2025-02-05
 

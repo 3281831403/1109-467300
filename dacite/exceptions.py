@@ -1,4 +1,4 @@
-from typing import Any, Type, Optional, Set, Dict
+from typing import Any, Optional, Set, Dict, Type
 from dacite.types import is_union
 
 
@@ -15,7 +15,8 @@ class DaciteFieldError(DaciteError):
         super().__init__()
         self.field_path = field_path
 
-    def update_path(self, parent_field_path: str) -> None:
+    def update_path(self, parent_field_path: Any) -> None:
+        parent_field_path = str(parent_field_path)
         if self.field_path:
             self.field_path = f"{parent_field_path}.{self.field_path}"
         else:
@@ -68,6 +69,22 @@ class ForwardReferenceError(DaciteError):
 
     def __str__(self) -> str:
         return f"can not resolve forward reference: {self.message}"
+
+
+class PluginBindingError(DaciteFieldError):
+    def __init__(self, plugin: Any, version: Any, name: str, field_path: Optional[str] = None) -> None:
+        super().__init__(field_path=field_path)
+        self.plugin = plugin
+        self.version = version
+        self.name = name
+
+    def __str__(self) -> str:
+        if self.version is None:
+            return f'plugin "{self.plugin.plugin_id}" has no published binding'
+        return (
+            f'plugin "{self.plugin.plugin_id}" version {self.version.version!r} '
+            f'has no binding registered for name "{self.name}"'
+        )
 
 
 class UnexpectedDataError(DaciteError):

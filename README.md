@@ -112,6 +112,7 @@ Configuration is a (data) class with following fields:
 - `strict`
 - `strict_unions_match`
 - `convert_key`
+- `plugin`
 
 The examples below show all features of `from_dict` function and usage
 of all `Config` parameters.
@@ -381,6 +382,54 @@ data = from_dict(X, {"y": {"s": "text"}}, Config(forward_references={"Y": Y}))
 assert data == X(Y("text"))
 ```
 
+### Plugins and versioned bindings
+
+When several producers share one import model but each defines its own classes
+(for example regional plugins that each register a `Node` and a `Child`), use
+`dacite.Plugin`. A plugin publishes a complete set of name bindings as one
+immutable version via `publish(version, bindings)`. Pass the plugin through
+`Config(plugin=...)` and the same `from_dict` entry point will resolve every
+forward reference against the bindings of the version that is current when the
+call starts. The selected version stays pinned for the whole recursive
+conversion, so publishing a new version from a type hook only affects later
+(or nested) `from_dict` calls.
+
+```python
+from dataclasses import dataclass
+from typing import List, Optional
+
+from dacite import Config, Plugin, from_dict
+
+
+@dataclass
+class NodeV1:
+    code: str
+    children: Optional[List["Child"]] = None
+
+
+@dataclass
+class ChildV1:
+    name: str
+
+
+plugin = Plugin("east")
+plugin.publish(1, {"Node": NodeV1, "Child": ChildV1})
+
+
+@dataclass
+class Manifest:
+    nodes: List["Node"]
+
+
+result = from_dict(Manifest, {"nodes": [{"code": "N1", "children": [{"name": "C1"}]}]}, Config(plugin=plugin))
+assert type(result.nodes[0]) is NodeV1
+```
+
+If a version withdraws a name that the plugin has previously registered, the
+strict resolution raises `PluginBindingError` instead of silently using a
+same-named class from the defining module. Calls without `Config.plugin` keep
+using the regular `Config.forward_references` mechanism.
+
 ### Type checking
 
 If you want to trade-off type checking for speed, you can disabled type checking by setting `check_types` to `False`.
@@ -446,6 +495,8 @@ required field
 of `Union`
 - `ForwardReferenceError` - raised when undefined forward reference encountered in
 dataclass
+- `PluginBindingError` - raised when a plugin version is missing a name binding
+that the plugin has registered
 - `UnexpectedDataError` - raised when `strict` mode is enabled and the input 
 data has not matching keys
 - `StrictUnionMatchError` - raised when `strict_unions_match` mode is enabled 

@@ -9,8 +9,10 @@ from dacite.exceptions import (
     UnionMatchError,
     StrictUnionMatchError,
     ForwardReferenceError,
+    PluginBindingError,
     UnexpectedDataError,
 )
+from dacite.plugins import Plugin, PluginVersion
 
 __all__ = [
     "set_cache_size",
@@ -25,5 +27,8 @@ __all__ = [
     "UnionMatchError",
     "StrictUnionMatchError",
     "ForwardReferenceError",
+    "PluginBindingError",
     "UnexpectedDataError",
+    "Plugin",
+    "PluginVersion",
 ]
