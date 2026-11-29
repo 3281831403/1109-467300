@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add a `migrate()` function and a `MigrationError` exception to move several scalar values to new key paths in one atomic batch. Paths are sequences of key segments rather than dotted strings, so a quoted key containing a dot is treated as a single segment. Every value is read before any change is made, so the result does not depend on submission order and keeps each value's original style and comments; implicit super tables that lose their last key disappear while explicitly declared tables stay in place even when emptied. Missing sources, duplicate or blocked destinations raise `MigrationError` before the document is touched.
+
 ### Changed
 
 - Speed up repeated array appends by keeping existing indexes instead of rebuilding them.

@@ -91,6 +91,42 @@ table. Read the comment with ``trivia.comment`` and update it with ``comment()``
     [database]
     enabled = false # Updated database comment
 
+Migrating keys in batch
+~~~~~~~~~~~~~~~~~~~~~~~
+
+When a collector changes its configuration layout, several values often have to
+move at once. :func:`migrate` relocates a batch of scalar values in a single
+atomic call. Each path is a sequence of key segments rather than a dotted
+string, so a quoted key that itself contains a dot stays a single segment::
+
+    >>> from tomlkit import dumps
+    >>> from tomlkit import migrate
+    >>> from tomlkit import parse
+
+    >>> content = 'server."read.timeout" = 255\n[network]\nretries = 3\n'
+    >>> doc = parse(content)
+    >>> _ = migrate(doc, [
+    ...     (("server", "read.timeout"), ("network", "timeouts", "read.timeout")),
+    ...     (("network", "retries"), ("retry_count",)),
+    ... ])
+    >>> print(dumps(doc), end="")
+    retry_count = 3
+    [network]
+    timeouts."read.timeout" = 255
+
+Every value is read from its source before anything is changed, so the result
+does not depend on the order in which the moves are submitted; a mapping of
+source to destination is accepted as well. The original value style and
+trailing comments travel with the value, implicit super tables that lose their
+last key disappear, while explicitly declared tables stay in place even when
+they end up empty.
+
+The whole batch is validated first. If a source key does not exist, two moves
+target the same path, or a destination is blocked by an existing scalar or by a
+table that is not itself being moved away, a
+:class:`~tomlkit.exceptions.MigrationError` is raised and the document is left
+completely untouched.
+
 Writing
 -------
 

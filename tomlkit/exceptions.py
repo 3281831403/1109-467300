@@ -232,3 +232,12 @@ class ConvertError(TypeError, ValueError, TOMLKitError):
     It should be a TypeError, but due to historical reasons
     it needs to subclass ValueError as well.
     """
+
+
+class MigrationError(TOMLKitError):
+    """A batch key migration cannot be applied.
+
+    Raised when a source key does not exist or is not a scalar, when two moves
+    write to the same destination, or when a destination conflicts with a key
+    or table that is not itself being moved. The document is left unchanged.
+    """
