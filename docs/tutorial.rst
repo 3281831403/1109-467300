@@ -176,6 +176,63 @@ decrementing a missing key will raise a :exc:`KeyError`.
 Increment and decrement operations are atomic and assume the value may be
 stored in a SQLite integer column. SQLite supports 64-bit signed integers.
 
+.. _tutorial-interval-receipts:
+
+Interval Receipts
+~~~~~~~~~~~~~~~~~
+
+Attachments that arrive from several mirrors may differ in places. A single
+:class:`diskcache.Cache` can collect byte range receipts and answer queries for
+the parts that are safe to use.
+
+    >>> cache.register_attachment('daily.zip', 'R', 12)
+    True
+    >>> cache.submit_receipt('daily.zip', 'R', 'east', 'east-7', 0,
+    ...                      b'ABCDEFGH')
+    True
+    >>> cache.submit_receipt('daily.zip', 'R', 'west', 'west-4', 2,
+    ...                      b'CDxyGHIJ')
+    True
+    >>> cache.submit_receipt('daily.zip', 'R', 'backup', 'backup-2', 3,
+    ...                      b'DEFGHk')
+    True
+
+Receipt ranges are half-open. Submitting a receipt whose range extends past the
+registered total, or whose stream ends before its range is complete, returns
+``False``. An identical resend is a no-op. Reusing a receipt number for
+different bytes raises :class:`diskcache.ReceiptConflict`.
+
+    >>> result = cache.query_interval('daily.zip', 'R', 0, 12)
+    >>> [(span.start, span.data) for span in result.read]
+    [(0, b'ABCD'), (6, b'GH'), (9, b'J')]
+    >>> [(gap.start, gap.stop) for gap in result.missing]
+    [(10, 12)]
+    >>> len(result.conflicts)
+    2
+
+Each :class:`diskcache.Dispute` lists the conflicting byte ranges and groups
+receipt numbers by the bytes they submitted. Use :meth:`submit_review
+<diskcache.Cache.submit_review>` for bytes re-fetched from the supplier. Active
+review receipts override mirror receipts within their range. Both kinds of
+receipts can be revoked with :meth:`revoke_receipt
+<diskcache.Cache.revoke_receipt>`, after which the remaining active receipts
+decide what is readable.
+
+    >>> cache.submit_review('daily.zip', 'R', 'supplier', 'review-1', 4, b'Q')
+    True
+    >>> cache.revoke_receipt('east-7')
+    True
+    >>> result = cache.query_interval('daily.zip', 'R', 4, 5)
+    >>> result.read[0].data
+    b'Q'
+    >>> cache.revoke_receipt('review-1')
+    True
+
+Receipts and attachment bodies are stored in the cache directory. Bodies count
+toward :meth:`volume <diskcache.Cache.volume>` and are evicted as normal items.
+Once an attachment body is evicted, queries for it return the `default` value,
+which is ``None`` unless specified.
+
 Like :meth:`delete <diskcache.Cache.delete>` and :meth:`get
 <diskcache.Cache.get>`, the method :meth:`pop <diskcache.Cache.pop>` can be
 used to delete an item in the cache and return its value.

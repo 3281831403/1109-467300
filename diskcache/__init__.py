@@ -18,6 +18,16 @@ from .core import (
     UnknownFileWarning,
 )
 from .fanout import FanoutCache
+from .intervals import (
+    MIRROR,
+    REVIEW,
+    Dispute,
+    DisputeGroup,
+    Gap,
+    IntervalResult,
+    ReadSpan,
+    ReceiptConflict,
+)
 from .persistent import Deque, Index
 from .recipes import (
     Averager,
@@ -36,14 +46,22 @@ __all__ = [
     'DEFAULT_SETTINGS',
     'Deque',
     'Disk',
+    'Dispute',
+    'DisputeGroup',
     'ENOVAL',
     'EVICTION_POLICY',
     'EmptyDirWarning',
     'FanoutCache',
+    'Gap',
     'Index',
+    'IntervalResult',
     'JSONDisk',
     'Lock',
+    'MIRROR',
     'RLock',
+    'REVIEW',
+    'ReadSpan',
+    'ReceiptConflict',
     'Timeout',
     'UNKNOWN',
     'UnknownFileWarning',

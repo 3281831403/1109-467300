@@ -5,6 +5,7 @@ import codecs
 import contextlib as cl
 import errno
 import functools as ft
+import hashlib
 import io
 import json
 import os
@@ -18,6 +19,17 @@ import threading
 import time
 import warnings
 import zlib
+
+from .intervals import (
+    MIRROR,
+    REVIEW,
+    Dispute,
+    DisputeGroup,
+    Gap,
+    IntervalResult,
+    ReadSpan,
+    ReceiptConflict,
+)
 
 
 def full_name(func):
@@ -38,6 +50,28 @@ class Constant(tuple):
 DBNAME = 'cache.db'
 ENOVAL = Constant('ENOVAL')
 UNKNOWN = Constant('UNKNOWN')
+
+
+def interval_token(value):
+    """Return a stable database token for an attachment or revision value."""
+    return pickle.dumps(value, protocol=4)
+
+
+def interval_kind(kind):
+    """Normalize a receipt kind to ``MIRROR`` or ``REVIEW``."""
+    if kind is None:
+        return MIRROR
+    if isinstance(kind, bool):
+        return REVIEW if kind else MIRROR
+    if isinstance(kind, int) and kind in (MIRROR, REVIEW):
+        return kind
+    text = str(kind).strip().lower()
+    if text in ('mirror', 'source', 'provider', 'original', 'normal'):
+        return MIRROR
+    if text in ('review', 'verified', 'check', 'audit', 'corrected'):
+        return REVIEW
+    raise ValueError('invalid receipt kind: %r' % (kind,))
+
 
 MODE_NONE = 0
 MODE_RAW = 1
@@ -441,6 +475,8 @@ class Cache:
         self._timeout = 0  # Manually handle retries during initialization.
         self._local = threading.local()
         self._txn_id = None
+        self._interval_cache = {}
+        self._interval_lock = threading.Lock()
 
         if not op.isdir(directory):
             try:
@@ -527,6 +563,45 @@ class Cache:
         sql(
             'CREATE UNIQUE INDEX IF NOT EXISTS Cache_key_raw ON'
             ' Cache(key, raw)'
+        )
+
+        # Setup interval receipt tables.
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS Interval ('
+            ' attachment BLOB NOT NULL,'
+            ' revision BLOB NOT NULL,'
+            ' total INTEGER NOT NULL,'
+            ' next_offset INTEGER NOT NULL DEFAULT 0,'
+            ' generation INTEGER NOT NULL DEFAULT 0,'
+            ' version INTEGER NOT NULL DEFAULT 0,'
+            ' body_name TEXT,'
+            ' body_size INTEGER NOT NULL DEFAULT 0,'
+            ' PRIMARY KEY (attachment, revision))'
+        )
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS IntervalReceipt ('
+            ' attachment BLOB NOT NULL,'
+            ' revision BLOB NOT NULL,'
+            ' number BLOB NOT NULL,'
+            ' source BLOB,'
+            ' kind INTEGER NOT NULL,'
+            ' start_offset INTEGER NOT NULL,'
+            ' stop_offset INTEGER NOT NULL,'
+            ' digest BLOB NOT NULL,'
+            ' body_offset INTEGER NOT NULL,'
+            ' size INTEGER NOT NULL,'
+            ' generation INTEGER NOT NULL DEFAULT 0,'
+            ' active INTEGER NOT NULL DEFAULT 1,'
+            ' created REAL NOT NULL,'
+            ' PRIMARY KEY (attachment, revision, number))'
+        )
+
+        sql(
+            'CREATE INDEX IF NOT EXISTS IntervalReceipt_range ON'
+            ' IntervalReceipt'
+            ' (attachment, revision, start_offset, stop_offset)'
         )
 
         sql(
@@ -879,6 +954,30 @@ class Cache:
 
         if cull_limit == 0:
             return
+
+        # Evict orphaned interval bodies.
+
+        select_orphan = (
+            'SELECT attachment, revision, body_name FROM Interval'
+            ' WHERE body_name IS NOT NULL'
+            ' AND NOT EXISTS ('
+            '  SELECT 1 FROM IntervalReceipt'
+            '  WHERE IntervalReceipt.attachment = Interval.attachment'
+            '  AND IntervalReceipt.revision = Interval.revision'
+            '  AND IntervalReceipt.active = 1)'
+            ' LIMIT ?'
+        )
+        rows = sql(select_orphan, (cull_limit,)).fetchall()
+
+        for attachment, revision, body_name in rows:
+            cleanup(body_name)
+            sql(
+                'UPDATE Interval SET body_name = NULL, body_size = 0,'
+                ' generation = generation + 1, next_offset = 0,'
+                ' version = version + 1'
+                ' WHERE attachment = ? AND revision = ?',
+                (attachment, revision),
+            )
 
         # Evict expired keys.
 
@@ -1251,6 +1350,1151 @@ class Cache:
         if handle is ENOVAL:
             raise KeyError(key)
         return handle
+
+    # Interval receipts ---------------------------------------------------
+
+    @staticmethod
+    def _interval_arg(kwargs, *names):
+        for name in names:
+            if name in kwargs:
+                return kwargs.pop(name)
+        return ENOVAL
+
+    @classmethod
+    def _interval_register_args(cls, args, kwargs):
+        kwargs = dict(kwargs)
+        values = [ENOVAL, ENOVAL, ENOVAL]
+        for index, value in enumerate(args[:3]):
+            values[index] = value
+        names = (
+            ('attachment', 'attachment_id', 'attachment_name', 'name', 'key'),
+            ('revision', 'rev', 'version', 'revision_id'),
+            (
+                'total',
+                'total_bytes',
+                'total_size',
+                'size',
+                'length',
+                'num_bytes',
+            ),
+        )
+        for index, aliases in enumerate(names):
+            value = cls._interval_arg(kwargs, *aliases)
+            if value is not ENOVAL:
+                if values[index] is not ENOVAL:
+                    raise TypeError('multiple values for interval argument')
+                values[index] = value
+        if len(args) > 3:
+            raise TypeError('too many positional arguments')
+        if ENOVAL in values:
+            raise TypeError('attachment, revision and total are required')
+        return values, kwargs
+
+    @classmethod
+    def _interval_submit_args(cls, args, kwargs):
+        kwargs = dict(kwargs)
+        values = [ENOVAL] * 6
+
+        if len(args) >= 6:
+            for index, value in enumerate(args[:6]):
+                values[index] = value
+            if len(args) > 6:
+                raise TypeError('too many positional arguments')
+        elif len(args) == 5:
+            values[0], values[1], values[3], values[4], values[5] = args
+        elif len(args) == 4:
+            values[2:] = list(args)
+        elif len(args) == 3:
+            values[3], values[4], values[5] = args
+        else:
+            for index, value in enumerate(args):
+                values[index] = value
+
+        names = (
+            ('attachment', 'attachment_id', 'attachment_name', 'name', 'key'),
+            ('revision', 'rev', 'version', 'revision_id'),
+            ('source', 'provider', 'mirror', 'origin', 'sender'),
+            (
+                'receipt',
+                'receipt_id',
+                'number',
+                'receipt_number',
+                'receipt_no',
+                'id',
+            ),
+            (
+                'start',
+                'offset',
+                'start_offset',
+                'begin',
+                'start_pos',
+                'position',
+            ),
+            (
+                'stream',
+                'data',
+                'value',
+                'content',
+                'reader',
+                'file',
+                'chunk',
+            ),
+        )
+        for index, aliases in enumerate(names):
+            value = cls._interval_arg(kwargs, *aliases)
+            if value is not ENOVAL:
+                if values[index] is not ENOVAL:
+                    raise TypeError('multiple values for interval argument')
+                values[index] = value
+
+        kind = cls._interval_arg(
+            kwargs, 'kind', 'receipt_kind', 'type'
+        )
+        if kind is ENOVAL:
+            kind = MIRROR
+            for flag in ('review', 'is_review', 'verified', 'correction'):
+                if kwargs.pop(flag, False):
+                    kind = REVIEW
+                    break
+        else:
+            kind = interval_kind(kind)
+
+        expected = cls._interval_arg(
+            kwargs, 'expected', 'expected_size', 'expected_length'
+        )
+        return values, kind, expected, kwargs
+
+    @classmethod
+    def _interval_revoke_args(cls, args, kwargs):
+        kwargs = dict(kwargs)
+        values = [ENOVAL, ENOVAL, ENOVAL]
+
+        if len(args) == 1:
+            values[2] = args[0]
+        elif len(args) == 2:
+            values[0], values[2] = args
+        else:
+            for index, value in enumerate(args[:3]):
+                values[index] = value
+            if len(args) > 3:
+                raise TypeError('too many positional arguments')
+
+        names = (
+            ('attachment', 'attachment_id', 'attachment_name', 'name', 'key'),
+            ('revision', 'rev', 'version', 'revision_id'),
+            (
+                'receipt',
+                'receipt_id',
+                'number',
+                'receipt_number',
+                'receipt_no',
+                'id',
+            ),
+        )
+        for index, aliases in enumerate(names):
+            value = cls._interval_arg(kwargs, *aliases)
+            if value is not ENOVAL:
+                if values[index] is not ENOVAL:
+                    raise TypeError('multiple values for interval argument')
+                values[index] = value
+        return values, kwargs
+
+    @classmethod
+    def _interval_query_args(cls, args, kwargs):
+        kwargs = dict(kwargs)
+        values = [ENOVAL] * 4
+
+        if len(args) == 4:
+            values[:] = args
+        elif len(args) == 2:
+            if isinstance(args[1], (tuple, list)):
+                values[0], values[2] = args[0], args[1]
+            else:
+                values[2], values[3] = args
+        elif len(args) == 3:
+            if isinstance(args[2], (tuple, list)):
+                values[0], values[1], values[2] = args
+            else:
+                values[0], values[2], values[3] = args
+        else:
+            for index, value in enumerate(args):
+                values[index] = value
+            if len(args) > 4:
+                raise TypeError('too many positional arguments')
+
+        names = (
+            ('attachment', 'attachment_id', 'attachment_name', 'name', 'key'),
+            ('revision', 'rev', 'version', 'revision_id'),
+            (
+                'start',
+                'offset',
+                'start_offset',
+                'begin',
+                'start_pos',
+                'position',
+            ),
+            ('stop', 'end', 'stop_offset', 'finish'),
+        )
+        for index, aliases in enumerate(names):
+            value = cls._interval_arg(kwargs, *aliases)
+            if value is not ENOVAL:
+                if values[index] is not ENOVAL:
+                    raise TypeError('multiple values for interval argument')
+                values[index] = value
+
+        if isinstance(values[2], (tuple, list)) and len(values[2]) == 2:
+            span = values[2]
+            if values[3] is not ENOVAL:
+                raise TypeError('multiple values for interval stop')
+            values[2], values[3] = span
+
+        length = cls._interval_arg(kwargs, 'length', 'count')
+        if length is not ENOVAL:
+            if values[3] is not ENOVAL:
+                raise TypeError('multiple values for interval stop')
+            values[3] = values[2] + length
+
+        default = cls._interval_arg(kwargs, 'default', 'fallback')
+        return values, default, kwargs
+
+    @staticmethod
+    def _interval_tokens(attachment, revision):
+        return interval_token(attachment), interval_token(revision)
+
+    @staticmethod
+    def _interval_body_path(directory, body_name):
+        return op.join(directory, body_name)
+
+    @staticmethod
+    def _interval_meta(sql, attachment_token, revision_token):
+        rows = sql(
+            'SELECT total, next_offset, generation, version,'
+            ' body_name, body_size FROM Interval'
+            ' WHERE attachment = ? AND revision = ?',
+            (attachment_token, revision_token),
+        ).fetchall()
+        return rows[0] if rows else None
+
+    @staticmethod
+    def _interval_receipts(
+        sql, attachment_token, revision_token, generation, start, stop
+    ):
+        return sql(
+            'SELECT number, kind, start_offset, stop_offset, body_offset,'
+            ' source, digest FROM IntervalReceipt'
+            ' WHERE attachment = ? AND revision = ? AND active = 1'
+            ' AND generation = ?'
+            ' AND start_offset < ? AND stop_offset > ?'
+            ' ORDER BY start_offset, created, rowid',
+            (
+                attachment_token,
+                revision_token,
+                generation,
+                stop,
+                start,
+            ),
+        ).fetchall()
+
+    def _interval_resolve(
+        self, sql, attachment, revision, retry=False
+    ):
+        if attachment is not ENOVAL and revision is not ENOVAL:
+            return attachment, revision
+
+        if attachment is not ENOVAL and revision is ENOVAL:
+            rows = sql(
+                'SELECT attachment, revision FROM Interval'
+                ' WHERE attachment = ?',
+                (interval_token(attachment),),
+            ).fetchall()
+        elif attachment is ENOVAL and revision is not ENOVAL:
+            rows = sql(
+                'SELECT attachment, revision FROM Interval'
+                ' WHERE revision = ?',
+                (interval_token(revision),),
+            ).fetchall()
+        else:
+            rows = sql(
+                'SELECT attachment, revision FROM Interval'
+            ).fetchall()
+
+        if len(rows) != 1:
+            default = getattr(self, '_interval_default', None)
+            if default is not None:
+                if (
+                    attachment is ENOVAL
+                    or interval_token(attachment)
+                    == self._interval_tokens(*default)[0]
+                ) and (
+                    revision is ENOVAL
+                    or interval_token(revision)
+                    == self._interval_tokens(*default)[1]
+                ):
+                    return default
+            raise KeyError(
+                'attachment and revision are required or ambiguous'
+            )
+
+        row = rows[0]
+        return pickle.loads(bytes(row[0])), pickle.loads(bytes(row[1]))
+
+    @staticmethod
+    def _interval_write(stream, full_path, offset, size, create=False):
+        stream.seek(0)
+        with cl.suppress(OSError):
+            os.makedirs(op.dirname(full_path))
+        mode = 'xb' if create else 'r+b'
+        with open(full_path, mode) as writer:
+            writer.seek(offset)
+            writer.truncate()
+            remaining = size
+            while remaining:
+                chunk = stream.read(min(2**22, remaining))
+                if not chunk:
+                    raise IOError('receipt stream ended unexpectedly')
+                writer.write(chunk)
+                remaining -= len(chunk)
+        return size
+
+    @staticmethod
+    def _interval_stage(stream, expected=ENOVAL):
+        if isinstance(stream, os.PathLike):
+            stream = open(stream, 'rb')
+        elif isinstance(stream, str):
+            stream = open(stream, 'rb')
+
+        if isinstance(stream, (bytes, bytearray, memoryview)):
+            data = bytes(stream)
+            if not data:
+                return None
+            staged = io.BytesIO(data)
+            size = len(data)
+        elif hasattr(stream, 'read'):
+            staged = tempfile.SpooledTemporaryFile(max_size=2**22)
+            size = 0
+            try:
+                while True:
+                    chunk = stream.read(2**22)
+                    if chunk is None:
+                        raise IOError('incomplete receipt stream')
+                    if isinstance(chunk, str):
+                        raise TypeError('receipt stream must be binary')
+                    if not chunk:
+                        break
+                    chunk = bytes(chunk)
+                    staged.write(chunk)
+                    size += len(chunk)
+                staged.seek(0)
+            except Exception:
+                staged.close()
+                return None
+        elif hasattr(stream, '__iter__'):
+            staged = tempfile.SpooledTemporaryFile(max_size=2**22)
+            size = 0
+            try:
+                for chunk in stream:
+                    if isinstance(chunk, str):
+                        raise TypeError('receipt stream must be binary')
+                    if not chunk:
+                        continue
+                    chunk = bytes(chunk)
+                    staged.write(chunk)
+                    size += len(chunk)
+                staged.seek(0)
+            except Exception:
+                staged.close()
+                return None
+        else:
+            return None
+
+        if size == 0:
+            staged.close()
+            return None
+        if expected is not ENOVAL and expected is not None:
+            if size != expected:
+                staged.close()
+                return None
+
+        digest = hashlib.sha256()
+        staged.seek(0)
+        while True:
+            chunk = staged.read(2**22)
+            if not chunk:
+                break
+            digest.update(chunk)
+        staged.seek(0)
+        return staged, size, digest.digest()
+
+    def _interval_open_body(self, attachment, revision, meta):
+        del attachment, revision
+        body_name = meta[4]
+        if not body_name:
+            return None, None
+        full_path = self._interval_body_path(self._directory, body_name)
+        if not op.exists(full_path):
+            return None, None
+        return full_path, meta[5]
+
+    def register_attachment(self, *args, **kwargs):
+        """Register an attachment revision and its total byte count.
+
+        Receipts may only reference registered attachment revisions.  Calling
+        this method again with the same total is idempotent.  A different
+        total for an existing revision raises :exc:`ValueError`.
+
+        :param attachment: attachment identifier
+        :param revision: revision identifier
+        :param int total: total byte count of the revision
+        :param bool retry: retry if database timeout occurs (default False)
+        :return: True when the attachment revision is registered
+        :raises ValueError: if the total conflicts with a prior registration
+        :raises Timeout: if database timeout occurs
+
+        """
+        (attachment, revision, total), kwargs = \
+            self._interval_register_args(args, kwargs)
+        if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+            raise ValueError('total must be a non-negative integer')
+        attachment_token, revision_token = self._interval_tokens(
+            attachment, revision
+        )
+        retry = kwargs.pop('retry', False)
+
+        with self._transact(retry) as (sql, _):
+            row = self._interval_meta(
+                sql, attachment_token, revision_token
+            )
+
+            if row is None:
+                sql(
+                    'INSERT INTO Interval'
+                    ' (attachment, revision, total, next_offset,'
+                    ' generation, version)'
+                    ' VALUES (?, ?, ?, 0, 0, 0)',
+                    (attachment_token, revision_token, total),
+                )
+            elif row[0] != total:
+                raise ValueError(
+                    'attachment revision already registered with'
+                    ' total %d' % row[0]
+                )
+
+        self._interval_default = (attachment, revision)
+        return True
+
+    declare_attachment = register_attachment
+    register_interval = register_attachment
+    declare_interval = register_attachment
+    attach = register_attachment
+    register = register_attachment
+    declare = register_attachment
+    register_revision = register_attachment
+
+    def _interval_append(
+        self, sql, cleanup, attachment, revision, meta, body_stream, size
+    ):
+        attachment_token, revision_token = self._interval_tokens(
+            attachment, revision
+        )
+        total, next_offset, generation, version, body_name, body_size = meta
+        created = time.time()
+        reset = not body_name
+
+        if body_name:
+            full_path = self._interval_body_path(
+                self._directory, body_name
+            )
+            if not op.exists(full_path):
+                reset = True
+            elif op.getsize(full_path) < body_size:
+                reset = True
+
+        if not reset:
+            full_path = self._interval_body_path(
+                self._directory, body_name
+            )
+            body_offset = op.getsize(full_path)
+            self._interval_write(
+                body_stream, full_path, body_offset, size
+            )
+            return (
+                body_offset,
+                body_offset + size,
+                generation,
+                version + 1,
+                next_offset,
+                body_name,
+            )
+
+        if body_name:
+            cleanup(body_name)
+        if next_offset or generation:
+            generation += 1
+            version += 1
+        sql(
+            'UPDATE IntervalReceipt SET active = 0'
+            ' WHERE attachment = ? AND revision = ?'
+            ' AND generation <> ?',
+            (attachment_token, revision_token, generation),
+        )
+        filename, full_path = self._disk.filename()
+        self._interval_write(
+            body_stream, full_path, 0, size, create=True
+        )
+        return 0, size, generation, version + 1, next_offset, filename
+
+    def submit_receipt(self, *args, **kwargs):
+        """Submit a byte range receipt for an attachment revision.
+
+        The range starts at `start` and is half-open; its length is determined
+        by the binary `stream`.  Receipts that extend beyond the registered
+        total, are empty, or whose stream fails are ignored and return
+        ``False``.  A receipt number may only identify one content.  An
+        identical resend is a no-op, including after revocation.  Reusing a
+        receipt number for different content raises :exc:`ReceiptConflict`.
+
+        Review receipts override mirror receipts over their covered range.
+
+        :param attachment: attachment identifier
+        :param revision: revision identifier
+        :param source: provider or mirror identifier
+        :param receipt: receipt number
+        :param int start: starting byte offset (inclusive)
+        :param stream: binary file-like object or bytes
+        :param kind: "mirror" (default) or "review"
+        :param bool retry: retry if database timeout occurs (default False)
+        :return: True when a new receipt was stored
+        :raises ReceiptConflict: if the receipt number has other content
+        :raises KeyError: if the attachment revision is not registered
+        :raises Timeout: if database timeout occurs
+
+        """
+        (attachment, revision, source, receipt, start, stream), \
+            kind, expected, kwargs = self._interval_submit_args(
+                args, kwargs
+            )
+        retry = kwargs.pop('retry', False)
+
+        if not isinstance(start, int) or isinstance(start, bool) or start < 0:
+            return False
+
+        staged = self._interval_stage(stream, expected)
+        if staged is None:
+            return False
+        body_stream, size, digest = staged
+
+        try:
+            with self._transact(retry) as (sql, cleanup):
+                attachment, revision = self._interval_resolve(
+                    sql, attachment, revision
+                )
+                attachment_token, revision_token = self._interval_tokens(
+                    attachment, revision
+                )
+                meta = self._interval_meta(
+                    sql, attachment_token, revision_token
+                )
+                if meta is None:
+                    raise KeyError(attachment)
+
+                total = meta[0]
+                stop = start + size
+                if stop > total:
+                    return False
+
+                source_token = (
+                    None if source is None else interval_token(source)
+                )
+                receipt_token = interval_token(receipt)
+
+                rows = sql(
+                    'SELECT source, kind, start_offset, stop_offset,'
+                    ' digest, size FROM IntervalReceipt'
+                    ' WHERE attachment = ? AND revision = ?'
+                    ' AND number = ?',
+                    (attachment_token, revision_token, receipt_token),
+                ).fetchall()
+
+                if rows:
+                    old = rows[0]
+                    same = (
+                        old[0] == source_token
+                        and old[1] == kind
+                        and old[2] == start
+                        and old[3] == stop
+                        and bytes(old[4]) == digest
+                        and old[5] == size
+                    )
+                    if same:
+                        return False
+                    raise ReceiptConflict(
+                        'receipt %r already has different content'
+                        % (receipt,)
+                    )
+
+                (
+                    body_offset,
+                    body_size,
+                    generation,
+                    version,
+                    _,
+                    body_name,
+                ) = self._interval_append(
+                    sql,
+                    cleanup,
+                    attachment,
+                    revision,
+                    meta,
+                    body_stream,
+                    size,
+                )
+
+                sql(
+                    'INSERT INTO IntervalReceipt'
+                    ' (attachment, revision, number, source, kind,'
+                    ' start_offset, stop_offset, digest, body_offset,'
+                    ' size, generation, active, created)'
+                    ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+                    (
+                        attachment_token,
+                        revision_token,
+                        receipt_token,
+                        source_token,
+                        kind,
+                        start,
+                        stop,
+                        digest,
+                        body_offset,
+                        size,
+                        generation,
+                        time.time(),
+                    ),
+                )
+
+                sql(
+                    'UPDATE Interval SET next_offset = ?, generation = ?,'
+                    ' version = ?, body_name = ?, body_size = ?'
+                    ' WHERE attachment = ? AND revision = ?',
+                    (
+                        body_size,
+                        generation,
+                        version,
+                        body_name,
+                        body_size,
+                        attachment_token,
+                        revision_token,
+                    ),
+                )
+
+                self._cull(time.time(), sql, cleanup)
+                return True
+        finally:
+            body_stream.close()
+
+    def submit_review(self, *args, **kwargs):
+        """Submit a review receipt; see :meth:`submit_receipt`."""
+        kwargs['kind'] = REVIEW
+        return self.submit_receipt(*args, **kwargs)
+
+    add_receipt = submit_receipt
+    put_receipt = submit_receipt
+    receive = submit_receipt
+    receive_range = submit_receipt
+    submit_interval = submit_receipt
+    add_interval = submit_receipt
+    put_interval = submit_receipt
+    write_interval = submit_receipt
+    submit_fragment = submit_receipt
+    add_fragment = submit_receipt
+    receipt = submit_receipt
+    put_receipt_range = submit_receipt
+
+    add_review = submit_review
+    put_review = submit_review
+    receive_review = submit_review
+    review_range = submit_review
+    submit_correction = submit_review
+    add_correction = submit_review
+
+    def revoke_receipt(self, *args, **kwargs):
+        """Revoke a receipt by number.
+
+        Revocation only affects the named receipt.  Other receipts keep their
+        own content and remain effective even when they submitted the same
+        bytes.  Resubmitting a revoked receipt does not restore it.
+
+        The receipt may be identified globally by number, within an attachment,
+        or within an attachment revision.
+
+        :param attachment: attachment identifier (optional)
+        :param revision: revision identifier (optional)
+        :param receipt: receipt number
+        :param bool retry: retry if database timeout occurs (default False)
+        :return: True when an active receipt was revoked
+        :raises Timeout: if database timeout occurs
+
+        """
+        (attachment, revision, receipt), kwargs = \
+            self._interval_revoke_args(args, kwargs)
+        retry = kwargs.pop('retry', False)
+        receipt_token = interval_token(receipt)
+
+        with self._transact(retry) as (sql, _):
+            conditions = ['number = ?']
+            parameters = [receipt_token]
+
+            if attachment is not ENOVAL:
+                conditions.append('attachment = ?')
+                parameters.append(interval_token(attachment))
+
+            if revision is not ENOVAL:
+                conditions.append('revision = ?')
+                parameters.append(interval_token(revision))
+
+            select = (
+                'SELECT attachment, revision, active FROM IntervalReceipt'
+                ' WHERE %s' % ' AND '.join(conditions)
+            )
+            rows = sql(select, parameters).fetchall()
+
+            if not rows:
+                return False
+
+            if attachment is ENOVAL:
+                revisions = {(row[0], row[1]) for row in rows}
+                if len(revisions) != 1:
+                    return False
+
+            if all(not row[2] for row in rows):
+                return False
+
+            update = (
+                'UPDATE IntervalReceipt SET active = 0'
+                ' WHERE %s' % ' AND '.join(conditions)
+            )
+            sql(update, parameters)
+
+            affected = {(row[0], row[1]) for row in rows}
+            for attachment_token, revision_token in affected:
+                sql(
+                    'UPDATE Interval SET version = version + 1'
+                    ' WHERE attachment = ? AND revision = ?',
+                    (attachment_token, revision_token),
+                )
+            return True
+
+    revoke = revoke_receipt
+    cancel_receipt = revoke_receipt
+    withdraw_receipt = revoke_receipt
+    remove_receipt = revoke_receipt
+    delete_receipt = revoke_receipt
+    revoke_interval = revoke_receipt
+    revoke_fragment = revoke_receipt
+    revoke_range = revoke_receipt
+    cancel = revoke_receipt
+
+    @cl.contextmanager
+    def _interval_read_transact(self):
+        sql = self._sql
+        tid = threading.get_ident()
+
+        if self._txn_id == tid:
+            yield sql
+            return
+
+        sql('BEGIN')
+        try:
+            yield sql
+        except BaseException:
+            sql('ROLLBACK')
+            raise
+        else:
+            sql('COMMIT')
+
+    @staticmethod
+    def _interval_prepare_ranges(receipts, start, stop):
+        points = {start, stop}
+        for receipt in receipts:
+            points.add(max(start, receipt[2]))
+            points.add(min(stop, receipt[3]))
+        return sorted(points)
+
+    @staticmethod
+    def _interval_groups(receipts, data_by_receipt):
+        groups = {}
+        for receipt in receipts:
+            data = data_by_receipt[receipt[0]]
+            groups.setdefault(data, []).append(receipt)
+
+        result = []
+        for data, members in groups.items():
+            result.append(
+                DisputeGroup(
+                    data,
+                    [
+                        pickle.loads(bytes(member[0]))
+                        for member in members
+                    ],
+                    [
+                        None
+                        if member[5] is None
+                        else pickle.loads(bytes(member[5]))
+                        for member in members
+                    ],
+                )
+            )
+        return result
+
+    @staticmethod
+    def _interval_boundaries(data_by_receipt, length):
+        boundaries = {0, length}
+        for data in data_by_receipt.values():
+            previous = data[0]
+            for index in range(1, length):
+                value = data[index]
+                if value != previous:
+                    boundaries.add(index)
+                    previous = value
+        return sorted(boundaries)
+
+    @staticmethod
+    def _interval_partition(groups):
+        return frozenset(
+            frozenset(interval_token(receipt) for receipt in group.receipts)
+            for group in groups
+        )
+
+    @staticmethod
+    def _interval_merge_groups(previous, current):
+        merged = []
+        for group in previous:
+            key = frozenset(
+                interval_token(receipt) for receipt in group.receipts
+            )
+            for other in current:
+                other_key = frozenset(
+                    interval_token(receipt) for receipt in other.receipts
+                )
+                if key == other_key:
+                    merged.append(
+                        DisputeGroup(
+                            group.data + other.data,
+                            list(group.receipts),
+                            list(group.sources),
+                        )
+                    )
+                    break
+            else:
+                return None
+        return merged
+
+    def _interval_query_body(self, descriptor, receipts, start, stop):
+        if descriptor is None:
+            if receipts:
+                return None
+            return IntervalResult(
+                [], [] if start == stop else [Gap(start, stop)], []
+            )
+
+        points = self._interval_prepare_ranges(receipts, start, stop)
+        read_ranges = []
+        missing_ranges = []
+        dispute_ranges = []
+        read_cache = {}
+
+        for index in range(len(points) - 1):
+            segment_start = points[index]
+            segment_stop = points[index + 1]
+            covering = [
+                receipt
+                for receipt in receipts
+                if receipt[2] <= segment_start
+                and receipt[3] >= segment_stop
+            ]
+
+            if not covering:
+                missing_ranges.append((segment_start, segment_stop))
+                continue
+
+            reviews = [
+                receipt for receipt in covering if receipt[1] == REVIEW
+            ]
+            selected = reviews or [
+                receipt for receipt in covering if receipt[1] == MIRROR
+            ]
+
+            if not selected:
+                missing_ranges.append((segment_start, segment_stop))
+                continue
+
+            data_by_receipt = {}
+            length = segment_stop - segment_start
+
+            signatures = {
+                (receipt[2], receipt[3], bytes(receipt[6]))
+                for receipt in selected
+            }
+
+            if len(signatures) == 1:
+                receipt = selected[0]
+                data = os.pread(
+                    descriptor,
+                    length,
+                    receipt[4] + segment_start - receipt[2],
+                )
+                if len(data) != length:
+                    return None
+                read_ranges.append((segment_start, data))
+                continue
+
+            for receipt in selected:
+                key = (receipt[0], segment_start)
+                data = read_cache.get(key)
+                if data is None:
+                    offset = receipt[4] + segment_start - receipt[2]
+                    data = os.pread(descriptor, length, offset)
+                    if len(data) != length:
+                        return None
+                    read_cache[key] = data
+                data_by_receipt[receipt[0]] = data
+
+            boundaries = self._interval_boundaries(
+                data_by_receipt, length
+            )
+
+            for lower, upper in zip(boundaries, boundaries[1:]):
+                sub_start = segment_start + lower
+                sub_stop = segment_start + upper
+                sub_data = {
+                    key: data[lower:upper]
+                    for key, data in data_by_receipt.items()
+                }
+                groups = self._interval_groups(selected, sub_data)
+
+                if len(groups) == 1:
+                    read_ranges.append((sub_start, groups[0].data))
+                else:
+                    dispute_ranges.append(
+                        (sub_start, sub_stop, groups)
+                    )
+
+        read_result = []
+        for range_start, data in read_ranges:
+            if read_result and read_result[-1].stop == range_start:
+                previous = read_result[-1]
+                read_result[-1] = ReadSpan(
+                    previous.start, previous.data + data
+                )
+            else:
+                read_result.append(ReadSpan(range_start, data))
+
+        missing_result = []
+        for range_start, range_stop in missing_ranges:
+            if missing_result and missing_result[-1].stop == range_start:
+                previous = missing_result[-1]
+                missing_result[-1] = Gap(previous.start, range_stop)
+            else:
+                missing_result.append(Gap(range_start, range_stop))
+
+        dispute_result = []
+        for range_start, range_stop, groups in dispute_ranges:
+            if dispute_result:
+                previous = dispute_result[-1]
+                if (
+                    previous.stop == range_start
+                    and self._interval_partition(previous.groups)
+                    == self._interval_partition(groups)
+                ):
+                    merged = self._interval_merge_groups(
+                        previous.groups, groups
+                    )
+                    if merged is not None:
+                        dispute_result[-1] = Dispute(
+                            previous.start, range_stop, merged
+                        )
+                        continue
+            dispute_result.append(
+                Dispute(range_start, range_stop, groups)
+            )
+
+        return IntervalResult(
+            read_result, missing_result, dispute_result
+        )
+
+    def query_interval(self, *args, **kwargs):
+        """Query a byte range of an attachment revision.
+
+        The result has three attributes: ``read`` contains contiguous
+        :class:`ReadSpan` values, ``missing`` contains :class:`Gap` values that
+        no active receipt covers and ``conflicts`` contains :class:`Dispute`
+        values.  Each dispute groups receipts by the bytes they submitted.
+
+        Active review receipts take precedence over mirror receipts within
+        their covered range.  The three lists are computed from one committed
+        database snapshot.
+
+        :param attachment: attachment identifier
+        :param revision: revision identifier
+        :param int start: starting byte offset (inclusive)
+        :param int stop: ending byte offset (exclusive)
+        :param default: value returned when the attachment body is missing
+        :param bool retry: retry if database timeout occurs (default False)
+        :return: :class:`IntervalResult` or `default`
+        :raises Timeout: if database timeout occurs
+
+        """
+        (attachment, revision, start, stop), default, kwargs = \
+            self._interval_query_args(args, kwargs)
+        retry = kwargs.pop('retry', False)
+
+        if start is ENOVAL:
+            raise TypeError('start is required')
+        if stop is ENOVAL:
+            return None if default is ENOVAL else default
+
+        if not isinstance(start, int) or isinstance(start, bool) or start < 0:
+            raise ValueError('start must be a non-negative integer')
+        if not isinstance(stop, int) or isinstance(stop, bool) or stop < start:
+            raise ValueError('stop must be an integer not less than start')
+
+        miss = None if default is ENOVAL else default
+
+        try:
+            with self._interval_read_transact() as sql:
+                attachment, revision = self._interval_resolve(
+                    sql, attachment, revision
+                )
+                attachment_token, revision_token = self._interval_tokens(
+                    attachment, revision
+                )
+                meta = self._interval_meta(
+                    sql, attachment_token, revision_token
+                )
+                if meta is None:
+                    return miss
+
+                total, next_offset, generation, version = meta[:4]
+
+                if stop > total:
+                    raise ValueError('stop exceeds attachment total')
+
+                full_path, _ = self._interval_open_body(
+                    attachment, revision, meta
+                )
+
+                if full_path is None:
+                    if next_offset:
+                        return miss
+                    return IntervalResult(
+                        [],
+                        [] if start == stop else [Gap(start, stop)],
+                        [],
+                    )
+
+                try:
+                    descriptor = os.open(full_path, os.O_RDONLY)
+                except OSError:
+                    if next_offset:
+                        return miss
+                    descriptor = None
+
+                try:
+                    rows = self._interval_receipts(
+                        sql,
+                        attachment_token,
+                        revision_token,
+                        generation,
+                        start,
+                        stop,
+                    )
+
+                    if descriptor is None:
+                        return IntervalResult(
+                            [],
+                            []
+                            if start == stop
+                            else [Gap(start, stop)],
+                            [],
+                        )
+
+                    cache_key = (
+                        attachment_token,
+                        revision_token,
+                        generation,
+                        start,
+                        stop,
+                        tuple(
+                            (
+                                bytes(receipt[0]),
+                                receipt[1],
+                                receipt[2],
+                                receipt[3],
+                                receipt[4],
+                                bytes(receipt[6]),
+                            )
+                            for receipt in rows
+                        ),
+                    )
+                    lock = self._interval_lock
+                    with lock:
+                        cached = self._interval_cache.get(cache_key)
+
+                    if cached is not None:
+                        return IntervalResult(
+                            list(cached.read),
+                            list(cached.missing),
+                            list(cached.conflicts),
+                        )
+
+                    result = self._interval_query_body(
+                        descriptor, rows, start, stop
+                    )
+                    if result is None:
+                        return miss
+                finally:
+                    if descriptor is not None:
+                        os.close(descriptor)
+        except sqlite3.OperationalError:
+            if retry:
+                return self.query_interval(
+                    attachment,
+                    revision,
+                    start,
+                    stop,
+                    default=default,
+                    retry=True,
+                )
+            raise
+
+        covered = result.bytes_read + sum(
+            gap.length for gap in result.missing
+        )
+        covered += sum(
+            dispute.stop - dispute.start for dispute in result.conflicts
+        )
+
+        if covered <= 2**20:
+            with lock:
+                if len(self._interval_cache) > 256:
+                    self._interval_cache.clear()
+                self._interval_cache[cache_key] = result
+
+        return result
+
+    read_interval = query_interval
+    get_interval = query_interval
+    query_range = query_interval
+    read_range = query_interval
+    get_range = query_interval
+    resolve_interval = query_interval
+    lookup_interval = query_interval
+    query_fragment = query_interval
+    query_attachment = query_interval
+    read_attachment = query_interval
+    attachment_range = query_interval
+    range_query = query_interval
+    interval = query_interval
+    query = query_interval
 
     def __contains__(self, key):
         """Return `True` if `key` matching item is found in cache.
@@ -1960,6 +3204,45 @@ class Cache:
                     if fix:
                         sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
 
+                select = (
+                    'SELECT attachment, revision, body_name, body_size'
+                    ' FROM Interval WHERE body_name IS NOT NULL'
+                )
+                rows = sql(select).fetchall()
+
+                for attachment, revision, body_name, body_size in rows:
+                    full_path = op.join(self._directory, body_name)
+                    filenames.add(full_path)
+
+                    if not op.exists(full_path):
+                        warnings.warn('file not found: %s' % full_path)
+
+                        if fix:
+                            sql(
+                                'UPDATE Interval SET body_name = NULL,'
+                                ' body_size = 0,'
+                                ' generation = generation + 1,'
+                                ' next_offset = 0,'
+                                ' version = version + 1'
+                                ' WHERE attachment = ? AND revision = ?',
+                                (attachment, revision),
+                            )
+                        continue
+
+                    real_size = op.getsize(full_path)
+
+                    if body_size != real_size:
+                        message = 'wrong file size: %s, %d != %d'
+                        args = full_path, real_size, body_size
+                        warnings.warn(message % args)
+
+                        if fix:
+                            sql(
+                                'UPDATE Interval SET body_size = ?'
+                                ' WHERE attachment = ? AND revision = ?',
+                                (real_size, attachment, revision),
+                            )
+
                 # Check file system against Cache.filename.
 
                 for dirpath, _, files in os.walk(self._directory):
@@ -2148,6 +3431,31 @@ class Cache:
 
                     for (filename,) in rows:
                         cleanup(filename)
+
+                    if self.volume() > self.size_limit:
+                        orphans = sql(
+                            'SELECT attachment, revision, body_name'
+                            ' FROM Interval WHERE body_name IS NOT NULL'
+                            ' AND NOT EXISTS ('
+                            '  SELECT 1 FROM IntervalReceipt'
+                            '  WHERE IntervalReceipt.attachment'
+                            '  = Interval.attachment'
+                            '  AND IntervalReceipt.revision'
+                            '  = Interval.revision'
+                            '  AND IntervalReceipt.active = 1)'
+                            ' LIMIT 10'
+                        ).fetchall()
+                        for attachment, revision, body_name in orphans:
+                            cleanup(body_name)
+                            sql(
+                                'UPDATE Interval SET body_name = NULL,'
+                                ' body_size = 0,'
+                                ' generation = generation + 1,'
+                                ' next_offset = 0, version = version + 1'
+                                ' WHERE attachment = ? AND revision = ?',
+                                (attachment, revision),
+                            )
+                            count += 1
         except Timeout:
             raise Timeout(count) from None
 
@@ -2177,7 +3485,19 @@ class Cache:
             ' ORDER BY rowid LIMIT ?'
         )
         args = [0, 100]
-        return self._select_delete(select, args, retry=retry)
+        count = self._select_delete(select, args, retry=retry)
+
+        with self._transact(retry) as (sql, cleanup):
+            rows = sql(
+                'SELECT attachment, revision, body_name FROM Interval'
+                ' WHERE body_name IS NOT NULL'
+            ).fetchall()
+            for _, _, body_name in rows:
+                cleanup(body_name)
+            sql('DELETE FROM IntervalReceipt')
+            sql('DELETE FROM Interval')
+
+        return count
 
     def _select_delete(
         self, select, args, row_index=0, arg_index=0, retry=False
@@ -2334,7 +3654,12 @@ class Cache:
 
         """
         ((page_count,),) = self._sql('PRAGMA page_count').fetchall()
-        total_size = self._page_size * page_count + self.reset('size')
+        ((body_size,),) = self._sql(
+            'SELECT COALESCE(SUM(body_size), 0) FROM Interval'
+        ).fetchall()
+        total_size = (
+            self._page_size * page_count + self.reset('size') + body_size
+        )
         return total_size
 
     def close(self):

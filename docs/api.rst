@@ -69,6 +69,26 @@ Recipes
 
 .. autodecorator:: diskcache.memoize_stampede
 
+Interval Receipts
+-----------------
+
+.. autoclass:: diskcache.IntervalResult
+   :members:
+
+.. autoclass:: diskcache.ReadSpan
+   :members:
+
+.. autoclass:: diskcache.Gap
+   :members:
+
+.. autoclass:: diskcache.Dispute
+   :members:
+
+.. autoclass:: diskcache.DisputeGroup
+   :members:
+
+.. autoexception:: diskcache.ReceiptConflict
+
 .. _constants:
 
 Constants
