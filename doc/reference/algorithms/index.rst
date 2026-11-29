@@ -59,6 +59,7 @@ Algorithms
    planarity
    planar_drawing
    polynomials
+   procurement
    reciprocity
    regular
    rich_club
