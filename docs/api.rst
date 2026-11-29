@@ -167,6 +167,9 @@ These tools return summarized or aggregated data from an iterable.
 .. autofunction:: all_unique
 .. autofunction:: argmin
 .. autofunction:: argmax
+.. autoclass:: leaderboard
+.. autoclass:: LeaderboardSnapshot
+.. autoclass:: LeaderboardView
 .. function:: minmax(iterable, *[, key, default])
 .. autofunction:: minmax(arg1, arg2, *args[, key])
   :noindex:

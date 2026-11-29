@@ -28,7 +28,7 @@ from itertools import (
 from math import comb, e, exp, floor, fsum, log, log1p, perm, tau
 from math import ceil, prod
 from queue import Empty, Queue
-from random import random, randrange, shuffle, uniform
+from random import getrandbits, random, randrange, shuffle, uniform
 from operator import (
     attrgetter,
     getitem,
@@ -114,6 +114,11 @@ __all__ = [
     'iterate',
     'join_mappings',
     'last',
+    'Leaderboard',
+    'LeaderboardLog',
+    'LeaderboardSnapshot',
+    'LeaderboardView',
+    'leaderboard',
     'locate',
     'longest_common_prefix',
     'lstrip',
@@ -5662,3 +5667,857 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+class _TicketNode:
+    __slots__ = ('start', 'end', 'score', 'priority', 'left', 'right')
+
+    def __init__(
+        self, start, end, score, priority=None, left=None, right=None
+    ):
+        self.start = start
+        self.end = end
+        self.score = score
+        self.priority = getrandbits(64) if priority is None else priority
+        self.left = left
+        self.right = right
+
+
+def _tmerge(left, right):
+    if left is None:
+        return right
+    if right is None:
+        return left
+    if left.priority >= right.priority:
+        return _TicketNode(
+            left.start,
+            left.end,
+            left.score,
+            left.priority,
+            left.left,
+            _tmerge(left.right, right),
+        )
+    return _TicketNode(
+        right.start,
+        right.end,
+        right.score,
+        right.priority,
+        _tmerge(left, right.left),
+        right.right,
+    )
+
+
+def _tsplit(root, position):
+    """Split before *position*, returning (left, right)."""
+    if root is None:
+        return None, None
+    if root.end < position:
+        left, right = _tsplit(root.right, position)
+        return (
+            _TicketNode(
+                root.start,
+                root.end,
+                root.score,
+                root.priority,
+                root.left,
+                left,
+            ),
+            right,
+        )
+    if root.start >= position:
+        left, right = _tsplit(root.left, position)
+        return (
+            left,
+            _TicketNode(
+                root.start,
+                root.end,
+                root.score,
+                root.priority,
+                right,
+                root.right,
+            ),
+        )
+    # *position* falls inside this interval.
+    return (
+        _TicketNode(
+            root.start,
+            position - 1,
+            root.score,
+            root.priority,
+            root.left,
+            None,
+        ),
+        _TicketNode(
+            position,
+            root.end,
+            root.score,
+            root.priority,
+            None,
+            root.right,
+        ),
+    )
+
+
+def _tbuild(segments):
+    """Build a treap from sorted, non-overlapping segments."""
+    stack = []
+    for start, end, score in segments:
+        node = _TicketNode(start, end, score)
+        last = None
+        while stack and stack[-1].priority < node.priority:
+            last = stack.pop()
+        node.left = last
+        if stack:
+            stack[-1].right = node
+        stack.append(node)
+    return stack[0] if stack else None
+
+
+def _toverlapping(root, start, stop, result):
+    if root is None:
+        return
+    if root.end < start:
+        _toverlapping(root.right, start, stop, result)
+    elif root.start > stop:
+        _toverlapping(root.left, start, stop, result)
+    else:
+        if root.start > start:
+            _toverlapping(root.left, start, stop, result)
+        result.append((root.start, root.end, root.score))
+        if root.end < stop:
+            _toverlapping(root.right, start, stop, result)
+
+
+def _tfind(root, ticket):
+    while root is not None:
+        if ticket < root.start:
+            root = root.left
+        elif ticket > root.end:
+            root = root.right
+        else:
+            return root.score
+    return None
+
+
+class _ScoreIntervalNode:
+    __slots__ = ('start', 'end', 'priority', 'left', 'right', 'total')
+
+    def __init__(self, start, end, priority=None, left=None, right=None):
+        self.start = start
+        self.end = end
+        self.priority = getrandbits(64) if priority is None else priority
+        self.left = left
+        self.right = right
+        self.total = end - start + 1 + _iset_total(left) + _iset_total(right)
+
+
+def _iset_total(root):
+    return root.total if root is not None else 0
+
+
+def _imerge(left, right):
+    if left is None:
+        return right
+    if right is None:
+        return left
+    if left.priority >= right.priority:
+        return _ScoreIntervalNode(
+            left.start,
+            left.end,
+            left.priority,
+            left.left,
+            _imerge(left.right, right),
+        )
+    return _ScoreIntervalNode(
+        right.start,
+        right.end,
+        right.priority,
+        _imerge(left, right.left),
+        right.right,
+    )
+
+
+def _isplit(root, position):
+    """Split before *position*, cutting an interval that straddles it."""
+    if root is None:
+        return None, None
+    if root.end < position:
+        left, right = _isplit(root.right, position)
+        return (
+            _ScoreIntervalNode(
+                root.start,
+                root.end,
+                root.priority,
+                root.left,
+                left,
+            ),
+            right,
+        )
+    if root.start >= position:
+        left, right = _isplit(root.left, position)
+        return (
+            left,
+            _ScoreIntervalNode(
+                root.start,
+                root.end,
+                root.priority,
+                right,
+                root.right,
+            ),
+        )
+    return (
+        _ScoreIntervalNode(
+            root.start,
+            position - 1,
+            root.priority,
+            root.left,
+            None,
+        ),
+        _ScoreIntervalNode(
+            position,
+            root.end,
+            root.priority,
+            None,
+            root.right,
+        ),
+    )
+
+
+def _iadjust(root, start, stop, add):
+    """Remove [start, stop] from *root*, or add it after removing overlaps."""
+    left, rest = _isplit(root, start)
+    _, right = _isplit(rest, stop + 1)
+    if not add:
+        return _imerge(left, right)
+    return _imerge(
+        left,
+        _imerge(_ScoreIntervalNode(start, stop), right),
+    )
+
+
+class _ScoreNode:
+    __slots__ = (
+        'score',
+        'intervals',
+        'priority',
+        'left',
+        'right',
+        'subtotal',
+    )
+
+    def __init__(
+        self,
+        score,
+        intervals,
+        priority=None,
+        left=None,
+        right=None,
+    ):
+        self.score = score
+        self.intervals = intervals
+        self.priority = getrandbits(64) if priority is None else priority
+        self.left = left
+        self.right = right
+        self.subtotal = _stotal(left) + _iset_total(intervals) + _stotal(right)
+
+
+def _stotal(root):
+    return root.subtotal if root is not None else 0
+
+
+def _smerge(left, right):
+    if left is None:
+        return right
+    if right is None:
+        return left
+    if left.priority >= right.priority:
+        return _ScoreNode(
+            left.score,
+            left.intervals,
+            left.priority,
+            left.left,
+            _smerge(left.right, right),
+        )
+    return _ScoreNode(
+        right.score,
+        right.intervals,
+        right.priority,
+        _smerge(left, right.left),
+        right.right,
+    )
+
+
+def _ssplit(root, score):
+    """Split into scores below *score* and scores at least *score*."""
+    if root is None:
+        return None, None
+    if root.score < score:
+        left, right = _ssplit(root.right, score)
+        return (
+            _ScoreNode(
+                root.score,
+                root.intervals,
+                root.priority,
+                root.left,
+                left,
+            ),
+            right,
+        )
+    left, right = _ssplit(root.left, score)
+    return (
+        left,
+        _ScoreNode(
+            root.score,
+            root.intervals,
+            root.priority,
+            right,
+            root.right,
+        ),
+    )
+
+
+def _sfind(root, score):
+    while root is not None:
+        if score < root.score:
+            root = root.left
+        elif score > root.score:
+            root = root.right
+        else:
+            return root
+    return None
+
+
+def _sinsert(root, score, intervals):
+    """Insert or replace one score bucket using treap rotations."""
+    if root is None:
+        return _ScoreNode(score, intervals)
+    if score == root.score:
+        return _ScoreNode(
+            root.score,
+            intervals,
+            root.priority,
+            root.left,
+            root.right,
+        )
+    if score < root.score:
+        left = _sinsert(root.left, score, intervals)
+        if left.priority > root.priority:
+            return _ScoreNode(
+                left.score,
+                left.intervals,
+                left.priority,
+                left.left,
+                _ScoreNode(
+                    root.score,
+                    root.intervals,
+                    root.priority,
+                    left.right,
+                    root.right,
+                ),
+            )
+        return _ScoreNode(
+            root.score,
+            root.intervals,
+            root.priority,
+            left,
+            root.right,
+        )
+    right = _sinsert(root.right, score, intervals)
+    if right.priority > root.priority:
+        return _ScoreNode(
+            right.score,
+            right.intervals,
+            right.priority,
+            _ScoreNode(
+                root.score,
+                root.intervals,
+                root.priority,
+                root.left,
+                right.left,
+            ),
+            right.right,
+        )
+    return _ScoreNode(
+        root.score,
+        root.intervals,
+        root.priority,
+        root.left,
+        right,
+    )
+
+
+def _sdelete(root, score):
+    """Delete one score bucket."""
+    left, rest = _ssplit(root, score)
+    _, right = _ssplit(rest, score + 1)
+    return _smerge(left, right)
+
+
+def _skth(root, rank, before=0):
+    """Return (score, count_before, interval_tree) for the rank-th entry.
+
+    Rank 1 is the highest score.
+    """
+    right_total = _stotal(root.right)
+    if rank <= right_total:
+        return _skth(root.right, rank, before)
+    group_total = _iset_total(root.intervals)
+    if rank <= right_total + group_total:
+        return root.score, before + right_total, root.intervals
+    return _skth(
+        root.left,
+        rank - right_total - group_total,
+        before + right_total + group_total,
+    )
+
+
+def _iter_interval_slice(root, start, stop):
+    if root is None or start > stop:
+        return
+    left_total = _iset_total(root.left)
+    width = root.end - root.start + 1
+    if start <= left_total:
+        yield from _iter_interval_slice(
+            root.left,
+            start,
+            min(stop, left_total),
+        )
+    if start <= left_total + width and stop > left_total:
+        low = max(start, left_total + 1) - left_total
+        high = min(stop, left_total + width) - left_total
+        yield from range(root.start + low - 1, root.start + high)
+    if stop > left_total + width:
+        yield from _iter_interval_slice(
+            root.right,
+            max(start, left_total + width + 1) - left_total - width,
+            stop - left_total - width,
+        )
+
+
+def _iter_ranked(root, start, stop):
+    """Yield ticket numbers for ranks *start* through *stop* inclusive."""
+    if root is None or start > stop:
+        return
+    right_total = _stotal(root.right)
+    group_total = _iset_total(root.intervals)
+    group_start = right_total + 1
+    group_stop = right_total + group_total
+    if start <= right_total:
+        yield from _iter_ranked(root.right, start, min(stop, right_total))
+    if start <= group_stop and stop >= group_start:
+        yield from _iter_interval_slice(
+            root.intervals,
+            max(start, group_start) - right_total,
+            min(stop, group_stop) - right_total,
+        )
+    if stop > group_stop:
+        yield from _iter_ranked(
+            root.left,
+            max(start, group_stop + 1) - group_stop,
+            stop - group_stop,
+        )
+
+
+def _leaderboard_int(value, name):
+    if not isinstance(value, int):
+        raise TypeError(f'{name} must be an integer')
+    return value
+
+
+class LeaderboardSnapshot:
+    """An immutable view of a :class:`leaderboard` at one instant.
+
+    A snapshot is just two tree roots, so retaining many snapshots shares
+    all unchanged history instead of copying the ticket list.
+    """
+
+    __slots__ = ('_tickets', '_scores', '_count')
+
+    def __init__(self, tickets, scores, count):
+        self._tickets = tickets
+        self._scores = scores
+        self._count = count
+
+    @property
+    def valid_count(self):
+        """Number of tickets that were valid at this snapshot."""
+        return self._count
+
+    def score(self, ticket):
+        """Return *ticket*'s score at this snapshot, or ``None``."""
+        return _tfind(self._tickets, ticket)
+
+    def open(self, rank, limit):
+        """Open a new paged leaderboard view at *rank*.
+
+        *limit* is the maximum number of entries the view will deliver.
+        It must be at least *rank*.
+        """
+        return LeaderboardView(self, rank, limit)
+
+
+class LeaderboardView:
+    """A paged, immutable leaderboard opened from a snapshot.
+
+    The threshold and summary are computed when the view is opened. Paging
+    uses the snapshot's tree roots, so later log corrections are invisible
+    here and do not force entries (or the delivery limit) to be expanded.
+    """
+
+    __slots__ = (
+        '_snapshot',
+        '_rank',
+        '_limit',
+        '_threshold',
+        '_undelivered',
+        '_board_size',
+        '_delivery_size',
+        '_position',
+        '_closed',
+    )
+
+    def __init__(self, snapshot, rank, limit):
+        rank = _leaderboard_int(rank, 'rank')
+        limit = _leaderboard_int(limit, 'limit')
+        if rank < 1:
+            raise ValueError('rank must be at least 1')
+        if limit < rank:
+            raise ValueError('limit must be at least rank')
+
+        self._snapshot = snapshot
+        self._rank = rank
+        self._limit = limit
+        self._position = 0
+        self._closed = False
+
+        count = snapshot.valid_count
+        if count < rank:
+            self._threshold = None
+            self._undelivered = 0
+            self._board_size = count
+        else:
+            threshold, before, intervals = _skth(
+                snapshot._scores,
+                rank,
+            )
+            tie_count = _iset_total(intervals)
+            self._threshold = threshold
+            self._board_size = before + tie_count
+            delivered = min(limit, self._board_size)
+            tie_delivered = max(0, delivered - before)
+            self._undelivered = tie_count - tie_delivered
+
+        self._delivery_size = min(limit, self._board_size)
+
+    @property
+    def rank(self):
+        """The requested rank."""
+        return self._rank
+
+    @property
+    def limit(self):
+        """The delivery limit."""
+        return self._limit
+
+    @property
+    def threshold(self):
+        """The score at the requested rank, or ``None`` if too few."""
+        return self._threshold
+
+    @property
+    def threshold_score(self):
+        """Alias for :attr:`threshold`."""
+        return self._threshold
+
+    @property
+    def undelivered(self):
+        """Threshold-tied entries left out by the delivery limit."""
+        return self._undelivered
+
+    @property
+    def undelivered_tied(self):
+        """Alias for :attr:`undelivered`."""
+        return self._undelivered
+
+    @property
+    def excluded(self):
+        """Alias for :attr:`undelivered`."""
+        return self._undelivered
+
+    @property
+    def board_size(self):
+        """Entries from rank 1 through the last threshold tie."""
+        return self._board_size
+
+    @property
+    def delivery_size(self):
+        """Entries this view can deliver after applying *limit*."""
+        return self._delivery_size
+
+    @property
+    def delivered(self):
+        """Number of entries already paged out."""
+        return self._position
+
+    @property
+    def remaining(self):
+        """Entries still available to page out."""
+        return self._delivery_size - self._position
+
+    @property
+    def closed(self):
+        return self._closed
+
+    @property
+    def summary(self):
+        """The fixed ``(rank, limit, threshold, undelivered)`` summary."""
+        return (
+            self._rank,
+            self._limit,
+            self._threshold,
+            self._undelivered,
+        )
+
+    @property
+    def snapshot(self):
+        return self._snapshot
+
+    def score(self, ticket):
+        """Return *ticket*'s score as of this view's snapshot."""
+        self._check_open()
+        return self._snapshot.score(ticket)
+
+    def page(self, size):
+        """Return the next *size* entries, or fewer at the end."""
+        self._check_open()
+        size = _leaderboard_int(size, 'size')
+        if size < 0:
+            raise ValueError('size must be non-negative')
+        stop = min(self._position + size, self._delivery_size)
+        if stop <= self._position:
+            return []
+        entries = list(
+            _iter_ranked(
+                self._snapshot._scores,
+                self._position + 1,
+                stop,
+            )
+        )
+        self._position = stop
+        return entries
+
+    take = page
+    fetch = page
+
+    def pages(self, size):
+        """Yield successive pages of at most *size* entries."""
+        while self.remaining:
+            yield self.page(size)
+
+    def reopen(self, limit, rank=None):
+        """Open another view of this snapshot with a new delivery limit."""
+        self._check_open()
+        return self._snapshot.open(
+            self._rank if rank is None else rank,
+            limit,
+        )
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        entries = self.page(1)
+        if not entries:
+            raise StopIteration
+        return entries[0]
+
+    def __len__(self):
+        return self._delivery_size
+
+    def close(self):
+        """Release this view's reference to its snapshot."""
+        self._closed = True
+        self._snapshot = None
+        self._position = self._delivery_size
+
+    def _check_open(self):
+        if self._closed:
+            raise ValueError('leaderboard view is closed')
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        self.close()
+
+
+class leaderboard:
+    """A single-pass change log for a ranked review list.
+
+    New tickets are registered in increasing, non-reused ranges::
+
+        >>> board = leaderboard()
+        >>> board.register(1, 4, 70)
+        >>> board.register(5, 5, 90)
+
+    Tickets in any numeric range can be revoked or rescored. These
+    operations only touch tickets valid at the time and never expand a
+    long range ticket by ticket::
+
+        >>> board.revoke(2, 3)
+        >>> board.rescore(4, 4, 90)
+
+    Each call to :meth:`open` (or :meth:`snapshot` followed by
+    :meth:`LeaderboardSnapshot.open`) freezes a version. Views can be
+    paged independently and keep their original scores and summary even
+    while later corrections are applied::
+
+        >>> view = board.open(rank=1, limit=10)
+        >>> view.threshold
+        90
+        >>> view.page(3)
+        [4, 5]
+
+    Entries are ordered by score descending and then by original ticket
+    number ascending. The threshold is the score at the requested rank;
+    *undelivered* counts threshold-tied entries omitted by the limit.
+    """
+
+    __slots__ = ('_tickets', '_scores', '_count', '_max_ticket')
+
+    def __init__(self, events=None):
+        self._tickets = None
+        self._scores = None
+        self._count = 0
+        self._max_ticket = None
+        if events is not None:
+            self.ingest(events)
+
+    def register(self, start, stop, score):
+        """Register tickets *start* through *stop*, inclusive, at *score*.
+
+        Ticket numbers must increase and must not be reused.
+        """
+        start = _leaderboard_int(start, 'start')
+        stop = _leaderboard_int(stop, 'stop')
+        score = _leaderboard_int(score, 'score')
+        if start > stop:
+            raise ValueError('start must not exceed stop')
+        if self._max_ticket is not None and start <= self._max_ticket:
+            raise ValueError(
+                'ticket numbers must increase and must not be reused',
+            )
+
+        left, rest = _tsplit(self._tickets, start)
+        _, right = _tsplit(rest, stop + 1)
+        tickets = _tmerge(
+            left,
+            _tmerge(_tbuild([(start, stop, score)]), right),
+        )
+        self._tickets = tickets
+        self._scores = self._score_changes([], [(score, start, stop)])
+        self._count += stop - start + 1
+        self._max_ticket = stop
+
+    add = register
+
+    def revoke(self, start, stop):
+        """Revoke valid tickets in *start* through *stop*, inclusive."""
+        self._apply(start, stop, None)
+
+    cancel = revoke
+
+    def rescore(self, start, stop, score):
+        """Set valid tickets in *start* through *stop* to *score*.
+
+        Revoked tickets in the range stay revoked, and ticket numbers do
+        not change.
+        """
+        score = _leaderboard_int(score, 'score')
+        self._apply(start, stop, score)
+
+    change_score = rescore
+
+    def _apply(self, start, stop, score):
+        start = _leaderboard_int(start, 'start')
+        stop = _leaderboard_int(stop, 'stop')
+        if start > stop:
+            raise ValueError('start must not exceed stop')
+
+        affected = []
+        _toverlapping(self._tickets, start, stop, affected)
+
+        left, rest = _tsplit(self._tickets, start)
+        _, right = _tsplit(rest, stop + 1)
+
+        removals = []
+        score_additions = []
+        replaced = []
+        removed_count = 0
+        for seg_start, end, old_score in affected:
+            low = max(seg_start, start)
+            high = min(end, stop)
+            removals.append((old_score, low, high))
+            removed_count += high - low + 1
+            if score is not None:
+                score_additions.append((score, low, high))
+                replaced.append((low, high, score))
+            if seg_start < start:
+                score_additions.append((old_score, seg_start, start - 1))
+            if end > stop:
+                score_additions.append((old_score, stop + 1, end))
+
+        self._tickets = _tmerge(
+            left,
+            _tmerge(_tbuild(replaced), right),
+        )
+        self._scores = self._score_changes(removals, score_additions)
+        self._count += (
+            sum(high - low + 1 for low, high, _ in replaced) - removed_count
+        )
+
+    def _score_changes(self, removals, additions):
+        scores = self._scores
+        for old_score, start, stop in removals:
+            node = _sfind(scores, old_score)
+            intervals = _iadjust(node.intervals, start, stop, False)
+            if intervals is None:
+                scores = _sdelete(scores, old_score)
+            else:
+                scores = _sinsert(scores, old_score, intervals)
+        for new_score, start, stop in additions:
+            node = _sfind(scores, new_score)
+            intervals = node.intervals if node is not None else None
+            intervals = _iadjust(intervals, start, stop, True)
+            scores = _sinsert(scores, new_score, intervals)
+        return scores
+
+    def snapshot(self):
+        """Return an immutable snapshot of the current version."""
+        return LeaderboardSnapshot(self._tickets, self._scores, self._count)
+
+    def open(self, rank, limit):
+        """Open a paged view of the current version."""
+        return self.snapshot().open(rank, limit)
+
+    def ingest(self, events):
+        """Apply an iterable of change events in one pass.
+
+        Events are tuples: ``('register', start, stop, score)``,
+        ``('revoke', start, stop)``, or
+        ``('rescore', start, stop, score)``.
+        """
+        for event in events:
+            operation = event[0]
+            if operation in ('register', 'add'):
+                self.register(*event[1:])
+            elif operation in ('revoke', 'cancel'):
+                self.revoke(*event[1:])
+            elif operation in ('rescore', 'change_score'):
+                self.rescore(*event[1:])
+            else:
+                raise ValueError(f'unknown event: {operation!r}')
+
+
+Leaderboard = leaderboard
+LeaderboardLog = leaderboard

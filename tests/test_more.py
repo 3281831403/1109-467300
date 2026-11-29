@@ -7514,3 +7514,141 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class LeaderboardTests(TestCase):
+    def test_prompt_snapshot_scenario(self):
+        board = mi.leaderboard()
+        board.register(1, 1_000_000_000, 70)
+        for i in range(100_000):
+            ticket = 1_000_000_001 + i
+            board.register(ticket, ticket, i & 1)
+        board.register(1_000_100_001, 1_000_100_001, 90)
+
+        old = board.open(rank=3, limit=4)
+        self.assertEqual(old.page(2), [1_000_100_001, 1])
+        self.assertEqual(old.threshold, 70)
+        self.assertEqual(old.undelivered, 999_999_997)
+
+        board.revoke(2, 999_999_999)
+        board.rescore(1_000_000_000, 1_000_000_000, 90)
+
+        new = board.open(rank=3, limit=4)
+        self.assertEqual(new.page(4), [1_000_000_000, 1_000_100_001, 1])
+        self.assertEqual(new.threshold, 70)
+        self.assertEqual(new.undelivered, 0)
+
+        self.assertEqual(old.page(2), [2, 3])
+        self.assertEqual(old.summary, (3, 4, 70, 999_999_997))
+        self.assertEqual(old.score(2), 70)
+
+    def test_rank_order_ties_and_limit(self):
+        board = mi.leaderboard()
+        board.register(1, 4, 10)
+        board.register(5, 8, 20)
+        view = board.open(rank=3, limit=5)
+        self.assertEqual(view.threshold, 20)
+        self.assertEqual(view.board_size, 4)
+        self.assertEqual(view.undelivered, 0)
+        self.assertEqual(view.page(3), [5, 6, 7])
+        self.assertEqual(view.page(3), [8])
+        self.assertEqual(view.page(3), [])
+
+        tail = board.open(rank=5, limit=6)
+        self.assertEqual(tail.threshold, 10)
+        self.assertEqual(tail.board_size, 8)
+        self.assertEqual(tail.undelivered, 2)
+        self.assertEqual(tail.page(8), [5, 6, 7, 8, 1, 2])
+
+    def test_too_few_tickets(self):
+        board = mi.leaderboard()
+        board.register(1, 2, 5)
+        view = board.open(rank=3, limit=4)
+        self.assertIsNone(view.threshold)
+        self.assertEqual(view.undelivered, 0)
+        self.assertEqual(view.delivery_size, 2)
+        self.assertEqual(view.page(4), [1, 2])
+
+    def test_empty_board(self):
+        view = mi.leaderboard().open(rank=1, limit=1)
+        self.assertIsNone(view.threshold)
+        self.assertEqual(view.page(1), [])
+
+    def test_validation(self):
+        board = mi.leaderboard()
+        with self.assertRaises(ValueError):
+            board.open(rank=0, limit=1)
+        with self.assertRaises(ValueError):
+            board.open(rank=2, limit=1)
+        with self.assertRaises(TypeError):
+            board.open(rank=1.0, limit=1)
+        with self.assertRaises(ValueError):
+            board.register(3, 2, 0)
+        board.register(1, 1, 0)
+        with self.assertRaises(ValueError):
+            board.register(1, 2, 0)
+        with self.assertRaises(ValueError):
+            board.register(0, 1, 0)
+
+    def test_revoke_and_rescore_do_not_restore(self):
+        board = mi.leaderboard()
+        board.register(1, 10, 1)
+        board.revoke(3, 5)
+        board.rescore(1, 10, 9)
+        view = board.open(rank=1, limit=10)
+        self.assertEqual(view.page(10), [1, 2, 6, 7, 8, 9, 10])
+        self.assertIsNone(view.score(3))
+
+    def test_large_limit_and_lazy_paging(self):
+        board = mi.leaderboard()
+        board.register(1, 1_000_000_000, 1)
+        view = board.open(rank=1, limit=1_000_000_000)
+        self.assertEqual(view.delivery_size, 1_000_000_000)
+        self.assertEqual(view.page(2), [1, 2])
+        self.assertEqual(view.remaining, 999_999_998)
+
+    def test_interleaved_views(self):
+        board = mi.leaderboard()
+        board.register(1, 5, 10)
+        first = board.open(rank=1, limit=5)
+        board.rescore(1, 5, 20)
+        second = board.open(rank=1, limit=5)
+        self.assertEqual(first.page(2), [1, 2])
+        self.assertEqual(second.page(2), [1, 2])
+        board.revoke(1, 5)
+        self.assertEqual(first.page(5), [3, 4, 5])
+        self.assertEqual(second.page(5), [3, 4, 5])
+
+    def test_retained_snapshots_and_reverse_paging(self):
+        board = mi.leaderboard()
+        board.register(1, 100, 0)
+        views = []
+        for j in range(1, 51):
+            board.rescore(j, j, 100 + j)
+            views.append(board.open(rank=3, limit=4))
+        for j in range(50, 2, -1):
+            view = views[j - 1]
+            self.assertEqual(view.page(4), [j, j - 1, j - 2])
+            self.assertEqual(view.threshold, 100 + j - 2)
+            self.assertEqual(view.undelivered, 0)
+
+    def test_ingest(self):
+        events = [
+            ('register', 1, 3, 5),
+            ('rescore', 2, 2, 9),
+            ('revoke', 3, 3),
+        ]
+        board = mi.leaderboard(events)
+        self.assertEqual(board.open(1, 2).page(2), [2])
+        view = board.open(1, 2)
+        self.assertEqual(view.threshold, 9)
+        self.assertEqual(view.page(2), [2])
+        with self.assertRaises(ValueError):
+            mi.leaderboard([('unknown', 1, 2)])
+
+    def test_view_close(self):
+        view = mi.leaderboard().open(1, 1)
+        view.close()
+        self.assertTrue(view.closed)
+        with self.assertRaises(ValueError):
+            view.page(1)
