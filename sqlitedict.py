@@ -32,6 +32,7 @@ import sys
 import tempfile
 import threading
 import logging
+import time
 import traceback
 from base64 import b64decode, b64encode
 import weakref
@@ -110,6 +111,180 @@ def _put(queue_reference, item):
     # We didn't get a reference to a queue, so do nothing (no-op).
     #
     return _PUT_NOOP
+
+
+def _is_retryable_error(exc):
+    """Return True for lock-contention errors (SQLITE_BUSY/SQLITE_LOCKED).
+
+    Such failures leave the open transaction intact, so the operation (e.g. a
+    commit blocked by another connection's read lock) may be retried later.
+    """
+    code = getattr(exc, 'sqlite_errorcode', None)
+    if code is not None:
+        busy = getattr(sqlite3, 'SQLITE_BUSY', 5)
+        locked = getattr(sqlite3, 'SQLITE_LOCKED', 6)
+        return code in (busy, locked)
+    return isinstance(exc, sqlite3.OperationalError) and (
+        'locked' in str(exc) or 'busy' in str(exc)
+    )
+
+
+class Receipt(object):
+    """Tracks the fate of a single queued write or commit.
+
+    Receipts are optional: request one via `SqliteDict.put` or by passing
+    ``receipt=True`` to `SqliteDict.commit`.  Plain mapping calls (which carry
+    no receipt) may be freely mixed with receipt-tracked ones.
+
+    The `status` attribute moves through the following states:
+
+      PENDING:   queued, not yet executed
+      EXECUTED:  executed inside the open transaction, awaiting a commit
+      COMMITTED: persisted to disk
+      FAILED:    rejected by the database (see `error` and `outer_stack`)
+      UNSAVED:   executed, but the connection closed before a commit saved it
+      DROPPED:   never executed (the connection closed before it was reached)
+
+    A commit receipt that FAILED with `retryable` set (e.g. "database is
+    locked") can be retried via `retry()` once the competing lock is gone.
+    """
+
+    PENDING = 'pending'
+    EXECUTED = 'executed'
+    COMMITTED = 'committed'
+    FAILED = 'failed'
+    UNSAVED = 'unsaved'
+    DROPPED = 'dropped'
+
+    def __init__(self, kind='write'):
+        self.kind = kind
+        self._condition = threading.Condition()
+        self._status = Receipt.PENDING
+        self._error = None
+        self._exc_info = None
+        self._outer_stack = None
+        self._retryable = False
+        self._decision = None
+        self._attempts = 0
+
+    def __repr__(self):
+        return 'Receipt(%s, status=%s)' % (self.kind, self.status)
+
+    @property
+    def status(self):
+        with self._condition:
+            return self._status
+
+    @property
+    def error(self):
+        """The exception that failed this request, or None."""
+        with self._condition:
+            return self._error
+
+    @property
+    def retryable(self):
+        """True if the failure was lock contention and may be retried."""
+        with self._condition:
+            return self._retryable
+
+    @property
+    def outer_stack(self):
+        """The stack of the caller that queued the request (error origin)."""
+        with self._condition:
+            return self._outer_stack
+
+    def wait(self, timeout=None):
+        """Block until the request leaves the PENDING state; return the status."""
+        with self._condition:
+            if timeout is None:
+                while self._status == Receipt.PENDING:
+                    self._condition.wait()
+            else:
+                deadline = time.time() + timeout
+                while self._status == Receipt.PENDING:
+                    remaining = deadline - time.time()
+                    if remaining <= 0:
+                        break
+                    self._condition.wait(remaining)
+            return self._status
+
+    def retry(self):
+        """Re-attempt a commit that failed with a retryable (busy) error.
+
+        Blocks until the retried commit resolves.  Returns True if the commit
+        persisted, False if it failed again with a retryable error (in which
+        case it may be retried again).  Already-executed writes are not
+        re-executed and their values are not re-encoded: the retry simply
+        re-issues COMMIT for the still-open transaction.
+        """
+        with self._condition:
+            if self.kind != 'commit':
+                raise RuntimeError('Only commit receipts can be retried')
+            if self._status != Receipt.FAILED or not self._retryable:
+                raise RuntimeError('Cannot retry a commit that did not fail with a retryable error')
+            self._decision = 'retry'
+            self._condition.notify_all()
+            attempts = self._attempts
+            while self._attempts == attempts or self._status == Receipt.PENDING:
+                self._condition.wait()
+            return self._status == Receipt.COMMITTED
+
+    def _note_attempt(self):
+        with self._condition:
+            self._attempts += 1
+            self._condition.notify_all()
+
+    def _mark_pending(self):
+        with self._condition:
+            self._status = Receipt.PENDING
+            self._error = None
+            self._exc_info = None
+            self._retryable = False
+            self._condition.notify_all()
+
+    def _mark_executed(self):
+        with self._condition:
+            self._status = Receipt.EXECUTED
+            self._condition.notify_all()
+
+    def _mark_committed(self):
+        with self._condition:
+            self._status = Receipt.COMMITTED
+            self._condition.notify_all()
+
+    def _mark_failed(self, exc_info, outer_stack, retryable):
+        with self._condition:
+            self._status = Receipt.FAILED
+            self._exc_info = exc_info
+            self._error = exc_info[1]
+            self._outer_stack = outer_stack
+            self._retryable = retryable
+            self._condition.notify_all()
+
+    def _mark_unsaved(self):
+        with self._condition:
+            if self._status == Receipt.EXECUTED:
+                self._status = Receipt.UNSAVED
+            self._condition.notify_all()
+
+    def _mark_dropped(self):
+        with self._condition:
+            if self._status == Receipt.PENDING:
+                self._status = Receipt.DROPPED
+            self._condition.notify_all()
+
+    def _await_decision(self):
+        with self._condition:
+            while self._decision is None:
+                self._condition.wait()
+            decision = self._decision
+            self._decision = None
+            return decision
+
+    def _resolve(self, decision):
+        with self._condition:
+            self._decision = decision
+            self._condition.notify_all()
 
 
 def open(*args, **kwargs):
@@ -314,6 +489,25 @@ class SqliteDict(DictClass):
         if self.autocommit:
             self.commit()
 
+    def put(self, key, value):
+        """Queue a write and return a `Receipt` tracking its fate.
+
+        Behaves like ``self[key] = value`` but hands back a receipt so the
+        caller can tell whether the row was executed, committed to disk,
+        rejected by the database, or discarded.  Errors of receipt-tracked
+        writes are reported on their own receipt only and are not re-raised
+        by subsequent calls.  Plain mapping calls may be mixed in freely.
+        """
+        if self.flag == 'r':
+            raise RuntimeError('Refusing to write to read-only SqliteDict')
+
+        receipt = Receipt(kind='write')
+        ADD_ITEM = 'REPLACE INTO "%s" (key, value) VALUES (?,?)' % self.tablename
+        self.conn.execute(ADD_ITEM, (self.encode_key(key), self.encode(value)), receipt=receipt)
+        if self.autocommit:
+            self.commit()
+        return receipt
+
     def __delitem__(self, key):
         if self.flag == 'r':
             raise RuntimeError('Refusing to delete from read-only SqliteDict')
@@ -367,15 +561,22 @@ class SqliteDict(DictClass):
 
         return [name[0] for name in res]
 
-    def commit(self, blocking=True):
+    def commit(self, blocking=True, receipt=False):
         """
         Persist all data to disk.
 
         When `blocking` is False, the commit command is queued, but the data is
         not guaranteed persisted (default implication when autocommit=True).
+
+        When `receipt` is True, return a `Receipt` tracking this commit.  If
+        the commit is blocked by another connection's lock, the receipt
+        reports a retryable error and `receipt.retry()` re-attempts the very
+        same commit once the lock is gone, without re-executing or re-encoding
+        any of the queued writes.
         """
         if self.conn is not None:
-            self.conn.commit(blocking)
+            return self.conn.commit(blocking, receipt=receipt)
+        return None
     sync = commit
 
     def close(self, do_log=True, force=False):
@@ -460,6 +661,16 @@ class SqliteMultithread(threading.Thread):
         self._lock.acquire()
         self.exception = None
 
+        #
+        # State for parking the worker thread when a receipt-tracked commit
+        # fails with a retryable (busy/locked) error.  While parked, queued
+        # requests wait until the caller either retries the commit or closes
+        # the connection (which aborts and discards the open transaction).
+        #
+        self._park_lock = threading.Lock()
+        self._parked_receipt = None
+        self._close_requested = False
+
         self.start()
 
     def _connect(self):
@@ -501,27 +712,114 @@ class SqliteMultithread(threading.Thread):
             self._lock.release()
 
         res_ref = None
+        uncommitted = []  # receipts of writes executed in the open transaction
+        discarding = False  # set once a failed commit is aborted via close()
         while True:
             #
             # req: an SQL command or one of the --magic-- commands we use internally
             # arg: arguments for the command
             # res_ref: a weak reference to the queue into which responses must be placed
             # outer_stack: the outer stack, for producing more informative traces in case of error
+            # receipt: an optional Receipt tracking the fate of this request
             #
-            req, arg, res_ref, outer_stack = self.reqs.get()
+            req, arg, res_ref, outer_stack, receipt = self.reqs.get()
 
             if req == _REQUEST_CLOSE:
                 assert res_ref, ('--close-- without return queue', res_ref)
+                #
+                # The connection is closed without a commit: writes that were
+                # executed but never committed are discarded by sqlite, and
+                # their receipts must show they were not saved.
+                #
+                for pending in uncommitted:
+                    pending._mark_unsaved()
+                uncommitted = []
                 break
             elif req == _REQUEST_COMMIT:
-                conn.commit()
-                _put(res_ref, _RESPONSE_NO_MORE)
+                if discarding:
+                    if receipt is not None:
+                        receipt._mark_dropped()
+                    _put(res_ref, _RESPONSE_NO_MORE)
+                    continue
+                responded = False
+                while True:
+                    if receipt is not None:
+                        receipt._note_attempt()
+                    try:
+                        conn.commit()
+                    except Exception:
+                        exc_info = sys.exc_info()
+                        if receipt is None:
+                            #
+                            # Legacy behavior for receipt-less commits: record
+                            # the exception so the next call re-raises it, and
+                            # carry on with the queue.
+                            #
+                            with self._lock:
+                                self.exception = exc_info
+                            self.log.error('Commit failed: %s', exc_info[1])
+                            break
+                        retryable = _is_retryable_error(exc_info[1])
+                        receipt._mark_failed(exc_info, outer_stack, retryable)
+                        if not retryable:
+                            break
+                        #
+                        # The commit was blocked by a competing lock (e.g. a
+                        # reader in rollback-journal mode).  The transaction
+                        # is still open; park here until the caller retries
+                        # the commit or closes the connection, so that queued
+                        # writes are not executed before the commit resolves.
+                        #
+                        if not responded:
+                            _put(res_ref, _RESPONSE_NO_MORE)
+                            responded = True
+                        if self._park_commit(receipt) == 'retry':
+                            receipt._mark_pending()
+                            continue
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            self.log.exception('Rollback of aborted transaction failed.')
+                        for pending in uncommitted:
+                            pending._mark_unsaved()
+                        uncommitted = []
+                        discarding = True
+                        break
+                    else:
+                        if receipt is not None:
+                            receipt._mark_committed()
+                        for pending in uncommitted:
+                            pending._mark_committed()
+                        uncommitted = []
+                        break
+                if not responded:
+                    _put(res_ref, _RESPONSE_NO_MORE)
             else:
+                if discarding:
+                    #
+                    # The connection is being closed after an aborted commit:
+                    # drop queued writes instead of executing them.
+                    #
+                    if receipt is not None:
+                        receipt._mark_dropped()
+                    if res_ref:
+                        _put(res_ref, _RESPONSE_NO_MORE)
+                    continue
                 try:
                     cursor.execute(req, arg)
                 except Exception:
-                    with self._lock:
-                        self.exception = (e_type, e_value, e_tb) = sys.exc_info()
+                    exc_info = sys.exc_info()
+                    if receipt is not None:
+                        #
+                        # The error belongs to this request alone: report it
+                        # on its receipt and do not poison subsequent calls.
+                        #
+                        receipt._mark_failed(exc_info, outer_stack, retryable=False)
+                    else:
+                        with self._lock:
+                            self.exception = exc_info
+
+                    (e_type, e_value, e_tb) = exc_info
 
                     inner_stack = traceback.extract_stack()
 
@@ -555,6 +853,13 @@ class SqliteMultithread(threading.Thread):
                             'outer_stack=True when initializing the '
                             'SqliteDict instance to show the outer stack.'
                         )
+                else:
+                    if receipt is not None:
+                        if self.autocommit:
+                            pass  # marked committed after the commit below
+                        else:
+                            receipt._mark_executed()
+                            uncommitted.append(receipt)
 
                 if res_ref:
                     for rec in cursor:
@@ -569,12 +874,39 @@ class SqliteMultithread(threading.Thread):
                     _put(res_ref, _RESPONSE_NO_MORE)
 
                 if self.autocommit:
-                    conn.commit()
+                    try:
+                        conn.commit()
+                    except Exception:
+                        exc_info = sys.exc_info()
+                        if receipt is not None:
+                            if receipt.status == Receipt.PENDING:
+                                receipt._mark_failed(exc_info, outer_stack, _is_retryable_error(exc_info[1]))
+                        else:
+                            with self._lock:
+                                self.exception = exc_info
+                    else:
+                        if receipt is not None and receipt.status == Receipt.PENDING:
+                            receipt._mark_committed()
 
         self.log.debug('received: %s, send: --no more--', req)
         conn.close()
 
         _put(res_ref, _RESPONSE_NO_MORE)
+
+    def _park_commit(self, receipt):
+        """Block the worker until a failed commit is retried or aborted.
+
+        Returns the caller's decision: 'retry' or 'abort'.
+        """
+        with self._park_lock:
+            if self._close_requested:
+                return 'abort'
+            self._parked_receipt = receipt
+        try:
+            return receipt._await_decision()
+        finally:
+            with self._park_lock:
+                self._parked_receipt = None
 
     def check_raise_error(self):
         """
@@ -605,13 +937,14 @@ class SqliteMultithread(threading.Thread):
                 # occurred.
                 reraise(e_type, e_value, e_tb)
 
-    def execute(self, req, arg=None, res=None):
+    def execute(self, req, arg=None, res=None, receipt=None):
         """
         `execute` calls are non-blocking: just queue up the request and return immediately.
 
         :param req: The request (an SQL command)
         :param arg: Arguments to the SQL command
         :param res: A queue in which to place responses as they become available
+        :param receipt: An optional Receipt tracking the fate of this request
         """
         self.check_raise_error()
         stack = None
@@ -632,7 +965,7 @@ class SqliteMultithread(threading.Thread):
         if res:
             res_ref = weakref.ref(res)
 
-        self.reqs.put((req, arg or tuple(), res_ref, stack))
+        self.reqs.put((req, arg or tuple(), res_ref, stack, receipt))
 
     def executemany(self, req, items):
         for item in items:
@@ -663,25 +996,48 @@ class SqliteMultithread(threading.Thread):
         except StopIteration:
             return None
 
-    def commit(self, blocking=True):
+    def commit(self, blocking=True, receipt=False):
+        #
+        # When requested, hand back a Receipt so the caller can observe (and,
+        # for retryable lock failures, retry) this specific commit.
+        #
+        commit_receipt = Receipt(kind='commit') if receipt else None
         if blocking:
             # by default, we await completion of commit() unless
             # blocking=False.  This ensures any available exceptions for any
             # previous statement are thrown before returning, and that the
             # data has actually persisted to disk!
-            self.select_one(_REQUEST_COMMIT)
+            res = Queue()
+            self.execute(_REQUEST_COMMIT, res=res, receipt=commit_receipt)
+            while True:
+                rec = res.get()
+                self.check_raise_error()
+                if rec == _RESPONSE_NO_MORE:
+                    break
         else:
             # otherwise, we fire and forget as usual.
-            self.execute(_REQUEST_COMMIT)
+            self.execute(_REQUEST_COMMIT, receipt=commit_receipt)
+        return commit_receipt
 
     def close(self, force=False):
+        #
+        # If a receipt-tracked commit is parked on a busy database, closing
+        # aborts it: the worker rolls the open transaction back and discards
+        # whatever is still queued.
+        #
+        with self._park_lock:
+            self._close_requested = True
+            parked = self._parked_receipt
+        if parked is not None:
+            parked._resolve('abort')
+
         if force:
             # If a SqliteDict is being killed or garbage-collected, then select_one()
             # could hang forever because run() might already have exited and therefore
             # can't process the request. Instead, push the close command to the requests
             # queue directly. If run() is still alive, it will exit gracefully. If not,
             # then there's nothing we can do anyway.
-            self.reqs.put((_REQUEST_CLOSE, None, weakref.ref(Queue()), None))
+            self.reqs.put((_REQUEST_CLOSE, None, weakref.ref(Queue()), None, None))
         else:
             # we abuse 'select' to "iter" over a "--close--" statement so that we
             # can confirm the completion of close before joining the thread and
