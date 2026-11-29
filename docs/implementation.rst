@@ -148,3 +148,43 @@ index.
 
 Each sorted container has a function named `_check` for verifying
 consistency. This function details the data-type invariants.
+
+
+Sorted Count
+------------
+
+:class:`SortedCount` stores a count for every identifier in a fixed range.
+The identifiers themselves are implicit: they are the integers from zero to
+the bound supplied at construction, so the container's memory does not depend
+on the bound.  Only boundaries between runs of equal counts are stored.
+
+Each node in the internal treap represents one run with a length, a count, the
+sum of the run's counts, and the minimum count below the node.  Nodes are
+immutable.  Splitting a run creates new nodes for the pieces and joins merge
+adjacent runs whose counts are equal.  Because nodes are never modified after
+being published, a view is just a reference to the current root, and taking
+one is O(1) in both time and space.
+
+A range revision splits the treap at the two boundaries of the range, marks the
+middle with a lazy delta, and joins the pieces back together.  The lazy delta
+is applied to descendants only when a later operation drills into them.  The
+number of nodes visited is proportional to the number of runs intersecting the
+range boundaries, which is O(log n) for the randomized treap.
+
+A decrement first searches the range for a count below the requested amount
+using the stored minima.  If one is found, the first such identifier is the
+exception argument and no node is changed.  Otherwise the same split-apply-join
+path performs the decrement.  The underflow check and the update therefore
+observe the same tree, which makes the operation atomic.
+
+Selection and rank queries use the stored span and total sums.  Selecting the
+k-th receipt descends by comparing k with the total of the left subtree and
+then with the count of the current run.  Ranking an identifier sums the totals
+of all runs before it; the second endpoint adds the identifier's own count.
+Zero counts are ordinary runs with value zero, so their rank interval is empty
+at the insertion position.
+
+Overwriting a range with counts from a view splits the view's tree at the
+source boundaries and grafts that immutable middle into the target tree.  The
+target's previous revisions in the range are discarded rather than merged, so
+a zero in the source is written as a zero.

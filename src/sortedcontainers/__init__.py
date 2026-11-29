@@ -45,6 +45,12 @@ testing has 100% coverage with unit tests and hours of stress.
 
 """
 
+from .sortedcount import (
+    CountUnderflow,
+    RankInterval,
+    SortedCount,
+    SortedCountView,
+)
 from .sorteddict import (
     SortedDict,
     SortedItemsView,
@@ -63,6 +69,10 @@ __all__ = [
     'SortedItemsView',
     'SortedValuesView',
     'SortedSet',
+    'SortedCount',
+    'SortedCountView',
+    'CountUnderflow',
+    'RankInterval',
 ]
 
 __title__ = 'sortedcontainers'
