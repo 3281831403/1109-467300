@@ -705,6 +705,41 @@ in retry strategies like ``retry_if_result``. This can be done accessing the
                attempt.retry_state.set_result(result)
        return result
 
+Partition backfill
+~~~~~~~~~~~~~~~~~~
+
+When a manifest is fetched partition by partition, ``AsyncRetrying.backfill``
+asks the reader only for the partitions that are still needed and reports which
+receipts may be stored. Partitions listed in a ``CompositeManifest`` are only
+ingestible once both halves of the same source version have been received.
+
+.. code-block:: python
+
+    from tenacity import AsyncRetrying, retry_if_exception_cause_type
+    from tenacity.asyncio import (
+        CompositeManifest,
+        PartitionBackfill,
+        PartitionReceipt,
+    )
+
+    book = PartitionBackfill(
+        partitions=("A",),
+        manifests=(CompositeManifest.halves("manifest", "B", "C"),),
+    )
+
+    async def reader(partitions):
+        # Fetch only `partitions`, then return receipts and/or an ExceptionGroup
+        # whose groups and leaves carry `partition` and `source_version` tags.
+        return [PartitionReceipt(partition, version=8) for partition in partitions]
+
+    retrying = AsyncRetrying(retry=retry_if_exception_cause_type(OSError))
+    result = await retrying.backfill(reader, state=book)
+
+    result.ingestible  # receipts that may be stored now
+    result.pending  # obtained, but still waiting for a same-version half
+    result.missing  # partitions that still need to be read
+
+
 Async and retry
 ~~~~~~~~~~~~~~~
 

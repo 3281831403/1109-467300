@@ -1,0 +1,14 @@
+---
+features:
+  - |
+    Added an optional partition backfill entry point to ``AsyncRetrying`` via
+    ``AsyncRetrying.backfill``. Readers receive only the partitions that are
+    still needed, and the returned ``PartitionBackfillResult`` distinguishes
+    receipts that may be ingested from receipts that are obtained but still
+    waiting for a same-version counterpart.
+
+    Composite manifests made of several halves are only ingestible once every
+    half of the same source version has been received. Failures returned in an
+    ``ExceptionGroup`` are attributed to the partition tagged on the nearest
+    group or leaf, keeping the evidence addressable by source version even
+    after the group moves on to a newer version.

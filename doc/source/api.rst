@@ -17,6 +17,31 @@ Retry Main API
 .. autoclass:: tenacity.tornadoweb.TornadoRetrying
    :members:
 
+Partition Backfill
+~~~~~~~~~~~~~~~~~~
+
+``AsyncRetrying.backfill`` is an optional entry point for readers that fetch a
+manifest in partitions. Partitions are read separately, and the halves of a
+composite manifest are only reported as ingestible once both halves of the same
+source version are available.
+
+.. autoclass:: tenacity.asyncio.PartitionBackfill
+   :members:
+
+.. autoclass:: tenacity.asyncio.PartitionBackfillResult
+   :members:
+
+.. autoclass:: tenacity.asyncio.PartitionReceipt
+   :members:
+
+.. autoclass:: tenacity.asyncio.PartitionFailure
+   :members:
+
+.. autoclass:: tenacity.asyncio.CompositeManifest
+   :members:
+
+.. autofunction:: tenacity.asyncio.group_failures
+
 .. autoclass:: tenacity.RetryCallState
    :members:
 

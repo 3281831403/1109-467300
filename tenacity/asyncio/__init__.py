@@ -34,6 +34,15 @@ from tenacity import (
 )
 from tenacity._utils import override
 
+from .backfill import (
+    CompositeManifest,
+    PartitionBackfill,
+    PartitionBackfillResult,
+    PartitionFailure,
+    PartitionReceipt,
+    group_failures,
+)
+
 # Import all built-in retry strategies for easier usage.
 from .retry import (
     RetryBaseT,
@@ -238,10 +247,100 @@ class AsyncRetrying(BaseRetrying):
 
         return t.cast("_RetryDecorated[P, R]", async_wrapped)
 
+    async def backfill(
+        self,
+        reader: t.Callable[[tuple[t.Any, ...]], t.Awaitable[t.Any]],
+        *,
+        partitions: t.Iterable[t.Any] = (),
+        manifests: t.Iterable[CompositeManifest] = (),
+        state: PartitionBackfill | None = None,
+    ) -> PartitionBackfillResult:
+        """Run a partition-aware backfill loop.
+
+        This is an optional entry point: calls that do not opt into
+        partition backfill keep using :meth:`__call__` unchanged.
+
+        ``reader`` is awaited once per round with the tuple of partitions that
+        still need to be read.  It returns receipts (mappings or
+        :class:`PartitionReceipt` objects carrying a source version) and/or an
+        :class:`ExceptionGroup` whose groups and leaves may carry partition
+        and version tags.
+
+        Each returned failure is matched against this controller's ``retry``
+        strategy along its explicit ``__cause__`` chain.  A partition/version
+        is re-read only when every failure recorded for it is deemed temporary.
+        """
+        book = state
+        if book is None:
+            book = PartitionBackfill(partitions=partitions, manifests=manifests)
+        else:
+            for partition in partitions:
+                book.add_partition(partition)
+            for manifest in manifests:
+                book.add_manifest(manifest)
+
+        if not self.enabled:
+            # Disabled controllers behave like a single direct read.
+            book.begin_round()
+            outcome = await reader(book.next_partitions())
+            failures = book.apply(outcome)
+            await self._classify_failures(failures)
+            return book.finish()
+
+        self.begin()
+        while True:
+            next_partitions = book.next_partitions()
+            if not next_partitions:
+                break
+
+            if book.rounds:
+                # Every further round is another attempt.  Consult the stop
+                # strategy before reading again; the round counter is applied
+                # as if each round were one attempt.
+                retry_state = RetryCallState(
+                    retry_object=self, fn=reader, args=(), kwargs={}
+                )
+                retry_state.attempt_number = book.rounds
+                retry_state.set_result(None)
+                self.statistics["delay_since_first_attempt"] = (
+                    retry_state.seconds_since_start
+                )
+                if await _utils.wrap_to_async_func(self.stop)(retry_state):
+                    break
+                retry_state.upcoming_sleep = await _utils.wrap_to_async_func(self.wait)(
+                    retry_state
+                )
+                if retry_state.upcoming_sleep:
+                    await self.sleep(retry_state.upcoming_sleep)  # type: ignore[misc]
+
+            book.begin_round()
+            self.statistics["attempt_number"] = book.rounds
+            outcome = await reader(next_partitions)
+            failures = book.apply(outcome)
+            await self._classify_failures(failures)
+
+        return book.finish()
+
+    async def _classify_failures(self, failures: t.Iterable[PartitionFailure]) -> None:
+        """Mark each failure as temporary using this controller's retry rule."""
+        retry = _utils.wrap_to_async_func(self.retry)
+        for failure in failures:
+            retry_state = RetryCallState(retry_object=self, fn=None, args=(), kwargs={})
+            retry_state.set_exception(
+                (type(failure.exception), failure.exception, None)
+            )
+            failure.transient = bool(await retry(retry_state))
+
 
 __all__ = [
     "AsyncRetrying",
+    "CompositeManifest",
+    "PartitionBackfill",
+    "PartitionBackfillResult",
+    "PartitionFailure",
+    "PartitionReceipt",
     "WrappedFn",
+    "group_failures",
     "retry_all",
     "retry_any",
     "retry_if_exception",
