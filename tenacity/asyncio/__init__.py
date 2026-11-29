@@ -93,6 +93,10 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        read_budget: tenacity.ReadBudget | None = None,
+        budget_owner: str | None = None,
+        budget_source: str | None = None,
+        budget_wait: bool = False,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -107,6 +111,10 @@ class AsyncRetrying(BaseRetrying):
             retry_error_callback=retry_error_callback,
             name=name,
             enabled=enabled,
+            read_budget=read_budget,
+            budget_owner=budget_owner,
+            budget_source=budget_source,
+            budget_wait=budget_wait,
         )
 
     @override
@@ -123,8 +131,16 @@ class AsyncRetrying(BaseRetrying):
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
-            do = await self.iter(retry_state=retry_state)
+            try:
+                do = await self.iter(retry_state=retry_state)
+            except BaseException:
+                # Cancellation (or a budget denial raised elsewhere) while an
+                # attempt was parked: an entered body is still charged, an
+                # un-entered reservation goes back to the shared budget.
+                self._abort_budget(retry_state)
+                raise
             if isinstance(do, DoAttempt):
+                self._mark_budget_entered(retry_state)
                 try:
                     if is_async:
                         result = await fn(*args, **kwargs)
@@ -165,6 +181,10 @@ class AsyncRetrying(BaseRetrying):
 
     @override
     async def iter(self, retry_state: "RetryCallState") -> DoAttempt | DoSleep | t.Any:
+        if retry_state.outcome is None:
+            # Reservation happens before the (possibly awaiting) before hook,
+            # and may itself park until a unit is returned to the batch.
+            await self._areserve_budget(retry_state)
         self._begin_iter(retry_state)
         result = None
         for action in self.iter_state.actions:
@@ -196,7 +216,13 @@ class AsyncRetrying(BaseRetrying):
             return AttemptManager(retry_state=self._retry_state)
 
         while True:
-            do = await self.iter(retry_state=self._retry_state)
+            try:
+                do = await self.iter(retry_state=self._retry_state)
+            except BaseException:
+                # Cancelled or denied while parked: settle the open
+                # reservation (charge entered bodies, return untouched ones).
+                self._abort_budget(self._retry_state)
+                raise
             if do is None:
                 raise StopAsyncIteration
             if isinstance(do, DoAttempt):

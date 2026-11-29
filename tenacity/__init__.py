@@ -37,6 +37,16 @@ from .before import before_log, before_nothing
 # Import all built-in before sleep strategies for easier usage.
 from .before_sleep import before_sleep_log, before_sleep_nothing
 
+# Import the shared read-budget ledger. The module only imports tenacity names
+# under TYPE_CHECKING, so there is no import cycle at runtime.
+from .budget import (
+    OUTCOME_CANCELLED,
+    OUTCOME_FAILURE,
+    OUTCOME_SUCCESS,
+    BudgetExhausted,
+    ReadBudget,
+)
+
 # Import all nap strategies for easier usage.
 from .nap import sleep, sleep_using_event
 
@@ -61,6 +71,7 @@ from .retry import (
 # Import all built-in stop strategies for easier usage.
 from .stop import (
     stop_after_attempt,
+    stop_after_budget,
     stop_after_delay,
     stop_all,
     stop_any,
@@ -228,7 +239,9 @@ class AttemptManager:
         self.retry_state = retry_state
 
     def __enter__(self) -> None:
-        pass
+        # Crossing this boundary starts the real source read: the reserved
+        # budget unit can no longer be returned, whatever happens next.
+        self.retry_state.retry_object._mark_budget_entered(self.retry_state)  # noqa: SLF001
 
     def __exit__(
         self,
@@ -244,7 +257,7 @@ class AttemptManager:
         return None
 
     async def __aenter__(self) -> None:
-        pass
+        self.retry_state.retry_object._mark_budget_entered(self.retry_state)  # noqa: SLF001
 
     async def __aexit__(
         self,
@@ -270,6 +283,10 @@ class BaseRetrying(ABC):
         retry_error_callback: t.Callable[["RetryCallState"], t.Any] | None = None,
         name: str | None = None,
         enabled: bool = True,
+        read_budget: ReadBudget | None = None,
+        budget_owner: str | None = None,
+        budget_source: str | None = None,
+        budget_wait: bool = False,
     ) -> None:
         self.sleep = sleep
         self.stop = stop
@@ -284,6 +301,13 @@ class BaseRetrying(ABC):
         self.retry_error_callback = retry_error_callback
         self._name = name
         self.enabled = enabled
+        # When a budget is supplied, every attempt of this controller is
+        # explicitly a billed real read: a unit is reserved before the before
+        # hook and is only given back when the body never starts.
+        self.read_budget = read_budget
+        self.budget_owner = budget_owner
+        self.budget_source = budget_source
+        self.budget_wait = budget_wait
 
     def copy(
         self,
@@ -301,6 +325,10 @@ class BaseRetrying(ABC):
         | None = _unset,
         name: str | object | None = _unset,
         enabled: bool | object = _unset,
+        read_budget: ReadBudget | object | None = _unset,
+        budget_owner: str | object | None = _unset,
+        budget_source: str | object | None = _unset,
+        budget_wait: bool | object = _unset,
     ) -> "Self":
         """Copy this object with some parameters changed if needed."""
         return self.__class__(
@@ -318,6 +346,10 @@ class BaseRetrying(ABC):
             ),
             name=_first_set(name, self._name),
             enabled=_first_set(enabled, self.enabled),
+            read_budget=_first_set(read_budget, self.read_budget),
+            budget_owner=_first_set(budget_owner, self.budget_owner),
+            budget_source=_first_set(budget_source, self.budget_source),
+            budget_wait=_first_set(budget_wait, self.budget_wait),
         )
 
     # No @override: object.__getstate__ only exists from Python 3.11 on.
@@ -433,7 +465,96 @@ class BaseRetrying(ABC):
         self.statistics["delay_since_first_attempt"] = retry_state.seconds_since_start
         self.iter_state.stop_run_result = self.stop(retry_state)
 
+    # -- shared read budget ------------------------------------------------
+
+    def _budget_identity(self, retry_state: "RetryCallState") -> tuple[str, str]:
+        owner = self.budget_owner or retry_state.get_fn_name()
+        source = (
+            self.budget_source
+            or f"{self.__class__.__name__}:{retry_state.attempt_number}"
+        )
+        return owner, source
+
+    def _reserve_budget(self, retry_state: "RetryCallState") -> None:
+        """Reserve a unit for an upcoming attempt, before any before hook."""
+        budget = self.read_budget
+        if budget is None or retry_state.budget_reservation is not None:
+            return
+        owner, source = self._budget_identity(retry_state)
+        retry_state.budget_reservation = budget.reserve(owner=owner, source=source)
+        retry_state.budget_entered = False
+
+    async def _areserve_budget(self, retry_state: "RetryCallState") -> None:
+        budget = self.read_budget
+        if budget is None or retry_state.budget_reservation is not None:
+            return
+        owner, source = self._budget_identity(retry_state)
+        retry_state.budget_reservation = await budget.areserve(
+            owner=owner, source=source, wait=self.budget_wait
+        )
+        retry_state.budget_entered = False
+
+    def _mark_budget_entered(self, retry_state: "RetryCallState") -> None:
+        if retry_state.budget_reservation is not None:
+            retry_state.budget_entered = True
+
+    def _release_budget(self, retry_state: "RetryCallState") -> None:
+        budget = self.read_budget
+        seq = retry_state.budget_reservation
+        if budget is None or seq is None:
+            return
+        budget.release(seq)
+        retry_state.budget_reservation = None
+        retry_state.budget_entered = False
+
+    def _abort_budget(self, retry_state: "RetryCallState") -> None:
+        """Settle the open reservation when a controller exits abnormally.
+
+        An entered body is always charged (cancellation included); a body that
+        never started returns its unit for the rest of the batch.
+        """
+        budget = self.read_budget
+        seq = retry_state.budget_reservation
+        if budget is None or seq is None:
+            return
+        if retry_state.budget_entered:
+            if retry_state.outcome is None:
+                # The interruption landed inside the body before it could
+                # record an outcome of its own.
+                budget.consume(seq, outcome=OUTCOME_CANCELLED)
+                retry_state.budget_reservation = None
+                retry_state.budget_entered = False
+            else:
+                self._consume_budget(retry_state)
+        else:
+            self._release_budget(retry_state)
+
+    def _consume_budget(self, retry_state: "RetryCallState") -> None:
+        budget = self.read_budget
+        seq = retry_state.budget_reservation
+        if budget is None or seq is None:
+            return
+        if retry_state.outcome is not None and retry_state.outcome.failed:
+            exception = retry_state.outcome.exception()
+            # asyncio.CancelledError, KeyboardInterrupt and SystemExit inherit
+            # from BaseException but not Exception; classify those as
+            # cancellations rather than ordinary failures.
+            outcome = (
+                OUTCOME_CANCELLED
+                if not isinstance(exception, Exception)
+                else OUTCOME_FAILURE
+            )
+        else:
+            outcome = OUTCOME_SUCCESS
+        budget.consume(seq, outcome=outcome)
+        retry_state.budget_reservation = None
+        retry_state.budget_entered = False
+
     def iter(self, retry_state: "RetryCallState") -> DoAttempt | DoSleep | t.Any:
+        if retry_state.outcome is None:
+            # A billed attempt reserves its unit before the before hook runs;
+            # a reservation denial therefore surfaces before any source read.
+            self._reserve_budget(retry_state)
         self._begin_iter(retry_state)
         result = None
         for action in self.iter_state.actions:
@@ -449,6 +570,15 @@ class BaseRetrying(ABC):
                 self._add_action_func(self.before)
             self._add_action_func(lambda rs: DoAttempt())
             return
+
+        # The previous attempt has now ended: an entered body always spent its
+        # reserved unit (success, failure or cancellation), while an
+        # un-entered reservation is returned for other attempts to reuse.
+        if retry_state.budget_reservation is not None:
+            if retry_state.budget_entered:
+                self._consume_budget(retry_state)
+            else:
+                self._release_budget(retry_state)
 
         self.iter_state.is_explicit_retry = fut.failed and isinstance(
             fut.exception(), TryAgain
@@ -510,15 +640,21 @@ class BaseRetrying(ABC):
         self.begin()
 
         retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
-        while True:
-            do = self.iter(retry_state=retry_state)
-            if isinstance(do, DoAttempt):
-                yield AttemptManager(retry_state=retry_state)
-            elif isinstance(do, DoSleep):
-                retry_state.prepare_for_next_attempt()
-                self.sleep(do)
-            else:
-                break
+        try:
+            while True:
+                do = self.iter(retry_state=retry_state)
+                if isinstance(do, DoAttempt):
+                    yield AttemptManager(retry_state=retry_state)
+                elif isinstance(do, DoSleep):
+                    retry_state.prepare_for_next_attempt()
+                    self.sleep(do)
+                else:
+                    break
+        finally:
+            # When the block is abandoned while an attempt is in flight, settle
+            # its reservation: entered bodies are charged even on interruption,
+            # while bodies never started return the unit to the batch budget.
+            self._abort_budget(retry_state)
 
     @abstractmethod
     def __call__(
@@ -546,20 +682,26 @@ class Retrying(BaseRetrying):
         self.begin()
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
-        while True:
-            do = self.iter(retry_state=retry_state)
-            if isinstance(do, DoAttempt):
-                try:
-                    result = fn(*args, **kwargs)
-                except BaseException:
-                    retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+        try:
+            while True:
+                do = self.iter(retry_state=retry_state)
+                if isinstance(do, DoAttempt):
+                    self._mark_budget_entered(retry_state)
+                    try:
+                        result = fn(*args, **kwargs)
+                    except BaseException:
+                        retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
+                    else:
+                        retry_state.set_result(result)
+                elif isinstance(do, DoSleep):
+                    retry_state.prepare_for_next_attempt()
+                    self.sleep(do)
                 else:
-                    retry_state.set_result(result)
-            elif isinstance(do, DoSleep):
-                retry_state.prepare_for_next_attempt()
-                self.sleep(do)
-            else:
-                return do  # type: ignore[no-any-return]
+                    return do  # type: ignore[no-any-return]
+        finally:
+            # A before hook or the body can interrupt the loop with an open
+            # reservation; settle it so an un-entered unit is not leaked.
+            self._abort_budget(retry_state)
 
 
 class Future(futures.Future[t.Any]):
@@ -621,6 +763,12 @@ class RetryCallState:
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
 
+        #: Sequence number of the read-budget unit reserved for the current
+        #: attempt, or None when no budget is attached / the attempt is settled.
+        self.budget_reservation: int | None = None
+        #: Whether the billed body of the current attempt has been entered.
+        self.budget_entered: bool = False
+
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
 
@@ -643,6 +791,8 @@ class RetryCallState:
         self.outcome_timestamp = None
         self.attempt_number += 1
         self.next_action = None
+        self.budget_reservation = None
+        self.budget_entered = False
 
     def set_result(self, val: t.Any) -> None:
         ts = time.monotonic()
@@ -749,6 +899,10 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    read_budget: "ReadBudget | None" = ...,
+    budget_owner: str | None = ...,
+    budget_source: str | None = ...,
+    budget_wait: bool = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
@@ -767,6 +921,10 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = None,
     enabled: bool = True,
+    read_budget: "ReadBudget | None" = None,
+    budget_owner: str | None = None,
+    budget_source: str | None = None,
+    budget_wait: bool = False,
 ) -> t.Callable[[t.Callable[P, R]], _RetryDecorated[P, R]]: ...
 
 
@@ -815,13 +973,18 @@ if _has_tornado():
 
 __all__ = [
     "NO_RESULT",
+    "OUTCOME_CANCELLED",
+    "OUTCOME_FAILURE",
+    "OUTCOME_SUCCESS",
     "AsyncRetrying",
     "AttemptManager",
     "BaseAction",
     "BaseRetrying",
+    "BudgetExhausted",
     "DoAttempt",
     "DoSleep",
     "Future",
+    "ReadBudget",
     "RetryAction",
     "RetryCallState",
     "RetryError",
@@ -852,6 +1015,7 @@ __all__ = [
     "sleep",
     "sleep_using_event",
     "stop_after_attempt",
+    "stop_after_budget",
     "stop_after_delay",
     "stop_all",
     "stop_any",

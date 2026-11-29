@@ -20,6 +20,15 @@ Retry Main API
 .. autoclass:: tenacity.RetryCallState
    :members:
 
+Read Budget
+-----------
+
+A shared, auditable ledger that caps the number of real source reads across
+several retry controllers participating in one batch.
+
+.. automodule:: tenacity.budget
+   :members:
+
 After Functions
 ---------------
 

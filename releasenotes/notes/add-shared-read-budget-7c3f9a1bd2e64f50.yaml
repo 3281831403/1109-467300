@@ -1,0 +1,26 @@
+---
+features:
+  - |
+    Added :class:`~tenacity.ReadBudget`, a shared, thread- and async-safe
+    ledger that caps the number of *real* source reads a batch of retry
+    controllers may perform, independently of their individual stop
+    strategies. The same budget object is passed explicitly through the new
+    ``read_budget`` argument (alongside ``budget_owner``, ``budget_source``
+    and ``budget_wait``) to :class:`~tenacity.Retrying` and
+    :class:`~tenacity.AsyncRetrying`, and is propagated unchanged across
+    nested and re-entrant calls.
+  - |
+    A budget unit is reserved before the ``before`` hook runs and is only
+    consumed once the billed body actually starts. A reservation whose body
+    never starts (for example an attempt cancelled while parked in a decision
+    hook) is released so another attempt in the same batch can reuse it; once
+    a body has been entered, the unit is spent whether it succeeds, fails or
+    is cancelled. :class:`~tenacity.AsyncRetrying` supports
+    ``budget_wait=True`` to park until such a unit is returned.
+  - |
+    Added :meth:`~tenacity.ReadBudget.report`, which audits budget ownership,
+    the users that actually spent units (with their outcome) and every
+    rejected request together with its ``"exhausted"`` or ``"reserved"``
+    reason, plus the ``stop_after_budget`` stop strategy that ends a
+    controller with the usual :class:`~tenacity.RetryError` when no units
+    remain.

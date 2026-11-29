@@ -768,6 +768,108 @@ factory function instead:
 
     process(my_generator)  # each retry gets a fresh generator
 
+Shared read budgets
+~~~~~~~~~~~~~~~~~~~
+
+Sometimes several retrying reads draw from one limited pool of *real* source
+calls — for example an ingestion batch that is allowed only three actual reads
+no matter how many retry attempts each reader makes. Pass the same
+:class:`~tenacity.ReadBudget` to every participating controller via
+``read_budget`` and they all settle against a single auditable ledger.
+
+A unit is *reserved* before the ``before`` hook runs (so a denial never reaches
+the source), but it is only *spent* once the billed body actually starts. A
+reservation whose body never starts — typically because the attempt is cancelled
+while parked in a decision hook — is released so another attempt in the same
+batch can use it. Once a body has been entered, its unit is consumed whether it
+succeeds, fails, or is cancelled.
+
+.. testcode::
+
+    from tenacity import (
+        ReadBudget,
+        Retrying,
+        retry_if_exception_type,
+        stop_after_attempt,
+    )
+
+    budget = ReadBudget(2, name="nightly-batch")
+
+    def read_source():
+        raise OSError("source unavailable")
+
+    retrying = Retrying(
+        retry=retry_if_exception_type(OSError),
+        stop=stop_after_attempt(10),  # generous local stop ...
+        read_budget=budget,           # ... but the shared budget is the ceiling
+        budget_owner="warehouse-a",
+    )
+
+    try:
+        retrying(read_source)
+    except Exception:
+        pass
+
+    print(budget.used, budget.remaining)
+    print(budget.report()["denials"][0]["reason"])
+
+.. testoutput::
+
+    2 0
+    exhausted
+
+The budget's own stop adapter ends the controller with the usual
+:class:`~tenacity.RetryError` once no units remain, instead of letting a
+denial propagate — note that this stops *before* a rejected reservation, so the
+adapter run does not add a denial entry. Either way,
+:meth:`~tenacity.ReadBudget.report` gives an auditable view of who owns the
+budget, who actually spent units, and why any request was rejected:
+
+.. testcode::
+
+    from tenacity import stop_after_budget
+
+    adapter_budget = ReadBudget(1, name="adapter-batch")
+    retrying = Retrying(
+        retry=retry_if_exception_type(OSError),
+        stop=stop_after_budget(adapter_budget),
+        read_budget=adapter_budget,
+        budget_owner="warehouse-b",
+    )
+    try:
+        retrying(read_source)
+    except Exception:
+        pass
+
+    report = adapter_budget.report()
+    print(report["name"], report["used"], report["remaining"], report["denials"])
+
+.. testoutput::
+
+    adapter-batch 1 0 []
+
+With :class:`~tenacity.AsyncRetrying`, pass ``budget_wait=True`` to have an
+attempt park until a not-yet-entered reservation elsewhere in the batch is
+released, rather than being denied immediately:
+
+.. code-block:: python
+
+    from tenacity import AsyncRetrying, ReadBudget
+
+    budget = ReadBudget(3, name="async-batch")
+
+    async def read_a():
+        ...
+
+    retrying_a = AsyncRetrying(read_budget=budget, budget_owner="A")
+    retrying_b = AsyncRetrying(
+        read_budget=budget, budget_owner="B", budget_wait=True
+    )
+
+When two async users race for the final unit, the reservation is serialised so
+exactly one of them gets it; the other is either denied with the reason
+``"exhausted"``/``"reserved"`` or, when waiting, woken once a unit is returned.
+
 Contribute
 ----------
 

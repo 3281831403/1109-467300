@@ -23,6 +23,7 @@ if typing.TYPE_CHECKING:
     import threading
 
     from tenacity import RetryCallState
+    from tenacity.budget import ReadBudget
 
 
 class stop_base(abc.ABC):
@@ -95,6 +96,26 @@ class stop_after_attempt(stop_base):
     @override
     def __call__(self, retry_state: "RetryCallState") -> bool:
         return retry_state.attempt_number >= self.max_attempt_number
+
+
+class stop_after_budget(stop_base):
+    """Stop when a shared :class:`~tenacity.budget.ReadBudget` has no units left.
+
+    Use it as the ``stop`` argument of a retrying controller that is also given
+    the same budget via ``read_budget``. The controller then ends with the
+    usual :class:`~tenacity.RetryError` once every budget unit is spent, rather
+    than attempting a reservation that would raise
+    :class:`~tenacity.BudgetExhausted`. A controller's own stop strategy can
+    never grant more reads than the budget, because the reservation is still
+    checked before every billed body.
+    """
+
+    def __init__(self, budget: "ReadBudget") -> None:
+        self.budget = budget
+
+    @override
+    def __call__(self, retry_state: "RetryCallState") -> bool:
+        return self.budget.remaining == 0
 
 
 class stop_after_delay(stop_base):
