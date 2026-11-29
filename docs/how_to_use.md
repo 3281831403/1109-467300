@@ -154,3 +154,52 @@ For a play-by-play, read the [tutorial](http://blog.erezsh.com/create-a-stand-al
 It is possible to import Nearley grammars into Lark. The Javascript code is translated using Js2Py.
 
 See the [tools page](tools.md) for more information.
+
+### Unicode normalization for selected terminals
+
+Some languages accept compatibility spellings of the same word. For example, `ＡＬＬ`
+(fullwidth) and `ALL` may both be the `ALL` keyword, while a quoted string must keep
+its original characters.
+
+Set the `normalize` option to declare which terminals match normalized input:
+
+```python
+from lark import Lark
+
+parser = Lark(r"""
+    start: "read" selection "to" ID ["note" STRING]
+    selection: ALL | ID
+    ALL: "ALL"
+    ID: /[^\W\d]\w*/
+    STRING: /"[^"]*"/
+    %import common.WS
+    %ignore WS
+""", parser="lalr", normalize={"ALL": "NFKC", "ID": "NFKC"})
+
+tree = parser.parse('read ＡＬＬ to ＡＬＬ note "ＡＬＬ|é"')
+```
+
+The value can be:
+
+- a form name (`"NFC"`, `"NFD"`, `"NFKC"`, `"NFKD"`) applied to every terminal,
+- a collection of terminal names (normalized with NFKC), or
+- a mapping of terminal name to form. A terminal mapped to `None` is not normalized.
+
+Only the built-in `basic` and `contextual` lexers support this option.
+
+Matching happens in normalized form, but tokens keep the raw input:
+
+- `token.value` (the string itself) is the normalized match,
+- `token.raw_value` (alias `token.raw_text`) is the exact original text, and
+- `start_pos`, `end_pos`, `line`, `column` and `end_column` always refer to the
+  original input.
+
+This also holds when normalization changes the text length. A decomposed letter
+such as `réseau` written as `re` + combining acute is one identifier, and an error
+after it still points at the original character.
+
+Tokens can carry these raw slices when you construct them yourself, too:
+
+```python
+Token('ID', 'réseau', start_pos=12, raw='réseau')
+```

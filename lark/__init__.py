@@ -9,7 +9,7 @@ from .exceptions import (
     UnexpectedToken,
 )
 from .lark import Lark
-from .lexer import Token
+from .lexer import Token, TerminalDef
 from .parser_frontends import ScanMatch
 from .tree import ParseTree, Tree
 from .utils import logger, TextSlice
@@ -28,6 +28,7 @@ __all__ = (
     "UnexpectedToken",
     "Lark",
     "Token",
+    "TerminalDef",
     "ScanMatch",
     "ParseTree",
     "Tree",

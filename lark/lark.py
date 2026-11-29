@@ -23,6 +23,7 @@ from .tree import Tree
 from .common import LexerConf, ParserConf, _ParserArgType, _LexerArgType
 
 from .lexer import Lexer, BasicLexer, TerminalDef, LexerThread, Token
+from .lexer import _parse_normalization_config, _coerce_normalization_form
 from .visitors import _Return_T
 from .parse_tree_builder import ParseTreeBuilder
 from .parser_frontends import _validate_frontend_args, _get_lexer_callbacks, _deserialize_parsing_frontend, _construct_parsing_frontend
@@ -72,6 +73,8 @@ class LarkOptions(Serialize):
     use_bytes: bool
     ordered_sets: bool
     edit_terminals: Optional[Callable[[TerminalDef], TerminalDef]]
+    normalize: Any
+    normalize_terminals: Any
     import_paths: 'List[Union[str, Callable[[Union[None, str, PackageResource], str], Tuple[str, str]]]]'
     source_path: Optional[str]
 
@@ -150,6 +153,13 @@ class LarkOptions(Serialize):
             Should Earley use ordered-sets to achieve stable output (~10% slower than regular sets. Default: True)
     edit_terminals
             A callback for editing the terminals before parse.
+    normalize, normalize_terminals
+            Enable Unicode normalization for terminal matching. Takes a form name
+            (``"NFC"``, ``"NFD"``, ``"NFKC"``, ``"NFKD"``), a collection of terminal names,
+            or a mapping of terminal name to form (``None`` disables normalization for that
+            terminal). Normalized terminals match normalized input; tokens still report their
+            original value, raw text, and source coordinates. Only the built-in ``basic`` and
+            ``contextual`` lexers support this option.
     import_paths
             A List of either paths or loader functions to specify from where grammars are imported
     source_path
@@ -186,6 +196,8 @@ class LarkOptions(Serialize):
         'lexer_callbacks': {},
         'maybe_placeholders': True,
         'edit_terminals': None,
+        'normalize': None,
+        'normalize_terminals': None,
         'g_regex_flags': 0,
         'use_bytes': False,
         'ordered_sets': True,
@@ -210,6 +222,8 @@ class LarkOptions(Serialize):
 
         if isinstance(options['start'], str):
             options['start'] = [options['start']]
+        if options['normalize'] is None:
+            options['normalize'] = options['normalize_terminals']
 
         self.__dict__['options'] = options
 
@@ -343,7 +357,10 @@ class Lark(Serialize, Generic[_Return_T]):
                     raise ConfigurationError("cache only works with parser='lalr' for now")
 
                 unhashable = ('transformer', 'postlex', 'lexer_callbacks', 'edit_terminals', '_plugins')
-                options_str = ''.join(k+str(v) for k, v in options.items() if k not in unhashable)
+                options_str = ''.join(
+                    k + (repr(v) if k in ('normalize', 'normalize_terminals') else str(v))
+                    for k, v in options.items() if k not in unhashable
+                )
                 from . import __version__
                 s = grammar + options_str + __version__ + str(sys.version_info[:2])
                 cache_sha256 = sha256_digest(s)
@@ -446,6 +463,20 @@ class Lark(Serialize, Generic[_Return_T]):
         if self.options.edit_terminals:
             for t in self.terminals:
                 self.options.edit_terminals(t)
+
+        normalization = _parse_normalization_config(self.options.normalize)
+        if normalization:
+            if isinstance(self.options.lexer, type) or self.options.lexer not in (None, 'auto', 'basic', 'contextual'):
+                raise ConfigurationError("normalize requires the built-in 'basic' or 'contextual' lexer")
+            default_form = normalization.pop('*', None)
+            for terminal in self.terminals:
+                if terminal.name in normalization:
+                    form = normalization[terminal.name]
+                elif default_form is not None:
+                    form = default_form
+                else:
+                    continue
+                terminal.normalize = _coerce_normalization_form(form) if form is not None else None
 
         self._terminals_dict = {t.name: t for t in self.terminals}
 

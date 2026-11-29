@@ -25,6 +25,7 @@ from .grammar import TOKEN_DEFAULT_PRIORITY
 from contextlib import suppress
 from copy import copy
 from dataclasses import dataclass
+import unicodedata
 
 try:  # For the standalone parser, we need to make sure that has_interegular is False to avoid NameErrors later on
     has_interegular = bool(interegular)
@@ -115,20 +116,177 @@ class PatternRE(Pattern):
         return self._get_width()[1]
 
 
+_NORMALIZATION_FORMS = ('NFC', 'NFD', 'NFKC', 'NFKD')
+
+
+def _coerce_normalization_form(value: Any) -> Any:
+    if value is True:
+        return 'NFKC'
+    if isinstance(value, str):
+        form = value.upper()
+        if form in _NORMALIZATION_FORMS:
+            return form
+        raise ConfigurationError("Invalid Unicode normalization form %r. Expected one of %r, or a callable"
+                                 % (value, _NORMALIZATION_FORMS))
+    if callable(value):
+        return value
+    raise ConfigurationError("Invalid Unicode normalization %r. Expected a form name or a callable" % (value,))
+
+
+def _normalize_text(form: Any, text: str) -> str:
+    if callable(form):
+        return form(text)
+    return unicodedata.normalize(form, text)
+
+
+def _parse_normalization_config(config: Any) -> Dict[str, Any]:
+    """Turn the public ``normalize`` option into a mapping of terminal name to form."""
+    if config is None or config is False:
+        return {}
+    result: Dict[str, Any] = {}
+    if config is True:
+        result['*'] = 'NFKC'
+    elif isinstance(config, str):
+        result['*'] = _coerce_normalization_form(config)
+    elif isinstance(config, dict):
+        for key, value in config.items():
+            if isinstance(key, str) and key.upper() in _NORMALIZATION_FORMS:
+                form = key.upper()
+                if isinstance(value, str):
+                    result[value] = form
+                else:
+                    for name in value:
+                        result[name] = form
+            else:
+                result[key] = None if value is None or value is False else _coerce_normalization_form(value)
+    elif isinstance(config, (list, tuple, set, frozenset)):
+        for name in config:
+            result[name] = 'NFKC'
+    else:
+        raise ConfigurationError("normalize must be a mapping, an iterable of terminal names, or a form name")
+    return result
+
+
+def _is_cluster_extender(char: str) -> bool:
+    o = ord(char)
+    if 0x1100 <= o <= 0x11FF or 0xA960 <= o <= 0xA97F or 0xD7B0 <= o <= 0xD7FF:
+        return True
+    if unicodedata.combining(char) != 0 or unicodedata.category(char) in ('Mn', 'Mc', 'Me'):
+        return True
+    # Halfwidth voiced marks (for example U+FF9E) are not combining themselves,
+    # but decompose to a combining mark and must stay with their base character.
+    decomposition = unicodedata.normalize('NFKD', char)
+    return bool(decomposition) and (
+        unicodedata.combining(decomposition[0]) != 0
+        or unicodedata.category(decomposition[0]) in ('Mn', 'Mc', 'Me')
+    )
+
+
+def _normalization_clusters(text: str, start: int, end: int):
+    """Yield ``(raw_start, raw_end, raw_cluster)`` without ever splitting a base
+    character from its combining marks, or a Hangul syllable from its jamo parts."""
+    i = start
+    while i < end:
+        j = i + 1
+        while j < end and _is_cluster_extender(text[j]):
+            j += 1
+        yield i, j, text[i:j]
+        i = j
+
+
+class _NormalizedView:
+    """A normalized copy of a raw text slice, together with an offset mapping.
+
+    Matching happens in normalized coordinates, but tokens and errors are reported in
+    raw coordinates. Normalization can expand (``㍿`` -> ``株式会社``), shrink (two
+    Hangul jamo -> one syllable), or keep the length while reordering marks, so the
+    mapping tracks cluster boundaries and, where possible, individual characters.
+    """
+
+    __slots__ = 'text', 'text_slice', 'norm_to_raw_start', 'norm_to_raw_end', 'raw_to_norm', 'raw_text', 'start', 'end'
+
+    def __init__(self, raw_text, start: int, end: int, form: Any):
+        self.raw_text = raw_text
+        self.start = start
+        self.end = end
+        pieces = []
+        raw_to_norm: Dict[int, int] = {}
+        norm_len = 0
+        for raw_start, raw_end, cluster in _normalization_clusters(raw_text, start, end):
+            normalized = _normalize_text(form, cluster)
+            pieces.append((raw_start, raw_end, normalized))
+            raw_to_norm[raw_start] = norm_len
+            if len(normalized) == raw_end - raw_start:
+                for offset in range(1, raw_end - raw_start):
+                    raw_to_norm[raw_start + offset] = norm_len + offset
+            norm_len += len(normalized)
+            raw_to_norm[raw_end] = norm_len
+
+        self.text = ''.join(normalized for _s, _e, normalized in pieces)
+        self.text_slice = TextSlice(self.text, 0, len(self.text))
+        self.raw_to_norm = raw_to_norm
+        self.norm_to_raw_start = [start] * (norm_len + 1)
+        self.norm_to_raw_end = [start] * (norm_len + 1)
+        norm_pos = 0
+        for raw_start, raw_end, normalized in pieces:
+            normalized_len = len(normalized)
+            raw_len = raw_end - raw_start
+            if normalized_len == raw_len:
+                # Same width: map character by character. The last normalized character
+                # of the cluster ends at the raw cluster end; other characters end at
+                # their own position.
+                for offset in range(normalized_len):
+                    self.norm_to_raw_start[norm_pos + offset] = raw_start + offset
+                    self.norm_to_raw_end[norm_pos + offset] = raw_start + offset + 1
+            else:
+                # Expansion or contraction: a raw cluster cannot be split, so any match
+                # touching it covers the whole raw span.
+                for offset in range(normalized_len):
+                    self.norm_to_raw_start[norm_pos + offset] = raw_start
+                    self.norm_to_raw_end[norm_pos + offset] = raw_end
+            norm_pos += normalized_len
+            self.norm_to_raw_start[norm_pos] = raw_end
+            self.norm_to_raw_end[norm_pos] = raw_end
+
+    def raw_end_for(self, normalized_end: int) -> int:
+        if normalized_end <= 0:
+            return self.start
+        return self.norm_to_raw_end[normalized_end - 1]
+
+    def raw_start_for(self, normalized_start: int) -> int:
+        return self.norm_to_raw_start[normalized_start]
+
+    def normalized_pos(self, raw_pos: int) -> Optional[int]:
+        "Map a raw offset to a normalized offset, or None if it falls inside a cluster."
+        return self.raw_to_norm.get(raw_pos)
+
+
 class TerminalDef(Serialize):
     "A definition of a terminal"
-    __serialize_fields__ = 'name', 'pattern', 'priority'
+    __serialize_fields__ = 'name', 'pattern', 'priority', 'normalize'
     __serialize_namespace__ = PatternStr, PatternRE
 
     name: str
     pattern: Pattern
     priority: int
 
-    def __init__(self, name: str, pattern: Pattern, priority: int = TOKEN_DEFAULT_PRIORITY) -> None:
+    def __init__(self, name: str, pattern: Pattern, priority: int = TOKEN_DEFAULT_PRIORITY, normalize: Any = None) -> None:
         assert isinstance(pattern, Pattern), pattern
         self.name = name
         self.pattern = pattern
         self.priority = priority
+        self.normalize = _coerce_normalization_form(normalize) if normalize is not None else None
+
+    def normalized_pattern(self) -> Pattern:
+        "Return the pattern to use when matching against normalized input."
+        if self.normalize is None:
+            return self.pattern
+        if isinstance(self.pattern, PatternStr):
+            return PatternStr(_normalize_text(self.normalize, self.pattern.value), self.pattern.flags, self.pattern.raw)
+        return self.pattern
+
+    def with_pattern(self, pattern: Pattern) -> 'TerminalDef':
+        return TerminalDef(self.name, pattern, self.priority, self.normalize)
 
     def __repr__(self):
         return '%s(%r, %r)' % (type(self).__name__, self.name, self.pattern)
@@ -159,14 +317,18 @@ class Token(str):
             if the token is a single character with a column value of 4,
             end_column will be 5.
         end_pos: the index where the token ends (basically ``start_pos + len(token)``)
+        raw: The exact input text matched for this token, before Unicode normalization.
+            Equals the token's string value when no normalization applied. Use
+            ``token.raw_value`` (or its alias ``token.raw_text``) to read it.
     """
-    __slots__ = ('type', 'start_pos', 'value', 'line', 'column', 'end_line', 'end_column', 'end_pos')
+    __slots__ = ('type', 'start_pos', 'value', 'line', 'column', 'end_line', 'end_column', 'end_pos', 'raw')
 
     __match_args__ = ('type', 'value')
 
     type: str
     start_pos: Optional[int]
     value: Any
+    raw: Optional[str]
     line: Optional[int]
     column: Optional[int]
     end_line: Optional[int]
@@ -184,7 +346,8 @@ class Token(str):
             column: Optional[int] = None,
             end_line: Optional[int] = None,
             end_column: Optional[int] = None,
-            end_pos: Optional[int] = None
+            end_pos: Optional[int] = None,
+            raw: Optional[str] = None
     ) -> 'Token':
         ...
 
@@ -198,7 +361,8 @@ class Token(str):
             column: Optional[int] = None,
             end_line: Optional[int] = None,
             end_column: Optional[int] = None,
-            end_pos: Optional[int] = None
+            end_pos: Optional[int] = None,
+            raw: Optional[str] = None
     ) -> 'Token':        ...
 
     def __new__(cls, *args, **kwargs):
@@ -213,12 +377,13 @@ class Token(str):
 
 
     @classmethod
-    def _future_new(cls, type, value, start_pos=None, line=None, column=None, end_line=None, end_column=None, end_pos=None):
+    def _future_new(cls, type, value, start_pos=None, line=None, column=None, end_line=None, end_column=None, end_pos=None, raw=None):
         inst = super(Token, cls).__new__(cls, value)
 
         inst.type = type
         inst.start_pos = start_pos
         inst.value = value
+        inst.raw = raw
         inst.line = line
         inst.column = column
         inst.end_line = end_line
@@ -245,26 +410,40 @@ class Token(str):
         return self._future_update(*args, **kwargs)
 
     def _future_update(self, type: Optional[str] = None, value: Optional[Any] = None) -> 'Token':
-        return Token.new_borrow_pos(
+        new_token = Token.new_borrow_pos(
             type if type is not None else self.type,
             value if value is not None else self.value,
             self
         )
+        new_token.raw = self.raw
+        return new_token
 
     @classmethod
     def new_borrow_pos(cls: Type[_T], type_: str, value: Any, borrow_t: 'Token') -> _T:
-        return cls(type_, value, borrow_t.start_pos, borrow_t.line, borrow_t.column, borrow_t.end_line, borrow_t.end_column, borrow_t.end_pos)
+        inst = cls(type_, value, borrow_t.start_pos, borrow_t.line, borrow_t.column, borrow_t.end_line, borrow_t.end_column, borrow_t.end_pos)
+        inst.raw = borrow_t.raw
+        return inst
 
     def __reduce__(self):
         return (self.__class__, (self.type, self.value, self.start_pos, self.line, self.column,
-                                 self.end_line, self.end_column, self.end_pos))
+                                 self.end_line, self.end_column, self.end_pos, self.raw))
 
     def __repr__(self):
         return 'Token(%r, %r)' % (self.type, self.value)
 
     def __deepcopy__(self, memo):
         return Token(self.type, self.value, self.start_pos, self.line, self.column,
-                     self.end_line, self.end_column, self.end_pos)
+                     self.end_line, self.end_column, self.end_pos, self.raw)
+
+    @property
+    def raw_value(self) -> str:
+        "The exact input text this token was matched from, before any normalization."
+        return self.raw if self.raw is not None else str(self)
+
+    @property
+    def raw_text(self) -> str:
+        "Alias of :attr:`raw_value`."
+        return self.raw_value
 
     def __eq__(self, other):
         if isinstance(other, Token) and self.type != other.type:
@@ -353,6 +532,29 @@ class UnlessCallback:
         return t
 
 
+class MixedUnlessCallback:
+    """Retype a generic terminal as a keyword terminal.
+
+    Unlike the classic ``UnlessCallback``, this also looks across normalization
+    boundaries: a normalized generic can absorb a raw keyword, and a raw generic can
+    absorb a normalized keyword.
+    """
+
+    def __init__(self, terminals, re_, g_regex_flags):
+        self.matchers = []
+        for terminal in terminals:
+            pattern = terminal.normalized_pattern()
+            self.matchers.append((terminal, terminal.normalize, re_.compile(pattern.to_regexp(), g_regex_flags)))
+
+    def __call__(self, t: Token):
+        for terminal, form, matcher in self.matchers:
+            text = _normalize_text(form, t.raw_value) if form is not None else t.raw_value
+            if matcher.fullmatch(text):
+                return Token(terminal.name, text, t.start_pos, t.line, t.column,
+                             t.end_line, t.end_column, t.end_pos, raw=t.raw_value)
+        return t
+
+
 class CallChain:
     def __init__(self, callback1, callback2, cond):
         self.callback1 = callback1
@@ -392,15 +594,19 @@ def _create_unless(terminals, g_regex_flags, re_, use_bytes):
 
 
 class Scanner:
-    def __init__(self, terminals, g_regex_flags, re_, use_bytes):
+    def __init__(self, terminals, g_regex_flags, re_, use_bytes, normalize=None):
         self.terminals = terminals
         self.g_regex_flags = g_regex_flags
         self.re_ = re_
         self.use_bytes = use_bytes
+        self.normalize = normalize
 
         self.allowed_types = {t.name for t in self.terminals}
 
+        if normalize is not None:
+            terminals = [t.with_pattern(t.normalized_pattern()) for t in terminals]
         self._mres = self._build_mres(terminals, len(terminals))
+        self.terminals = terminals
 
     def _build_mres(self, terminals, max_size):
         # Python sets an unreasonable group limit (currently 100) in its re module
@@ -426,6 +632,13 @@ class Scanner:
             if m:
                 return m.group(0), m.lastgroup
 
+    def match_normalized(self, view: _NormalizedView, pos: int):
+        for mre in self._mres:
+            m = mre.match(view.text, pos, len(view.text))
+            if m:
+                return view.text[m.start():m.end()], m.lastgroup, m.end()
+        return None, None, None
+
 
     def fullmatch(self, text: str) -> Optional[str]:
         for mre in self._mres:
@@ -439,6 +652,14 @@ class Scanner:
         best = None
         for mre in self._mres:
             m = mre.search(text.text, pos, text.end)
+            if m and (best is None or m.start() < best.start()):
+                best = m
+        return best.start() if best is not None else None
+
+    def search_normalized(self, view: _NormalizedView, pos: int) -> Optional[int]:
+        best = None
+        for mre in self._mres:
+            m = mre.search(view.text, pos, len(view.text))
             if m and (best is None or m.start() < best.start()):
                 best = m
         return best.start() if best is not None else None
@@ -459,7 +680,7 @@ class LexerState:
     (Lexer objects are only instantiated per grammar, not per text)
     """
 
-    __slots__ = 'text', 'line_ctr', 'last_token'
+    __slots__ = 'text', 'line_ctr', 'last_token', 'normalized_views'
 
     text: TextSlice
     line_ctr: LineCounter
@@ -476,6 +697,7 @@ class LexerState:
         self.text = text
         self.line_ctr = line_ctr
         self.last_token = last_token
+        self.normalized_views: Dict[Any, _NormalizedView] = {}
 
 
     def __eq__(self, other):
@@ -485,7 +707,9 @@ class LexerState:
         return self.text == other.text and self.line_ctr == other.line_ctr and self.last_token == other.last_token
 
     def __copy__(self):
-        return type(self)(self.text, copy(self.line_ctr), self.last_token)
+        new = type(self)(self.text, copy(self.line_ctr), self.last_token)
+        new.normalized_views = dict(self.normalized_views)
+        return new
 
 
 class LexerThread:
@@ -627,20 +851,51 @@ class BasicLexer(AbstractBasicLexer):
         self.newline_types = frozenset(t.name for t in terminals if _regexp_has_newline(t.pattern.to_regexp()))
         self.ignore_types = frozenset(conf.ignore)
 
-        terminals.sort(key=lambda x: (-x.priority, -x.pattern.max_width, -len(x.pattern.value), x.name))
+        terminals.sort(key=self._sort_key)
         self.terminals = terminals
+        self.raw_terminals = [t for t in terminals if t.normalize is None]
+        self.normalized_terminals = [t for t in terminals if t.normalize is not None]
+        self.normalized_forms = frozenset(t.normalize for t in self.normalized_terminals)
+        self.normalized_allowed_types = frozenset(t.name for t in self.normalized_terminals)
         self.user_callbacks = conf.callbacks
         self.g_regex_flags = conf.g_regex_flags
         self.use_bytes = conf.use_bytes
         self.terminals_by_name = conf.terminals_by_name
+        self._terminal_rank = {terminal.name: rank for rank, terminal in enumerate(terminals)}
 
         self._scanner: Optional[Scanner] = None
         self._search_scanner: Optional[Scanner] = None
+        self._normalized_scanners: Dict[Any, Scanner] = {}
+
+    @staticmethod
+    def _sort_key(terminal: TerminalDef):
+        return (-terminal.priority, -terminal.pattern.max_width, -len(terminal.pattern.value), terminal.name)
 
     def _build_scanner(self) -> Scanner:
-        terminals, self.callback = _create_unless(self.terminals, self.g_regex_flags, self.re, self.use_bytes)
+        terminals, self.callback = _create_unless(self.raw_terminals, self.g_regex_flags, self.re, self.use_bytes)
         assert all(self.callback.values())
+        if self.normalized_terminals:
+            self.callback.update(self._mixed_unless_callbacks())
+        self._chain_user_callbacks()
 
+        return Scanner(terminals, self.g_regex_flags, self.re, self.use_bytes)
+
+    def _mixed_unless_callbacks(self) -> Dict[str, _Callback]:
+        "Keyword folding across raw and normalized lexical domains."
+        result = {}
+        keywords = [t for t in self.terminals if isinstance(t.pattern, PatternStr)]
+        generics = [t for t in self.terminals if isinstance(t.pattern, PatternRE)]
+        if keywords and generics:
+            by_priority: Dict[int, list] = {}
+            for keyword in keywords:
+                by_priority.setdefault(keyword.priority, []).append(keyword)
+            for generic in generics:
+                candidates = by_priority.get(generic.priority)
+                if candidates:
+                    result[generic.name] = MixedUnlessCallback(candidates, self.re, self.g_regex_flags)
+        return result
+
+    def _chain_user_callbacks(self) -> None:
         for type_, f in self.user_callbacks.items():
             if type_ in self.callback:
                 # Already a callback there, probably UnlessCallback.
@@ -653,13 +908,20 @@ class BasicLexer(AbstractBasicLexer):
             else:
                 self.callback[type_] = f
 
-        return Scanner(terminals, self.g_regex_flags, self.re, self.use_bytes)
-
     @property
     def scanner(self) -> Scanner:
         if self._scanner is None:
             self._scanner = self._build_scanner()
         return self._scanner
+
+    def _get_normalized_scanner(self, form) -> Scanner:
+        scanner = self._normalized_scanners.get(form)
+        if scanner is None:
+            terminals = [t for t in self.normalized_terminals if t.normalize == form]
+            terminals.sort(key=self._sort_key)
+            scanner = Scanner(terminals, self.g_regex_flags, self.re, self.use_bytes, normalize=form)
+            self._normalized_scanners[form] = scanner
+        return scanner
 
     @property
     def search_scanner(self) -> Scanner:
@@ -674,42 +936,118 @@ class BasicLexer(AbstractBasicLexer):
     def match(self, text, pos):
         return self.scanner.match(text, pos)
 
+    def _normalized_view(self, lex_state: LexerState, text: TextSlice, form) -> _NormalizedView:
+        key = (id(text.text), text.start, text.end, form)
+        view = lex_state.normalized_views.get(key)
+        if view is None:
+            view = _NormalizedView(text.text, text.start, text.end, form)
+            lex_state.normalized_views[key] = view
+        return view
+
+    def _match_at(self, lex_state: LexerState, text: TextSlice, pos: int):
+        candidates = []
+        raw_match = self.match(text, pos)
+        if raw_match is not None:
+            raw_value, raw_type = raw_match
+            candidates.append((raw_value, raw_type, pos + len(raw_value), raw_value, None, self._terminal_rank[raw_type]))
+
+        for form in self.normalized_forms:
+            view = self._normalized_view(lex_state, text, form)
+            normalized_pos = view.normalized_pos(pos)
+            if normalized_pos is None:
+                continue
+            normalized_value, type_, normalized_end = self._get_normalized_scanner(form).match_normalized(view, normalized_pos)
+            if normalized_value is None:
+                continue
+            raw_end = view.raw_end_for(normalized_end)
+            if raw_end <= pos:
+                continue
+            candidates.append((text.text[pos:raw_end], type_, raw_end, normalized_value, form, self._terminal_rank[type_]))
+
+        if not candidates:
+            return None
+        # Lark's scanner alternation tries terminals in priority order, not longest-match.
+        # Merge raw and normalized candidates the same way: the earliest acceptable
+        # terminal in that order wins.
+        return min(candidates, key=lambda candidate: candidate[5])
+
+    def _emit_token(self, type_, raw_value, value, line_ctr: LineCounter) -> Token:
+        token = Token(type_, value, line_ctr.char_pos, line_ctr.line, line_ctr.column, raw=raw_value)
+        line_ctr.feed(raw_value, type_ in self.newline_types)
+        token.end_line = line_ctr.line
+        token.end_column = line_ctr.column
+        token.end_pos = line_ctr.char_pos
+        return token
+
     def next_token(self, lex_state: LexerState, parser_state: Any = None) -> Token:
         line_ctr = lex_state.line_ctr
+        has_normalized = bool(self.normalized_terminals)
         while line_ctr.char_pos < lex_state.text.end:
-            res = self.match(lex_state.text, line_ctr.char_pos)
-            if not res:
-                allowed = self.scanner.allowed_types - self.ignore_types
-                if not allowed:
-                    allowed = {"<END-OF-FILE>"}
-                raise UnexpectedCharacters(lex_state.text.text, line_ctr.char_pos, line_ctr.line, line_ctr.column,
-                                           allowed=allowed, token_history=lex_state.last_token and [lex_state.last_token],
-                                           state=parser_state, terminals_by_name=self.terminals_by_name)
+            if has_normalized:
+                res = self._match_at(lex_state, lex_state.text, line_ctr.char_pos)
+                if res is not None:
+                    raw_value, type_, _raw_end, normalized_value, form, _rank = res
+                    value = normalized_value if form is not None else raw_value
+                    ignored = type_ in self.ignore_types
+                    t = None
+                    if not ignored or type_ in self.callback:
+                        t = self._emit_token(type_, raw_value, value, line_ctr)
+                    else:
+                        line_ctr.feed(raw_value, type_ in self.newline_types)
+                    if t is not None:
+                        if t.type in self.callback:
+                            t = self.callback[t.type](t)
+                        if not ignored:
+                            if not isinstance(t, Token):
+                                raise LexError("Callbacks must return a token (returned %r)" % t)
+                            lex_state.last_token = t
+                            return t
+                    continue
+            else:
+                res = self.match(lex_state.text, line_ctr.char_pos)
+                if res is not None:
+                    value, type_ = res
+                    ignored = type_ in self.ignore_types
+                    t = None
+                    if not ignored or type_ in self.callback:
+                        t = Token(type_, value, line_ctr.char_pos, line_ctr.line, line_ctr.column)
+                    line_ctr.feed(value, type_ in self.newline_types)
+                    if t is not None:
+                        t.end_line = line_ctr.line
+                        t.end_column = line_ctr.column
+                        t.end_pos = line_ctr.char_pos
+                        if t.type in self.callback:
+                            t = self.callback[t.type](t)
+                        if not ignored:
+                            if not isinstance(t, Token):
+                                raise LexError("Callbacks must return a token (returned %r)" % t)
+                            lex_state.last_token = t
+                            return t
+                    continue
 
-            value, type_ = res
-
-            ignored = type_ in self.ignore_types
-            t = None
-            if not ignored or type_ in self.callback:
-                t = Token(type_, value, line_ctr.char_pos, line_ctr.line, line_ctr.column)
-            line_ctr.feed(value, type_ in self.newline_types)
-            if t is not None:
-                t.end_line = line_ctr.line
-                t.end_column = line_ctr.column
-                t.end_pos = line_ctr.char_pos
-                if t.type in self.callback:
-                    t = self.callback[t.type](t)
-                if not ignored:
-                    if not isinstance(t, Token):
-                        raise LexError("Callbacks must return a token (returned %r)" % t)
-                    lex_state.last_token = t
-                    return t
+            allowed = (self.scanner.allowed_types | self.normalized_allowed_types) - self.ignore_types
+            if not allowed:
+                allowed = {"<END-OF-FILE>"}
+            raise UnexpectedCharacters(lex_state.text.text, line_ctr.char_pos, line_ctr.line, line_ctr.column,
+                                       allowed=allowed, token_history=lex_state.last_token and [lex_state.last_token],
+                                       state=parser_state, terminals_by_name=self.terminals_by_name)
 
         # EOF
         raise EOFError(self)
 
     def search_start(self, text: TextSlice, start_state: Any, pos: int) -> Optional[int]:
-        return self.search_scanner.search(text, pos)
+        best = self.search_scanner.search(text, pos)
+        for form in self.normalized_forms:
+            view = _NormalizedView(text.text, pos, text.end, form)
+            match = self._get_normalized_scanner(form).search_normalized(view, 0)
+            if match is None:
+                continue
+            raw_start = view.raw_start_for(match)
+            # The match may begin inside a multi-character cluster (for example a
+            # decomposed letter); that is still a legal start for the whole cluster.
+            if best is None or raw_start < best:
+                best = raw_start
+        return best
 
 
 class ContextualLexer(Lexer):
