@@ -97,6 +97,19 @@ Recipes
    countby
    partitionby
 
+Paged delivery
+--------------
+
+.. currentmodule:: toolz.paging
+
+.. autosummary::
+   Source
+   MergedRecord
+   Checkpoint
+   DeliveryState
+   Page
+   PageDelivery
+
 Sandbox
 -------
 
@@ -115,6 +128,9 @@ Definitions
    :members:
 
 .. automodule:: toolz.recipes
+   :members:
+
+.. automodule:: toolz.paging
    :members:
 
 .. automodule:: toolz.functoolz
