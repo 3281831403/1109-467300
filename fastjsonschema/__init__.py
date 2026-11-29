@@ -119,11 +119,13 @@ from .exceptions import (
     JsonSchemaValuesException,
     JsonSchemaDefinitionException,
 )
+from .incremental import IncrementalSession
 from .ref_resolver import RefResolver
 from .version import VERSION
 
 __all__ = (
     'VERSION',
+    'IncrementalSession',
     'JsonSchemaException',
     'JsonSchemaValueException',
     'JsonSchemaValuesException',
@@ -131,6 +133,7 @@ __all__ = (
     'validate',
     'compile',
     'compile_to_code',
+    'incremental',
 )
 
 
@@ -270,6 +273,12 @@ def compile(
     By default, the execution stops with the first validation error. If you need
     to collect all the errors, turn this off by passing `fast_fail=False`.
 
+    The returned validator also offers an incremental entry point,
+    ``validate.incremental(rows)``, which opens an :any:`IncrementalSession`
+    keeping a list of rows under continuous validation across single-row
+    edits. That entry point never fills in default values; whole-document
+    validation through the returned validator is unaffected.
+
     Exception :any:`JsonSchemaDefinitionException` is raised when generating the
     code fails (bad definition).
 
@@ -294,8 +303,39 @@ def compile(
     exec(code_generator.func_code, global_state)
     func = global_state[resolver.get_scope_name()]
     if formats:
-        return update_wrapper(partial(func, custom_formats=formats), func)
+        func = update_wrapper(partial(func, custom_formats=formats), func)
+    _attach_incremental(func, definition, handlers, formats, use_formats)
     return func
+
+
+def _attach_incremental(func, definition, handlers, formats, use_formats):
+    """
+    Attach the incremental entry point to a compiled validator.
+
+    ``validate.incremental(rows)`` opens an :any:`IncrementalSession` over a
+    list of rows. The session never fills in default values; the compiled
+    validator itself keeps behaving exactly as configured.
+    """
+    def open_incremental(rows):
+        return IncrementalSession(definition, handlers, formats, use_formats, rows)
+
+    func.incremental = open_incremental
+    func.open_incremental = open_incremental
+    func.open_session = open_incremental
+
+
+def incremental(validator: Validator, rows: Any) -> IncrementalSession:
+    """
+    Open an :any:`IncrementalSession` over ``rows`` using a validator
+    previously created by :any:`compile`. Equivalent to calling
+    ``validator.incremental(rows)``.
+
+    The session keeps the list under continuous validation: ``insert``,
+    ``delete`` and ``replace`` apply a single-row edit at a zero-based
+    position and return the complete validation result of the current list.
+    Default values are not filled in within the session.
+    """
+    return validator.incremental(rows)
 
 
 # pylint: disable=dangerous-default-value

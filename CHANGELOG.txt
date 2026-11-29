@@ -1,5 +1,6 @@
 === UNRELEASED
 
+* Added incremental validation: validators returned by `compile` now offer `incremental(rows)` (also `open_incremental` / `open_session`, or `fastjsonschema.incremental(validator, rows)`), opening an `IncrementalSession` that keeps a list of rows under continuous validation across single-row `insert` / `delete` / `replace` edits and reports the same errors as a full `fast_fail=False` validation; default values are not filled in within sessions
 * Fixed `$` in `patternProperties` matching before a trailing newline, which also made a `pattern` with the same regex accept a trailing newline
 
 === 2.22.3 (2026-11-01)
