@@ -33,6 +33,8 @@ from _typeshed import (
 
 __all__ = [
     'AbortThread',
+    'CyclicPrecedenceError',
+    'MissingEvidenceError',
     'SequenceView',
     'adjacent',
     'all_unique',
@@ -135,6 +137,7 @@ __all__ = [
     'split_when',
     'spy',
     'stagger',
+    'streaming_topological_merge',
     'strictly_n',
     'strip',
     'subfactorial',
@@ -364,6 +367,27 @@ def stagger(
     longest: Literal[True] = ...,
     fillvalue: _U = ...,
 ) -> Iterator[tuple[_T | _U, ...]]: ...
+
+class CyclicPrecedenceError(ValueError):
+    cycle: tuple[Any, ...]
+    evidence: tuple[frozenset[int], ...]
+    def __init__(
+        self, cycle: Iterable[Any], evidence: Iterable[Iterable[int]]
+    ) -> None: ...
+
+class MissingEvidenceError(ValueError):
+    missing: dict[int, frozenset[Any]]
+    undelivered: frozenset[Any]
+    def __init__(
+        self, missing: Mapping[int, Iterable[Any]], undelivered: Iterable[Any]
+    ) -> None: ...
+
+def streaming_topological_merge(
+    catalog: Iterable[_T],
+    planned: Iterable[Iterable[_T]],
+    streams: Iterable[Iterable[_T]],
+    priorities: Iterable[_T],
+) -> Iterator[_T]: ...
 
 # zip_offset
 @overload

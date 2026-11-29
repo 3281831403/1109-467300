@@ -7527,3 +7527,252 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class StreamingTopologicalMergeTests(TestCase):
+    """Tests for ``streaming_topological_merge()``"""
+
+    @staticmethod
+    def _gated_stream(items, gate):
+        """A stream that refuses to be pulled until ``gate()`` is true."""
+        remaining = deque(items)
+        while True:
+            if not gate():
+                raise AssertionError('stream pulled before the gate opened')
+            if not remaining:
+                return
+            yield remaining.popleft()
+
+    def test_gated_first_fixture(self):
+        # Priority A, C, B. Stream 0 plans {A, C} and reports A then C.
+        # Stream 1 plans {B, C} and is gated: it may not be pulled until
+        # A has actually been emitted. It then reports B before C.
+        emitted = []
+        gated = self._gated_stream(['B', 'C'], lambda: 'A' in emitted)
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B', 'C'],
+            planned=[{'A', 'C'}, {'B', 'C'}],
+            streams=[iter(['A', 'C']), gated],
+            priorities=['A', 'C', 'B'],
+        )
+        for item in result:
+            emitted.append(item)
+        self.assertEqual(emitted, ['A', 'B', 'C'])
+
+    def test_priority_counter_case(self):
+        # Priority B, A, C. Stream 1's first item really is B, so B is
+        # delivered before the seemingly claimable A.
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B', 'C'],
+            planned=[{'A', 'C'}, {'B', 'C'}],
+            streams=[iter(['A', 'C']), iter(['B', 'C'])],
+            priorities=['B', 'A', 'C'],
+        )
+        self.assertEqual(list(result), ['B', 'A', 'C'])
+
+    def test_waits_for_pending_planned_source(self):
+        # A is also planned by stream 2, which has not arrived yet, so
+        # nothing may be concluded about A (or anything else).
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B', 'C'],
+            planned=[{'A', 'C'}, {'B', 'C'}, {'A', 'B'}],
+            streams=[iter(['A', 'C']), iter(['B', 'C']), iter([])],
+            priorities=['A', 'C', 'B'],
+        )
+        emitted = []
+        with self.assertRaises(mi.MissingEvidenceError) as caught:
+            for item in result:
+                emitted.append(item)
+        self.assertEqual(emitted, [])
+        self.assertEqual(caught.exception.missing, {2: frozenset({'A', 'B'})})
+        self.assertEqual(
+            caught.exception.undelivered, frozenset({'A', 'B', 'C'})
+        )
+        self.assertIsInstance(caught.exception, ValueError)
+
+    def test_cycle_reports_originating_streams(self):
+        # Stream 0 observes A, C, B (so C before B); stream 1 observes
+        # B, C (so B before C). A is already determined and must not be
+        # retracted; the cycle names the streams behind each step.
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B', 'C'],
+            planned=[{'A', 'B', 'C'}, {'B', 'C'}],
+            streams=[iter(['A', 'C', 'B']), iter(['B', 'C'])],
+            priorities=['A', 'C', 'B'],
+        )
+        emitted = []
+        with self.assertRaises(mi.CyclicPrecedenceError) as caught:
+            for item in result:
+                emitted.append(item)
+        self.assertEqual(emitted, ['A'])
+        self.assertEqual(set(caught.exception.cycle), {'B', 'C'})
+        evidence = {}
+        for index, item in enumerate(caught.exception.cycle):
+            follower = caught.exception.cycle[
+                (index + 1) % len(caught.exception.cycle)
+            ]
+            evidence[(item, follower)] = caught.exception.evidence[index]
+        self.assertEqual(
+            evidence,
+            {('B', 'C'): frozenset({1}), ('C', 'B'): frozenset({0})},
+        )
+        self.assertIsInstance(caught.exception, ValueError)
+
+    def test_shared_items_keep_every_source(self):
+        # Streams 0 and 1 both prove X before Y; stream 2 proves Y
+        # before X. No proven source is dropped from the cycle evidence.
+        result = mi.streaming_topological_merge(
+            catalog=['X', 'Y'],
+            planned=[{'X', 'Y'}, {'X', 'Y'}, {'X', 'Y'}],
+            streams=[iter(['X', 'Y']), iter(['X', 'Y']), iter(['Y', 'X'])],
+            priorities=['X', 'Y'],
+        )
+        with self.assertRaises(mi.CyclicPrecedenceError) as caught:
+            list(result)
+        evidence = {}
+        for index, item in enumerate(caught.exception.cycle):
+            follower = caught.exception.cycle[
+                (index + 1) % len(caught.exception.cycle)
+            ]
+            evidence[(item, follower)] = caught.exception.evidence[index]
+        self.assertEqual(
+            evidence,
+            {('X', 'Y'): frozenset({0, 1}), ('Y', 'X'): frozenset({2})},
+        )
+
+    def test_determined_item_emitted_before_its_own_report(self):
+        # Once B is emitted, A's only possible earlier neighbor is the
+        # already emitted B, so A is delivered before stream 1 reports
+        # it.
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B'],
+            planned=[{'A'}, {'A', 'B'}],
+            streams=[iter(['A']), iter(['B', 'A'])],
+            priorities=['B', 'A'],
+        )
+        self.assertEqual(list(result), ['B', 'A'])
+
+    def test_matches_offline_sort(self):
+        # The emitted sequence always equals the result of reading every
+        # stream to the end and sorting the constraints by priority.
+        rng = Random(306)
+        for _ in range(200):
+            size = rng.randint(1, 5)
+            catalog = [f'item{i}' for i in range(size)]
+            source_count = rng.randint(1, 3)
+            planned = []
+            orders = []
+            for _ in range(source_count):
+                picked = {item for item in catalog if rng.random() < 0.6}
+                planned.append(picked)
+                order = list(picked)
+                rng.shuffle(order)
+                orders.append(order)
+            for item in catalog:
+                if not any(item in picked for picked in planned):
+                    planned[0].add(item)
+                    orders[0].append(item)
+            priorities = list(catalog)
+            rng.shuffle(priorities)
+
+            # Offline: sort the fully read constraints by priority.
+            predecessors = {item: set() for item in catalog}
+            for order in orders:
+                for earlier, later in zip(order, order[1:]):
+                    predecessors[later].add(earlier)
+            rank = {item: index for index, item in enumerate(priorities)}
+            expected = []
+            done = set()
+            acyclic = True
+            while len(done) < size:
+                ready = [
+                    item
+                    for item in catalog
+                    if item not in done and predecessors[item] <= done
+                ]
+                if not ready:
+                    acyclic = False
+                    break
+                pick = min(ready, key=rank.__getitem__)
+                expected.append(pick)
+                done.add(pick)
+
+            result = mi.streaming_topological_merge(
+                catalog=catalog,
+                planned=planned,
+                streams=[iter(order) for order in orders],
+                priorities=priorities,
+            )
+            if acyclic:
+                self.assertEqual(list(result), expected)
+            else:
+                emitted = []
+                with self.assertRaises(mi.CyclicPrecedenceError):
+                    for item in result:
+                        emitted.append(item)
+                self.assertEqual(emitted, expected)
+
+    def test_catalog_with_duplicates(self):
+        with self.assertRaises(ValueError):
+            mi.streaming_topological_merge(
+                catalog=['A', 'A'],
+                planned=[{'A'}],
+                streams=[iter(['A'])],
+                priorities=['A'],
+            )
+
+    def test_priorities_must_cover_catalog(self):
+        with self.assertRaises(ValueError):
+            mi.streaming_topological_merge(
+                catalog=['A', 'B'],
+                planned=[{'A', 'B'}],
+                streams=[iter(['A', 'B'])],
+                priorities=['A'],
+            )
+
+    def test_planned_must_belong_to_catalog(self):
+        with self.assertRaises(ValueError):
+            mi.streaming_topological_merge(
+                catalog=['A'],
+                planned=[{'A', 'X'}],
+                streams=[iter(['A', 'X'])],
+                priorities=['A'],
+            )
+
+    def test_catalog_item_without_stream(self):
+        with self.assertRaises(ValueError):
+            mi.streaming_topological_merge(
+                catalog=['A', 'B'],
+                planned=[{'A'}],
+                streams=[iter(['A'])],
+                priorities=['A', 'B'],
+            )
+
+    def test_planned_streams_length_mismatch(self):
+        with self.assertRaises(ValueError):
+            mi.streaming_topological_merge(
+                catalog=['A'],
+                planned=[{'A'}],
+                streams=[],
+                priorities=['A'],
+            )
+
+    def test_unplanned_report_rejected(self):
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B'],
+            planned=[{'A', 'B'}],
+            streams=[iter(['X', 'A', 'B'])],
+            priorities=['A', 'B'],
+        )
+        with self.assertRaises(ValueError):
+            list(result)
+
+    def test_duplicate_report_rejected(self):
+        result = mi.streaming_topological_merge(
+            catalog=['A', 'B', 'C'],
+            planned=[{'A', 'B', 'C'}],
+            streams=[iter(['A', 'A', 'B', 'C'])],
+            priorities=['A', 'B', 'C'],
+        )
+        with self.assertRaises(ValueError):
+            list(result)

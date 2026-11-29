@@ -121,6 +121,7 @@ These tools combine multiple iterables.
 .. autofunction:: interleave_randomly
 .. autofunction:: partial_product
 .. autofunction:: sort_together
+.. autofunction:: streaming_topological_merge
 .. autofunction:: value_chain
 .. autofunction:: zip_offset(*iterables, offsets, longest=False, fillvalue=None)
 .. autofunction:: zip_broadcast(*objects, scalar_types=(str, bytes), strict=False)

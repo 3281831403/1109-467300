@@ -60,6 +60,8 @@ from .recipes import (
 
 __all__ = [
     'AbortThread',
+    'CyclicPrecedenceError',
+    'MissingEvidenceError',
     'SequenceView',
     'adjacent',
     'all_unique',
@@ -162,6 +164,7 @@ __all__ = [
     'split_when',
     'spy',
     'stagger',
+    'streaming_topological_merge',
     'strictly_n',
     'strip',
     'subfactorial',
@@ -5665,3 +5668,259 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+class CyclicPrecedenceError(ValueError):
+    """Raised by :func:`streaming_topological_merge` when the precedence
+    constraints reported by the streams form a cycle.
+
+    The *cycle* attribute holds the items that form the cycle, in order.
+    The *evidence* attribute holds, for each item in *cycle*, the indexes
+    of the streams that reported it immediately before the following
+    item. Items emitted before the conflict was detected are not
+    retracted.
+    """
+
+    def __init__(self, cycle, evidence):
+        self.cycle = tuple(cycle)
+        self.evidence = tuple(frozenset(sources) for sources in evidence)
+        size = len(self.cycle)
+        steps = []
+        for index, item in enumerate(self.cycle):
+            follower = self.cycle[(index + 1) % size]
+            sources = sorted(self.evidence[index])
+            steps.append(f'{item!r} -> {follower!r} (streams: {sources})')
+        message = 'cyclic precedence constraints: ' + '; '.join(steps)
+        super().__init__(message)
+
+
+class MissingEvidenceError(ValueError):
+    """Raised by :func:`streaming_topological_merge` when a stream ends
+    without reporting every item it planned to report, so the relative
+    order of the remaining items cannot be determined.
+
+    The *missing* attribute maps each stream index to the items it did
+    not report. The *undelivered* attribute holds the items that had not
+    been emitted when the evidence ran out.
+    """
+
+    def __init__(self, missing, undelivered):
+        self.missing = {
+            index: frozenset(items) for index, items in missing.items()
+        }
+        self.undelivered = frozenset(undelivered)
+        debts = ', '.join(
+            f'stream {index} owes {sorted(items, key=repr)!r}'
+            for index, items in self.missing.items()
+        )
+        message = f'missing evidence: {debts}'
+        super().__init__(message)
+
+
+def _find_precedence_cycle(remaining, predecessors, edge_sources):
+    "Find a cycle among *remaining* items, with the streams behind it."
+    successors = {item: [] for item in remaining}
+    for item in remaining:
+        for predecessor in predecessors[item]:
+            if predecessor in remaining:
+                successors[predecessor].append(item)
+
+    color = dict.fromkeys(remaining, 0)
+    for root in remaining:
+        if color[root]:
+            continue
+        color[root] = 1
+        path = [root]
+        on_path = {root}
+        stack = [(root, iter(successors[root]))]
+        while stack:
+            node, children = stack[-1]
+            for child in children:
+                if child in on_path:
+                    cycle = path[path.index(child) :]
+                    size = len(cycle)
+                    evidence = [
+                        edge_sources[(cycle[i], cycle[(i + 1) % size])]
+                        for i in range(size)
+                    ]
+                    return cycle, evidence
+                if not color[child]:
+                    color[child] = 1
+                    path.append(child)
+                    on_path.add(child)
+                    stack.append((child, iter(successors[child])))
+                    break
+            else:
+                color[node] = 2
+                on_path.discard(node)
+                path.pop()
+                stack.pop()
+    return None
+
+
+def streaming_topological_merge(catalog, planned, streams, priorities):
+    """Merge several ordered streams into one sequence, yielding each
+    item as soon as its position is fully determined.
+
+    Each stream reports the items it observed, in the order it observed
+    them, and every pair of adjacent reports forms a precedence
+    constraint. The same item may appear in several streams; such
+    reports are unified into a single item and every reported constraint
+    is kept.
+
+    *catalog* is an iterable with every item expected in the batch.
+    *planned* holds one iterable per stream with the items that stream
+    will eventually report; a stream that has reported nothing yet still
+    counts, so its unseen items are never treated as an empty stream.
+    *streams* holds the streams themselves, which are only pulled when
+    more evidence is needed. *priorities* ranks every catalog item from
+    most to least preferred and is used to pick between simultaneously
+    ready items.
+
+    An item is yielded only when no unseen report could still give it an
+    unemitted predecessor, so the emitted prefix always matches the
+    result of reading every stream to the end and sorting the
+    constraints with the same priorities:
+
+    >>> list(streaming_topological_merge(
+    ...     catalog=['A', 'B', 'C'],
+    ...     planned=[{'A', 'C'}, {'B', 'C'}],
+    ...     streams=[['A', 'C'], ['B', 'C']],
+    ...     priorities=['A', 'C', 'B'],
+    ... ))
+    ['A', 'B', 'C']
+
+    If the reported constraints form a cycle,
+    :exc:`CyclicPrecedenceError` is raised with the cycle and the
+    streams that evidenced it; items already emitted are not retracted.
+    If a stream ends without reporting all of its planned items,
+    :exc:`MissingEvidenceError` is raised instead of guessing an order
+    for the remainder.
+    """
+    catalog_items = list(catalog)
+    catalog_set = set(catalog_items)
+    if len(catalog_set) != len(catalog_items):
+        raise ValueError('catalog contains duplicate items')
+
+    priority_list = list(priorities)
+    if (
+        len(priority_list) != len(catalog_items)
+        or set(priority_list) != catalog_set
+    ):
+        raise ValueError('priorities must rank every catalog item once')
+    rank = {item: index for index, item in enumerate(priority_list)}
+
+    planned_sets = [set(items) for items in planned]
+    iterators = [iter(stream) for stream in streams]
+    if len(planned_sets) != len(iterators):
+        raise ValueError('planned and streams must have the same length')
+    planned_union = set()
+    for planned_set in planned_sets:
+        if not planned_set <= catalog_set:
+            raise ValueError('planned items must belong to the catalog')
+        planned_union |= planned_set
+    if planned_union != catalog_set:
+        raise ValueError('every catalog item must be planned by a stream')
+
+    return _streaming_topological_merge(
+        catalog_set, planned_sets, iterators, rank
+    )
+
+
+def _streaming_topological_merge(catalog_set, planned_sets, iterators, rank):
+    source_count = len(iterators)
+    reported = [set() for _ in range(source_count)]
+    sentinel = object()
+    last_reported = [sentinel] * source_count
+    exhausted = [False] * source_count
+    predecessors = {item: set() for item in catalog_set}
+    edge_sources = {}
+    emitted = set()
+    remaining = set(catalog_set)
+
+    def pull():
+        for source in range(source_count):
+            if exhausted[source] or planned_sets[source] <= reported[source]:
+                continue
+            try:
+                item = next(iterators[source])
+            except StopIteration:
+                exhausted[source] = True
+                continue
+            if item not in planned_sets[source]:
+                raise ValueError(
+                    f'stream {source} reported unplanned item {item!r}'
+                )
+            if item in reported[source]:
+                raise ValueError(
+                    f'stream {source} reported {item!r} more than once'
+                )
+            previous = last_reported[source]
+            if previous is not sentinel:
+                edge_sources.setdefault((previous, item), set()).add(source)
+                predecessors[item].add(previous)
+            last_reported[source] = item
+            reported[source].add(item)
+            return True
+        return False
+
+    def is_determined(item):
+        # True when no unemitted item can still become a predecessor of
+        # *item*, whether through a known constraint or one an unfinished
+        # stream could still report.
+        ancestors = set()
+        stack = [item]
+        while stack:
+            current = stack.pop()
+            candidates = set(predecessors[current])
+            for source in range(source_count):
+                if exhausted[source]:
+                    continue
+                owed = planned_sets[source] - reported[source]
+                if current not in owed:
+                    continue
+                candidates |= owed
+                if last_reported[source] is not sentinel:
+                    candidates.add(last_reported[source])
+            candidates.discard(current)
+            for candidate in candidates:
+                if candidate not in ancestors:
+                    ancestors.add(candidate)
+                    stack.append(candidate)
+        return ancestors <= emitted
+
+    def is_doomed(item):
+        # True when some stream already ended without reporting *item*.
+        return any(
+            exhausted[source]
+            and item in planned_sets[source]
+            and item not in reported[source]
+            for source in range(source_count)
+        )
+
+    while remaining:
+        ready = [
+            item
+            for item in remaining
+            if predecessors[item] <= emitted and not is_doomed(item)
+        ]
+        if ready:
+            candidate = min(ready, key=rank.__getitem__)
+            if is_determined(candidate):
+                emitted.add(candidate)
+                remaining.discard(candidate)
+                yield candidate
+                continue
+        if pull():
+            continue
+        cycle = _find_precedence_cycle(remaining, predecessors, edge_sources)
+        if cycle is not None:
+            raise CyclicPrecedenceError(*cycle)
+        missing = {
+            source: planned_sets[source] - reported[source]
+            for source in range(source_count)
+            if exhausted[source] and planned_sets[source] - reported[source]
+        }
+        if missing:
+            raise MissingEvidenceError(missing, remaining)
+        raise RuntimeError('unable to make progress')  # pragma: no cover
