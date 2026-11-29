@@ -1,6 +1,8 @@
+from contextvars import ContextVar
 from functools import reduce, partial
 import inspect
 import sys
+import threading
 from operator import attrgetter, not_
 from importlib import import_module
 from types import MethodType
@@ -13,7 +15,7 @@ if sys.version_info >= (3, 14):
 
 __all__ = ('identity', 'apply', 'thread_first', 'thread_last', 'memoize',
            'compose', 'compose_left', 'pipe', 'complement', 'juxt', 'do',
-           'curry', 'flip', 'excepts')
+           'curry', 'flip', 'excepts', 'RuleStore', 'RuleBatch')
 
 PYPY = hasattr(sys, 'pypy_version_info')
 
@@ -390,8 +392,202 @@ def _restore_curry(cls, func, args, kwargs, userdict, is_decorated):
     return obj
 
 
+_MISSING = object()
+
+_active_batch = ContextVar('toolz_rule_batch', default=None)
+_rule_call_stack = ContextVar('toolz_rule_call_stack', default=None)
+
+
+class RuleStore:
+    """ Versioned rule tables shared by rule-aware :func:`memoize` calls.
+
+    A rule store keeps every published version of a set of named rule
+    tables.  Callers publish the first version (the complete rule set) and
+    later versions (only the changed items), then open :class:`RuleBatch`
+    objects pinned to one version.  Memoized functions executed inside a
+    batch read rules through the batch, so the rule items they actually
+    depend on are tracked automatically.
+
+    Cached results are reused for a later version only when every rule
+    item they depend on, including items that were looked up but missing,
+    has kept the same value from the producing version to the requested
+    one.  Nested memoized calls contribute their dependencies to their
+    callers even when they are served from the cache.
+
+    >>> store = RuleStore()
+    >>> v1 = store.publish({'aliases': {'a': 'north'}})
+    >>> batch = store.batch(v1)
+    >>> batch.lookup('aliases', 'a')
+    'north'
+    >>> batch.get('aliases', 'missing') is None
+    True
+    """
+
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._next_version = 0
+        self._versions = []
+        self._items = {}
+        self._entries = {}
+
+    def publish(self, changes=None):
+        """ Publish a new rule version and return its version number.
+
+        ``changes`` maps a rule table name to a mapping of item keys to
+        item values.  The first publication normally holds the complete
+        rule set; later publications only need the changed items.  Empty
+        publications are allowed and simply open a new version.
+
+        >>> store = RuleStore()
+        >>> store.publish({'zones': {'north': 'N1'}})
+        0
+        >>> store.publish({'zones': {'south': 'S1'}})
+        1
+        """
+        with self._lock:
+            version = self._next_version
+            self._next_version += 1
+            if changes:
+                for table, items in changes.items():
+                    bucket = self._items.setdefault(table, {})
+                    for item_key, value in items.items():
+                        history = bucket.setdefault(item_key, [])
+                        if history and history[-1][1] == value:
+                            continue  # unchanged value: no invalidation
+                        history.append((version, value))
+            self._versions.append(version)
+            return version
+
+    def batch(self, version):
+        """ Open a :class:`RuleBatch` pinned to ``version``. """
+        with self._lock:
+            if version not in self._versions:
+                raise ValueError("unknown rule version %r" % (version,))
+        return RuleBatch(self, version)
+
+    def lookup(self, table, item_key):
+        """ Read one rule item through the currently active batch. """
+        batch = _active_batch.get()
+        if batch is None or batch._store is not self:
+            raise RuntimeError(
+                "rule lookup requires an active RuleBatch for this store")
+        return self._read(batch, table, item_key)
+
+    def get(self, table, item_key, default=None):
+        """ Like :meth:`lookup`, returning ``default`` when the item is
+        missing while still recording the missing item as a dependency.
+        """
+        try:
+            return self.lookup(table, item_key)
+        except KeyError:
+            return default
+
+    @staticmethod
+    def _value_at(history, version):
+        indices = [i for i, (v, _) in enumerate(history) if v <= version]
+        if not indices:
+            return _MISSING
+        return history[indices[-1]][1]
+
+    def _read(self, batch, table, item_key):
+        with self._lock:
+            bucket = self._items.get(table)
+            history = bucket.get(item_key) if bucket is not None else None
+            value = (self._value_at(history, batch.version)
+                     if history else _MISSING)
+            stack = _rule_call_stack.get()
+            if stack is not None:
+                stack[-1].add((table, item_key))
+        if value is _MISSING:
+            raise KeyError((table, item_key))
+        return value
+
+    def _get_entry(self, memof, key):
+        with self._lock:
+            return self._entries.get(memof, {}).get(key)
+
+    def _put_entry(self, memof, key, result, dependencies, version):
+        with self._lock:
+            self._entries.setdefault(memof, {})[key] = (
+                result, dependencies, version)
+
+    def _entry_valid(self, entry, version):
+        _, dependencies, produced_version = entry
+        low = min(produced_version, version)
+        high = max(produced_version, version)
+        with self._lock:
+            for table, item_key in dependencies:
+                bucket = self._items.get(table)
+                history = bucket.get(item_key) if bucket is not None else None
+                if history is not None and any(
+                        low < event_version <= high
+                        for event_version, _ in history):
+                    return False
+        return True
+
+
+class RuleBatch:
+    """ A working context pinned to one version of a :class:`RuleStore`.
+
+    Rule reads inside the batch always see the selected version, even if
+    newer versions are published while work (including work handed to
+    other threads) is still running.  Use the batch as a context manager
+    to make it the active batch::
+
+        with store.batch(version) as batch:
+            clean(address, export_format)
+
+    Batches are implemented with :mod:`contextvars`.  Work handed to
+    other threads stays pinned to the same version by wrapping it with
+    :meth:`run` (or entering the same batch again inside the thread).
+    """
+
+    def __init__(self, store, version):
+        self._store = store
+        self.version = version
+        self._local = threading.local()
+
+    def __enter__(self):
+        tokens = getattr(self._local, 'tokens', None)
+        if tokens is None:
+            tokens = self._local.tokens = []
+        tokens.append(_active_batch.set(self))
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        _active_batch.reset(self._local.tokens.pop())
+
+    def run(self, func, *args, **kwargs):
+        """ Run ``func`` with this batch active in the current thread.
+
+        Hand the bound method to an executor so work in another thread
+        stays pinned to the same rule version::
+
+            with store.batch(version) as batch:
+                future = executor.submit(batch.run, clean, address)
+        """
+        with self:
+            return func(*args, **kwargs)
+
+    def lookup(self, table, item_key):
+        """ Read one rule item at this batch's pinned version.
+
+        A missing item raises :class:`KeyError`, but the failed lookup is
+        still recorded as a dependency of any memoized result being built.
+        """
+        return self._store._read(self, table, item_key)
+
+    def get(self, table, item_key, default=None):
+        """ Like :meth:`lookup`, returning ``default`` for missing items.
+        """
+        try:
+            return self.lookup(table, item_key)
+        except KeyError:
+            return default
+
+
 @curry
-def memoize(func, cache=None, key=None):
+def memoize(func, cache=None, key=None, rule_store=None):
     """ Cache a function's result for speedy future evaluation
 
     Considerations:
@@ -426,6 +622,29 @@ def memoize(func, cache=None, key=None):
     ...     if verbose:
     ...         print('Calculating %s + %s' % (x, y))
     ...     return x + y
+
+    Pass a :class:`RuleStore` as ``rule_store`` to switch on batch-aware
+    caching.  Calls inside a :class:`RuleBatch` are cached together with
+    the rule items they read, and cached results are reused in later
+    batches only while those items stay unchanged.  Memoized calls
+    without a rule store, or outside any batch, keep using ``cache`` and
+    ``key`` exactly as before.
+
+    >>> store = RuleStore()
+    >>> v1 = store.publish({'table': {'x': 1}})
+    >>> calls = [0]
+    >>> @memoize(rule_store=store)
+    ... def f(x):
+    ...     calls[0] += 1
+    ...     return store.lookup('table', x)
+    >>> with store.batch(v1):
+    ...     f('x')
+    1
+    >>> with store.batch(v1):
+    ...     f('x')
+    1
+    >>> calls
+    [1]
     """
     if cache is None:
         cache = {}
@@ -454,13 +673,50 @@ def memoize(func, cache=None, key=None):
 
     def memof(*args, **kwargs):
         k = key(args, kwargs)
+        batch = _active_batch.get()
+        if rule_store is None or batch is None or batch._store is not \
+                rule_store:
+            try:
+                return cache[k]
+            except TypeError:
+                raise TypeError(
+                    "Arguments to memoized function must be hashable")
+            except KeyError:
+                cache[k] = result = func(*args, **kwargs)
+                return result
+
         try:
-            return cache[k]
+            entry = rule_store._get_entry(memof, k)
         except TypeError:
-            raise TypeError("Arguments to memoized function must be hashable")
-        except KeyError:
-            cache[k] = result = func(*args, **kwargs)
-            return result
+            raise TypeError(
+                "Arguments to memoized function must be hashable")
+        if entry is not None and rule_store._entry_valid(
+                entry, batch.version):
+            _, dependencies, _ = entry
+            stack = _rule_call_stack.get()
+            if stack is not None:
+                stack[-1].update(dependencies)
+            return entry[0]
+
+        dependencies = set()
+        stack = _rule_call_stack.get()
+        owns_stack = stack is None
+        if owns_stack:
+            stack = []
+            token = _rule_call_stack.set(stack)
+        stack.append(dependencies)
+        try:
+            result = func(*args, **kwargs)
+        finally:
+            stack.pop()
+            if owns_stack:
+                _rule_call_stack.reset(token)
+        dependencies = frozenset(dependencies)
+        rule_store._put_entry(memof, k, result, dependencies,
+                              batch.version)
+        if stack:
+            stack[-1].update(dependencies)
+        return result
 
     try:
         memof.__name__ = func.__name__

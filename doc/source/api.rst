@@ -65,6 +65,8 @@ Functoolz
    juxt
    memoize
    pipe
+   RuleBatch
+   RuleStore
    thread_first
    thread_last
 

@@ -193,6 +193,301 @@ def test_memoize_wrapped():
     assert memoized_foo.__wrapped__ is foo
 
 
+def test_rule_store_versioned_lookup():
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'aliases': {'a': 'north'},
+                        'zones': {'north': 'N1'}})
+    v2 = store.publish({'aliases': {'a': 'south'}})
+
+    with store.batch(v1) as batch:
+        assert batch.lookup('aliases', 'a') == 'north'
+        assert batch.get('aliases', 'missing') is None
+        assert batch.get('aliases', 'missing', 'default') == 'default'
+        assert batch.lookup('zones', 'north') == 'N1'
+        assert raises(KeyError, lambda: batch.lookup('aliases', 'missing'))
+
+    with store.batch(v2) as batch:
+        assert batch.lookup('aliases', 'a') == 'south'
+        # unchanged table keeps its value
+        assert batch.lookup('zones', 'north') == 'N1'
+
+
+def test_rule_lookup_requires_batch():
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    store.publish({'table': {'x': 1}})
+    assert raises(RuntimeError, lambda: store.lookup('table', 'x'))
+
+
+def test_memoize_rule_store_reuses_unaffected_results():
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'table': {'x': 1, 'y': 2}})
+    calls = []
+
+    @memoize(rule_store=store)
+    def f(key):
+        calls.append(key)
+        return store.lookup('table', key)
+
+    with store.batch(v1):
+        assert f('x') == 1
+    v2 = store.publish({'table': {'y': 20}})  # does not touch x
+    with store.batch(v2):
+        assert f('x') == 1
+    assert calls == ['x']  # cached function never ran again
+
+    v3 = store.publish({'table': {'x': 10}})
+    with store.batch(v3):
+        assert f('x') == 10
+    assert calls == ['x', 'x']
+
+
+def test_memoize_missing_rule_item_is_a_dependency():
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'table': {}})
+    calls = []
+
+    @memoize(rule_store=store)
+    def f(key):
+        calls.append(key)
+        return store.get('table', key, 'default')
+
+    with store.batch(v1):
+        assert f('x') == 'default'
+    # an unrelated publication keeps the missing item missing: reuse
+    v2 = store.publish({'table': {'y': 2}})
+    with store.batch(v2):
+        assert f('x') == 'default'
+    assert calls == ['x']
+
+    # filling in the missing item invalidates the cached result
+    v3 = store.publish({'table': {'x': 3}})
+    with store.batch(v3):
+        assert f('x') == 3
+    assert calls == ['x', 'x']
+
+
+def test_memoize_rule_store_nested_dependencies():
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'aliases': {'a': 'north'},
+                        'zones': {'north': 'N1'}})
+    inner_calls = []
+    outer_calls = []
+
+    @memoize(rule_store=store)
+    def inner(address):
+        inner_calls.append(address)
+        zone = store.get('aliases', address, 'north')
+        return store.lookup('zones', zone)
+
+    @memoize(rule_store=store)
+    def outer(address, fmt):
+        outer_calls.append((address, fmt))
+        return (fmt, inner(address))
+
+    with store.batch(v1):
+        assert outer('a', 'standard') == ('standard', 'N1')
+        assert outer('a', 'audit') == ('audit', 'N1')
+    assert inner_calls == ['a']  # second outer call hits the inner cache
+
+    # changing the alias invalidates both levels, even though the inner
+    # call is a cache hit when the outer result is rebuilt later
+    v2 = store.publish({'aliases': {'a': 'south'},
+                        'zones': {'south': 'S1'}})
+    with store.batch(v2):
+        assert outer('a', 'standard') == ('standard', 'S1')
+    assert inner_calls == ['a', 'a']
+    assert outer_calls[-1] == ('a', 'standard')
+
+    # an unrelated change lets the rebuilt standard result and the inner
+    # channel stay cached; the v1 audit result must rebuild because its
+    # alias dependency changed at v2, though its inner call is a hit
+    v3 = store.publish({'zones': {'east': 'E1'}})
+    before_inner = len(inner_calls)
+    before_outer = len(outer_calls)
+    with store.batch(v3):
+        assert outer('a', 'standard') == ('standard', 'S1')
+        assert outer('a', 'audit') == ('audit', 'S1')
+    assert len(inner_calls) == before_inner  # inner never reruns
+    assert len(outer_calls) == before_outer + 1  # only audit rebuilds
+
+
+def test_memoize_rule_store_pinned_batch_survives_new_publication():
+    import toolz.functoolz as ft
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'table': {'x': 1}})
+    calls = []
+
+    @memoize(rule_store=store)
+    def f(key):
+        calls.append((key, ft._active_batch.get().version))
+        return store.lookup('table', key)
+
+    with store.batch(v1):
+        assert f('x') == 1
+        v2 = store.publish({'table': {'x': 2}})  # published mid-batch
+        assert f('x') == 1  # still pinned to v1, result reused
+    assert calls == [('x', v1)]
+
+    # the newly published batch immediately sees the new value
+    with store.batch(v2):
+        assert f('x') == 2
+    assert calls[-1] == ('x', v2)
+
+
+def test_memoize_rule_store_thread_batch():
+    import threading
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+    v1 = store.publish({'table': {'x': 1}})
+    seen = []
+
+    @memoize(rule_store=store)
+    def f(key):
+        seen.append(store.lookup('table', key))
+        return seen[-1]
+
+    with store.batch(v1) as batch:
+        errors = []
+
+        def work():
+            try:
+                f('x')
+            except Exception as exc:  # pragma: no cover
+                errors.append(exc)
+
+        thread = threading.Thread(target=batch.run, args=(work,))
+        thread.start()
+        thread.join()
+    assert errors == []
+    assert seen == [1]
+
+
+def test_memoize_without_rule_store_unchanged():
+    calls = []
+
+    @memoize
+    def f(x):
+        calls.append(x)
+        return x * 2
+
+    assert f(3) == 6
+    assert f(3) == 6
+    assert calls == [3]
+
+    # explicit cache and custom key still behave as before
+    g = memoize(lambda x: x, cache={1: 'one'},
+                key=lambda args, kwargs: args[0])
+    assert g(1) == 'one'
+
+
+def test_memoize_address_cleaning_batches():
+    import threading
+    from toolz.functoolz import RuleStore
+    store = RuleStore()
+
+    # v1: no alias for "laoma" (defaults to north), "zhida" maps to south
+    v1 = store.publish({
+        'aliases': {'zhida': 'south'},
+        'zones': {'north': 'N1', 'south': 'S1', 'east': 'E1'},
+    })
+
+    channel_calls = []
+    export_calls = []
+    pause_reached = threading.Event()
+    pause_release = threading.Event()
+
+    @memoize(rule_store=store)
+    def resolve_channel(address):
+        channel_calls.append(address)
+        zone = store.get('aliases', address)
+        if zone is None:
+            zone = 'north'  # default zone for unknown codes
+        return store.lookup('zones', zone)
+
+    @memoize(rule_store=store)
+    def export(address, fmt):
+        channel = resolve_channel(address)
+        if fmt == 'audit' and address == 'laoma':
+            pause_reached.set()
+            pause_release.wait(10)  # pause after the channel cache lookup
+        export_calls.append((address, fmt))
+        result = {'address': address, 'channel': channel}
+        if fmt == 'audit':
+            result['audit'] = True
+        return result
+
+    # v1: heat both stages with the standard format, start a paused audit
+    # in another thread, then finish the zhida standard export.
+    with store.batch(v1) as batch:
+        assert export('laoma', 'standard') == {
+            'address': 'laoma', 'channel': 'N1'}
+        assert channel_calls == ['laoma']
+        assert export_calls == [('laoma', 'standard')]
+
+        audit_result = {}
+
+        def run_audit():
+            audit_result['value'] = export('laoma', 'audit')
+
+        worker = threading.Thread(target=batch.run, args=(run_audit,))
+        worker.start()
+        assert pause_reached.wait(5)
+
+        assert export('zhida', 'standard') == {
+            'address': 'zhida', 'channel': 'S1'}
+        assert channel_calls == ['laoma', 'zhida']
+
+    # v2: laoma now aliases to south
+    v2 = store.publish({'aliases': {'laoma': 'south'}})
+    with store.batch(v2):
+        assert export('laoma', 'standard') == {
+            'address': 'laoma', 'channel': 'S1'}
+        # both levels rerun because the laoma alias changed
+        assert channel_calls == ['laoma', 'zhida', 'laoma']
+
+    # v3: only east-zone rules change
+    v3 = store.publish({'aliases': {'east-code': 'east'},
+                        'zones': {'east': 'E9'}})
+
+    # the old v1 batch's paused audit completes still pinned to v1
+    pause_release.set()
+    worker.join(5)
+    assert not worker.is_alive()
+    assert audit_result['value'] == {
+        'address': 'laoma', 'channel': 'N1', 'audit': True}
+
+    with store.batch(v3):
+        before = (len(channel_calls), len(export_calls))
+        # the v2 standard result is reused untouched
+        assert export('laoma', 'standard') == {
+            'address': 'laoma', 'channel': 'S1'}
+        assert (len(channel_calls), len(export_calls)) == before
+
+        # audit is first produced at v3, reusing S1 from the channel cache
+        assert export('laoma', 'audit') == {
+            'address': 'laoma', 'channel': 'S1', 'audit': True}
+        assert len(channel_calls) == before[0]  # lower level never reruns
+        assert len(export_calls) == before[1] + 1
+
+    # zhida standard is reused at v2 and v3 with neither level rerunning
+    with store.batch(v2):
+        before = (len(channel_calls), len(export_calls))
+        assert export('zhida', 'standard') == {
+            'address': 'zhida', 'channel': 'S1'}
+        assert (len(channel_calls), len(export_calls)) == before
+    with store.batch(v3):
+        before = (len(channel_calls), len(export_calls))
+        assert export('zhida', 'standard') == {
+            'address': 'zhida', 'channel': 'S1'}
+        assert (len(channel_calls), len(export_calls)) == before
+
+
 def test_curry_simple():
     cmul = curry(mul)
     double = cmul(2)

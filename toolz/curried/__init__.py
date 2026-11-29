@@ -49,6 +49,7 @@ from toolz import (
     merge_sorted,
     peek,
     pipe,
+    RuleStore,
     second,
     thread_first,
     thread_last,
@@ -88,6 +89,7 @@ random_sample = toolz.curry(toolz.random_sample)
 reduce = toolz.curry(toolz.reduce)
 reduceby = toolz.curry(toolz.reduceby)
 remove = toolz.curry(toolz.remove)
+RuleBatch = toolz.curry(toolz.RuleBatch)
 sliding_window = toolz.curry(toolz.sliding_window)
 sorted = toolz.curry(toolz.sorted)
 tail = toolz.curry(toolz.tail)

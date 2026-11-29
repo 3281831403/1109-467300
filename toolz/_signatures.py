@@ -586,7 +586,8 @@ module_info['toolz'] = dict(
     juxt=[
         (0, lambda *funcs: None)],
     memoize=[
-        (0, lambda func=None, cache=None, key=None: None)],
+        (0, lambda func=None, cache=None, key=None, rule_store=None:
+         None)],
 )
 
 module_info['toolz.functoolz'] = dict(
@@ -595,6 +596,10 @@ module_info['toolz.functoolz'] = dict(
     InstanceProperty=[
         (0, lambda fget=None, fset=None, fdel=None, doc=None,
             classval=None: None)],
+    RuleStore=[
+        (0, lambda: None)],
+    RuleBatch=[
+        (0, lambda store=None, version=None: None)],
 )
 
 
