@@ -321,3 +321,306 @@ class TestMinimumWeightFullMatching:
         G.add_edge(1, 3, mass=2)
         matching = minimum_weight_full_matching(G, weight="mass")
         assert matching == {0: 3, 1: 2, 2: 1, 3: 0}
+
+
+def _brute_force_optimal_matchings(G, left, right, weight="weight"):
+    """Enumerate all optimal relation pairings and evidence choices."""
+
+    def relation_costs():
+        costs = {}
+        evidence = {}
+        for u, v, k, data in G.edges(keys=True, data=True):
+            if u in right and v in left:
+                u, v = v, u
+            cost = data.get(weight, 1)
+            costs[(u, v)] = min(costs.get((u, v), cost), cost)
+            evidence[(u, v, k)] = cost
+        return costs, evidence
+
+    relation_cost, evidence_cost = relation_costs()
+    relations = list(relation_cost)
+    best = None
+    pairings = []
+    for mask in range(1 << len(relations)):
+        seen_left = set()
+        seen_right = set()
+        chosen = set()
+        cost = 0
+        valid = True
+        for i, relation in enumerate(relations):
+            if mask >> i & 1:
+                u, v = relation
+                if u in seen_left or v in seen_right:
+                    valid = False
+                    break
+                seen_left.add(u)
+                seen_right.add(v)
+                chosen.add(relation)
+                cost += relation_cost[relation]
+        if not valid:
+            continue
+        key = (len(chosen), -cost)
+        if best is None or key > best:
+            best = key
+            pairings = [chosen]
+        elif key == best:
+            pairings.append(chosen)
+
+    cardinality, negative_cost = best
+    evidence_choices = []
+    for pairing in pairings:
+        options = []
+        for relation in sorted(pairing):
+            keys = [
+                (relation[0], relation[1], key)
+                for (u, v, key), cost in evidence_cost.items()
+                if (u, v) == relation and cost == relation_cost[relation]
+            ]
+            options.append(keys)
+        for combination in itertools.product(*options):
+            evidence_choices.append(frozenset(combination))
+    return cardinality, -negative_cost, pairings, evidence_choices
+
+
+def _relation_status(value):
+    if len(value) == 1:
+        return "necessary" if True in value else "impossible"
+    return "optional"
+
+
+def _assert_matches_brute_force(G, left, right, weight="weight"):
+    cardinality, cost, pairings, evidence = _brute_force_optimal_matchings(
+        G, left, right, weight
+    )
+    result = nx.bipartite.matching_explanation(G, top_nodes=left, weight=weight)
+    assert result["cardinality"] == cardinality
+    assert result["cost"] == cost
+
+    for relation in result["relations"]:
+        expected = _relation_status({relation in pairing for pairing in pairings})
+        assert result["relations"][relation] == expected
+    for edge in result["evidence"]:
+        expected = _relation_status({edge in choice for choice in evidence})
+        assert result["evidence"][edge] == expected
+    for node in result["nodes"]:
+        expected = _relation_status(
+            {
+                any(node in relation for relation in choice_relations)
+                for choice_relations in (
+                    {tuple(edge[:2]) for edge in choice} for choice in evidence
+                )
+            }
+        )
+        assert result["nodes"][node] == expected
+
+    assert result["unique_pairing"] == (len(pairings) == 1)
+    assert result["unique_evidence"] == (len(evidence) == 1)
+    assert result["solve_count"] == (1 if left else 0)
+    return result, (pairings, evidence)
+
+
+def _assert_optimal_assignment(G, assignment, cardinality, cost, weight="weight"):
+    costs = {}
+    evidence_cost = {}
+    for u, v, k, data in G.edges(keys=True, data=True):
+        edge_cost = data.get(weight, 1)
+        for a, b in ((u, v), (v, u)):
+            costs[(a, b)] = min(costs.get((a, b), edge_cost), edge_cost)
+            evidence_cost[(a, b, k)] = edge_cost
+    triples = assignment.triples
+    assert len(triples) == cardinality
+    assert all(triple in evidence_cost for triple in triples)
+    lefts = [u for u, v, k in triples]
+    rights = [v for u, v, k in triples]
+    assert len(set(lefts)) == len(triples)
+    assert len(set(rights)) == len(triples)
+    assert sum(evidence_cost[triple] for triple in triples) == cost
+    assert sum(costs[(u, v)] for u, v, k in triples) == cost
+
+
+class TestMatchingExplanation:
+    def test_parallel_evidence_is_optional(self):
+        G = nx.MultiGraph()
+        G.add_edge("bank", "line", key="receipt-1", weight=4)
+        G.add_edge("bank", "line", key="receipt-2", weight=4)
+        G.add_node("bank", bipartite=0)
+        G.add_node("line", bipartite=1)
+
+        result = nx.bipartite.matching_explanation(G, top_nodes=["bank"])
+        assert result["cardinality"] == 1
+        assert result["cost"] == 4
+        assert result["relations"][("bank", "line")] == "necessary"
+        assert result["evidence"][("bank", "line", "receipt-1")] == "optional"
+        assert result["evidence"][("bank", "line", "receipt-2")] == "optional"
+        assert result["unique_pairing"] is True
+        assert result["unique_evidence"] is False
+
+        for edge in [("bank", "line", "receipt-1"), ("bank", "line", "receipt-2")]:
+            witness = result["evidence_witnesses"][edge]
+            assert edge in witness["with"].triples
+            assert edge not in witness["without"].triples
+            _assert_optimal_assignment(G, witness["with"], 1, 4)
+            _assert_optimal_assignment(G, witness["without"], 1, 4)
+
+    def test_interchangeable_receipts_keep_cost_equal(self):
+        G = nx.MultiGraph()
+        G.add_weighted_edges_from(
+            [
+                ("receipt-a", "line-1", 1),
+                ("receipt-a", "line-2", 1),
+                ("receipt-b", "line-1", 1),
+                ("receipt-b", "line-2", 1),
+            ]
+        )
+        left = ["receipt-a", "receipt-b"]
+        result = nx.bipartite.matching_explanation(G, top_nodes=left)
+        assert result["cardinality"] == 2
+        assert result["cost"] == 2
+        assert all(status == "optional" for status in result["relations"].values())
+        assert all(status == "optional" for status in result["evidence"].values())
+        assert result["unique_pairing"] is False
+        assert result["unique_evidence"] is False
+        for relation, witness in result["relation_witnesses"].items():
+            assert relation in witness["with"]
+            assert relation not in witness["without"]
+            _assert_optimal_assignment(G, witness["with"], 2, 2)
+            _assert_optimal_assignment(G, witness["without"], 2, 2)
+        for edge in result["evidence"]:
+            witness = result["evidence_witnesses"][edge]
+            _assert_optimal_assignment(G, witness["with"], 2, 2)
+            _assert_optimal_assignment(G, witness["without"], 2, 2)
+
+    def test_cheap_edge_that_reduces_cardinality_is_unreachable(self):
+        G = nx.MultiGraph()
+        G.add_edge("receipt-a", "line-x", weight=-100)
+        G.add_edge("receipt-a", "line-y", weight=0)
+        G.add_edge("receipt-b", "line-x", weight=0)
+        left = ["receipt-a", "receipt-b"]
+        result = nx.bipartite.matching_explanation(G, top_nodes=left)
+        assert result["cardinality"] == 2
+        assert result["cost"] == 0
+        assert result["relations"][("receipt-a", "line-x")] == "impossible"
+        assert result["evidence"][("receipt-a", "line-x", 0)] == "impossible"
+        assert result["relations"][("receipt-a", "line-y")] == "necessary"
+        assert result["relations"][("receipt-b", "line-x")] == "necessary"
+        assert ("receipt-a", "line-x") not in result["relation_witnesses"]
+        for pair in [("receipt-a", "line-y"), ("receipt-b", "line-x")]:
+            _assert_optimal_assignment(G, result["matching"], 2, 0)
+            assert pair in result["matching"].pairs
+
+    def test_unmatched_right_side_allowed(self):
+        G = nx.MultiGraph()
+        G.add_edge("receipt-a", "line-1", weight=1)
+        G.add_node("line-2", bipartite=1)
+        result = nx.bipartite.matching_explanation(G, top_nodes=["receipt-a"])
+        assert result["cardinality"] == 1
+        assert result["nodes"]["line-2"] == "impossible"
+        assert result["unavoidable_unmatched"]["right"] == ["line-2"]
+        assert result["unmatched_status"]["line-2"] == "unavoidable"
+
+    def test_input_order_does_not_change_classification(self):
+        left = ["receipt-a", "receipt-b", "receipt-c"]
+        edges = [
+            ("receipt-a", "line-1", "a-1", 1),
+            ("receipt-a", "line-2", "a-2", 1),
+            ("receipt-b", "line-1", "b-1", 1),
+            ("receipt-b", "line-2", "b-2", 1),
+            ("receipt-c", "line-3", "c-3", -5),
+        ]
+        baseline_graph = nx.MultiGraph()
+        baseline_graph.add_nodes_from(left, bipartite=0)
+        for u, v, key, cost in edges:
+            baseline_graph.add_edge(u, v, key=key, weight=cost)
+        baseline = nx.bipartite.matching_explanation(baseline_graph, top_nodes=left)
+        rng = __import__("random").Random(0)
+        for _ in range(30):
+            permutation = edges[:]
+            rng.shuffle(permutation)
+            shuffled_left = rng.sample(left, len(left))
+            G = nx.MultiGraph()
+            G.add_nodes_from(shuffled_left, bipartite=0)
+            for u, v, key, cost in permutation:
+                G.add_edge(u, v, key=key, weight=cost)
+            result = nx.bipartite.matching_explanation(G, top_nodes=shuffled_left)
+            assert result["cardinality"] == baseline["cardinality"]
+            assert result["cost"] == baseline["cost"]
+            assert result["relations"] == baseline["relations"]
+            assert result["evidence"] == baseline["evidence"]
+            assert result["nodes"] == baseline["nodes"]
+            assert result["unique_pairing"] == baseline["unique_pairing"]
+            assert result["unique_evidence"] == baseline["unique_evidence"]
+
+    def test_disconnected_components_need_single_solve(self):
+        G = nx.MultiGraph()
+        left = []
+        for component in range(12):
+            receipt = ("receipt", component)
+            line_a = ("line", component, "a")
+            line_b = ("line", component, "b")
+            left.append(receipt)
+            G.add_edge(receipt, line_a, weight=1)
+            G.add_edge(receipt, line_b, weight=1)
+        result = nx.bipartite.matching_explanation(G, top_nodes=left)
+        assert result["cardinality"] == 12
+        assert result["cost"] == 12
+        assert result["solve_count"] == 1
+        assert sum(status == "optional" for status in result["evidence"].values()) == 24
+        assert all(status == "optional" for status in result["relations"].values())
+
+    @pytest.mark.parametrize("seed", range(40))
+    def test_matches_exhaustive_enumeration(self, seed):
+        rng = __import__("random").Random(seed)
+        left = [("L", i) for i in range(rng.randint(0, 4))]
+        right = [("R", i) for i in range(rng.randint(0, 4))]
+        G = nx.MultiGraph()
+        G.add_nodes_from(left, bipartite=0)
+        G.add_nodes_from(right, bipartite=1)
+        for u in left:
+            for v in right:
+                if rng.random() < 0.5:
+                    for _ in range(rng.randint(1, 2)):
+                        G.add_edge(u, v, weight=rng.randint(-3, 4))
+        _assert_matches_brute_force(G, left, right)
+
+    def test_three_parallel_receipts_all_optional(self):
+        G = nx.MultiGraph()
+        for key in ("r1", "r2", "r3"):
+            G.add_edge("bank", "line", key=key, weight=2)
+        left = ["bank"]
+        result, (pairings, evidence) = _assert_matches_brute_force(G, left, ["line"])
+        assert result["cardinality"] == 1
+        assert result["cost"] == 2
+        assert result["relations"][("bank", "line")] == "necessary"
+        assert set(result["evidence"].values()) == {"optional"}
+        assert len(evidence) == 3
+        assert result["unique_pairing"] is True
+        assert result["unique_evidence"] is False
+        for key in ("r1", "r2", "r3"):
+            witness = result["evidence_witnesses"][("bank", "line", key)]
+            assert witness["with"].triples == frozenset({("bank", "line", key)})
+            assert key not in {triple[2] for triple in witness["without"].triples}
+
+    def test_witnesses_are_globally_optimal(self):
+        G = nx.MultiGraph()
+        G.add_edge("a", "x", weight=1)
+        G.add_edge("a", "y", weight=4)
+        G.add_edge("b", "x", weight=1)
+        G.add_edge("b", "y", weight=1)
+        G.add_edge("c", "y", weight=0)
+        left = ["a", "b", "c"]
+        result, (pairings, evidence) = _assert_matches_brute_force(G, left, ["x", "y"])
+        assert result["cardinality"] == 2
+        assert result["cost"] == 1
+        for item, witness in result["witnesses"]["relations"].items():
+            assert witness["with"].pairs in pairings
+            assert witness["without"].pairs in pairings
+        for item, witness in result["witnesses"]["evidence"].items():
+            assert witness["with"].triples in evidence
+            assert witness["without"].triples in evidence
+        for item, witness in result["witnesses"]["nodes"].items():
+            with_pairs = witness["with"].pairs
+            without_pairs = witness["without"].pairs
+            assert with_pairs in pairings
+            assert without_pairs in pairings
+            assert any(item in pair for pair in with_pairs)
+            assert not any(item in pair for pair in without_pairs)
