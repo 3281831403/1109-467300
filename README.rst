@@ -180,6 +180,79 @@ JMESPath libraries, not just python), please let us know at
 `jmespath.site <https://github.com/jmespath/jmespath.site/issues>`__.
 
 
+Variables
+~~~~~~~~~
+
+A ``$name`` token resolves to a value bound to the compiled expression.
+Bindings are only available on a rule package (see below); a plain
+``jmespath.search()`` or ``compiled.search()`` has no bindings and raises
+``UnknownVariableError`` for any ``$name`` it encounters::
+
+    >>> rule = jmespath.compile('&(normalize(code) == $zone)').bind(
+    ...     zone='north', function_config='warehouse')
+
+
+Rule Packages
+~~~~~~~~~~~~~
+
+A rule package is a compiled expression, usually an expression reference
+(the ``&`` form), together with the values of the ``$name`` variables it
+uses and a function configuration identifier.  Everything in a package is
+plain JSON: there is no input document and there are no Python function
+objects, so a package can be stored in a task queue and evaluated later by
+another process.
+
+Packages are dictionaries and can be serialized directly with
+``json.dumps()``::
+
+    >>> import json
+    >>> import jmespath
+    >>> rule = jmespath.compile('&(normalize(code) == $zone)').bind(
+    ...     zone='north', function_config='warehouse')
+    >>> payload = json.dumps(rule)
+    >>> loaded = jmespath.loads(payload)
+
+Bindings can themselves be rule packages.  This composes references; the
+inner packages keep their own parameters and function configuration::
+
+    >>> primary = jmespath.compile('&(normalize(code) == $zone)').bind(
+    ...     zone='north', function_config='warehouse')
+    >>> backup = jmespath.compile('&(normalize(code) == $zone)').bind(
+    ...     zone='south', function_config='warehouse')
+    >>> supplier = jmespath.compile(
+    ...     '&{primary: (map($primary, [@]) | [0]), '
+    ...     'backup: (map($backup, [@]) | [0])}').bind(
+    ...         primary=primary, backup=backup,
+    ...         function_config='supplier')
+
+A loaded package is an expression reference.  It can be supplied as the
+``rule`` field of the worker's input and passed to ``map()``.  The decoded
+dictionary from ``json.loads()`` works directly too; ``jmespath.loads()`` is
+only needed when nested packages should be turned back into package
+objects eagerly::
+
+    >>> loaded = jmespath.loads(json.dumps(supplier))
+    >>> jmespath.search(
+    ...     'map(rule, rows)',
+    ...     {'rule': loaded, 'rows': [{'code': 'X-7', 'zone': 'north'}]},
+    ...     options=jmespath.Options(function_configs={
+    ...         'warehouse': WarehouseFunctions(),
+    ...         'supplier': SupplierFunctions(),
+    ...     }))
+
+The input document is read from the current row at evaluation time.  The
+handler should not carry any document from when the package was created.
+
+Function configuration identifiers are resolved by the worker against the
+``function_configs`` mapping of ``jmespath.Options``.  Entries can be
+function instances or function classes; classes are instantiated only when
+a function is actually called.  Registering a configuration and loading a
+package never evaluates a query.  If the package reaches a function call
+for an identifier that is not configured, ``MissingFunctionConfigError`` is
+raised and reports the missing identifier.  Packages without a function
+configuration identifier use ``Options(custom_functions=...)`` as usual.
+
+
 Specification
 =============
 

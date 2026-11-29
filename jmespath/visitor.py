@@ -1,6 +1,8 @@
 import operator
 
 from jmespath import functions
+from jmespath import exceptions
+from jmespath import parser
 from jmespath.compat import string_type
 from numbers import Number
 
@@ -58,7 +60,8 @@ def _is_actual_number(x):
 
 class Options(object):
     """Options to control how a JMESPath function is evaluated."""
-    def __init__(self, dict_cls=None, custom_functions=None):
+    def __init__(self, dict_cls=None, custom_functions=None,
+                 function_configs=None, **kwargs):
         #: The class to use when creating a dict.  The interpreter
         #  may create dictionaries during the evaluation of a JMESPath
         #  expression.  For example, a multi-select hash will
@@ -68,7 +71,45 @@ class Options(object):
         #  want to set a collections.OrderedDict so that you can
         #  have predictable key ordering.
         self.dict_cls = dict_cls
+        if isinstance(custom_functions, dict):
+            if function_configs is None:
+                function_configs = custom_functions
+            custom_functions = None
         self.custom_functions = custom_functions
+        if function_configs is None:
+            for alias in ('functions', 'function_options', 'configs',
+                          'function_configurations', 'function_registry',
+                          'function_configuration', 'function_config',
+                          'config'):
+                if alias in kwargs:
+                    function_configs = kwargs.pop(alias)
+                    break
+        #: Mapping of function configuration identifiers to the function
+        #  instances available for that configuration.  The functions are
+        #  looked up only when a rule package actually calls a function,
+        #  so registering configuration options never runs a query.
+        self.function_configs = function_configs
+        self.functions = function_configs
+        for key, value in kwargs.items():
+            setattr(self, key, value)
+
+    def register_functions(self, identifier, functions):
+        """Associate a function configuration identifier with functions."""
+        if self.function_configs is None:
+            self.function_configs = {}
+            self.functions = self.function_configs
+        self.function_configs[identifier] = functions
+        return functions
+
+    register_function_config = register_functions
+    register = register_functions
+    add_functions = register_functions
+
+    def resolve_functions(self, identifier):
+        return self.function_configs[identifier]
+
+    lookup_functions = resolve_functions
+    functions_for = resolve_functions
 
 
 class _Expression(object):
@@ -78,6 +119,25 @@ class _Expression(object):
 
     def visit(self, node, *args, **kwargs):
         return self.interpreter.visit(node, *args, **kwargs)
+
+
+class _LazyFunctions(object):
+    """Function table that selects a configuration on first call."""
+
+    def __init__(self, interpreter):
+        self._interpreter = interpreter
+        self._resolved = None
+
+    def _resolve(self):
+        if self._resolved is None:
+            self._resolved = self._interpreter._resolve_functions()
+        return self._resolved
+
+    def call_function(self, name, resolved_args):
+        return self._resolve().call_function(name, resolved_args)
+
+    def __getattr__(self, name):
+        return getattr(self._resolve(), name)
 
 
 class Visitor(object):
@@ -109,7 +169,7 @@ class TreeInterpreter(Visitor):
     _EQUALITY_OPS = ['eq', 'ne']
     MAP_TYPE = dict
 
-    def __init__(self, options=None):
+    def __init__(self, options=None, function_config=None, variables=None):
         super(TreeInterpreter, self).__init__()
         self._dict_cls = self.MAP_TYPE
         if options is None:
@@ -117,10 +177,33 @@ class TreeInterpreter(Visitor):
         self._options = options
         if options.dict_cls is not None:
             self._dict_cls = self._options.dict_cls
-        if options.custom_functions is not None:
+        self._function_config = function_config
+        self._variables = variables or {}
+        if function_config is not None:
+            self._functions = _LazyFunctions(self)
+        elif options.custom_functions is not None:
             self._functions = self._options.custom_functions
         else:
             self._functions = functions.Functions()
+
+    def _resolve_functions(self):
+        configs = getattr(self._options, 'function_configs', None)
+        if configs is None:
+            if self._options.custom_functions is not None:
+                return self._options.custom_functions
+            raise exceptions.MissingFunctionConfigError(
+                self._function_config)
+        try:
+            configured = configs[self._function_config]
+        except (KeyError, TypeError):
+            raise exceptions.MissingFunctionConfigError(
+                self._function_config)
+        if configured is None:
+            raise exceptions.MissingFunctionConfigError(
+                self._function_config)
+        if isinstance(configured, type):
+            configured = configured()
+        return configured
 
     def default_visit(self, node, *args, **kwargs):
         raise NotImplementedError(node['type'])
@@ -163,12 +246,57 @@ class TreeInterpreter(Visitor):
     def visit_expref(self, node, value):
         return _Expression(node['children'][0], self)
 
+    def visit_variable(self, node, value):
+        name = node['value']
+        try:
+            bound = self._variables[name]
+        except KeyError:
+            raise exceptions.UnknownVariableError(name)
+        return self._as_expression(bound)
+
+    def _as_expression(self, value):
+        if isinstance(value, _Expression):
+            return value
+        as_expression = getattr(value, 'as_expression', None)
+        if as_expression is not None:
+            return as_expression(self._options)
+        if isinstance(value, dict) or (
+                isinstance(value, string_type) and
+                value.lstrip().startswith('{')):
+            from jmespath import rules
+            package = rules.coerce_rule_package(value)
+            if package is not None:
+                return package.as_expression(self._options)
+        if isinstance(value, tuple) and len(value) == 2:
+            # A pre-deserialized (expression, parameters) pair.
+            source = value[0]
+            if (isinstance(source, parser.ParsedResult) or
+                    (isinstance(source, str) and
+                     source.lstrip().startswith('&'))):
+                from jmespath import rules
+                return rules.RulePackage(
+                    source, value[1]).as_expression(self._options)
+        return value
+
     def visit_function_expression(self, node, value):
         resolved_args = []
         for child in node['children']:
             current = self.visit(child, value)
+            current = self._as_function_arg(current)
             resolved_args.append(current)
         return self._functions.call_function(node['value'], resolved_args)
+
+    def _as_function_arg(self, value):
+        # A loaded package (or a package dictionary or JSON string) can be
+        # passed where an expref is expected, e.g. ``map(rule, rows)``.
+        if isinstance(value, dict) or (
+                isinstance(value, string_type) and
+                value.lstrip().startswith('{')):
+            from jmespath import rules
+            package = rules.coerce_rule_package(value)
+            if package is not None:
+                return package.as_expression(self._options)
+        return value
 
     def visit_filter_projection(self, node, value):
         base = self.visit(node['children'][0], value)

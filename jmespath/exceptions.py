@@ -120,3 +120,30 @@ class EmptyExpressionError(JMESPathError):
 
 class UnknownFunctionError(JMESPathError):
     pass
+
+
+class UnknownVariableError(JMESPathError, NameError):
+    def __init__(self, variable_name):
+        self.variable_name = variable_name
+        self.parameter_name = variable_name
+        super(UnknownVariableError, self).__init__(
+            "Unknown variable: $%s" % variable_name)
+
+
+UnknownParameterError = UnknownVariableError
+UnboundVariableError = UnknownVariableError
+
+
+class MissingFunctionConfigError(JMESPathError, KeyError):
+    def __init__(self, function_config):
+        self.function_config = function_config
+        self.function_config_id = function_config
+        self.config = function_config
+        super(MissingFunctionConfigError, self).__init__(
+            "No functions configured for function configuration %r" %
+            (function_config,))
+
+
+MissingFunctionConfigurationError = MissingFunctionConfigError
+UnknownFunctionConfigError = MissingFunctionConfigError
+UnknownFunctionConfigurationError = MissingFunctionConfigError

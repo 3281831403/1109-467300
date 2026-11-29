@@ -45,6 +45,7 @@ class Parser(object):
         'number': 0,
         'current': 0,
         'expref': 0,
+        'variable': 0,
         'colon': 0,
         'pipe': 1,
         'or': 2,
@@ -253,6 +254,9 @@ class Parser(object):
     def _token_nud_expref(self, token):
         expression = self._expression(self.BINDING_POWER['expref'])
         return ast.expref(expression)
+
+    def _token_nud_variable(self, token):
+        return ast.variable(token['value'])
 
     def _token_led_dot(self, left):
         if not self._current_token() == 'star':
@@ -515,6 +519,17 @@ class ParsedResult(object):
         interpreter = visitor.TreeInterpreter(options)
         result = interpreter.visit(self.parsed, value)
         return result
+
+    def bind(self, *args, **kwargs):
+        """Bind ``$name`` parameters and a function configuration."""
+        from jmespath import rules
+        return rules.bind(self, *args, **kwargs)
+
+    def pack(self, *args, **kwargs):
+        return self.bind(*args, **kwargs)
+
+    def to_rule_package(self, *args, **kwargs):
+        return self.bind(*args, **kwargs)
 
     def _render_dot_file(self):
         """Render the parsed AST as a dot file.

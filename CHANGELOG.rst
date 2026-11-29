@@ -1,7 +1,12 @@
 Next Release (TBD)
 ==================
 
-* No changes yet.
+* Add serializable rule packages: compiled expressions can be bound to
+  ``$name`` variables and a function configuration identifier, stored as
+  JSON, and evaluated later with ``Options(function_configs=...)``.
+* Add ``$name`` variable expressions and lazy function configuration
+  resolution.  Existing ``compile``, ``search``, and ``Options`` usage is
+  unchanged.
 
 
 1.1.0

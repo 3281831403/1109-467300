@@ -60,6 +60,8 @@ class Lexer(object):
                 yield self._match_or_else('|', 'or', 'pipe')
             elif self._current == '&':
                 yield self._match_or_else('&', 'and', 'expref')
+            elif self._current == '$':
+                yield self._consume_variable()
             elif self._current == '`':
                 yield self._consume_literal()
             elif self._current in self.VALID_NUMBER:
@@ -175,6 +177,19 @@ class Lexer(object):
         token_len = self._position - start
         return {'type': 'literal', 'value': parsed_json,
                 'start': start, 'end': token_len}
+
+    def _consume_variable(self):
+        start = self._position
+        next_char = self._next()
+        if next_char is None or next_char not in self.START_IDENTIFIER:
+            raise LexerError(lexer_position=start,
+                             lexer_value=self._current,
+                             message="Unknown token '$'")
+        buff = next_char
+        while self._next() in self.VALID_IDENTIFIER:
+            buff += self._current
+        return {'type': 'variable', 'value': buff,
+                'start': start, 'end': start + len(buff) + 1}
 
     def _consume_quoted_identifier(self):
         start = self._position
