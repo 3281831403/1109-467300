@@ -18,6 +18,7 @@ import abc
 import re
 import typing
 
+from tenacity import _decision
 from tenacity._utils import override
 
 if typing.TYPE_CHECKING:
@@ -289,7 +290,38 @@ class retry_any(retry_base):
 
     @override
     def __call__(self, retry_state: "RetryCallState") -> bool:
-        return any(r(retry_state) for r in self.retries)
+        recorder = _decision.get_recorder(retry_state)
+        if recorder is None:
+            return any(r(retry_state) for r in self.retries)
+        with recorder.node(
+            _decision.rule_display_name(self),
+            repo=_decision.current_repo_name(retry_state),
+        ) as node:
+            try:
+                result = False
+                for index, r in enumerate(self.retries):
+                    children_before = recorder.children_count
+                    try:
+                        child_result = bool(r(retry_state))
+                    except BaseException as exc:
+                        _decision.record_error(
+                            recorder, retry_state, r, exc, children_before
+                        )
+                        raise
+                    _decision.record_plain_result(
+                        recorder, retry_state, r, child_result, children_before
+                    )
+                    result = child_result
+                    if result:
+                        _decision.record_short_circuited(
+                            recorder, retry_state, self.retries[index + 1 :]
+                        )
+                        break
+            except BaseException as exc:
+                node.error = exc
+                raise
+            node.result = result
+            return result
 
     @override
     def __ror__(self, other: "RetryBaseT") -> "retry_any":
@@ -306,7 +338,38 @@ class retry_all(retry_base):
 
     @override
     def __call__(self, retry_state: "RetryCallState") -> bool:
-        return all(r(retry_state) for r in self.retries)
+        recorder = _decision.get_recorder(retry_state)
+        if recorder is None:
+            return all(r(retry_state) for r in self.retries)
+        with recorder.node(
+            _decision.rule_display_name(self),
+            repo=_decision.current_repo_name(retry_state),
+        ) as node:
+            try:
+                result = True
+                for index, r in enumerate(self.retries):
+                    children_before = recorder.children_count
+                    try:
+                        child_result = bool(r(retry_state))
+                    except BaseException as exc:
+                        _decision.record_error(
+                            recorder, retry_state, r, exc, children_before
+                        )
+                        raise
+                    _decision.record_plain_result(
+                        recorder, retry_state, r, child_result, children_before
+                    )
+                    result = child_result
+                    if not result:
+                        _decision.record_short_circuited(
+                            recorder, retry_state, self.retries[index + 1 :]
+                        )
+                        break
+            except BaseException as exc:
+                node.error = exc
+                raise
+            node.result = result
+            return result
 
     @override
     def __rand__(self, other: "RetryBaseT") -> "retry_all":

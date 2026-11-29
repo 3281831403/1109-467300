@@ -27,6 +27,7 @@ from tenacity import (
     DoSleep,
     RetryCallState,
     RetryError,
+    _decision,
     _RetryDecorated,
     _utils,
     after_nothing,
@@ -37,6 +38,8 @@ from tenacity._utils import override
 # Import all built-in retry strategies for easier usage.
 from .retry import (
     RetryBaseT,
+    async_repo_query,
+    repo_selector,
     retry_all,
     retry_any,
     retry_if_exception,
@@ -93,6 +96,7 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        decision_detail: bool = False,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -107,6 +111,7 @@ class AsyncRetrying(BaseRetrying):
             retry_error_callback=retry_error_callback,
             name=name,
             enabled=enabled,
+            decision_detail=decision_detail,
         )
 
     @override
@@ -146,9 +151,18 @@ class AsyncRetrying(BaseRetrying):
 
     @override
     async def _run_retry(self, retry_state: "RetryCallState") -> None:  # type: ignore[override]
-        self.iter_state.retry_run_result = await _utils.wrap_to_async_func(self.retry)(
-            retry_state
-        )
+        if not self._decision_detail_enabled:
+            self.iter_state.retry_run_result = await _utils.wrap_to_async_func(
+                self.retry
+            )(retry_state)
+            return
+        with _decision.record_decisions(retry_state) as recorder:
+            try:
+                self.iter_state.retry_run_result = await _utils.wrap_to_async_func(
+                    self.retry
+                )(retry_state)
+            finally:
+                self._record_decision_detail(retry_state, recorder)
 
     @override
     async def _run_wait(self, retry_state: "RetryCallState") -> None:  # type: ignore[override]
@@ -242,6 +256,8 @@ class AsyncRetrying(BaseRetrying):
 __all__ = [
     "AsyncRetrying",
     "WrappedFn",
+    "async_repo_query",
+    "repo_selector",
     "retry_all",
     "retry_any",
     "retry_if_exception",

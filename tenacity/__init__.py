@@ -25,7 +25,9 @@ import warnings
 from abc import ABC, abstractmethod
 from concurrent import futures
 
-from . import _utils
+# Import the decision-detail plumbing shared by the retry strategies.
+from . import _decision, _utils
+from ._decision import DecisionDetail, DecisionNode
 from ._utils import override
 
 # Import all built-in after strategies for easier usage.
@@ -36,6 +38,9 @@ from .before import before_log, before_nothing
 
 # Import all built-in before sleep strategies for easier usage.
 from .before_sleep import before_sleep_log, before_sleep_nothing
+
+# Import the repo-scoped retry rules for easier usage.
+from .decision import Repo, repo_query, within_repo
 
 # Import all nap strategies for easier usage.
 from .nap import sleep, sleep_using_event
@@ -270,6 +275,7 @@ class BaseRetrying(ABC):
         retry_error_callback: t.Callable[["RetryCallState"], t.Any] | None = None,
         name: str | None = None,
         enabled: bool = True,
+        decision_detail: bool = False,
     ) -> None:
         self.sleep = sleep
         self.stop = stop
@@ -284,6 +290,7 @@ class BaseRetrying(ABC):
         self.retry_error_callback = retry_error_callback
         self._name = name
         self.enabled = enabled
+        self._decision_detail_enabled = decision_detail
 
     def copy(
         self,
@@ -301,6 +308,7 @@ class BaseRetrying(ABC):
         | None = _unset,
         name: str | object | None = _unset,
         enabled: bool | object = _unset,
+        decision_detail: bool | object = _unset,
     ) -> "Self":
         """Copy this object with some parameters changed if needed."""
         return self.__class__(
@@ -318,6 +326,7 @@ class BaseRetrying(ABC):
             ),
             name=_first_set(name, self._name),
             enabled=_first_set(enabled, self.enabled),
+            decision_detail=_first_set(decision_detail, self._decision_detail_enabled),
         )
 
     # No @override: object.__getstate__ only exists from Python 3.11 on.
@@ -378,6 +387,17 @@ class BaseRetrying(ABC):
             self._local.iter_state = IterState()
         return self._local.iter_state  # type: ignore[no-any-return]
 
+    @property
+    def decision_detail(self) -> DecisionDetail | None:
+        """The decision detail of the most recent retry evaluation.
+
+        This is only populated when the retrying object was created with
+        ``decision_detail=True``; it is ``None`` otherwise. The same
+        detail is also exposed to ``wait`` and ``stop`` callbacks as
+        ``retry_state.decision_detail``.
+        """
+        return getattr(self._local, "decision_detail", None)
+
     def wraps(self, f: t.Callable[P, R]) -> "_RetryDecorated[P, R]":
         """Wrap a function for retrying.
 
@@ -424,7 +444,21 @@ class BaseRetrying(ABC):
         self.iter_state.actions.append(fn)
 
     def _run_retry(self, retry_state: "RetryCallState") -> None:
-        self.iter_state.retry_run_result = self.retry(retry_state)
+        if not self._decision_detail_enabled:
+            self.iter_state.retry_run_result = self.retry(retry_state)
+            return
+        with _decision.record_decisions(retry_state) as recorder:
+            try:
+                self.iter_state.retry_run_result = self.retry(retry_state)
+            finally:
+                self._record_decision_detail(retry_state, recorder)
+
+    def _record_decision_detail(
+        self, retry_state: "RetryCallState", recorder: "_decision.DecisionRecorder"
+    ) -> None:
+        detail = DecisionDetail(roots=recorder.roots)
+        retry_state.decision_detail = detail
+        self._local.decision_detail = detail
 
     def _run_wait(self, retry_state: "RetryCallState") -> None:
         retry_state.upcoming_sleep = self.wait(retry_state)
@@ -620,6 +654,9 @@ class RetryCallState:
         self.next_action: RetryAction | None = None
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
+        #: Decision detail of the most recent retry evaluation
+        #: (``None`` unless the retry manager records decision details)
+        self.decision_detail: DecisionDetail | None = None
 
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
@@ -749,6 +786,7 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    decision_detail: bool = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
@@ -767,6 +805,7 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = None,
     enabled: bool = True,
+    decision_detail: bool = False,
 ) -> t.Callable[[t.Callable[P, R]], _RetryDecorated[P, R]]: ...
 
 
@@ -819,9 +858,12 @@ __all__ = [
     "AttemptManager",
     "BaseAction",
     "BaseRetrying",
+    "DecisionDetail",
+    "DecisionNode",
     "DoAttempt",
     "DoSleep",
     "Future",
+    "Repo",
     "RetryAction",
     "RetryCallState",
     "RetryError",
@@ -834,6 +876,7 @@ __all__ = [
     "before_nothing",
     "before_sleep_log",
     "before_sleep_nothing",
+    "repo_query",
     "retry",
     "retry_all",
     "retry_always",
@@ -869,4 +912,5 @@ __all__ = [
     "wait_none",
     "wait_random",
     "wait_random_exponential",
+    "within_repo",
 ]
