@@ -42,6 +42,7 @@ from networkx.algorithms.polynomials import *
 from networkx.algorithms.perfect_graph import *
 from networkx.algorithms.reciprocity import *
 from networkx.algorithms.regular import *
+from networkx.algorithms.release_groups import *
 from networkx.algorithms.richclub import *
 from networkx.algorithms.shortest_paths import *
 from networkx.algorithms.similarity import *

@@ -61,6 +61,7 @@ Algorithms
    polynomials
    reciprocity
    regular
+   release_groups
    rich_club
    shortest_paths
    similarity
