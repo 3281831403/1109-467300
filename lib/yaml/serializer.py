@@ -76,36 +76,43 @@ class Serializer:
         return self.ANCHOR_TEMPLATE % self.last_anchor_id
 
     def serialize_node(self, node, parent, index):
+        for event in self.node_events(node, parent, index):
+            self.emit(event)
+
+    def node_events(self, node, parent, index):
+        # Generator form of serialize_node(): it yields exactly the events
+        # serialize_node() would emit, in the same order, allowing callers to
+        # drive emission lazily without buffering a whole document.
         alias = self.anchors[node]
         if node in self.serialized_nodes:
-            self.emit(AliasEvent(alias))
-        else:
-            self.serialized_nodes[node] = True
-            self.descend_resolver(parent, index)
-            if isinstance(node, ScalarNode):
-                detected_tag = self.resolve(ScalarNode, node.value, (True, False))
-                default_tag = self.resolve(ScalarNode, node.value, (False, True))
-                implicit = (node.tag == detected_tag), (node.tag == default_tag)
-                self.emit(ScalarEvent(alias, node.tag, implicit, node.value,
-                    style=node.style))
-            elif isinstance(node, SequenceNode):
-                implicit = (node.tag
-                            == self.resolve(SequenceNode, node.value, True))
-                self.emit(SequenceStartEvent(alias, node.tag, implicit,
-                    flow_style=node.flow_style))
-                index = 0
-                for item in node.value:
-                    self.serialize_node(item, node, index)
-                    index += 1
-                self.emit(SequenceEndEvent())
-            elif isinstance(node, MappingNode):
-                implicit = (node.tag
-                            == self.resolve(MappingNode, node.value, True))
-                self.emit(MappingStartEvent(alias, node.tag, implicit,
-                    flow_style=node.flow_style))
-                for key, value in node.value:
-                    self.serialize_node(key, node, None)
-                    self.serialize_node(value, node, key)
-                self.emit(MappingEndEvent())
-            self.ascend_resolver()
+            yield AliasEvent(alias)
+            return
+        self.serialized_nodes[node] = True
+        self.descend_resolver(parent, index)
+        if isinstance(node, ScalarNode):
+            detected_tag = self.resolve(ScalarNode, node.value, (True, False))
+            default_tag = self.resolve(ScalarNode, node.value, (False, True))
+            implicit = (node.tag == detected_tag), (node.tag == default_tag)
+            yield ScalarEvent(alias, node.tag, implicit, node.value,
+                style=node.style)
+        elif isinstance(node, SequenceNode):
+            implicit = (node.tag
+                        == self.resolve(SequenceNode, node.value, True))
+            yield SequenceStartEvent(alias, node.tag, implicit,
+                flow_style=node.flow_style)
+            index = 0
+            for item in node.value:
+                yield from self.node_events(item, node, index)
+                index += 1
+            yield SequenceEndEvent()
+        elif isinstance(node, MappingNode):
+            implicit = (node.tag
+                        == self.resolve(MappingNode, node.value, True))
+            yield MappingStartEvent(alias, node.tag, implicit,
+                flow_style=node.flow_style)
+            for key, value in node.value:
+                yield from self.node_events(key, node, None)
+                yield from self.node_events(value, node, key)
+            yield MappingEndEvent()
+        self.ascend_resolver()
 

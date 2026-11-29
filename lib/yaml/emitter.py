@@ -44,6 +44,29 @@ class Emitter:
         # Encoding can be overridden by STREAM-START.
         self.encoding = None
 
+        # Backpressure-aware, resumable binary output.
+        #
+        # ``_sink`` is an optional object exposing ``write(data) -> int`` that
+        # may accept only part of a chunk (or none of it). When it is set,
+        # every byte produced by the emitter is routed through ``_emit_data``
+        # instead of being handed unconditionally to ``self.stream``. Bytes not
+        # yet accepted are retained in ``_pending`` and retried on the next
+        # drive, so emission is paused without re-running any event.
+        self._sink = None
+        self._pending = b''
+        self._paused = False
+
+        # Total number of bytes the sink has confirmed, and the absolute byte
+        # offsets at which fully emitted documents begin and end. A document is
+        # only recorded once its terminating DocumentEndEvent has been produced
+        # and the corresponding bytes are pending/confirmed.
+        self._confirmed_bytes = 0
+        self._produced_bytes = 0
+        self._doc_bounds = []
+        self._doc_start_offset = None
+        self._finished = False
+        self._failed = False
+
         # Emitter is a state machine with a stack of states to handle nested
         # structures.
         self.states = []
@@ -109,11 +132,259 @@ class Emitter:
         self.state = None
 
     def emit(self, event):
+        if self._sink is not None and self._paused:
+            # The output window is full: refuse to consume further events until
+            # the sink has confirmed more bytes. The event is not recorded, so
+            # nothing is re-run when emission resumes.
+            raise EmitterError(
+                    "emitter is paused waiting for the output stream to "
+                    "accept %d buffered byte(s); call drive() to resume"
+                    % len(self._pending))
         self.events.append(event)
+        self._process_events()
+
+    def _process_events(self):
+        # Run the state machine over already-queued events. Backpressure is
+        # only honored *between* events so that each event handler finishes
+        # atomically: a handler may buffer several chunks after a partial write,
+        # but its state transition and document bookkeeping always complete.
         while not self.need_more_events():
+            if self._paused:
+                break
             self.event = self.events.pop(0)
             self.state()
             self.event = None
+
+    # Backpressure-aware output.
+    #
+    # A *sink* is any object with a ``write(data)`` method that returns the
+    # number of bytes it actually accepted (which may be smaller than
+    # ``len(data)``, including zero). When a sink is installed, the emitter can
+    # be driven incrementally and reports precisely which documents have been
+    # fully confirmed, along with their physical byte boundaries.
+
+    def attach_sink(self, sink):
+        if self._sink is not None:
+            raise EmitterError("an output sink is already attached")
+        self._sink = sink
+        self._pending = b''
+        self._paused = False
+        self._confirmed_bytes = 0
+        self._produced_bytes = 0
+        self._doc_bounds = []
+        self._doc_start_offset = None
+        self._finished = False
+        self._failed = False
+
+    def detach_sink(self):
+        if self._sink is None:
+            raise EmitterError("no output sink is attached")
+        if self._pending:
+            raise EmitterError(
+                    "cannot detach the sink while %d byte(s) are unconfirmed"
+                    % len(self._pending))
+        sink = self._sink
+        self._sink = None
+        self._pending = b''
+        self._paused = False
+        return sink
+
+    @property
+    def confirmed_bytes(self):
+        return self._confirmed_bytes
+
+    @property
+    def produced_bytes(self):
+        return self._produced_bytes
+
+    @property
+    def pending_bytes(self):
+        return len(self._pending)
+
+    @property
+    def paused(self):
+        return self._paused
+
+    def confirmed_documents(self):
+        """
+        Return the physical byte boundaries of the documents whose every byte
+        has been confirmed by the sink. Each entry is a
+        ``(index, start, end)`` tuple of absolute byte offsets, where the
+        document occupies ``stream[start:end]``.
+        """
+        return [(index, start, end)
+                for index, start, end, confirmed in self._doc_bounds
+                if confirmed]
+
+    def pending_documents(self):
+        """
+        Return the boundaries of documents that were fully produced but whose
+        trailing bytes are not yet confirmed. A document interrupted before
+        its DocumentEndEvent is not listed; see ``in_flight_document``.
+        """
+        return [(index, start, end)
+                for index, start, end, confirmed in self._doc_bounds
+                if not confirmed]
+
+    @property
+    def in_flight_document(self):
+        """
+        Absolute start offset of the document currently being emitted, or
+        ``None`` when between documents. The confirmed prefix for an
+        interrupted document is ``confirmed_bytes``.
+        """
+        return self._doc_start_offset
+
+    def mark_failed(self):
+        # Record that the sink aborted; no further document may be confirmed.
+        self._failed = True
+
+    @property
+    def failed(self):
+        return self._failed
+
+    @property
+    def finished(self):
+        return self._finished
+
+    def _begin_document(self):
+        # The document starts at the absolute offset of the next byte produced.
+        if self._sink is not None and self._doc_start_offset is None:
+            self._doc_start_offset = self._produced_bytes
+
+    def _end_document(self):
+        if self._sink is None or self._doc_start_offset is None:
+            return
+        start = self._doc_start_offset
+        end = self._produced_bytes
+        index = len(self._doc_bounds)
+        confirmed = self._confirmed_bytes >= end
+        self._doc_bounds.append([index, start, end, confirmed])
+        self._doc_start_offset = None
+
+    def _refresh_document_confirmations(self):
+        for record in self._doc_bounds:
+            if not record[3] and self._confirmed_bytes >= record[2]:
+                record[3] = True
+
+    def _emit_data(self, data):
+        """
+        Route one already-encoded chunk (``str`` or ``bytes``) to the output.
+        Without a sink this is the legacy unconditional write. With a sink the
+        chunk may be only partially accepted; the unaccepted tail is buffered
+        once and retried by ``drive``, never regenerated from an event.
+        """
+        if self._sink is None:
+            self.stream.write(data)
+            return
+        if isinstance(data, str):
+            data = data.encode(self.encoding or 'utf-8')
+        length = len(data)
+        if self._pending:
+            # Preserve ordering behind an unflushed prefix; drive() drains it.
+            # No sink call happens here, so the byte counts stay consistent.
+            self._pending += data
+            self._produced_bytes += length
+            self._paused = True
+            return
+        # Call the sink before updating any counters so a raised failure leaves
+        # the confirmed/produced offsets describing only real bytes.
+        accepted = self._sink.write(data)
+        if accepted is None:
+            accepted = length
+        if accepted < 0 or accepted > length:
+            raise EmitterError(
+                    "sink.write returned an invalid byte count %r for a "
+                    "%d-byte chunk" % (accepted, length))
+        # Every byte now exists in the logical output stream, even if the sink
+        # could not accept all of it yet. Boundaries use these offsets.
+        self._produced_bytes += length
+        self._confirmed_bytes += accepted
+        if accepted < length:
+            self._pending = data[accepted:]
+            self._paused = True
+
+    def drive(self, source=None, limit=None):
+        """
+        Make progress against the backpressured sink and return a receipt.
+
+        Buffered bytes from a previous partial write are retried first, then
+        any already-consumed lookahead events are processed without touching
+        the input. Finally, while the unconfirmed window
+        (``produced_bytes - confirmed_bytes``) stays below ``limit``, events
+        are pulled one at a time from the forward-only ``source`` iterator.
+
+        A sink that accepts zero bytes leaves the emitter paused, so no further
+        input is consumed and no event is re-run. Every call returns a receipt
+        (see ``_receipt``) describing the truly confirmed prefix.
+        """
+        if self._sink is None:
+            raise EmitterError("no output sink is attached; call attach_sink()")
+        if self._failed:
+            raise EmitterError(
+                    "the output sink has failed; this emitter cannot be driven")
+
+        self._flush_pending()
+        if not self._paused:
+            # Drain events already pulled from the iterator for lookahead.
+            self._process_events()
+
+        if source is not None:
+            while not self._paused:
+                if self.events and not self.need_more_events():
+                    self._process_events()
+                    continue
+                if limit is not None and \
+                        self._produced_bytes - self._confirmed_bytes >= limit:
+                    break
+                try:
+                    event = next(source)
+                except StopIteration:
+                    break
+                self.emit(event)
+
+        self._refresh_document_confirmations()
+        return self._receipt()
+
+    def _flush_pending(self):
+        if not self._pending:
+            return
+        data = self._pending
+        accepted = self._sink.write(data)
+        if accepted is None:
+            accepted = len(data)
+        if accepted < 0 or accepted > len(data):
+            raise EmitterError(
+                    "sink.write returned an invalid byte count %r for a "
+                    "%d-byte chunk" % (accepted, len(data)))
+        if accepted == 0:
+            # The sink still cannot take anything; do not pull more input.
+            return
+        # These bytes were already counted in produced_bytes; only confirm them.
+        self._confirmed_bytes += accepted
+        if accepted == len(data):
+            self._pending = b''
+            self._paused = False
+        else:
+            self._pending = data[accepted:]
+
+    def _receipt(self):
+        return {
+            'confirmed_bytes': self._confirmed_bytes,
+            'produced_bytes': self._produced_bytes,
+            'pending_bytes': len(self._pending),
+            'unconfirmed_bytes': self._produced_bytes - self._confirmed_bytes,
+            'paused': self._paused,
+            'finished': self._finished,
+            'failed': self._failed,
+            # Documents fully acknowledged, with physical byte boundaries.
+            'documents': self.confirmed_documents(),
+            # Produced but not yet fully acknowledged.
+            'pending_documents': self.pending_documents(),
+            # Start offset of a document interrupted before its end marker.
+            'in_flight_document': self._doc_start_offset,
+        }
+
 
     # In some cases, we wait for a few next events before emitting.
 
@@ -180,6 +451,9 @@ class Emitter:
             if (self.event.version or self.event.tags) and self.open_ended:
                 self.write_indicator('...', True)
                 self.write_indent()
+            # Any '...' emitted above closes the previous document; mark the new
+            # document's physical start before producing its own bytes.
+            self._begin_document()
             if self.event.version:
                 version_text = self.prepare_version(self.event.version)
                 self.write_version_directive(version_text)
@@ -207,6 +481,7 @@ class Emitter:
                 self.write_indent()
             self.write_stream_end()
             self.state = self.expect_nothing
+            self._finished = True
         else:
             raise EmitterError("expected DocumentStartEvent, but got %s"
                     % self.event)
@@ -218,6 +493,7 @@ class Emitter:
                 self.write_indicator('...', True)
                 self.write_indent()
             self.flush_stream()
+            self._end_document()
             self.state = self.expect_document_start
         else:
             raise EmitterError("expected DocumentEndEvent, but got %s"
@@ -786,13 +1062,17 @@ class Emitter:
     # Writers.
 
     def flush_stream(self):
+        # With a sink attached, delivery is driven explicitly via drive();
+        # there is nothing to flush on the (possibly dummy) backing stream.
+        if self._sink is not None:
+            return
         if hasattr(self.stream, 'flush'):
             self.stream.flush()
 
     def write_stream_start(self):
         # Write BOM if needed.
         if self.encoding and self.encoding.startswith('utf-16'):
-            self.stream.write('\uFEFF'.encode(self.encoding))
+            self._emit_data('\uFEFF'.encode(self.encoding))
 
     def write_stream_end(self):
         self.flush_stream()
@@ -809,7 +1089,7 @@ class Emitter:
         self.open_ended = False
         if self.encoding:
             data = data.encode(self.encoding)
-        self.stream.write(data)
+        self._emit_data(data)
 
     def write_indent(self):
         indent = self.indent or 0
@@ -822,7 +1102,7 @@ class Emitter:
             self.column = indent
             if self.encoding:
                 data = data.encode(self.encoding)
-            self.stream.write(data)
+            self._emit_data(data)
 
     def write_line_break(self, data=None):
         if data is None:
@@ -833,20 +1113,20 @@ class Emitter:
         self.column = 0
         if self.encoding:
             data = data.encode(self.encoding)
-        self.stream.write(data)
+        self._emit_data(data)
 
     def write_version_directive(self, version_text):
         data = '%%YAML %s' % version_text
         if self.encoding:
             data = data.encode(self.encoding)
-        self.stream.write(data)
+        self._emit_data(data)
         self.write_line_break()
 
     def write_tag_directive(self, handle_text, prefix_text):
         data = '%%TAG %s %s' % (handle_text, prefix_text)
         if self.encoding:
             data = data.encode(self.encoding)
-        self.stream.write(data)
+        self._emit_data(data)
         self.write_line_break()
 
     # Scalar streams.
@@ -870,7 +1150,7 @@ class Emitter:
                         self.column += len(data)
                         if self.encoding:
                             data = data.encode(self.encoding)
-                        self.stream.write(data)
+                        self._emit_data(data)
                     start = end
             elif breaks:
                 if ch is None or ch not in '\n\x85\u2028\u2029':
@@ -890,14 +1170,14 @@ class Emitter:
                         self.column += len(data)
                         if self.encoding:
                             data = data.encode(self.encoding)
-                        self.stream.write(data)
+                        self._emit_data(data)
                         start = end
             if ch == '\'':
                 data = '\'\''
                 self.column += 2
                 if self.encoding:
                     data = data.encode(self.encoding)
-                self.stream.write(data)
+                self._emit_data(data)
                 start = end + 1
             if ch is not None:
                 spaces = (ch == ' ')
@@ -940,7 +1220,7 @@ class Emitter:
                     self.column += len(data)
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
                     start = end
                 if ch is not None:
                     if ch in self.ESCAPE_REPLACEMENTS:
@@ -954,7 +1234,7 @@ class Emitter:
                     self.column += len(data)
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
                     start = end+1
             if 0 < end < len(text)-1 and (ch == ' ' or start >= end)    \
                     and self.column+(end-start) > self.best_width and split:
@@ -964,7 +1244,7 @@ class Emitter:
                 self.column += len(data)
                 if self.encoding:
                     data = data.encode(self.encoding)
-                self.stream.write(data)
+                self._emit_data(data)
                 self.write_indent()
                 self.whitespace = False
                 self.indention = False
@@ -973,7 +1253,7 @@ class Emitter:
                     self.column += len(data)
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
             end += 1
         self.write_indicator('"', False)
 
@@ -1025,7 +1305,7 @@ class Emitter:
                         self.column += len(data)
                         if self.encoding:
                             data = data.encode(self.encoding)
-                        self.stream.write(data)
+                        self._emit_data(data)
                     start = end
             else:
                 if ch is None or ch in ' \n\x85\u2028\u2029':
@@ -1033,7 +1313,7 @@ class Emitter:
                     self.column += len(data)
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
                     if ch is None:
                         self.write_line_break()
                     start = end
@@ -1069,7 +1349,7 @@ class Emitter:
                     data = text[start:end]
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
                     if ch is None:
                         self.write_line_break()
                     start = end
@@ -1087,7 +1367,7 @@ class Emitter:
             self.column += len(data)
             if self.encoding:
                 data = data.encode(self.encoding)
-            self.stream.write(data)
+            self._emit_data(data)
         self.whitespace = False
         self.indention = False
         spaces = False
@@ -1108,7 +1388,7 @@ class Emitter:
                         self.column += len(data)
                         if self.encoding:
                             data = data.encode(self.encoding)
-                        self.stream.write(data)
+                        self._emit_data(data)
                     start = end
             elif breaks:
                 if ch not in '\n\x85\u2028\u2029':
@@ -1129,7 +1409,7 @@ class Emitter:
                     self.column += len(data)
                     if self.encoding:
                         data = data.encode(self.encoding)
-                    self.stream.write(data)
+                    self._emit_data(data)
                     start = end
             if ch is not None:
                 spaces = (ch == ' ')
