@@ -37,3 +37,39 @@ class FieldSizeLimitError(Exception):  # pragma: no cover
             'CSV contains a field longer than the maximum length of %i characters on line %i. Try raising the maximum '
             'with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.' % (limit, line_number)
         )
+
+
+class FormError(ValueError):
+    """
+    A dispatch or backfill operation failed.
+
+    The :attr:`errors` attribute contains one dictionary per problem, with the
+    ``site``, ``round``, ``work_order``, ``check`` and ``header`` (where
+    available) needed to locate it.
+    """
+    def __init__(self, message, errors=None):
+        super().__init__(message)
+        self.errors = list(errors or [])
+        self.issues = self.errors
+        self.conflicts = [error for error in self.errors if error.get('kind') == 'conflict']
+
+
+class FormSubmissionError(FormError):
+    """
+    A returned form could not be matched to a dispatch record.
+    """
+    pass
+
+
+class FormPlacementError(FormError):
+    """
+    A returned value was written to a cell that has no underlying detail.
+    """
+    pass
+
+
+class FormConflictError(FormError):
+    """
+    Returned values disagree with each other or with the current detail.
+    """
+    pass

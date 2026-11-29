@@ -300,6 +300,7 @@ class Table:
 
 
 from agate.table.aggregate import aggregate
+from agate.table.dispatch import dispatch
 from agate.table.bar_chart import bar_chart
 from agate.table.bins import bins
 from agate.table.column_chart import column_chart
@@ -333,6 +334,9 @@ from agate.table.to_json import to_json
 from agate.table.where import where
 
 Table.aggregate = aggregate
+Table.dispatch = dispatch
+Table.dispatch_forms = dispatch
+Table.to_forms = dispatch
 Table.bar_chart = bar_chart
 Table.bins = bins
 Table.column_chart = column_chart

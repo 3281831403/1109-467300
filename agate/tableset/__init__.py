@@ -157,6 +157,8 @@ class TableSet(MappedSequence):
 
 
 from agate.tableset.aggregate import aggregate
+from agate.tableset.dispatch import dispatch
+from agate.tableset.backfill import backfill
 from agate.tableset.bar_chart import bar_chart
 from agate.tableset.column_chart import column_chart
 from agate.tableset.from_csv import from_csv
@@ -172,6 +174,12 @@ from agate.tableset.to_csv import to_csv
 from agate.tableset.to_json import to_json
 
 TableSet.aggregate = aggregate
+TableSet.dispatch = dispatch
+TableSet.backfill = backfill
+TableSet.collect_forms = backfill
+TableSet.apply_forms = backfill
+TableSet.dispatch_forms = dispatch
+TableSet.to_forms = dispatch
 TableSet.bar_chart = bar_chart
 TableSet.bins = bins
 TableSet.column_chart = column_chart

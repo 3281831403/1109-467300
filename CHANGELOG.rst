@@ -1,6 +1,8 @@
 1.14.3 - Unreleased
 -------------------
 
+- feat: :class:`agate.forms.FormVersion` dispatches wide forms (one row per work order, one column per check) from a two-level :class:`.TableSet` of details. All forms in a version share identical headers, order and types. The dispatch record, including the value of every detail, can be saved and loaded so returned forms can be merged with :meth:`agate.forms.FormVersion.backfill`.
+
 - feat: :class:`.Median`, :class:`.Percentiles`, :class:`.Quartiles`, :class:`.Quintiles`, :class:`.Deciles` and :class:`.IQR` can be applied to :class:`.TimeDelta` columns, like :class:`.Sum` and :class:`.Mean`.
 - fix: :meth:`.Table.distinct` now deduplicates rows when ``key`` is a sequence of column names.
 - fix: :class:`.Rank` ranks null values last when ``reverse=True``.
