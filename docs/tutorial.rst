@@ -686,6 +686,65 @@ cross-thread and cross-process communication:
 .. _threading: https://docs.python.org/3/library/threading.html
 .. _multiprocessing: https://docs.python.org/3/library/multiprocessing.html
 
+.. _tutorial-query-index:
+
+Online Query Index
+------------------
+
+A cache directory may already contain many event records keyed by event id.
+Use :class:`.QueryIndex` to add a query index for collection source and
+business time without stopping the importing process and without scanning all
+old values while holding a write lock::
+
+   from diskcache import Cache
+
+   with Cache('/data/events') as cache:
+       index = cache.query_index
+
+       # Queries return NOT_READY until enabling has succeeded.
+       assert index.query('east', 120, 122) is None
+
+       # Backfill incrementally. Each batch decodes outside of SQLite and
+       # commits only a short index write plus the confirmed cursor.
+       index.backfill(batch_size=100)
+
+       # Issues list event ids and reasons for current, unexpired records.
+       issues = index.check()
+       if issues:
+           print(issues['e02'])  # "missing source"
+       else:
+           index.enable()
+
+The index accepts event values as mappings, named tuples, or objects with
+``source`` and ``business_time`` attributes (``采集来源``/``业务时间`` and a
+few common aliases are also recognized). ``source`` must be a string or
+``None``; an explicit ``None`` is a distinct queryable source. Business times
+must be integers. Event ids must be strings.
+
+Enabling validates every current record. Missing fields and ill-typed fields
+prevent enabling, while deleted and expired records are ignored. The check is
+always evaluated against the records present at the time it runs, so fixing,
+deleting, or expiring a record removes it from a later check.
+
+Queries use a left-closed, right-open business time range and return event ids
+ordered by business time and then event id. Expired items are excluded even
+when they have not yet been culled::
+
+   index.query('east', 120, 122)        # ['e02', 'e03']
+   index.query('west', 120, 122)        # ['e01', 'e06']
+   index.query(None, 120, 122)          # ['e05'], explicit None source
+   index.query(120, 122)                # all sources
+
+After enabling succeeds, ``set`` and ``add`` validate new values before
+changing the key. A violation raises :exc:`QueryIndexValueError` and leaves the
+key's previous value and index entry untouched.
+
+Backfill progress is persisted with each batch. If a process exits, another
+process may open the same directory and call ``backfill`` again; it resumes
+from the confirmed cursor. Values replaced by the importer after being read
+are not overwritten by the older decoded value, and deletes remove index rows
+through database triggers.
+
 .. _tutorial-settings:
 
 Settings

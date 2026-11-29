@@ -19,6 +19,23 @@ from .core import (
 )
 from .fanout import FanoutCache
 from .persistent import Deque, Index
+from .queryindex import (
+    ANY_SOURCE,
+    NOT_READY,
+    EventIndex,
+    QueryIndex,
+    QueryIndexError,
+    QueryIndexIssue,
+    QueryIndexIssues,
+    QueryIndexNotReady,
+    QueryIndexValidationError,
+    QueryIndexValueError,
+    SourceTimeIndex,
+    backfill_query_index,
+    check_query_index,
+    enable_query_index,
+    query_index,
+)
 from .recipes import (
     Averager,
     BoundedSemaphore,
@@ -30,6 +47,7 @@ from .recipes import (
 )
 
 __all__ = [
+    'ANY_SOURCE',
     'Averager',
     'BoundedSemaphore',
     'Cache',
@@ -39,16 +57,30 @@ __all__ = [
     'ENOVAL',
     'EVICTION_POLICY',
     'EmptyDirWarning',
+    'EventIndex',
     'FanoutCache',
     'Index',
     'JSONDisk',
     'Lock',
+    'NOT_READY',
+    'QueryIndex',
+    'QueryIndexError',
+    'QueryIndexIssue',
+    'QueryIndexIssues',
+    'QueryIndexNotReady',
+    'QueryIndexValidationError',
+    'QueryIndexValueError',
     'RLock',
+    'SourceTimeIndex',
     'Timeout',
     'UNKNOWN',
     'UnknownFileWarning',
+    'backfill_query_index',
     'barrier',
+    'check_query_index',
+    'enable_query_index',
     'memoize_stampede',
+    'query_index',
     'throttle',
 ]
 

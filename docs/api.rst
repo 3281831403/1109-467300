@@ -48,6 +48,39 @@ Index
    :special-members:
    :exclude-members: __weakref__
 
+QueryIndex
+----------
+
+Read the :ref:`online query index tutorial <tutorial-query-index>` for example
+usage.
+
+.. autoclass:: diskcache.QueryIndex
+   :members:
+   :special-members:
+   :exclude-members: __weakref__
+
+.. autoclass:: diskcache.QueryIndexIssue
+   :members:
+
+.. autoclass:: diskcache.QueryIndexIssues
+   :members:
+
+.. autoexception:: diskcache.QueryIndexError
+
+.. autoexception:: diskcache.QueryIndexNotReady
+
+.. autoexception:: diskcache.QueryIndexValidationError
+
+.. autoexception:: diskcache.QueryIndexValueError
+
+.. autofunction:: diskcache.enable_query_index
+
+.. autofunction:: diskcache.backfill_query_index
+
+.. autofunction:: diskcache.check_query_index
+
+.. autofunction:: diskcache.query_index
+
 Recipes
 -------
 

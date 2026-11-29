@@ -19,6 +19,22 @@ import time
 import warnings
 import zlib
 
+from .queryindex import (
+    ANY_SOURCE,
+    NOT_READY,  # noqa: F401
+    QueryIndex,
+    QueryIndexError,  # noqa: F401
+    QueryIndexIssue,  # noqa: F401
+    QueryIndexIssues,  # noqa: F401
+    QueryIndexNotReady,
+    QueryIndexValidationError,  # noqa: F401
+    QueryIndexValueError,  # noqa: F401
+    check_write,
+    index_write,
+    prepare_write,
+    write_error,
+)
+
 
 def full_name(func):
     """Return full name of `func` by adding the module and function name."""
@@ -441,6 +457,7 @@ class Cache:
         self._timeout = 0  # Manually handle retries during initialization.
         self._local = threading.local()
         self._txn_id = None
+        self._query_index = QueryIndex(self)
 
         if not op.isdir(directory):
             try:
@@ -606,6 +623,59 @@ class Cache:
         return self._disk
 
     @property
+    def query_index(self):
+        """Online query index manager for event records."""
+        return self._query_index
+
+    @property
+    def query_index_status(self):
+        """Query index status: ``disabled``, ``building`` or ``ready``."""
+        return self._query_index.status
+
+    def query_index_ready(self):
+        """Return ``True`` when the query index is enabled."""
+        return self._query_index.ready
+
+    def require_query_index(self):
+        """Raise :exc:`QueryIndexNotReady` unless the index is enabled."""
+        return self._query_index.require_ready()
+
+    def enable_query_index(self, **kwargs):
+        """Enable the online query index, building it when necessary."""
+        return self._query_index.enable(**kwargs)
+
+    def backfill_query_index(self, **kwargs):
+        """Incrementally build the query index from confirmed progress."""
+        return self._query_index.backfill(**kwargs)
+
+    def check_query_index(self, **kwargs):
+        """Return event field issues which prevent enabling the index."""
+        return self._query_index.check(**kwargs)
+
+    def disable_query_index(self):
+        """Remove the query index and return to the disabled state."""
+        return self._query_index.reset()
+
+    def query_events(
+        self,
+        source=ANY_SOURCE,
+        start=None,
+        end=None,
+        with_values=False,
+        retry=False,
+        **kwargs
+    ):
+        """Query event ids by source and left-closed business time range."""
+        return self._query_index.query(
+            source,
+            start,
+            end,
+            with_values=with_values,
+            retry=retry,
+            **kwargs
+        )
+
+    @property
     def _con(self):
         # Check process ID to support process forking. If the process
         # ID changes, close the connection and update the process ID.
@@ -768,6 +838,7 @@ class Cache:
         """
         now = time.time()
         db_key, raw = self._disk.put(key)
+        state, error = prepare_write(self, key, value)
         expire_time = None if expire is None else now + expire
         size, mode, filename, db_value = self._disk.store(value, read, key=key)
         columns = (expire_time, tag, size, mode, filename, db_value)
@@ -800,6 +871,10 @@ class Cache:
                 (db_key, raw),
             ).fetchall()
 
+            if error is not None:
+                cleanup(filename)
+                raise error
+
             if rows:
                 ((rowid, old_filename),) = rows
                 cleanup(old_filename)
@@ -807,6 +882,7 @@ class Cache:
             else:
                 self._row_insert(db_key, raw, now, columns)
 
+            index_write(self, sql, db_key, raw, key, value, state)
             self._cull(now, sql, cleanup)
 
             return True
@@ -988,6 +1064,7 @@ class Cache:
         """
         now = time.time()
         db_key, raw = self._disk.put(key)
+        error = write_error(self, key, value)
         expire_time = None if expire is None else now + expire
         size, mode, filename, db_value = self._disk.store(value, read, key=key)
         columns = (expire_time, tag, size, mode, filename, db_value)
@@ -1011,6 +1088,10 @@ class Cache:
             else:
                 self._row_insert(db_key, raw, now, columns)
 
+            if error is not None:
+                raise error
+
+            index_write(self, sql, db_key, raw, key, value)
             self._cull(now, sql, cleanup)
 
             return True
