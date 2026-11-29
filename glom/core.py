@@ -119,6 +119,25 @@ CUR_ERROR.__doc__ = """
 thrown exceptions.
 """
 
+REGISTRY_LOOKUP = make_sentinel('REGISTRY_LOOKUP')
+REGISTRY_LOOKUP.__doc__ = """
+Scope key holding a callable ``(op, obj, path=None) -> handler`` used
+by prepared streams. When present it resolves handlers against the
+frozen registration version the stream opened with, memoizing each
+``(type, op)`` binding so hot rows never re-enter handler lookup.
+"""
+
+
+def _registry_lookup(scope):
+    lookup = scope.get(REGISTRY_LOOKUP)
+    if lookup is not None:
+        return lookup
+    return scope[TargetRegistry].get_handler
+
+
+def _get_registered_handler(scope, op, obj, path=None):
+    return _registry_lookup(scope)(op, obj, path)
+
 _PKG_DIR_PATH = os.path.dirname(os.path.abspath(__file__))
 
 class GlomError(Exception):
@@ -1580,14 +1599,14 @@ def _t_eval(target, _t, scope):
                 pae = PathAccessError(e, Path(_t), i // 2)
         elif op == 'P':
             # Path type stuff (fuzzy match)
-            get = scope[TargetRegistry].get_handler('get', cur, path=t_path[2:i+2:2])
+            get = _get_registered_handler(scope, 'get', cur, path=t_path[2:i+2:2])
             try:
                 cur = get(cur, arg)
             except Exception as e:
                 pae = PathAccessError(e, Path(_t), i // 2)
         elif op in 'xX':
             nxt = []
-            get_handler = scope[TargetRegistry].get_handler
+            get_handler = _registry_lookup(scope)
             if op == 'x':  # increases arity of cur each time through
                 # TODO: so many try/except -- could scope[TargetRegistry] stuff be cached on type?
                 _extend_children(nxt, cur, get_handler)
@@ -1666,7 +1685,7 @@ def _assign_op(dest, op, arg, val, path, scope):
     elif op == '.':
         setattr(dest, arg, val)
     elif op == 'P':
-        _assign = scope[TargetRegistry].get_handler('assign', dest)
+        _assign = _get_registered_handler(scope, 'assign', dest)
         try:
             _assign(dest, arg, val)
         except Exception as e:
@@ -1935,7 +1954,7 @@ def _handle_dict(target, spec, scope):
 
 def _handle_list(target, spec, scope):
     subspec = spec[0]
-    iterate = scope[TargetRegistry].get_handler('iterate', target, path=scope[Path])
+    iterate = _get_registered_handler(scope, 'iterate', target, path=scope[Path])
     try:
         iterator = iterate(target)
     except Exception as e:
@@ -1989,6 +2008,97 @@ class Pipe:
         return self.__class__.__name__ + bbrepr(self.steps)
 
 
+class _FrozenRegistry:
+    """An immutable, per-version snapshot of a :class:`TargetRegistry`.
+
+    Streams opened from a prepared spec resolve all of their
+    ``iterate``/``get``/etc. handlers against one of these instead of
+    the live registry, so re-registering a type on the Glommer never
+    changes a stream that is already open. Handler resolution results
+    are cached once per ``(type, op)``, and :meth:`get_bound_handler`
+    additionally memoizes the resolved callable so that a hot rule
+    never re-enters handler lookup for a target type it has already
+    seen, no matter how many rows are pulled.
+
+    Instances are created only by :meth:`TargetRegistry.freeze`,
+    which memoizes one snapshot per registration version, so opening
+    another stream at the same version copies nothing.
+    """
+    def __init__(self, live):
+        def _copy_tree(type_tree):
+            return OrderedDict((t, _copy_tree(sub))
+                               for t, sub in type_tree.items())
+
+        self._op_type_map = OrderedDict(
+            (op, OrderedDict(type_map))
+            for op, type_map in live._op_type_map.items())
+        self._op_type_tree = OrderedDict(
+            (op, _copy_tree(type_tree))
+            for op, type_tree in live._op_type_tree.items())
+        self._type_cache = {}
+        self._handler_bindings = {}
+
+    def get_type_map(self, op):
+        try:
+            return self._op_type_map[op]
+        except KeyError:
+            return OrderedDict()
+
+    def _get_closest_type(self, obj, type_tree):
+        for cur_type, sub_tree in type_tree.items():
+            if isinstance(obj, cur_type):
+                sub_type = self._get_closest_type(obj, type_tree=sub_tree)
+                return cur_type if sub_type is None else sub_type
+        return None
+
+    def get_handler(self, op, obj, path=None, raise_exc=True):
+        """Resolve a handler against this frozen version.
+
+        Each ``(type(obj), op)`` pair is resolved against the
+        immutable type maps at most once; later calls are cache hits.
+        """
+        ret = False
+        obj_type = type(obj)
+        cache_key = (obj_type, op)
+        if cache_key not in self._type_cache:
+            type_map = self.get_type_map(op)
+            if type_map:
+                try:
+                    ret = type_map[obj_type]
+                except KeyError:
+                    type_tree = self._op_type_tree.get(op, {})
+                    closest = self._get_closest_type(obj, type_tree=type_tree)
+                    if closest is None:
+                        ret = False
+                    else:
+                        ret = type_map[closest]
+
+            if ret is False and raise_exc:
+                raise UnregisteredTarget(op, obj_type, type_map=type_map, path=path)
+
+            self._type_cache[cache_key] = ret
+        return self._type_cache[cache_key]
+
+    def get_bound_handler(self, op, obj, path=None):
+        """Return the handler for ``(type(obj), op)``, binding it on
+        first use so that subsequent rows of the same type reuse the
+        same callable without a registry lookup, cached or otherwise.
+        """
+        bind_key = (type(obj), op)
+        try:
+            return self._handler_bindings[bind_key]
+        except KeyError:
+            handler = self.get_handler(op, obj, path=path)
+            self._handler_bindings[bind_key] = handler
+            return handler
+
+    def register(self, target_type, **kwargs):
+        raise RuntimeError('cannot register on a frozen TargetRegistry snapshot')
+
+    def register_op(self, op_name, auto_func=None, exact=False):
+        raise RuntimeError('cannot register_op on a frozen TargetRegistry snapshot')
+
+
 class TargetRegistry:
     '''
     responsible for registration of target types for iteration
@@ -2001,11 +2111,31 @@ class TargetRegistry:
 
         self._op_auto_map = OrderedDict()  # op name to function that returns handler function
 
+        # memoized immutable snapshot of the current registration
+        # version; invalidated whenever a registration changes
+        self._frozen_snapshot = None
+
         self._register_builtin_ops()
 
         if register_default_types:
             self._register_default_types()
         return
+
+    def freeze(self):
+        """Return the immutable snapshot for this registration version.
+
+        The same snapshot is reused until the next :meth:`register` or
+        :meth:`register_op` call, so opening any number of streams on
+        the current version performs no per-stream registry copy.
+        """
+        if self._frozen_snapshot is None:
+            self._frozen_snapshot = _FrozenRegistry(self)
+        return self._frozen_snapshot
+
+    def get_bound_handler(self, op, obj, path=None):
+        # live registries keep the original per-call lookup behavior;
+        # only prepared streams get the frozen registry's binding memo
+        return self.get_handler(op, obj, path=path)
 
     def get_handler(self, op, obj, path=None, raise_exc=True):
         """for an operation and object **instance**, obj, return the
@@ -2127,6 +2257,7 @@ class TargetRegistry:
                 self._register_fuzzy_type(op_name, target_type)
 
         self._type_cache = {}  # reset type cache
+        self._frozen_snapshot = None  # registration version changed
 
         return
 
@@ -2174,6 +2305,7 @@ class TargetRegistry:
         self._op_type_map[op_name] = type_map
         self._op_type_tree[op_name] = type_tree
         self._op_auto_map[op_name] = auto_func
+        self._frozen_snapshot = None  # registration version changed
 
     def _register_builtin_ops(self):
         def _get_iterable_handler(type_obj):
@@ -2440,6 +2572,70 @@ def register_op(op_name, **kwargs):
     return
 
 
+class _PreparedSpec:
+    """A reusable, preparation-time form of a spec returned by
+    :meth:`Glommer.prepare`.
+
+    Preparing only validates ownership; no registration is copied.
+    The actual registration version is pinned each time a stream (or
+    glom call) is *opened*: that run resolves every handler through an
+    immutable snapshot of the preparing :class:`Glommer`'s registry as
+    it stands at that moment. Re-registering a type afterwards changes
+    later streams but never one already open, including a stream whose
+    lazy first item has not been pulled yet.
+
+    Snapshots are memoized per registration version, so opening a
+    stream does not copy the whole registry, and a snapshot's bound
+    handler lookup resolves each ``(type, op)`` pair only once; every
+    later row reuses the binding instead of re-entering handler
+    lookup.
+
+    A prepared spec is tied to its preparing Glommer. Used on a
+    different Glommer (or the module-level :func:`glom`), it runs the
+    underlying spec against that context's own current registration.
+    """
+    __slots__ = ('spec', 'glommer')
+
+    def __init__(self, glommer, spec):
+        self.glommer = glommer
+        self.spec = spec
+
+    def _open_scope(self, kwargs):
+        # pin the registration version at open time; the same snapshot
+        # is reused by every stream opened before the next registration
+        frozen = self.glommer.scope[TargetRegistry].freeze()
+        # flatten to a single map so glom()'s scope update can't let
+        # the Glommer's live registry shadow this frozen snapshot
+        base_scope = dict(self.glommer.scope)
+        base_scope[TargetRegistry] = frozen
+        base_scope[REGISTRY_LOOKUP] = frozen.get_bound_handler
+        base_scope.update(kwargs.pop('scope', None) or {})
+        return base_scope
+
+    def glom(self, target, **kwargs):
+        return glom(target, self.spec, scope=self._open_scope(kwargs), **kwargs)
+
+    def stream(self, target, **kwargs):
+        """Open a lazily-evaluated stream, a la :meth:`Glommer.stream`.
+
+        The registration version is pinned as this stream is opened,
+        before the first item is pulled, and stays fixed for its whole
+        lifetime.
+        """
+        result = glom(target, self.spec, scope=self._open_scope(kwargs), **kwargs)
+        return iter(result)
+
+    def glomit(self, target, scope):
+        # used only if a prepared spec reaches a glom context other
+        # than its preparing Glommer (e.g. module-level glom()); run
+        # the underlying spec against that context's own registration
+        return scope[glom](target, self.spec, scope)
+
+    def __repr__(self):
+        cn = self.__class__.__name__
+        return f'{cn}({bbrepr(self.spec)})'
+
+
 class Glommer:
     """The :class:`Glommer` type mostly serves to encapsulate type
     registration context so that advanced uses of glom don't need to
@@ -2505,7 +2701,67 @@ class Glommer:
         return
 
     def glom(self, target, spec, **kwargs):
-        return glom(target, spec, scope=self.scope, **kwargs)
+        if isinstance(spec, _PreparedSpec):
+            if spec.glommer is self:
+                return spec.glom(target, **kwargs)
+            # a prepared spec belongs to another Glommer; honor
+            # this Glommer's own (current) registration instead
+            spec = spec.spec
+        user_scope = kwargs.pop('scope', None)
+        scope = self.scope.new_child(user_scope) if user_scope else self.scope
+        return glom(target, spec, scope=scope, **kwargs)
+
+    def prepare(self, spec):
+        """Prepare *spec* for repeated, high-volume runs against this
+        Glommer's type registration.
+
+        The returned prepared spec can be passed to :meth:`glom` or
+        :meth:`stream` any number of times. Each run pins an immutable
+        snapshot of the type registry as it stands when that run is
+        opened, so later :meth:`register` calls never change a run once
+        it is open (including lazy streams whose first item has not
+        been pulled), while a run opened afterwards uses the new
+        registration. Snapshots are shared per registration version and
+        never copied per stream, and a rule's handler lookups (``Iter``
+        iteration and path access included) bind once per target type,
+        after which every row reuses the binding instead of looking the
+        handler up again.
+
+        >>> from glom import Iter
+        >>> glommer = Glommer()
+        >>> prepared = glommer.prepare(Iter().map('value'))
+        >>> list(glommer.stream([{'value': 1}, {'value': 2}], prepared))
+        [1, 2]
+        """
+        if isinstance(spec, _PreparedSpec):
+            if spec.glommer is self:
+                return spec
+            spec = spec.spec
+        return _PreparedSpec(self, spec)
+
+    def stream(self, target, spec, **kwargs):
+        """Run *spec* against *target* and return a lazy iterator over
+        the result, without pulling the first item.
+
+        Like :meth:`glom`, but intended for streaming specs built with
+        :class:`~glom.Iter`. A prepared spec pins the registration
+        version in effect when the stream is opened; a plain spec uses
+        this Glommer's current registration. The scope (e.g.
+        ``S.tenant``) is taken from this call's keyword arguments.
+
+        >>> from glom import Iter
+        >>> glommer = Glommer()
+        >>> out = glommer.stream(range(3), Iter(lambda t: t + 1))
+        >>> next(out), next(out), next(out)
+        (1, 2, 3)
+        """
+        if isinstance(spec, _PreparedSpec):
+            if spec.glommer is self:
+                return spec.stream(target, **kwargs)
+            # prepared for another Glommer: obey this one's own registry
+            spec = spec.spec
+        result = self.glom(target, spec, **kwargs)
+        return iter(result)
 
 
 class Fill:

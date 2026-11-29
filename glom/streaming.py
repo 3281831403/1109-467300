@@ -21,7 +21,9 @@ except ImportError:
 from boltons.iterutils import split_iter, chunked_iter, windowed_iter, unique_iter, first
 from boltons.funcutils import FunctionBuilder
 
-from .core import glom, T, STOP, SKIP, _MISSING, Path, TargetRegistry, Call, Spec, Pipe, S, bbrepr, format_invocation
+from .core import (glom, T, STOP, SKIP, _MISSING, Path, TargetRegistry, Call,
+                   Spec, Pipe, S, bbrepr, format_invocation,
+                   _get_registered_handler)
 from .matching import Check
 
 class Iter:
@@ -91,7 +93,7 @@ class Iter:
         return iter(iterator)
 
     def _iterate(self, target, scope):
-        iterate = scope[TargetRegistry].get_handler('iterate', target, path=scope[Path])
+        iterate = _get_registered_handler(scope, 'iterate', target, path=scope[Path])
         try:
             iterator = iterate(target)
         except Exception as e:

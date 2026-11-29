@@ -20,7 +20,8 @@ import operator
 from pprint import pprint
 
 from .core import Path, T, S, Spec, glom, UnregisteredTarget, GlomError, PathAccessError, UP
-from .core import TType, register_op, TargetRegistry, bbrepr, PathAssignError, arg_val, _assign_op
+from .core import (TType, register_op, TargetRegistry, bbrepr, PathAssignError,
+                   arg_val, _assign_op, _get_registered_handler)
 
 
 try:
@@ -302,7 +303,7 @@ class Delete:
                 if not self.ignore_missing:
                     raise PathDeleteError(e, self.path, arg)
         elif op == 'P':
-            _delete = scope[TargetRegistry].get_handler('delete', dest)
+            _delete = _get_registered_handler(scope, 'delete', dest)
             try:
                 _delete(dest, arg)
             except Exception as e:

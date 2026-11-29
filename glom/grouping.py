@@ -6,7 +6,8 @@ import random
 
 from boltons.typeutils import make_sentinel
 
-from .core import glom, MODE, SKIP, STOP, TargetRegistry, Path, T, BadSpec, _MISSING
+from .core import (glom, MODE, SKIP, STOP, TargetRegistry, Path, T, BadSpec,
+                   _MISSING, _get_registered_handler)
 
 
 ACC_TREE = make_sentinel('ACC_TREE')
@@ -30,7 +31,7 @@ have normal spec behavior.
 
 
 def target_iter(target, scope):
-    iterate = scope[TargetRegistry].get_handler('iterate', target, path=scope[Path])
+    iterate = _get_registered_handler(scope, 'iterate', target, path=scope[Path])
 
     try:
         iterator = iterate(target)
