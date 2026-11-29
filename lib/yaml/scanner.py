@@ -29,6 +29,11 @@ __all__ = ['Scanner', 'ScannerError']
 from .error import MarkedYAMLError
 from .tokens import *
 
+# Maximum number of scalar characters forwarded to a streaming binary sink in
+# one chunk. Keeps the extra memory per long line bounded independently of the
+# total attachment size.
+_BINARY_STREAM_CHUNK = 4096
+
 class ScannerError(MarkedYAMLError):
     pass
 
@@ -89,6 +94,11 @@ class Scanner:
         # We emit the KEY token before all keys, so when we find a potential
         # simple key, we try to locate the corresponding ':' indicator.
         # Simple keys should be limited to a single line and 1024 characters.
+
+        # Optional opt-in hook for streaming block ``!!binary`` scalars. When
+        # unset (the default, including every standard Loader) scanning behaves
+        # exactly as before.
+        self.binary_stream = None
 
         # Can a simple key start at the current position? A simple key may
         # start:
@@ -645,6 +655,12 @@ class Scanner:
         # Reset possible simple key on the current level.
         self.remove_possible_simple_key()
 
+        # When a binary streaming hook is armed for this field, the scalar is
+        # consumed incrementally and never materialized as a token value.
+        if self.binary_stream is not None:
+            self.tokens.append(self.scan_streaming_block_scalar(style))
+            return
+
         # Scan and add SCALAR.
         self.tokens.append(self.scan_block_scalar(style))
 
@@ -1047,6 +1063,80 @@ class Scanner:
 
         # We are done.
         return ScalarToken(''.join(chunks), False, start_mark, end_mark,
+                style)
+
+    def scan_streaming_block_scalar(self, style):
+        # A block scalar consumed straight into the armed ``binary_stream``
+        # sink. The scalar text is forwarded one logical line at a time without
+        # ever being joined into a single string, so the retained memory stays
+        # bounded regardless of the attachment size. The scanner state is moved
+        # identically to ``scan_block_scalar``; only the destination of the
+        # content differs.
+
+        folded = style == '>'
+        stream = self.binary_stream
+        stream.claim()
+        start_mark = self.get_mark()
+
+        # Scan the header.
+        self.forward()
+        chomping, increment = self.scan_block_scalar_indicators(start_mark)
+        self.scan_block_scalar_ignored_line(start_mark)
+
+        # Determine the indentation level and go to the first non-empty line.
+        min_indent = self.indent+1
+        if min_indent < 1:
+            min_indent = 1
+        if increment is None:
+            breaks, max_indent, end_mark = self.scan_block_scalar_indentation()
+            indent = max(min_indent, max_indent)
+        else:
+            indent = min_indent+increment-1
+            breaks, end_mark = self.scan_block_scalar_breaks(indent)
+        line_break = ''
+
+        # Scan the inner part of the block scalar.
+        while self.column == indent and self.peek() != '\0':
+            for chunk in breaks:
+                stream.receive_text(chunk)
+            leading_non_space = self.peek() not in ' \t'
+            line_mark = self.get_mark()
+            length = 0
+            while self.peek(length) not in '\0\r\n\x85\u2028\u2029':
+                length += 1
+            # Forward the line in bounded chunks so a single very long line is
+            # never materialized as one extra string on top of the reader buffer.
+            remaining = length
+            first_chunk = True
+            while remaining:
+                size = min(_BINARY_STREAM_CHUNK, remaining)
+                stream.receive_text(
+                        self.prefix(size),
+                        line_mark if first_chunk else None)
+                self.forward(size)
+                remaining -= size
+                first_chunk = False
+            line_break = self.scan_line_break()
+            breaks, end_mark = self.scan_block_scalar_breaks(indent)
+            if self.column == indent and self.peek() != '\0':
+                if folded and line_break == '\n'    \
+                        and leading_non_space and self.peek() not in ' \t':
+                    if not breaks:
+                        stream.receive_text(' ')
+                else:
+                    stream.receive_text(line_break)
+            else:
+                break
+
+        # Chomp the tail.
+        if chomping is not False:
+            stream.receive_text(line_break)
+        if chomping is True:
+            for chunk in breaks:
+                stream.receive_text(chunk)
+
+        # We are done.
+        return ScalarToken(stream.scalar_value(), False, start_mark, end_mark,
                 style)
 
     def scan_block_scalar_indicators(self, start_mark):

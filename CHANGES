@@ -5,6 +5,12 @@ For a complete changelog, see:
 
 7.0.0.dev0 (TBD)
 
+* Add an opt-in, field-gated streaming hand-off for embedded ``!!binary``
+  scalars (`yaml.safe_load_attachments`, `yaml.SafeAttachmentLoader`). Selected
+  block binary fields are decoded in bounded chunks into caller-managed
+  artifacts with incremental hashing and source-located base64 errors; all
+  other loaders and unselected fields keep the existing in-memory ``bytes``
+  behaviour.
 * TBD
 
 6.0.2 (2024-08-06)

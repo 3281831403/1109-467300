@@ -270,6 +270,23 @@ class Parser:
     def parse_block_node_or_indentless_sequence(self):
         return self.parse_node(block=True, indentless_sequence=True)
 
+    def _resolve_node_tag(self, tag, start_mark, tag_mark):
+        handle, suffix = tag
+        if handle is not None:
+            if handle not in self.tag_handles:
+                raise ParserError("while parsing a node", start_mark,
+                        "found undefined tag handle %r" % handle,
+                        tag_mark)
+            return self.tag_handles[handle]+suffix
+        return suffix
+
+    def _gate_binary_stream(self, resolved_tag):
+        # An armed streaming sink only consumes an explicit block binary
+        # scalar. Any other node is scanned through the normal, in-memory path.
+        if getattr(self, 'binary_stream', None) is not None \
+                and resolved_tag != 'tag:yaml.org,2002:binary':
+            self.binary_stream = None
+
     def parse_node(self, block=False, indentless_sequence=False):
         if self.check_token(AliasToken):
             token = self.get_token()
@@ -289,29 +306,33 @@ class Parser:
                     tag_mark = token.start_mark
                     end_mark = token.end_mark
                     tag = token.value
+                # Resolve the tag before any lookahead that would eagerly scan
+                # a block scalar, so a non-binary sink is disarmed in time.
+                if tag is not None:
+                    tag = self._resolve_node_tag(tag, start_mark, tag_mark)
+                    self._gate_binary_stream(tag)
             elif self.check_token(TagToken):
                 token = self.get_token()
                 start_mark = tag_mark = token.start_mark
                 end_mark = token.end_mark
                 tag = token.value
+                # Resolve before the anchor lookahead below, which may scan the
+                # block scalar of this node.
+                tag = self._resolve_node_tag(tag, start_mark, tag_mark)
+                self._gate_binary_stream(tag)
                 if self.check_token(AnchorToken):
                     token = self.get_token()
                     end_mark = token.end_mark
                     anchor = token.value
-            if tag is not None:
-                handle, suffix = tag
-                if handle is not None:
-                    if handle not in self.tag_handles:
-                        raise ParserError("while parsing a node", start_mark,
-                                "found undefined tag handle %r" % handle,
-                                tag_mark)
-                    tag = self.tag_handles[handle]+suffix
-                else:
-                    tag = suffix
             #if tag == '!':
             #    raise ParserError("while parsing a node", start_mark,
             #            "found non-specific tag '!'", tag_mark,
             #            "Please check 'http://pyyaml.org/wiki/YAMLNonSpecificTag' and share your opinion.")
+            # No explicit tag means the scalar cannot be binary (binary is only
+            # produced by an explicit !!binary), so disarm before the scalar is
+            # fetched by lookahead.
+            if tag is None:
+                self._gate_binary_stream(None)
             if start_mark is None:
                 start_mark = end_mark = self.peek_token().start_mark
             event = None
