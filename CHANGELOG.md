@@ -9,6 +9,8 @@ scheme (`YY.MINOR.MICRO`).
 
 _(unreleased)_
 
+- Added optional handoff support to [`typeutils.make_sentinel`][typeutils.make_sentinel] via the new `registry` argument and [`typeutils.SentinelRegistry`][typeutils.SentinelRegistry], so sentinels restored from interchange checkpoints compare with `is` against later plugin declarations
+- Added [`typeutils.SentinelFormat`][typeutils.SentinelFormat], [`typeutils.HandoffConvention`][typeutils.HandoffConvention], and [`typeutils.HandoffRecord`][typeutils.HandoffRecord] for receiving, splitting, merging, and exporting records whose sentinel fields survive cross-process handoff, with `HandoffError`, `UnknownFormatError`, `UnknownMarkerError`, `MergeConflictError`, and `MergeBaseError`
 - Added `key` and `reverse` support to [`listutils.BarrelList.sort`][listutils.BarrelList.sort] ([#550](https://github.com/mahmoud/boltons/pull/550))
 - Added `start` and `stop` support to [`listutils.BarrelList.index`][listutils.BarrelList.index] ([#592](https://github.com/mahmoud/boltons/pull/592))
 - Added timezone suffix support (`Z`, `+HH:MM`, `-HHMM`, optional seconds) to [`timeutils.isoparse`][timeutils.isoparse], returning aware datetimes so aware `isoformat()` output round-trips ([#594](https://github.com/mahmoud/boltons/pull/594))
@@ -1439,3 +1441,8 @@ added in this release.
 [urlutils.URL.navigate]: https://boltons.readthedocs.io/en/latest/urlutils.html#boltons.urlutils.URL.navigate
 [urlutils.register_scheme]: https://boltons.readthedocs.io/en/latest/urlutils.html#boltons.urlutils.register_scheme
 [dictutils.OrderedMultiDict.update_extend]: https://boltons.readthedocs.io/en/latest/dictutils.html#boltons.dictutils.OrderedMultiDict.update_extend
+[typeutils.make_sentinel]: https://boltons.readthedocs.io/en/latest/typeutils.html#boltons.typeutils.make_sentinel
+[typeutils.SentinelRegistry]: https://boltons.readthedocs.io/en/latest/typeutils.html#boltons.typeutils.SentinelRegistry
+[typeutils.SentinelFormat]: https://boltons.readthedocs.io/en/latest/typeutils.html#boltons.typeutils.SentinelFormat
+[typeutils.HandoffConvention]: https://boltons.readthedocs.io/en/latest/typeutils.html#boltons.typeutils.HandoffConvention
+[typeutils.HandoffRecord]: https://boltons.readthedocs.io/en/latest/typeutils.html#boltons.typeutils.HandoffRecord
