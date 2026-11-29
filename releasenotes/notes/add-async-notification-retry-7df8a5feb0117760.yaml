@@ -1,0 +1,21 @@
+---
+features:
+  - |
+    ``AsyncRetrying`` gains an optional notification-driven supplementary read
+    mode. Passing a ``NotificationRetry`` (backed by a shared
+    ``NotificationBus``) as the new ``notification`` argument lets each
+    collection call wait for notifications on its own partitions instead of
+    always sleeping for the whole wait window.
+
+    Notifications carry a partition and a monotonically increasing sequence,
+    and reads acknowledge the highest sequence they actually found via a
+    ``ReadReceipt`` (even when the read comes back empty). Each call tracks
+    notifications independently: a published notification stays available to
+    calls that start waiting later, can release at most one early read per
+    call, and can no longer do so once that sequence (or higher) has been
+    observed. When no notification arrives, the read still runs once the wait
+    limit is reached; a notification already published at the limit instant
+    takes precedence over the timeout. Every released read records on the
+    ``RetryCallState`` whether it was triggered by a specific notification or
+    by the timeout, and the existing ``stop`` rules still decide whether
+    another read follows.

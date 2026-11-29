@@ -737,6 +737,59 @@ You can use alternative event loops by passing the correct sleep function:
     async def my_async_trio_function_with_sleep():
         ...
 
+Notification-driven supplementary reads
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When a directory (or similar) service notifies you that a partition may hold
+new data, waiting for the whole retry window can make a read land on a stale
+replica. ``AsyncRetrying`` accepts an optional ``notification`` argument that
+lets each collection call wait for *its own* partitions: a read starts as soon
+as a relevant notification is published, and otherwise still runs once the
+wait limit is reached.
+
+A :class:`~tenacity.asyncio.NotificationBus` is shared between calls and keeps
+every notification it has seen, so a notification published before a call
+started waiting is still available to it. Notifications carry a partition and
+a monotonically increasing sequence. Each call tracks the notifications it has
+already used on its own, so one call consuming a notification never affects
+another call, and within a single call a notification can release at most one
+early read. Once the read source reports that sequence (or a higher one) via a
+:class:`~tenacity.asyncio.ReadReceipt`, that notification can no longer release
+a read ahead of the limit.
+
+.. code-block:: python
+
+    from tenacity import retry, retry_if_result, stop_after_attempt
+    from tenacity.asyncio import NotificationBus, NotificationRetry, ReadReceipt
+    from tenacity.wait import wait_fixed
+
+    bus = NotificationBus()
+
+    # "west" was last observed at sequence 7 by a previous poll.
+    notification = NotificationRetry(
+        bus, partitions=["west"], initial_observed={"west": 7}
+    )
+
+    @retry(
+        stop=stop_after_attempt(5),
+        wait=wait_fixed(5),
+        retry=retry_if_result(lambda receipt: True),
+        notification=notification,
+    )
+    async def collect() -> ReadReceipt:
+        # The read source always returns a receipt with the highest sequence it
+        # actually found, even when the read comes back empty.
+        return ReadReceipt(await read_partition("west"))
+
+    # Elsewhere, the directory service publishes notices.
+    bus.publish("west", 8)
+
+The trigger of each supplementary read — the exact notification, or the
+wait-limit timeout — is recorded on the ``retry_state`` as
+``notification_trigger``, so a read can always be traced back to what released
+it. Waiting for a notification and re-sending one do not consume an attempt;
+the configured ``stop`` rule alone decides whether another read follows.
+
 Generators
 ~~~~~~~~~~
 

@@ -82,3 +82,13 @@ Those functions can be used as the `wait` keyword argument of
 
 .. automodule:: tenacity.wait
    :members:
+
+Async Notification Functions
+-----------------------------
+
+Those classes back the optional notification-driven supplementary read mode of
+:class:`tenacity.AsyncRetrying`, passed through its ``notification`` keyword
+argument.
+
+.. automodule:: tenacity.asyncio.notify
+   :members:

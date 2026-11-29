@@ -34,6 +34,14 @@ from tenacity import (
 )
 from tenacity._utils import override
 
+from .notify import (
+    NotificationBus,
+    NotificationRetry,
+    NotificationTrigger,
+    PartitionNotification,
+    ReadReceipt,
+)
+
 # Import all built-in retry strategies for easier usage.
 from .retry import (
     RetryBaseT,
@@ -44,14 +52,26 @@ from .retry import (
 )
 
 if t.TYPE_CHECKING:
+    if sys.version_info >= (3, 11):
+        from typing import Self
+    else:
+        from typing_extensions import Self
+
     from tenacity.retry import RetryBaseT as SyncRetryBaseT
     from tenacity.stop import StopBaseT
     from tenacity.wait import WaitBaseT
+
+    from .notify import NotificationRetrySession
 
 WrappedFnReturnT = t.TypeVar("WrappedFnReturnT")
 WrappedFn = t.TypeVar("WrappedFn", bound=t.Callable[..., t.Awaitable[t.Any]])
 P = t.ParamSpec("P")
 R = t.TypeVar("R")
+
+# The very same sentinel as ``tenacity._unset``, but fetched through the
+# package dict so mypy does not have to resolve the private name across the
+# circular parent/submodule import.
+_UNSET: t.Final[object] = tenacity.__dict__["_unset"]
 
 
 def _portable_async_sleep(seconds: float) -> t.Awaitable[None]:
@@ -93,6 +113,7 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        notification: NotificationRetry | None = None,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -108,6 +129,73 @@ class AsyncRetrying(BaseRetrying):
             name=name,
             enabled=enabled,
         )
+        self.notification = notification
+
+    @override
+    def copy(
+        self,
+        sleep: t.Any = _UNSET,
+        stop: t.Any = _UNSET,
+        wait: t.Any = _UNSET,
+        retry: t.Any = _UNSET,
+        before: t.Any = _UNSET,
+        after: t.Any = _UNSET,
+        before_sleep: t.Any = _UNSET,
+        reraise: t.Any = _UNSET,
+        retry_error_cls: t.Any = _UNSET,
+        retry_error_callback: t.Any = _UNSET,
+        name: t.Any = _UNSET,
+        enabled: t.Any = _UNSET,
+        notification: NotificationRetry | None | object = _UNSET,
+    ) -> "Self":
+        new = t.cast(
+            "AsyncRetrying",
+            super().copy(
+                sleep=sleep,
+                stop=stop,
+                wait=wait,
+                retry=retry,
+                before=before,
+                after=after,
+                before_sleep=before_sleep,
+                reraise=reraise,
+                retry_error_cls=retry_error_cls,
+                retry_error_callback=retry_error_callback,
+                name=name,
+                enabled=enabled,
+            ),
+        )
+        new.notification = (
+            self.notification
+            if notification is _UNSET
+            else t.cast("NotificationRetry | None", notification)
+        )
+        return t.cast("Self", new)
+
+    def _begin_notification_session(self) -> None:
+        if self.notification is not None:
+            self._local.notification_session = self.notification.start_session()
+
+    def _notification_session(self) -> "NotificationRetrySession | None":
+        return getattr(self._local, "notification_session", None)
+
+    async def _await_sleep(self, do: "DoSleep", retry_state: "RetryCallState") -> None:
+        session = self._notification_session()
+        if session is None:
+            await self.sleep(do)  # type: ignore[misc]
+            return
+        trigger = await session.wait(float(do))
+        # Expose the trigger on the retry state so the upcoming read can be
+        # traced to the exact notification, or to a wait-limit timeout.
+        retry_state.notification_trigger = trigger
+
+    def _record_outcome(self, retry_state: "RetryCallState") -> None:
+        # Record the receipt of the read that just finished, before the next
+        # wait. Runs before prepare_for_next_attempt() clears the outcome.
+        session = self._notification_session()
+        outcome = retry_state.outcome
+        if session is not None and outcome is not None and not outcome.failed:
+            session.record(outcome.result())
 
     @override
     async def __call__(  # type: ignore[override]
@@ -120,6 +208,7 @@ class AsyncRetrying(BaseRetrying):
             return fn(*args, **kwargs)  # type: ignore[return-value]
 
         self.begin()
+        self._begin_notification_session()
 
         retry_state = RetryCallState(retry_object=self, fn=fn, args=args, kwargs=kwargs)
         while True:
@@ -135,8 +224,9 @@ class AsyncRetrying(BaseRetrying):
                 else:
                     retry_state.set_result(result)
             elif isinstance(do, DoSleep):
+                self._record_outcome(retry_state)
                 retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
+                await self._await_sleep(do, retry_state)
             else:
                 return do  # type: ignore[no-any-return]
 
@@ -182,6 +272,7 @@ class AsyncRetrying(BaseRetrying):
             return self
 
         self.begin()
+        self._begin_notification_session()
         self._retry_state = RetryCallState(self, fn=None, args=(), kwargs={})
         return self
 
@@ -202,8 +293,9 @@ class AsyncRetrying(BaseRetrying):
             if isinstance(do, DoAttempt):
                 return AttemptManager(retry_state=self._retry_state)
             if isinstance(do, DoSleep):
+                self._record_outcome(self._retry_state)
                 self._retry_state.prepare_for_next_attempt()
-                await self.sleep(do)  # type: ignore[misc]
+                await self._await_sleep(do, self._retry_state)
             else:
                 raise StopAsyncIteration
 
@@ -241,6 +333,11 @@ class AsyncRetrying(BaseRetrying):
 
 __all__ = [
     "AsyncRetrying",
+    "NotificationBus",
+    "NotificationRetry",
+    "NotificationTrigger",
+    "PartitionNotification",
+    "ReadReceipt",
     "WrappedFn",
     "retry_all",
     "retry_any",

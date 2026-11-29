@@ -620,6 +620,12 @@ class RetryCallState:
         self.next_action: RetryAction | None = None
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
+        #: For AsyncRetrying notification-driven supplementary reads: the
+        #: trigger (a notification or the wait-limit timeout) that released the
+        #: current attempt. ``None`` for ordinary retrying or the first attempt.
+        #: Kept untyped here so the core package stays independent of the
+        #: asyncio notification module.
+        self.notification_trigger: t.Any = None
 
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
@@ -749,6 +755,7 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    notification: "tasyncio.NotificationRetry | None" = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
