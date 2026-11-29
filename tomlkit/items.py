@@ -2109,6 +2109,31 @@ class Table(AbstractTable):
             if hasattr(child, "invalidate_display_name"):
                 child.invalidate_display_name()
 
+    def normalize_projection(self, *args: Any, **options: Any) -> Table:
+        """Normalize this table's ``columns``/``casts`` projection in place.
+
+        See :func:`tomlkit.normalize_projection` for the accepted arguments.
+        """
+        from tomlkit.projection import normalize_projection
+
+        return normalize_projection(self, *args, **options)
+
+    def reorder_projection(self, *args: Any, **options: Any) -> Table:
+        """Alias for :meth:`normalize_projection`."""
+        return self.normalize_projection(*args, **options)
+
+    def reorder_columns(self, *args: Any, **options: Any) -> Table:
+        """Alias for :meth:`normalize_projection`."""
+        return self.normalize_projection(*args, **options)
+
+    def organize_projection(self, *args: Any, **options: Any) -> Table:
+        """Alias for :meth:`normalize_projection`."""
+        return self.normalize_projection(*args, **options)
+
+    def normalize_columns(self, *args: Any, **options: Any) -> Table:
+        """Alias for :meth:`normalize_projection`."""
+        return self.normalize_projection(*args, **options)
+
     def _getstate(
         self, protocol: int = 3
     ) -> tuple[container.Container, Trivia, bool, bool | None, str | None, str | None]:

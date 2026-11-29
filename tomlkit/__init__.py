@@ -17,8 +17,16 @@ from tomlkit.api import key_value
 from tomlkit.api import load
 from tomlkit.api import loads
 from tomlkit.api import nl
+from tomlkit.api import normalize_projection
+from tomlkit.api import normalize_projection_order
+from tomlkit.api import normalize_table_projection
+from tomlkit.api import organize_table_projection
 from tomlkit.api import parse
 from tomlkit.api import register_encoder
+from tomlkit.api import reorder_projection
+from tomlkit.api import reorder_table
+from tomlkit.api import reorder_table_columns
+from tomlkit.api import reorder_table_projection
 from tomlkit.api import string
 from tomlkit.api import table
 from tomlkit.api import time
@@ -48,8 +56,16 @@ __all__ = [
     "load",
     "loads",
     "nl",
+    "normalize_projection",
+    "normalize_projection_order",
+    "normalize_table_projection",
+    "organize_table_projection",
     "parse",
     "register_encoder",
+    "reorder_projection",
+    "reorder_table",
+    "reorder_table_columns",
+    "reorder_table_projection",
     "string",
     "table",
     "time",

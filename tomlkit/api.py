@@ -37,6 +37,14 @@ from tomlkit.items import Trivia
 from tomlkit.items import Whitespace
 from tomlkit.items import item as item
 from tomlkit.parser import Parser
+from tomlkit.projection import normalize_projection as normalize_projection
+from tomlkit.projection import normalize_projection_order as normalize_projection_order
+from tomlkit.projection import normalize_table_projection as normalize_table_projection
+from tomlkit.projection import organize_table_projection as organize_table_projection
+from tomlkit.projection import reorder_projection as reorder_projection
+from tomlkit.projection import reorder_table as reorder_table
+from tomlkit.projection import reorder_table_columns as reorder_table_columns
+from tomlkit.projection import reorder_table_projection as reorder_table_projection
 from tomlkit.toml_document import TOMLDocument as TOMLDocument
 
 

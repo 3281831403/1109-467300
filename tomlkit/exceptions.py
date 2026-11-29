@@ -232,3 +232,28 @@ class ConvertError(TypeError, ValueError, TOMLKitError):
     It should be a TypeError, but due to historical reasons
     it needs to subclass ValueError as well.
     """
+
+
+class ProjectionError(ValueError, TOMLKitError):
+    """Base error for projection/column normalization failures."""
+
+
+class ProjectionColumnError(ProjectionError, KeyError):
+    """A referenced column or projection array is missing or invalid."""
+
+
+class ProjectionConflictError(ProjectionError):
+    """The fixed column positions conflict with the requested ordering."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        group: str | None = None,
+        column: str | None = None,
+        position: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.group = group
+        self.column = column
+        self.position = position

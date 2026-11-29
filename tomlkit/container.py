@@ -1038,6 +1038,21 @@ class Container(_CustomDict):  # type: ignore[type-arg]
     def _getstate(self, protocol: int) -> tuple[bool]:
         return (self._parsed,)
 
+    def normalize_projection(self, *args: Any, **options: Any) -> Table:
+        """Normalize a regular table's ``columns``/``casts`` projection in place.
+
+        The table can be selected with a dotted path (``"source.orders"`` or
+        ``["source", "orders"]``) or passed as the first positional argument.
+        See :func:`tomlkit.normalize_projection` for the remaining arguments.
+        """
+        from tomlkit.projection import normalize_projection
+
+        return normalize_projection(self, *args, **options)
+
+    def reorder_projection(self, *args: Any, **options: Any) -> Table:
+        """Alias for :meth:`normalize_projection`."""
+        return self.normalize_projection(*args, **options)
+
     def __reduce__(self) -> tuple[type, tuple[bool], tuple[Any, ...]]:
         return self.__reduce_ex__(2)
 
