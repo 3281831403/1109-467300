@@ -82,3 +82,13 @@ Those functions can be used as the `wait` keyword argument of
 
 .. automodule:: tenacity.wait
    :members:
+
+Schedule Functions
+------------------
+
+A schedule constrains *when* a supplementary attempt may start, independently
+of the backoff computed by a wait function. It can be passed as the `schedule`
+keyword argument of :py:func:`tenacity.retry`.
+
+.. automodule:: tenacity.schedule
+   :members:

@@ -45,6 +45,7 @@ from .retry import (
 
 if t.TYPE_CHECKING:
     from tenacity.retry import RetryBaseT as SyncRetryBaseT
+    from tenacity.schedule import retry_schedule
     from tenacity.stop import StopBaseT
     from tenacity.wait import WaitBaseT
 
@@ -93,6 +94,7 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        schedule: "retry_schedule | None" = None,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -107,6 +109,7 @@ class AsyncRetrying(BaseRetrying):
             retry_error_callback=retry_error_callback,
             name=name,
             enabled=enabled,
+            schedule=schedule,
         )
 
     @override
@@ -134,6 +137,8 @@ class AsyncRetrying(BaseRetrying):
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
                     retry_state.set_result(result)
+            elif isinstance(do, tenacity.DoScheduleSleep):
+                await self.sleep(do)  # type: ignore[misc]
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 await self.sleep(do)  # type: ignore[misc]
@@ -164,11 +169,35 @@ class AsyncRetrying(BaseRetrying):
         )
 
     @override
+    async def _gate_or_attempt(  # type: ignore[override]
+        self, retry_state: "RetryCallState"
+    ) -> "tenacity.DoAttempt | tenacity.DoScheduleSleep":
+        decision = self._schedule_gate(retry_state)
+        if isinstance(decision, tenacity.DoScheduleSleep):
+            return decision
+        if self.before is not None:
+            await _utils.wrap_to_async_func(self.before)(retry_state)
+        # The before hook can burn the rest of the window: re-check the clock
+        # before committing to a real attempt.
+        return self._schedule_gate(retry_state)
+
+    @override
+    async def _on_window_unavailable(self, retry_state: "RetryCallState") -> t.Any:
+        if self.retry_error_callback is not None:
+            return await _utils.wrap_to_async_func(self.retry_error_callback)(
+                retry_state
+            )
+        return super()._on_window_unavailable(retry_state)
+
+    @override
     async def iter(self, retry_state: "RetryCallState") -> DoAttempt | DoSleep | t.Any:
         self._begin_iter(retry_state)
         result = None
-        for action in self.iter_state.actions:
-            result = await action(retry_state)
+        try:
+            for action in self.iter_state.actions:
+                result = await action(retry_state)
+        except tenacity.WindowUnavailable:
+            return await self._on_window_unavailable(retry_state)
         return result
 
     @override
@@ -199,9 +228,11 @@ class AsyncRetrying(BaseRetrying):
             do = await self.iter(retry_state=self._retry_state)
             if do is None:
                 raise StopAsyncIteration
-            if isinstance(do, DoAttempt):
+            if isinstance(do, tenacity.DoScheduleSleep):
+                await self.sleep(do)  # type: ignore[misc]
+            elif isinstance(do, DoAttempt):
                 return AttemptManager(retry_state=self._retry_state)
-            if isinstance(do, DoSleep):
+            elif isinstance(do, DoSleep):
                 self._retry_state.prepare_for_next_attempt()
                 await self.sleep(do)  # type: ignore[misc]
             else:

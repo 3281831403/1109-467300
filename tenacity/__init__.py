@@ -58,6 +58,9 @@ from .retry import (
     retry_unless_exception_type,
 )
 
+# Import the windowed retry schedule for easier usage.
+from .schedule import WindowUnavailable, intersect_windows, retry_schedule
+
 # Import all built-in stop strategies for easier usage.
 from .stop import (
     stop_after_attempt,
@@ -107,6 +110,7 @@ if t.TYPE_CHECKING:
 
     from . import asyncio as tasyncio
     from .retry import RetryBaseT
+    from .schedule import retry_schedule as RetryScheduleT
     from .stop import StopBaseT
     from .wait import WaitBaseT
 
@@ -146,6 +150,15 @@ class DoAttempt:
 
 class DoSleep(float):
     pass
+
+
+class DoScheduleSleep(DoSleep):
+    """A nap that rebooks an attempt inside a scheduled window.
+
+    Unlike a regular :class:`DoSleep`, this does not advance the attempt
+    counter or clear the current outcome: rebooking a missed window is not a
+    retry, it is just waiting for the next legal slot.
+    """
 
 
 class BaseAction:
@@ -270,6 +283,7 @@ class BaseRetrying(ABC):
         retry_error_callback: t.Callable[["RetryCallState"], t.Any] | None = None,
         name: str | None = None,
         enabled: bool = True,
+        schedule: "RetryScheduleT | None" = None,
     ) -> None:
         self.sleep = sleep
         self.stop = stop
@@ -284,6 +298,7 @@ class BaseRetrying(ABC):
         self.retry_error_callback = retry_error_callback
         self._name = name
         self.enabled = enabled
+        self.schedule = schedule
 
     def copy(
         self,
@@ -301,6 +316,7 @@ class BaseRetrying(ABC):
         | None = _unset,
         name: str | object | None = _unset,
         enabled: bool | object = _unset,
+        schedule: "RetryScheduleT | None | object" = _unset,
     ) -> "Self":
         """Copy this object with some parameters changed if needed."""
         return self.__class__(
@@ -318,6 +334,7 @@ class BaseRetrying(ABC):
             ),
             name=_first_set(name, self._name),
             enabled=_first_set(enabled, self.enabled),
+            schedule=_first_set(schedule, self.schedule),
         )
 
     # No @override: object.__getstate__ only exists from Python 3.11 on.
@@ -429,6 +446,63 @@ class BaseRetrying(ABC):
     def _run_wait(self, retry_state: "RetryCallState") -> None:
         retry_state.upcoming_sleep = self.wait(retry_state)
 
+    def _run_schedule(self, retry_state: "RetryCallState") -> None:
+        # The wait strategy's backoff decides how long we would *like* to wait;
+        # the schedule decides the earliest clock time at which the next real
+        # attempt is actually allowed to start.
+        schedule = t.cast("retry_schedule", self.schedule)
+        now = schedule.clock()
+        earliest = now + retry_state.upcoming_sleep
+        retry_state.scheduled_start = schedule.next_start(earliest)
+        retry_state.upcoming_sleep = retry_state.scheduled_start - now
+        self.statistics["scheduled_start"] = retry_state.scheduled_start
+
+    def _schedule_gate(
+        self, retry_state: "RetryCallState"
+    ) -> DoAttempt | DoScheduleSleep:
+        # Gate run after waking up (and after the `before` hook): the clock may
+        # have advanced past the window the worker slept for. A miss rebooks the
+        # next attempt and never counts as a retry. Raises WindowUnavailable
+        # when no later window can host the attempt.
+        schedule = t.cast("retry_schedule", self.schedule)
+        now = schedule.clock()
+        if schedule.is_legal_now(now):
+            return DoAttempt()
+        target = schedule.next_start(now)
+        delay = target - now
+        retry_state.scheduled_start = target
+        retry_state.idle_for += delay
+        self.statistics["idle_for"] += delay
+        self.statistics["scheduled_start"] = target
+        self.statistics["schedule_rebooks"] = (
+            self.statistics.get("schedule_rebooks", 0) + 1
+        )
+        return DoScheduleSleep(delay)
+
+    def _gate_or_attempt(
+        self, retry_state: "RetryCallState"
+    ) -> DoAttempt | DoScheduleSleep:
+        decision = self._schedule_gate(retry_state)
+        if isinstance(decision, DoScheduleSleep):
+            return decision
+        if self.before is not None:
+            self.before(retry_state)
+        # The before hook can burn the rest of the window: re-check the clock
+        # before committing to a real attempt.
+        return self._schedule_gate(retry_state)
+
+    def _on_window_unavailable(self, retry_state: "RetryCallState") -> t.Any:
+        # No legal window remains (or the deadline passed): terminate while
+        # preserving the last real attempt's error, rather than surfacing the
+        # internal scheduling failure.
+        fut = retry_state.last_outcome or retry_state.outcome
+        if self.retry_error_callback is not None:
+            return self.retry_error_callback(retry_state)
+        retry_exc = self.retry_error_cls(t.cast("Future", fut))
+        if self.reraise:
+            retry_exc.reraise()
+        raise retry_exc from t.cast("Future", fut).exception()
+
     def _run_stop(self, retry_state: "RetryCallState") -> None:
         self.statistics["delay_since_first_attempt"] = retry_state.seconds_since_start
         self.iter_state.stop_run_result = self.stop(retry_state)
@@ -436,15 +510,31 @@ class BaseRetrying(ABC):
     def iter(self, retry_state: "RetryCallState") -> DoAttempt | DoSleep | t.Any:
         self._begin_iter(retry_state)
         result = None
-        for action in self.iter_state.actions:
-            result = action(retry_state)
+        try:
+            for action in self.iter_state.actions:
+                result = action(retry_state)
+        except WindowUnavailable:
+            return self._on_window_unavailable(retry_state)
         return result
 
     def _begin_iter(self, retry_state: "RetryCallState") -> None:
         self.iter_state.reset()
 
         fut = retry_state.outcome
+        if fut is not None:
+            # Retain the most recent real attempt across rebooking naps so the
+            # schedule can terminate with a meaningful last error.
+            retry_state.last_outcome = fut
         if fut is None:
+            # The schedule constrains supplementary attempts (retries); the
+            # very first call runs immediately, exactly like an unscheduled
+            # retry object.
+            if self.schedule is not None and retry_state.attempt_number > 1:
+                # The worker may have woken up after the window ended, or the
+                # `before` hook below may burn the remaining time. Re-check the
+                # clock against the schedule before every real retry.
+                self._add_action_func(self._gate_or_attempt)
+                return
             if self.before is not None:
                 self._add_action_func(self.before)
             self._add_action_func(lambda rs: DoAttempt())
@@ -466,6 +556,8 @@ class BaseRetrying(ABC):
             self._add_action_func(self.after)
 
         self._add_action_func(self._run_wait)
+        if self.schedule is not None:
+            self._add_action_func(self._run_schedule)
         self._add_action_func(self._run_stop)
         self._add_action_func(self._post_stop_check_actions)
 
@@ -514,6 +606,10 @@ class BaseRetrying(ABC):
             do = self.iter(retry_state=retry_state)
             if isinstance(do, DoAttempt):
                 yield AttemptManager(retry_state=retry_state)
+            elif isinstance(do, DoScheduleSleep):
+                # Rebooking nap: no attempt happens, so the attempt counter and
+                # outcome of the next iteration must stay untouched.
+                self.sleep(do)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
@@ -555,6 +651,8 @@ class Retrying(BaseRetrying):
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
                     retry_state.set_result(result)
+            elif isinstance(do, DoScheduleSleep):
+                self.sleep(do)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
@@ -612,6 +710,10 @@ class RetryCallState:
         self.attempt_number: int = 1
         #: Last outcome (result or exception) produced by the function
         self.outcome: Future | None = None
+        #: The outcome of the previous real attempt, retained across sleeps so
+        #: a schedule that runs out of windows can still surface the last real
+        #: error (rebooking a missed window is not an attempt).
+        self.last_outcome: Future | None = None
         #: Timestamp of the last outcome
         self.outcome_timestamp: float | None = None
         #: Time spent sleeping in retries
@@ -620,6 +722,9 @@ class RetryCallState:
         self.next_action: RetryAction | None = None
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
+        #: Clock time at which the current scheduled window permits the next
+        #: real attempt, when a retry schedule is configured.
+        self.scheduled_start: float | None = None
 
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
@@ -749,6 +854,7 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    schedule: "RetryScheduleT | None" = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
@@ -767,6 +873,7 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = None,
     enabled: bool = True,
+    schedule: "RetryScheduleT | None" = None,
 ) -> t.Callable[[t.Callable[P, R]], _RetryDecorated[P, R]]: ...
 
 
@@ -827,6 +934,7 @@ __all__ = [
     "RetryError",
     "Retrying",
     "TryAgain",
+    "WindowUnavailable",
     "WrappedFn",
     "after_log",
     "after_nothing",
@@ -834,6 +942,7 @@ __all__ = [
     "before_nothing",
     "before_sleep_log",
     "before_sleep_nothing",
+    "intersect_windows",
     "retry",
     "retry_all",
     "retry_always",
@@ -848,6 +957,7 @@ __all__ = [
     "retry_if_not_result",
     "retry_if_result",
     "retry_never",
+    "retry_schedule",
     "retry_unless_exception_type",
     "sleep",
     "sleep_using_event",

@@ -1,0 +1,25 @@
+---
+features:
+  - |
+    Added windowed retry scheduling via the new ``schedule`` keyword argument
+    and the ``tenacity.retry_schedule`` strategy. A schedule restricts the
+    clock times at which a supplementary (re)attempt may start, independently
+    of the backoff computed by a ``wait`` strategy. It accepts half-open
+    ``(start, end)`` windows and an optional exclusive ``deadline``, and reads
+    time from a configurable clock (``time.monotonic`` by default) so it can be
+    driven deterministically in tests.
+  - |
+    Added ``tenacity.intersect_windows`` to combine several window sets, for
+    example a provider's licensed collection windows and a review shift, into
+    the windows covered by all of them. Zero-width intersections, including
+    windows that merely touch at a boundary, are never legal slots.
+fixes:
+  - |
+    A scheduled sleep that resumes after its window has closed (for example a
+    worker descheduled by the OS) is now rebooked into the next available
+    window. Rebooking does not count as an attempt: the attempt counter and
+    the last real outcome are untouched, and the planned wake time, actual
+    wake time and real attempt start remain separately observable. When no
+    later window exists, or the deadline has passed, retrying terminates while
+    preserving the error from the last real attempt rather than raising the
+    internal scheduling failure.

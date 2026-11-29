@@ -17,7 +17,13 @@ import typing
 
 from tornado import gen
 
-from tenacity import BaseRetrying, DoAttempt, DoSleep, RetryCallState
+from tenacity import (
+    BaseRetrying,
+    DoAttempt,
+    DoScheduleSleep,
+    DoSleep,
+    RetryCallState,
+)
 from tenacity._utils import override
 
 if typing.TYPE_CHECKING:
@@ -57,6 +63,9 @@ class TornadoRetrying(BaseRetrying):
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
                     retry_state.set_result(result)
+            elif isinstance(do, DoScheduleSleep):
+                # Rebooking nap: no attempt happens, so keep the current state.
+                yield self.sleep(do)
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 yield self.sleep(do)
