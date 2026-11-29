@@ -13,6 +13,8 @@ from typing import TypeVar
 
 from tomlkit._utils import parse_rfc3339
 from tomlkit._utils import validate_comment
+from tomlkit.acceptance import AcceptanceWindowResult as AcceptanceWindowResult
+from tomlkit.acceptance import write_acceptance_window as write_acceptance_window
 from tomlkit.container import Container
 from tomlkit.exceptions import UnexpectedCharError
 from tomlkit.items import CUSTOM_ENCODERS

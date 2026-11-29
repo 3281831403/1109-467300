@@ -232,3 +232,65 @@ class ConvertError(TypeError, ValueError, TOMLKitError):
     It should be a TypeError, but due to historical reasons
     it needs to subclass ValueError as well.
     """
+
+
+class AcceptanceWindowError(TOMLKitError):
+    """
+    An acceptance window could not be published. The document is
+    left unchanged whenever this error is raised.
+    """
+
+
+class NonFiniteBoundError(AcceptanceWindowError):
+    """
+    An existing bound of the acceptance window is ``inf`` or ``nan``
+    and must not be rewritten.
+    """
+
+    def __init__(self, field: str, raw: str) -> None:
+        self.field = field
+        self.raw = raw
+
+        message = (
+            f'Acceptance window bound "{field}" is {raw}; '
+            "the original text is left unchanged"
+        )
+
+        super().__init__(message)
+
+
+class IndistinguishableReadingsError(AcceptanceWindowError):
+    """
+    Two possible readings round to the same IEEE 754 binary64 value but
+    the acceptance window treats them differently, so no shift of the
+    window can ever be published consistently.
+    """
+
+    def __init__(self, first: str, second: str) -> None:
+        self.readings = (first, second)
+
+        message = (
+            f"Readings {first} and {second} round to the same IEEE 754 "
+            "binary64 value but the acceptance window accepts only one of "
+            "them; no shift, however large, can publish this window"
+        )
+
+        super().__init__(message)
+
+
+class NoFeasibleShiftError(AcceptanceWindowError):
+    """
+    No shift within the allowed distance makes the float-based and the
+    exact-decimal readers of the window accept the same readings.
+    """
+
+    def __init__(self, max_shift: str) -> None:
+        self.max_shift = max_shift
+
+        message = (
+            f"No shift within ±{max_shift} makes the float and "
+            "exact-decimal readings of the window accept the same "
+            "readings; the original text is left unchanged"
+        )
+
+        super().__init__(message)

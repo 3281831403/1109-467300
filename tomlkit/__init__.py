@@ -24,6 +24,7 @@ from tomlkit.api import table
 from tomlkit.api import time
 from tomlkit.api import unregister_encoder
 from tomlkit.api import value
+from tomlkit.api import write_acceptance_window
 from tomlkit.api import ws
 
 
@@ -55,5 +56,6 @@ __all__ = [
     "time",
     "unregister_encoder",
     "value",
+    "write_acceptance_window",
     "ws",
 ]
