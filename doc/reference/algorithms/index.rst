@@ -41,6 +41,7 @@ Algorithms
    flow
    graph_hashing
    graphical
+   handover
    hierarchy
    hybrid
    isolates
