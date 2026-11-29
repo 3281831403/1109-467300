@@ -11,6 +11,15 @@ from .exceptions import (
 from .lark import Lark
 from .lexer import Token
 from .parser_frontends import ScanMatch
+from .record_recovery import (
+    RecordRecovery,
+    RecordRecoveryConfig,
+    RecordRecoverySpec,
+    RecordParseResult,
+    RecordSuccess,
+    RecordFailure,
+    RecordError,
+)
 from .tree import ParseTree, Tree
 from .utils import logger, TextSlice
 from .visitors import Discard, Transformer, Transformer_NonRecursive, Visitor, v_args
@@ -29,6 +38,13 @@ __all__ = (
     "Lark",
     "Token",
     "ScanMatch",
+    "RecordRecovery",
+    "RecordRecoveryConfig",
+    "RecordRecoverySpec",
+    "RecordParseResult",
+    "RecordSuccess",
+    "RecordFailure",
+    "RecordError",
     "ParseTree",
     "Tree",
     "logger",

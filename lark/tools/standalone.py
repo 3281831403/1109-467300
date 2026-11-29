@@ -63,6 +63,7 @@ EXTRACT_STANDALONE_FILES = [
     'lexer.py',
     'common.py',
     'parse_tree_builder.py',
+    'record_recovery.py',
     'parsers/lalr_analysis.py',
     'parsers/lalr_parser_state.py',
     'parsers/lalr_parser.py',

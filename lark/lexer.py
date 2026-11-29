@@ -593,6 +593,7 @@ class BasicLexer(AbstractBasicLexer):
     user_callbacks: Dict[str, _Callback]
     callback: Dict[str, _Callback]
     re: ModuleType
+    user_callbacks_enabled: bool
 
     def __init__(self, conf: 'LexerConf', comparator=None) -> None:
         terminals = list(conf.terminals)
@@ -636,24 +637,35 @@ class BasicLexer(AbstractBasicLexer):
 
         self._scanner: Optional[Scanner] = None
         self._search_scanner: Optional[Scanner] = None
+        self.user_callbacks_enabled = True
 
     def _build_scanner(self) -> Scanner:
         terminals, self.callback = _create_unless(self.terminals, self.g_regex_flags, self.re, self.use_bytes)
         assert all(self.callback.values())
 
-        for type_, f in self.user_callbacks.items():
-            if type_ in self.callback:
-                # Already a callback there, probably UnlessCallback.
-                # Bind ``type_`` per iteration; otherwise every CallChain's
-                # condition closes over the loop variable and checks the last
-                # terminal's name, silently skipping the other callbacks.
-                self.callback[type_] = CallChain(
-                    self.callback[type_], f, lambda t, type_=type_: t.type == type_
-                )
-            else:
-                self.callback[type_] = f
+        if self.user_callbacks_enabled:
+            for type_, f in self.user_callbacks.items():
+                if type_ in self.callback:
+                    # Already a callback there, probably UnlessCallback.
+                    # Bind ``type_`` per iteration; otherwise every CallChain's
+                    # condition closes over the loop variable and checks the last
+                    # terminal's name, silently skipping the other callbacks.
+                    self.callback[type_] = CallChain(
+                        self.callback[type_], f, lambda t, type_=type_: t.type == type_
+                    )
+                else:
+                    self.callback[type_] = f
 
         return Scanner(terminals, self.g_regex_flags, self.re, self.use_bytes)
+
+    def set_user_callbacks_enabled(self, enabled: bool) -> None:
+        """Silence user callbacks (the generic ``unless`` callbacks stay active)."""
+        if enabled == self.user_callbacks_enabled:
+            return
+        self.user_callbacks_enabled = enabled
+        # Rebuild lazily so the scanner picks up the new callback set.
+        self._scanner = None
+        self._search_scanner = None
 
     @property
     def scanner(self) -> Scanner:

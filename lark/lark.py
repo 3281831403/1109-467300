@@ -74,6 +74,12 @@ class LarkOptions(Serialize):
     edit_terminals: Optional[Callable[[TerminalDef], TerminalDef]]
     import_paths: 'List[Union[str, Callable[[Union[None, str, PackageResource], str], Tuple[str, str]]]]'
     source_path: Optional[str]
+    record_recovery: Optional[Any]
+    record_start: Optional[str]
+    record_terminators: Optional[Sequence[str]]
+    record_nesting: Optional[Any]
+    record_atomic: Optional[Sequence[str]]
+    on_record_error: Optional[Callable]
 
     OPTIONS_DOC = r"""
     **===  General Options  ===**
@@ -155,6 +161,26 @@ class LarkOptions(Serialize):
     source_path
             Override the source of from where the grammar was loaded. Useful for relative imports and unconventional grammar loading
 
+    **=== Record-Level Recovery Options ===**
+
+    record_recovery
+            Enable explicit record-level recovery. Accepts ``True``, a
+            ``lark.RecordRecovery`` instance, or a mapping with any of the
+            options below. Disabled by default, in which case ``parse()`` and
+            ``on_error`` behave exactly as before.
+    record_start
+            Name of the grammar rule that parses one complete record.
+    record_terminators
+            Terminal names that end a record. A terminator only ends a record
+            when no nested group is open.
+    record_nesting
+            Pairs of opening/closing terminal names that nest.
+    record_atomic
+            Terminal names that must always be consumed as a whole while
+            recovering (for example a block-comment terminal).
+    on_record_error
+            Optional callback, called with each failed ``RecordFailure``.
+
     **=== End of Options ===**
     """
     if __doc__:
@@ -191,6 +217,12 @@ class LarkOptions(Serialize):
         'ordered_sets': True,
         'import_paths': [],
         'source_path': None,
+        'record_recovery': None,
+        'record_start': None,
+        'record_terminators': None,
+        'record_nesting': None,
+        'record_atomic': None,
+        'on_record_error': None,
         '_plugins': {},
     }
 
@@ -246,7 +278,8 @@ class LarkOptions(Serialize):
 
 # Options that can be passed to the Lark parser, even when it was loaded from cache/standalone.
 # These options are only used outside of `load_grammar`.
-_LOAD_ALLOWED_OPTIONS = {'postlex', 'transformer', 'lexer_callbacks', 'use_bytes', 'debug', 'g_regex_flags', 'regex', 'propagate_positions', 'tree_class', '_plugins'}
+_LOAD_ALLOWED_OPTIONS = {'postlex', 'transformer', 'lexer_callbacks', 'use_bytes', 'debug', 'g_regex_flags', 'regex', 'propagate_positions', 'tree_class', '_plugins',
+                         'record_recovery', 'record_start', 'record_terminators', 'record_nesting', 'record_atomic', 'on_record_error'}
 
 _VALID_PRIORITY_OPTIONS = ('auto', 'normal', 'invert', None)
 _VALID_AMBIGUITY_OPTIONS = ('auto', 'resolve', 'explicit', 'forest')
@@ -441,6 +474,23 @@ class Lark(Serialize, Generic[_Return_T]):
             terminals_to_keep = set()
 
         # Compile the EBNF grammar into BNF
+        record_config = None
+        if self.options.parser == 'lalr':
+            from .record_recovery import record_config_from_options
+            record_config = record_config_from_options(self.options)
+            if record_config is not None and record_config.record_start:
+                rule_names = {name for name, _params, _tree, _opts in self.grammar.rule_defs}
+                if 'start' not in rule_names and list(self.options.start) == ['start']:
+                    # The grammar only defines records; parse those directly.
+                    self.options.start = [record_config.record_start]
+                elif record_config.record_start not in self.options.start:
+                    # A record usually lives inside a larger start rule; make it a
+                    # start symbol too so it can be parsed on its own.
+                    self.options.start = list(self.options.start) + [record_config.record_start]
+
+        if getattr(self.options, 'postlex', None) is not None and record_config is not None:
+            raise ConfigurationError("record recovery does not support postlex")
+
         self.terminals, self.rules, self.ignore_tokens = self.grammar.compile(self.options.start, terminals_to_keep)
 
         if self.options.edit_terminals:
@@ -712,7 +762,7 @@ class Lark(Serialize, Generic[_Return_T]):
         """
         return self.parser.parse_interactive(text, start=start)
 
-    def parse(self, text: LarkInput, start: Optional[str]=None, on_error: 'Optional[Callable[[UnexpectedInput], bool]]'=None) -> _Return_T:
+    def parse(self, text: LarkInput, start: Optional[str]=None, on_error: 'Optional[Callable[[UnexpectedInput], bool]]'=None, **kwargs: Any) -> _Return_T:
         """Parse the given text, according to the options provided.
 
         Parameters:
@@ -735,6 +785,17 @@ class Lark(Serialize, Generic[_Return_T]):
         """
         if on_error is not None and self.options.parser != 'lalr':
             raise NotImplementedError("The on_error option is only implemented for the LALR(1) parser.")
+        if kwargs:
+            # Per-parse overrides for record recovery (enabled at construction).
+            from .record_recovery import normalize_record_options, RecordRecovery as _RecordRecovery
+            current = self.options.record_recovery
+            if not isinstance(current, _RecordRecovery):
+                raise ConfigurationError(
+                    "record recovery must be enabled when constructing Lark "
+                    "(pass record_recovery=...)")
+            config = normalize_record_options(current, **kwargs)
+            self.options.record_recovery = config
+            self.parser._record_recovery = config
         return self.parser.parse(text, start=start, on_error=on_error)
 
     def scan(self, text: TextOrSlice, start: Optional[str]=None) -> Iterator['ScanMatch[_Return_T]']:

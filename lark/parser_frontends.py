@@ -1,13 +1,19 @@
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Collection, Union, TYPE_CHECKING, Generic, Iterator, Tuple, TypeVar
 
-from .exceptions import ConfigurationError, GrammarError, LexError, UnexpectedInput, assert_config
+from .exceptions import ConfigurationError, GrammarError, LexError, UnexpectedInput, UnexpectedToken, assert_config
 from .utils import get_regexp_width, Serialize, TextOrSlice, TextSlice, LarkInput
-from .lexer import LexerThread, LineCounter, Token, _TextSlice_WithLineCount, BasicLexer, ContextualLexer, Lexer
+from .lexer import LexerThread, LineCounter, Token, _TextSlice_WithLineCount, BasicLexer, ContextualLexer, Lexer, LexerState
 from .parsers import earley, xearley, cyk
-from .parsers.lalr_parser import LALR_Parser
+from .parsers.lalr_parser import LALR_Parser, _Parser
+from .parsers.lalr_parser_state import ParseConf, ParserState
+from .parsers.lalr_interactive_parser import InteractiveParser
 from .tree import Tree
 from .common import LexerConf, ParserConf, _ParserArgType, _LexerArgType
+from .record_recovery import (
+    RecordRecovery, RecordParseResult, RecordSuccess, RecordFailure, RecoveryScanner,
+    record_config_from_options, _make_matcher,
+)
 
 if TYPE_CHECKING:
     from .parsers.lalr_analysis import ParseTableBase
@@ -96,9 +102,14 @@ class ParsingFrontend(Serialize):
         # Set-up lexer
         lexer_type = lexer_conf.lexer_type
         self.skip_lexer = False
+        self._record_recovery = record_config_from_options(options) if options is not None else None
+        if self._record_recovery is not None and lexer_conf.postlex is not None:
+            raise ConfigurationError("record recovery does not support postlex")
         if lexer_type in ('dynamic', 'dynamic_complete'):
             assert lexer_conf.postlex is None
             self.skip_lexer = True
+            if self._record_recovery is not None:
+                raise ConfigurationError("record recovery requires lexer='basic' or lexer='contextual'")
             return
 
         if isinstance(lexer_type, type):
@@ -141,10 +152,303 @@ class ParsingFrontend(Serialize):
             if isinstance(text, TextSlice) and not text.is_complete_text():
                 raise TypeError(f"Lexer {self.lexer_conf.lexer_type} does not support text slices.")
 
+        if self._record_recovery is not None:
+            if on_error is not None:
+                raise ConfigurationError("on_error cannot be combined with record recovery")
+            return self.parse_records(text, start=start)
+
         chosen_start = self._verify_start(start)
         kw = {} if on_error is None else {'on_error': on_error}
         stream = self._make_lexer_thread(text)
         return self.parser.parse(stream, chosen_start, **kw)
+
+    # ------------------------------------------------------------------
+    # Record-level recovery
+    # ------------------------------------------------------------------
+
+    def _record_start_name(self, start=None) -> str:
+        config = self._record_recovery
+        assert config is not None
+        if start is not None:
+            name = start
+        elif config.record_start is not None:
+            name = config.record_start
+        else:
+            start_decls = self.parser_conf.start
+            if len(start_decls) != 1:
+                raise ConfigurationError(
+                    "Record recovery needs an explicit record_start rule "
+                    "(the grammar has multiple start rules: %r)" % (start_decls,))
+            name = start_decls[0]
+        if name not in self.parser_conf.start:
+            raise ConfigurationError("Unknown record start rule %s. Must be one of %r"
+                                     % (name, self.parser_conf.start))
+        return name
+
+    def _iter_basic_lexers(self):
+        lexer = getattr(self, 'lexer', None)
+        seen = set()
+
+        def walk(obj):
+            if obj is None or id(obj) in seen:
+                return
+            seen.add(id(obj))
+            if isinstance(obj, ContextualLexer):
+                yield obj.root_lexer
+                for inner in obj.lexers.values():
+                    yield inner
+                return
+            if hasattr(obj, 'lexers'):
+                for inner in obj.lexers.values():
+                    yield from walk(inner)
+                root = getattr(obj, 'root_lexer', None)
+                if root is not None:
+                    yield from walk(root)
+                return
+            inner = getattr(obj, 'lexer', None)
+            if inner is not None:
+                yield from walk(inner)
+                return
+            if hasattr(obj, 'set_user_callbacks_enabled'):
+                yield obj
+
+        for basic in walk(lexer):
+            yield basic
+
+    def _set_user_callbacks_enabled(self, enabled: bool) -> None:
+        for lexer in self._iter_basic_lexers():
+            lexer.set_user_callbacks_enabled(enabled)
+
+    def _record_matchers(self, config: RecordRecovery):
+        terminals_by_name = self.lexer_conf.terminals_by_name
+        re_module = self.lexer_conf.re_module
+        flags = self.lexer_conf.g_regex_flags
+        terminators = [_make_matcher(t, terminals_by_name, re_module, flags)
+                       for t in config.terminators]
+        nested = [(_make_matcher(a, terminals_by_name, re_module, flags),
+                   _make_matcher(b, terminals_by_name, re_module, flags))
+                  for a, b in config.nested]
+        return terminators, nested
+
+    @staticmethod
+    def _error_position(error, text_len: int) -> Optional[int]:
+        token = getattr(error, 'token', None)
+        if token is not None:
+            if token.type == '$END':
+                return text_len
+            pos = getattr(token, 'start_pos', None)
+            if pos is not None:
+                return pos
+        pos = getattr(error, 'pos_in_stream', None)
+        if pos is not None and pos >= 0:
+            return pos
+        return None
+
+    @staticmethod
+    def _error_expected(error):
+        expected = getattr(error, 'expected', None)
+        if expected is None:
+            expected = getattr(error, 'allowed', None)
+        return expected
+
+    @staticmethod
+    def _accepts_eof(interactive, last_token) -> bool:
+        if '$END' not in interactive.choices():
+            return False
+        try:
+            cursor = interactive.copy(deepcopy_values=False)
+            cursor.feed_eof(last_token)
+        except UnexpectedInput:
+            return False
+        return True
+
+    def _is_terminator(self, token, terminators) -> bool:
+        if not terminators:
+            return True
+        return any(t.matches_token(token) for t in terminators)
+
+    def _root_basic_lexer(self):
+        lexer = self.lexer
+        root = getattr(lexer, 'root_lexer', None)
+        return root if root is not None else lexer
+
+    def _skip_ignored(self, batch_text: str, pos: int, limit: int) -> int:
+        """Return the position of the next non-ignored token (or ``limit``).
+
+        User callbacks are silenced: this lexes a token only to learn where the
+        record begins; it must not trigger a callback for a token that will be
+        lexed again (or not at all).
+        """
+        lexer = self._root_basic_lexer()
+        state = LexerState(TextSlice(batch_text, pos, limit))
+        self._set_user_callbacks_enabled(False)
+        try:
+            try:
+                token = lexer.next_token(state)
+            except EOFError:
+                return limit
+            except UnexpectedInput:
+                return state.line_ctr.char_pos
+            return token.start_pos if token.start_pos is not None else state.line_ctr.char_pos
+        finally:
+            self._set_user_callbacks_enabled(True)
+
+    def _probe_record(self, text_slice: TextSlice, record_start: str, terminators, nested):
+        """Parse one record without callbacks, returning (end, tokens, depth) or raising.
+
+        Returns ``(end, record_start_pos)`` on success.  On a syntax error the
+        exception is raised with ``_probe_depth``/``_probe_tokens`` attached.
+        """
+        stream = self._make_lexer_thread(text_slice)
+        ip = self.parser.parse_interactive(stream, record_start)
+        ip.parser_state.parse_conf.callbacks = {}
+
+        tokens = []
+        depth = 0
+        token = None
+        try:
+            token_iter = ip.parser_state.lexer.lex(ip.parser_state)
+            for token in token_iter:
+                ip.feed_token(token)
+                tokens.append(token)
+                for opener, closer in nested:
+                    if opener.matches_token(token):
+                        depth += 1
+                        break
+                    if closer.matches_token(token):
+                        depth = max(0, depth - 1)
+                        break
+                if self._accepts_eof(ip, token) and self._is_terminator(token, terminators):
+                    return token.end_pos, tokens[0].start_pos, tokens, depth
+        except UnexpectedInput as e:
+            try:
+                e._record_tokens = list(tokens)
+                e._record_depth = depth
+            except Exception:
+                pass
+            raise
+        # No more tokens and no accepted state: the record is incomplete.
+        last_end = tokens[-1].end_pos if tokens else text_slice.start
+        eof = Token('$END', '', last_end, 0, 0)
+        try:
+            ip.feed_eof(tokens[-1] if tokens else None)
+        except UnexpectedInput as error:
+            # Rebuild the error so it points at the end of the input.
+            incomplete = UnexpectedToken(eof, getattr(error, 'expected', set()),
+                                         state=ip.parser_state)
+            incomplete._record_tokens = list(tokens)
+            incomplete._record_depth = depth
+            raise incomplete from None
+        raise UnexpectedToken(eof, set(), state=ip.parser_state)
+
+    def parse_records(self, text: LarkInput, start=None) -> RecordParseResult:
+        """Parse the input as a sequence of records, recovering at record boundaries."""
+        config = self._record_recovery
+        assert config is not None
+        if self.skip_lexer:
+            raise ConfigurationError("record recovery requires lexer='basic' or lexer='contextual'")
+
+        record_start = self._record_start_name(start)
+        text_slice = TextSlice.cast_from(text)
+        batch_text = text_slice.text
+        if not isinstance(batch_text, str):
+            raise TypeError("record recovery currently requires str input")
+        begin = text_slice.start
+        limit = text_slice.end
+
+        terminators, nested = self._record_matchers(config)
+
+        successes = []
+        failures = []
+        values = []
+        outcomes = []
+        pos = begin
+
+        while pos < limit:
+            # Ignore-only text between records is not a record at all.
+            next_pos = self._skip_ignored(batch_text, pos, limit)
+            if next_pos >= limit:
+                break
+            pos = next_pos
+
+            error = None
+            try:
+                self._set_user_callbacks_enabled(False)
+                try:
+                    end, record_start_pos, _tokens, _depth = self._probe_record(
+                        TextSlice(batch_text, pos, limit), record_start, terminators, nested)
+                finally:
+                    self._set_user_callbacks_enabled(True)
+            except UnexpectedInput as e:
+                error = e
+
+            if error is not None:
+                failure, pos = self._make_failure(
+                    error, batch_text, pos, limit, config, replay_end=None)
+                failures.append(failure)
+                outcomes.append(failure)
+                if config.on_record_error is not None:
+                    config.on_record_error(failure)
+                continue
+
+            # The probe succeeded: replay exactly this record with real callbacks.
+            try:
+                value = self.parser.parse(self._make_lexer_thread(TextSlice(batch_text, pos, end)),
+                                          record_start)
+            except UnexpectedInput as error:
+                failure, pos = self._make_failure(
+                    error, batch_text, pos, limit, config, replay_end=end, replay_tokens=_tokens)
+                failures.append(failure)
+                outcomes.append(failure)
+                if config.on_record_error is not None:
+                    config.on_record_error(failure)
+                continue
+
+            success = RecordSuccess(value, record_start_pos, end,
+                                    batch_text[record_start_pos:end], batch_text=batch_text)
+            successes.append(success)
+            outcomes.append(success)
+            values.append(value)
+            pos = end if end > pos else pos + 1
+
+        result = RecordParseResult(values, successes, failures)
+        result.outcomes = outcomes
+        return result
+
+    def _make_failure(self, error, batch_text, pos, limit, config, replay_end=None,
+                      replay_tokens=None):
+        tokens = getattr(error, '_record_tokens', None)
+        if tokens is None:
+            tokens = replay_tokens or []
+        depth = getattr(error, '_record_depth', None)
+        if depth is None:
+            depth = 0
+
+        error_pos = self._error_position(error, limit)
+        if error_pos is None:
+            error_pos = tokens[-1].end_pos if tokens else pos
+        error_pos = max(pos, min(error_pos, limit))
+        record_start_pos = tokens[0].start_pos if tokens else pos
+        if record_start_pos is None:
+            record_start_pos = pos
+
+        scanner = RecoveryScanner(
+            batch_text, depth, config.terminators, config.nested, config.atomic,
+            self.lexer_conf.terminals_by_name, self.lexer_conf.re_module,
+            self.lexer_conf.g_regex_flags,
+            allowed_at_error=self._error_expected(error),
+            ignored=self.lexer_conf.ignore,
+        )
+        if getattr(getattr(error, 'token', None), 'type', None) == '$END':
+            end, incomplete = limit, True
+        else:
+            end, incomplete = scanner.find_end(error_pos)
+            if end <= error_pos:
+                end = replay_end if replay_end is not None else min(error_pos + 1, limit)
+
+        failure = RecordFailure(batch_text[record_start_pos:end], record_start_pos, end,
+                                error, incomplete=incomplete, batch_text=batch_text)
+        return failure, (end if end > pos else pos + 1)
 
     def parse_interactive(self, text: Optional[TextOrSlice]=None, start=None):
         # TODO BREAK - Change text from Optional[str] to text: str = ''.

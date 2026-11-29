@@ -77,6 +77,24 @@ InteractiveParser
 .. autoclass:: lark.parsers.lalr_interactive_parser.ImmutableInteractiveParser
     :members: choices, feed_token, copy, pretty, resume_parse, exhaust_lexer, accepts, as_mutable
 
+Record Recovery
+---------------
+
+Record recovery is opt-in. When enabled, ``Lark.parse()`` reads a batch of
+records one at a time. A legal record is parsed twice: first silently (with no
+user callbacks) to prove it is legal, then again with the transformer and
+lexer callbacks. A broken record never runs the transformer or a lexer
+callback; it is reported as a :class:`~lark.RecordFailure` with its exact
+source slice and first syntax error, and parsing resumes at the next record.
+
+.. autoclass:: lark.RecordRecovery
+
+.. autoclass:: lark.RecordSuccess
+
+.. autoclass:: lark.RecordFailure
+
+.. autoclass:: lark.RecordParseResult
+
 
 ast_utils
 ---------
