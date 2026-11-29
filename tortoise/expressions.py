@@ -669,6 +669,16 @@ class Aggregate(Function):
 
         return ret
 
+    def resolve(self, resolve_context: ResolveContext) -> ResolveResult:
+        res = super().resolve(resolve_context)
+        if self.field_object is not None:
+            aggregate_cast = self.field_object.get_for_dialect(
+                resolve_context.model._meta.db.capabilities.dialect, "aggregate_cast"
+            )
+            if aggregate_cast is not None:
+                res.term = aggregate_cast(self.field_object, res.term)
+        return res
+
 
 class _WhenThen(Term):
     """This is not a real term, but a helper to store the when and then terms."""

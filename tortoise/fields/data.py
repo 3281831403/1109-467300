@@ -11,11 +11,14 @@ from enum import Enum, IntEnum
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 from uuid import UUID, uuid4
 
-from pypika_tortoise import functions
-from pypika_tortoise.enums import SqlTypes
 from pypika_tortoise.terms import Term
 
 from tortoise import timezone
+from tortoise.contrib.sqlite.decimal import (
+    DecimalCast,
+    DecimalSortKeyFunction,
+    exact_decimal_aggregate,
+)
 from tortoise.exceptions import ConfigurationError, FieldError
 from tortoise.fields.base import Field
 from tortoise.timezone import get_default_timezone, get_use_tz, parse_datetime
@@ -442,7 +445,17 @@ class DecimalField(Field[T_DECIMAL], Decimal):  # type: ignore
         SQL_TYPE = "VARCHAR(40)"
 
         def function_cast(self, term: Term) -> Term:
-            return functions.Cast(term, SqlTypes.NUMERIC)
+            # Renders as CAST(x AS NUMERIC) for arithmetic, but comparisons stay
+            # exact (see tortoise.contrib.sqlite.decimal).
+            return DecimalCast(term)
+
+        def aggregate_cast(self, term: Term) -> Term:
+            # SUM() over the text-stored decimal must not go through REAL.
+            return exact_decimal_aggregate(term)
+
+        def order_cast(self, term: Term) -> Term:
+            # ORDER BY uses an order-preserving key instead of lossy NUMERIC.
+            return DecimalSortKeyFunction(term)
 
 
 # In case of queryset with filter `__year`/`__month`/`__day` ..., value can be int, float or str. Example:

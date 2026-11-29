@@ -230,6 +230,18 @@ class Field(Generic[VALUE], metaclass=_FieldMeta):
 
         A casting term that we need to apply in case the DB needs emulation help.
 
+    .. attribute:: aggregate_cast
+        :annotation: Optional[pypika_tortoise.Term] = None
+
+        A casting term applied to the resolved aggregate term (e.g. ``Sum``)
+        in case the DB needs emulation help.
+
+    .. attribute:: order_cast
+        :annotation: Optional[pypika_tortoise.Term] = None
+
+        A casting term applied to ordering terms in case the DB needs
+        emulation help. Falls back to ``function_cast`` when not defined.
+
     .. attribute:: SQL_TYPE
         :annotation: str
 
@@ -268,6 +280,8 @@ class Field(Generic[VALUE], metaclass=_FieldMeta):
     skip_to_python_if_native: bool = False
     allows_generated: bool = False
     function_cast: Callable[[Term], Term] | None = None
+    aggregate_cast: Callable[[Term], Term] | None = None
+    order_cast: Callable[[Term], Term] | None = None
     SQL_TYPE: str = None  # type: ignore
     GENERATED_SQL: str = None  # type: ignore
 

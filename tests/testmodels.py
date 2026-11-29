@@ -329,6 +329,14 @@ class DecimalFields(Model):
     decimal_null = fields.DecimalField(max_digits=18, decimal_places=4, null=True)
 
 
+class DecimalLedgerEntry(Model):
+    id = fields.IntField(primary_key=True)
+    batch = fields.IntField()
+    warehouse = fields.CharField(max_length=20)
+    status = fields.CharField(max_length=20)
+    amount = fields.DecimalField(max_digits=20, decimal_places=2)
+
+
 class DatetimeFields(Model):
     id = fields.IntField(primary_key=True)
     datetime = fields.DatetimeField()

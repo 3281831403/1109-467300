@@ -24,6 +24,7 @@ from tortoise.exceptions import (
 )
 from tortoise.expressions import Expression, Q, RawSQL, ResolveContext, ResolveResult, Value
 from tortoise.fields.base import DatabaseDefault
+from tortoise.fields.base import Field as FieldObject
 from tortoise.fields.relational import (
     ForeignKeyFieldInstance,
     OneToOneFieldInstance,
@@ -281,6 +282,7 @@ class AwaitableQuery(_ChooseDBMixin[MODEL], Generic[MODEL]):
                 )
             elif field_name in annotations:
                 term: Term
+                annotation = annotations[field_name]
                 if not fields_for_select or field_name in fields_for_select:
                     # The annotation is SELECTed, we can just reference it in the following cases:
                     # - Empty fields_for_select means that all columns and annotations are selected,
@@ -289,7 +291,6 @@ class AwaitableQuery(_ChooseDBMixin[MODEL], Generic[MODEL]):
                     term = Field(field_name)
                 else:
                     # The annotation is not in SELECT, resolve it
-                    annotation = annotations[field_name]
                     if isinstance(annotation, Term):
                         term = annotation
                     else:
@@ -301,6 +302,13 @@ class AwaitableQuery(_ChooseDBMixin[MODEL], Generic[MODEL]):
                                 custom_filters={},
                             )
                         ).term
+                field_object = self._resolve_annotation_field_object(annotation, table, annotations)
+                if field_object is not None:
+                    order_cast = field_object.get_for_dialect(
+                        model._meta.db.capabilities.dialect, "order_cast"
+                    )
+                    if order_cast:
+                        term = order_cast(field_object, term)
                 self.query = self.query.orderby(term, order=ordering[1])
             else:
                 field_object = model._meta.fields_map.get(field_name)
@@ -311,12 +319,39 @@ class AwaitableQuery(_ChooseDBMixin[MODEL], Generic[MODEL]):
                 field = table[field_name]
 
                 func = field_object.get_for_dialect(
+                    model._meta.db.capabilities.dialect, "order_cast"
+                ) or field_object.get_for_dialect(
                     model._meta.db.capabilities.dialect, "function_cast"
                 )
                 if func:
                     field = func(field_object, field)
 
                 self.query = self.query.orderby(field, order=ordering[1])
+
+    def _resolve_annotation_field_object(
+        self,
+        annotation: Term | Expression,
+        table: Table,
+        annotations: dict[str, Term | Expression],
+    ) -> FieldObject | None:
+        """
+        Returns the output field of an annotation, resolving it first if needed.
+
+        Annotations are normally resolved after ordering, so the field object
+        may not be populated yet at this point.
+        """
+        if isinstance(annotation, Term) or not getattr(annotation, "populate_field_object", False):
+            return None
+        if annotation.field_object is None:
+            annotation.resolve(
+                ResolveContext(
+                    model=self.model,
+                    table=table,
+                    annotations=annotations,
+                    custom_filters={},
+                )
+            )
+        return annotation.field_object
 
     def _resolve_annotate(self, fields_for_select: Collection[str] | None = None) -> bool:
         if not self._annotations:
