@@ -25,7 +25,9 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: PyPy",
   "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    'exceptiongroup; python_full_version < "3.11"',
+]
 dynamic = ["version", "readme"]
 
 [project.urls]
@@ -224,6 +226,7 @@ line-length = 79
 [tool.ruff.per-file-target-version]
 "tests/test_pattern_matching.py" = "py310"
 "tests/test_forward_references.py" = "py314"
+"tests/test_exception_groups.py" = "py311"
 
 [tool.ruff.lint]
 select = ["ALL"]

@@ -225,3 +225,28 @@ if cp.hashability is attrs.ClassProps.Hashability.UNHASHABLE:
 def test(cls: type) -> None:
     if attrs.has(cls):
         attrs.resolve_types(cls)
+
+
+# Exception groups with processing receipts.
+def exception_group_receipts() -> None:
+    report = attrs.exceptions.BatchReport(
+        "batch",
+        [ValueError("v"), TimeoutError("t")],
+        batch="B-001",
+    )
+    scheduler = attrs.exceptions.BatchScheduler(batch_converter=str)
+    submission = scheduler.register(report)
+
+    matched, rest = report.split(TimeoutError)
+    if matched is not None:
+        submission.submit(matched)
+    if rest is not None:
+        rest.submit()
+
+    selected = report.subgroup(TimeoutError)
+    if selected is not None:
+        selected.leaf_paths
+
+    submission.remaining_report()
+    submission.open_paths
+    submission.batch

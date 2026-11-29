@@ -131,6 +131,54 @@ That means that it doesn't matter from which namespace they've been raised and/o
            y = attr.ib()  # <- ERROR!
 
 
+Exception Groups with Receipts
+-------------------------------
+
+:class:`BatchReport` is an :class:`ExceptionGroup` with *attrs* fields -- most
+notably the business batch identifier -- that can be registered with a
+:class:`BatchScheduler`.  Its ``split()`` and ``subgroup()`` follow the
+built-in traversal, pruning and call-order rules, but every derived report
+keeps the concrete subclass, the batch field and the root-relative position of
+each surviving leaf.
+
+Reports derived from a registered batch can therefore be handed back as
+processing receipts.  The scheduler closes precisely the original positions the
+report covers, tolerates late or duplicate submissions (a repeat closes
+nothing) and rejects receipts that belong to another submission:
+
+.. doctest::
+
+   >>> from attr.exceptions import BatchReport, BatchScheduler
+   >>> timeout = TimeoutError("partition timed out")
+   >>> partition = ExceptionGroup(
+   ...     "partition",
+   ...     [ValueError("bad row"), timeout, ConnectionResetError("reset")],
+   ... )
+   >>> report = BatchReport(
+   ...     "batch-1",
+   ...     [ValueError("bad header"), partition, partition],
+   ...     batch="B-001",
+   ... )
+   >>> scheduler = BatchScheduler(batch_converter=str.upper)
+   >>> submission = scheduler.register(report)
+   >>> report.batch
+   'B-001'
+   >>> timeouts, _rest = report.split(TimeoutError)
+   >>> timeouts.leaf_paths
+   ((1, 1), (2, 1))
+
+.. autoexception:: BatchReport
+   :members: split, subgroup, submit, leaf_paths, batch
+
+.. autoclass:: BatchScheduler
+   :members: register
+
+.. autoclass:: BatchSubmission
+   :members: submit, remaining_report, open_paths, batch
+
+.. autoexception:: ReceiptError
+
+
 .. _helpers:
 
 Helpers

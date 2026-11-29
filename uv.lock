@@ -116,6 +116,9 @@ wheels = [
 [[package]]
 name = "attrs"
 source = { editable = "." }
+dependencies = [
+    { name = "exceptiongroup", marker = "python_full_version < '3.11'" },
+]
 
 [package.dev-dependencies]
 benchmark = [

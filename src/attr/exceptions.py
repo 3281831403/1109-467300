@@ -93,3 +93,13 @@ class NotCallableError(TypeError):
 
     def __str__(self):
         return str(self.msg)
+
+
+# Imported last: the report classes are built with the attrs machinery, which
+# itself imports the exception classes defined above.
+from ._exception_groups import (  # noqa: E402, F401
+    BatchReport,
+    BatchScheduler,
+    BatchSubmission,
+    ReceiptError,
+)
