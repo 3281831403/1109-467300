@@ -1,0 +1,17 @@
+---
+features:
+  - |
+    Add an opt-in receipt flow to ``Retrying`` and ``AsyncRetrying``.  Pass
+    ``receipt=True`` (or ``write_receipt``/``commit``) and hand back a
+    ``ReceiptResult`` pairing the value to judge with its write operation.  The
+    regular retry rules judge the value first; only an accepted value is
+    written, and the caller receives the writer's return value unchanged.
+    ``ReceiptBusy`` retries only the same receipt with the accepted value,
+    while ``ManifestSuperseded`` discards it and reads/judges a fresh value.
+    Both use the existing retry rules, attempt count, and wait strategy.
+  - |
+    Attempt blocks gain ``AttemptManager.set_result(result, write)``,
+    ``set_receipt`` and ``set_receipt_result``; results supplied inside a block
+    are judged only after a normal exit, and write-only retries do not re-enter
+    the block body.  ``RetryCallState``/controller expose the delivered value
+    and its source, distinguishing a receipt of ``None`` from manual triage.

@@ -40,6 +40,25 @@ from .before_sleep import before_sleep_log, before_sleep_nothing
 # Import all nap strategies for easier usage.
 from .nap import sleep, sleep_using_event
 
+# Helpers for the opt-in "judge, then write a receipt" flow.
+from .receipt import (
+    ManifestSuperseded,
+    PendingReceipt,
+    Receipt,
+    ReceiptBusy,
+    ReceiptOutcome,
+    ReceiptResult,
+    ReceiptSource,
+    ReceiptWriteError,
+    Settlement,
+    WriteBack,
+    WriteReceipt,
+    coerce_receipt_result,
+    is_manifest_superseded,
+    is_receipt_busy,
+)
+from .receipt import write_receipt as _write_receipt
+
 # Import all built-in retry strategies for easier usage.
 from .retry import (
     retry_all,
@@ -227,8 +246,9 @@ class AttemptManager:
     def __init__(self, retry_state: "RetryCallState") -> None:
         self.retry_state = retry_state
 
-    def __enter__(self) -> None:
-        pass
+    def __enter__(self) -> "Self":
+        self.retry_state._in_block = True  # noqa: SLF001
+        return self
 
     def __exit__(
         self,
@@ -236,15 +256,18 @@ class AttemptManager:
         exc_value: BaseException | None,
         traceback: "types.TracebackType | None",
     ) -> bool | None:
+        self.retry_state._in_block = False  # noqa: SLF001
         if exc_type is not None and exc_value is not None:
+            self.retry_state.discard_pending_result()
             self.retry_state.set_exception((exc_type, exc_value, traceback))
             return True  # Swallow exception.
-        # We don't have the result, actually.
-        self.retry_state.set_result(None)
+        # A result staged inside the block is only judged on a normal exit.
+        if not self.retry_state.capture_pending_result():
+            self.retry_state.record_result(None)
         return None
 
-    async def __aenter__(self) -> None:
-        pass
+    async def __aenter__(self) -> "Self":
+        return self
 
     async def __aexit__(
         self,
@@ -253,6 +276,42 @@ class AttemptManager:
         traceback: "types.TracebackType | None",
     ) -> bool | None:
         return self.__exit__(exc_type, exc_value, traceback)
+
+    def set_result(
+        self,
+        result: t.Any,
+        write: t.Callable[..., t.Any] | None = None,
+        *,
+        receipt: t.Callable[..., t.Any] | None = None,
+        version: t.Any = None,
+    ) -> None:
+        """Hand a result (and optionally its receipt writer) to the retry loop.
+
+        Inside an ``with attempt:`` block this requires a normal exit: the
+        result is only judged once the block body has finished without raising.
+        The write operation is called after the result passes the retry rules.
+        """
+        write = write if write is not None else receipt
+        if write is not None:
+            self.retry_state.stage_block_result(
+                ReceiptResult(result, write, version=version)
+            )
+        else:
+            self.retry_state.stage_block_result(result)
+
+    def set_receipt(
+        self,
+        result: t.Any,
+        write: t.Callable[..., t.Any],
+        *,
+        version: t.Any = None,
+    ) -> None:
+        """Alias for :meth:`set_result` with an explicit write operation."""
+        self.set_result(result, write, version=version)
+
+    def set_receipt_result(self, envelope: ReceiptResult) -> None:
+        """Hand over a :class:`ReceiptResult` built elsewhere."""
+        self.retry_state.stage_block_result(envelope)
 
 
 class BaseRetrying(ABC):
@@ -270,6 +329,9 @@ class BaseRetrying(ABC):
         retry_error_callback: t.Callable[["RetryCallState"], t.Any] | None = None,
         name: str | None = None,
         enabled: bool = True,
+        receipt: bool | t.Callable[..., t.Any] | None = False,
+        write_receipt: bool | t.Callable[..., t.Any] | None = None,
+        commit: bool | t.Callable[..., t.Any] | None = None,
     ) -> None:
         self.sleep = sleep
         self.stop = stop
@@ -284,6 +346,41 @@ class BaseRetrying(ABC):
         self.retry_error_callback = retry_error_callback
         self._name = name
         self.enabled = enabled
+        self.receipt = receipt
+        self.write_receipt = write_receipt
+        self.commit = commit
+        self.last_receipt: t.Any = NO_RESULT
+        self.last_receipt_source: str | None = None
+
+    @property
+    def receipt_value(self) -> t.Any:
+        """The value delivered by the most recent receipt-enabled call."""
+        return self.last_receipt
+
+    @property
+    def receipt_source(self) -> str | None:
+        """Where :attr:`receipt_value` came from, or ``None`` if undelivered."""
+        return self.last_receipt_source
+
+    @property
+    def receipt_enabled(self) -> bool:
+        """Whether the opt-in receipt flow is active for this controller."""
+        return bool(
+            self.receipt is True
+            or callable(self.receipt)
+            or self.write_receipt is True
+            or callable(self.write_receipt)
+            or self.commit is True
+            or callable(self.commit)
+        )
+
+    @property
+    def default_write(self) -> t.Callable[..., t.Any] | None:
+        """A configured write operation applied to results without their own."""
+        for candidate in (self.receipt, self.write_receipt, self.commit):
+            if callable(candidate):
+                return candidate
+        return None
 
     def copy(
         self,
@@ -301,6 +398,9 @@ class BaseRetrying(ABC):
         | None = _unset,
         name: str | object | None = _unset,
         enabled: bool | object = _unset,
+        receipt: bool | t.Callable[..., t.Any] | None | object = _unset,
+        write_receipt: bool | t.Callable[..., t.Any] | None | object = _unset,
+        commit: bool | t.Callable[..., t.Any] | None | object = _unset,
     ) -> "Self":
         """Copy this object with some parameters changed if needed."""
         return self.__class__(
@@ -318,6 +418,9 @@ class BaseRetrying(ABC):
             ),
             name=_first_set(name, self._name),
             enabled=_first_set(enabled, self.enabled),
+            receipt=_first_set(receipt, self.receipt),
+            write_receipt=_first_set(write_receipt, self.write_receipt),
+            commit=_first_set(commit, self.commit),
         )
 
     # No @override: object.__getstate__ only exists from Python 3.11 on.
@@ -419,6 +522,8 @@ class BaseRetrying(ABC):
         self.statistics["attempt_number"] = 1
         self.statistics["idle_for"] = 0
         self.statistics["delay_since_first_attempt"] = 0
+        self.last_receipt = NO_RESULT
+        self.last_receipt_source = None
 
     def _add_action_func(self, fn: t.Callable[..., t.Any]) -> None:
         self.iter_state.actions.append(fn)
@@ -445,6 +550,10 @@ class BaseRetrying(ABC):
 
         fut = retry_state.outcome
         if fut is None:
+            if retry_state.receipt_pending and retry_state.receipt_write_only:
+                # Only rewrite the receipt; do not enter the attempt body.
+                self._add_action_func(self._run_receipt_write)
+                return
             if self.before is not None:
                 self._add_action_func(self.before)
             self._add_action_func(lambda rs: DoAttempt())
@@ -455,7 +564,123 @@ class BaseRetrying(ABC):
         )
         if not self.iter_state.is_explicit_retry:
             self._add_action_func(self._run_retry)
-        self._add_action_func(self._post_retry_check_actions)
+        if retry_state.receipt_enabled:
+            self._add_action_func(self._after_receipt_judgement)
+        else:
+            self._add_action_func(self._post_retry_check_actions)
+
+    def _after_receipt_judgement(self, retry_state: "RetryCallState") -> None:
+        """React to the retry rules' verdict on the current outcome."""
+        accepted = not (
+            self.iter_state.is_explicit_retry or self.iter_state.retry_run_result
+        )
+
+        if accepted:
+            fut = retry_state.outcome
+            if fut is not None and fut.failed:
+                # A write error that the rules chose not to retry: surface it.
+                self._add_action_func(lambda rs: rs.outcome.result())
+                return
+            if retry_state.receipt_pending and not retry_state.receipt_write_done:
+                self._add_action_func(self._run_receipt_write)
+                return
+            self._add_action_func(self._finish_with_result)
+            return
+
+        # The outcome was rejected. A rejected result is recomputed from the
+        # attempt body; a write error has already set the state it needs.
+        if self.iter_state.is_explicit_retry or (
+            retry_state.receipt_pending
+            and retry_state.outcome is not None
+            and not retry_state.outcome.failed
+        ):
+            retry_state.clear_receipt()
+
+        if self.after is not None:
+            self._add_action_func(self.after)
+
+        self._add_action_func(self._run_wait)
+        self._add_action_func(self._run_stop)
+        self._add_action_func(self._post_stop_check_actions)
+
+    def _run_receipt_write(self, retry_state: "RetryCallState") -> t.Any:
+        """Invoke the pending write operation and judge a reported failure."""
+        envelope = retry_state.receipt_result
+        if envelope is None or envelope.write is None:
+            retry_state.clear_receipt()
+            self._add_action_func(self._finish_with_result)
+            return
+
+        try:
+            value = _write_receipt(envelope.write, envelope.result)
+        except BaseException:
+            error = sys.exc_info()[1]
+            retry_state.receipt_error = error
+            retry_state.receipt_write_done = False
+            if error is not None and is_receipt_busy(error):
+                # The write did not happen: keep the accepted result and only
+                # attempt the same receipt again on the next try.
+                retry_state.receipt_pending = True
+                retry_state.receipt_write_only = True
+                retry_state.receipt_needs_result = False
+            elif error is not None and is_manifest_superseded(error):
+                # The write did not happen and the manifest is stale: the
+                # next try must read and judge a fresh result.
+                retry_state.clear_receipt()
+                retry_state.receipt_needs_result = True
+            else:
+                retry_state.clear_receipt()
+            retry_state.set_attempt_exception(sys.exc_info())
+            self._add_action_func(self._run_retry)
+            self._add_action_func(self._after_receipt_judgement)
+            return
+
+        self._complete_receipt_write(retry_state, value)
+        self._add_action_func(self._finish_with_receipt)
+
+    def _complete_receipt_write(
+        self, retry_state: "RetryCallState", value: t.Any
+    ) -> t.Any:
+        retry_state.receipt_write_done = True
+        retry_state.receipt_pending = False
+        retry_state.receipt_write_only = False
+        retry_state.receipt_needs_result = False
+        retry_state.receipt_error = None
+        self._record_delivered(retry_state, value, ReceiptSource.RECEIPT)
+        return value
+
+    def _finish_with_result(self, retry_state: "RetryCallState") -> t.Any:
+        fut = retry_state.outcome
+        if fut is None:
+            return None
+        value = fut.result()
+        if retry_state.receipt_source is None:
+            self._record_delivered(retry_state, value, ReceiptSource.RESULT)
+        return value
+
+    def _finish_with_receipt(self, retry_state: "RetryCallState") -> t.Any:
+        """Return the delivered receipt and expose it as the final outcome."""
+        value = retry_state.delivered_receipt
+        if retry_state.outcome is not None and not retry_state.outcome.failed:
+            retry_state.record_result(value)
+        return value
+
+    def _record_delivered(
+        self, retry_state: "RetryCallState", value: t.Any, source: str
+    ) -> None:
+        retry_state.delivered_receipt = value
+        retry_state.receipt_source = source
+        self.last_receipt = value
+        self.last_receipt_source = source
+
+    def _run_error_callback(self, retry_state: "RetryCallState") -> t.Any:
+        assert self.retry_error_callback is not None
+        value = self.retry_error_callback(retry_state)
+        if retry_state.receipt_enabled:
+            self._record_delivered(
+                retry_state, value, ReceiptSource.RETRY_ERROR_CALLBACK
+            )
+        return value
 
     def _post_retry_check_actions(self, retry_state: "RetryCallState") -> None:
         if not (self.iter_state.is_explicit_retry or self.iter_state.retry_run_result):
@@ -472,7 +697,10 @@ class BaseRetrying(ABC):
     def _post_stop_check_actions(self, retry_state: "RetryCallState") -> None:
         if self.iter_state.stop_run_result:
             if self.retry_error_callback:
-                self._add_action_func(self.retry_error_callback)
+                if retry_state.receipt_enabled:
+                    self._add_action_func(self._run_error_callback)
+                else:
+                    self._add_action_func(self.retry_error_callback)
                 return
 
             def exc_check(rs: "RetryCallState") -> None:
@@ -554,7 +782,9 @@ class Retrying(BaseRetrying):
                 except BaseException:
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
-                    retry_state.set_result(result)
+                    retry_state.set_attempt_result(
+                        result, allow_receipt=self.receipt_enabled
+                    )
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 self.sleep(do)
@@ -621,6 +851,144 @@ class RetryCallState:
         #: Next sleep time as decided by the retry manager.
         self.upcoming_sleep: float = 0.0
 
+        #: Receipt envelope currently awaiting judgement or write.
+        self._receipt: ReceiptResult | None = None
+        #: A receipt write is outstanding (accepted result or busy rewrite).
+        self.receipt_pending: bool = False
+        #: The next attempt must only rewrite the receipt, not the block body.
+        self.receipt_write_only: bool = False
+        #: The last write error requires reading and judging a new manifest.
+        self.receipt_needs_result: bool = False
+        #: The last receipt write error, if any.
+        self.receipt_error: BaseException | None = None
+        #: The value finally delivered to the caller.
+        self.delivered_receipt: t.Any = NO_RESULT
+        #: Where :attr:`delivered_receipt` came from (see :class:`ReceiptSource`).
+        self.receipt_source: str | None = None
+        #: Whether a receipt write has already succeeded for this attempt.
+        self.receipt_write_done: bool = False
+        #: Whether receipt handling is active for this call.
+        self.receipt_enabled: bool = getattr(retry_object, "receipt_enabled", False)
+        #: Result staged by an attempt block, applied on a normal exit.
+        self._block_result: t.Any = _unset
+        #: Whether an attempt block is currently executing.
+        self._in_block: bool = False
+
+    @property
+    def receipt_value(self) -> t.Any:
+        """Alias for the value finally delivered to the caller."""
+        return self.delivered_receipt
+
+    @property
+    def delivered_value(self) -> t.Any:
+        return self.delivered_receipt
+
+    @property
+    def source(self) -> str | None:
+        return self.receipt_source
+
+    def stage_block_result(
+        self,
+        result: t.Any,
+        write: t.Callable[..., t.Any] | None = None,
+        *,
+        version: t.Any = None,
+    ) -> None:
+        """Hold a block result until the block exits without raising."""
+        if write is not None:
+            self._block_result = ReceiptResult(result, write, version=version)
+        else:
+            self._block_result = result
+
+    def capture_pending_result(self) -> bool:
+        """Apply a result staged by an attempt block.
+
+        Returns whether an outcome was set from the staged result.
+        """
+        if self._block_result is _unset:
+            return False
+        value = self._block_result
+        self._block_result = _unset
+        self.set_attempt_result(value, allow_receipt=True)
+        return True
+
+    def discard_pending_result(self) -> None:
+        self._block_result = _unset
+
+    def set_attempt_result(self, value: t.Any, *, allow_receipt: bool) -> None:
+        """Set the attempt outcome, unwrapping a receipt envelope if present."""
+        envelope = coerce_receipt_result(value, allow_tuple=allow_receipt)
+        default_write = getattr(self.retry_object, "default_write", None)
+        if envelope is None and allow_receipt and default_write is not None:
+            envelope = ReceiptResult(value, default_write)
+        if envelope is not None and (
+            envelope.write is not None or default_write is not None
+        ):
+            if envelope.write is None:
+                envelope = ReceiptResult(
+                    envelope.result,
+                    t.cast("t.Callable[..., t.Any]", default_write),
+                    version=envelope.version,
+                )
+            self._receipt = envelope
+            self.receipt_pending = True
+            self.receipt_write_only = False
+            self.receipt_needs_result = False
+            self.receipt_enabled = True
+            self.receipt_write_done = False
+            self.record_result(envelope.result)
+            return
+        self._receipt = None
+        self.receipt_pending = False
+        self.receipt_write_only = False
+        self.receipt_needs_result = False
+        self.record_result(value)
+
+    def set_pending_result(self, value: t.Any) -> None:
+        """Record a result that was handed over inside an attempt block."""
+        self.set_attempt_result(value, allow_receipt=True)
+
+    def set_receipt_result(self, envelope: ReceiptResult) -> None:
+        """Record a receipt envelope handed over inside an attempt block."""
+        self.set_attempt_result(envelope, allow_receipt=True)
+
+    def clear_receipt(self) -> None:
+        """Forget any pending receipt; the next attempt starts from the body."""
+        self._receipt = None
+        self.receipt_pending = False
+        self.receipt_write_only = False
+        self.receipt_needs_result = False
+
+    @property
+    def receipt_result(self) -> ReceiptResult | None:
+        """The receipt envelope carried by the current attempt, if any."""
+        return self._receipt
+
+    @property
+    def receipt(self) -> ReceiptResult | None:
+        """Alias for :attr:`receipt_result`."""
+        return self._receipt
+
+    def set_receipt(
+        self,
+        result: t.Any,
+        write: t.Callable[..., t.Any],
+        *,
+        version: t.Any = None,
+    ) -> None:
+        """Stage a result together with its receipt writer."""
+        self.stage_block_result(ReceiptResult(result, write, version=version))
+
+    def set_result_with_receipt(
+        self,
+        result: t.Any,
+        write: t.Callable[..., t.Any],
+        *,
+        version: t.Any = None,
+    ) -> None:
+        """Alias for :meth:`set_receipt`."""
+        self.set_receipt(result, write, version=version)
+
     def get_fn_name(self) -> str:
         """Get the name of the function being retried.
 
@@ -643,8 +1011,18 @@ class RetryCallState:
         self.outcome_timestamp = None
         self.attempt_number += 1
         self.next_action = None
+        self.receipt_write_done = False
 
     def set_result(self, val: t.Any) -> None:
+        # A result supplied inside an attempt block is held until the block
+        # body exits normally.  Outside a block it is recorded immediately.
+        if self._in_block:
+            self.stage_block_result(val)
+            return
+        self.record_result(val)
+
+    def record_result(self, val: t.Any) -> None:
+        """Record a result as the current outcome without block semantics."""
         ts = time.monotonic()
         fut = Future(self.attempt_number)
         fut.set_result(val)
@@ -660,6 +1038,20 @@ class RetryCallState:
         fut = Future(self.attempt_number)
         fut.set_exception(exc_info[1])
         self.outcome, self.outcome_timestamp = fut, ts
+
+    def set_attempt_exception(
+        self,
+        exc_info: tuple[
+            type[BaseException] | None,
+            BaseException | None,
+            "types.TracebackType | None",
+        ],
+    ) -> None:
+        """Record a failure without advancing the attempt count."""
+        exc_type, exc_value, traceback = exc_info
+        if exc_type is None or exc_value is None:
+            return
+        self.set_exception((exc_type, exc_value, traceback))
 
     @override
     def __repr__(self) -> str:
@@ -749,6 +1141,9 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = ...,
     enabled: bool = ...,
+    receipt: bool | t.Callable[..., t.Any] | None = ...,
+    write_receipt: bool | t.Callable[..., t.Any] | None = ...,
+    commit: bool | t.Callable[..., t.Any] | None = ...,
 ) -> _AsyncRetryDecorator: ...
 
 
@@ -767,6 +1162,9 @@ def retry(
     retry_error_callback: t.Callable[["RetryCallState"], t.Any | t.Awaitable[t.Any]]
     | None = None,
     enabled: bool = True,
+    receipt: bool | t.Callable[..., t.Any] | None = False,
+    write_receipt: bool | t.Callable[..., t.Any] | None = None,
+    commit: bool | t.Callable[..., t.Any] | None = None,
 ) -> t.Callable[[t.Callable[P, R]], _RetryDecorated[P, R]]: ...
 
 
@@ -822,18 +1220,31 @@ __all__ = [
     "DoAttempt",
     "DoSleep",
     "Future",
+    "ManifestSuperseded",
+    "PendingReceipt",
+    "Receipt",
+    "ReceiptBusy",
+    "ReceiptOutcome",
+    "ReceiptResult",
+    "ReceiptSource",
+    "ReceiptWriteError",
     "RetryAction",
     "RetryCallState",
     "RetryError",
     "Retrying",
+    "Settlement",
     "TryAgain",
     "WrappedFn",
+    "WriteBack",
+    "WriteReceipt",
     "after_log",
     "after_nothing",
     "before_log",
     "before_nothing",
     "before_sleep_log",
     "before_sleep_nothing",
+    "is_manifest_superseded",
+    "is_receipt_busy",
     "retry",
     "retry_all",
     "retry_always",

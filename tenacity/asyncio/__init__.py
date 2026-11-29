@@ -33,6 +33,7 @@ from tenacity import (
     before_nothing,
 )
 from tenacity._utils import override
+from tenacity.receipt import async_write_receipt as _write_receipt_async
 
 # Import all built-in retry strategies for easier usage.
 from .retry import (
@@ -93,6 +94,9 @@ class AsyncRetrying(BaseRetrying):
         | None = None,
         name: str | None = None,
         enabled: bool = True,
+        receipt: bool | t.Callable[..., t.Any] | None = False,
+        write_receipt: bool | t.Callable[..., t.Any] | None = None,
+        commit: bool | t.Callable[..., t.Any] | None = None,
     ) -> None:
         super().__init__(
             sleep=sleep,  # type: ignore[arg-type]
@@ -107,6 +111,9 @@ class AsyncRetrying(BaseRetrying):
             retry_error_callback=retry_error_callback,
             name=name,
             enabled=enabled,
+            receipt=receipt,
+            write_receipt=write_receipt,
+            commit=commit,
         )
 
     @override
@@ -133,7 +140,9 @@ class AsyncRetrying(BaseRetrying):
                 except BaseException:
                     retry_state.set_exception(sys.exc_info())  # type: ignore[arg-type]
                 else:
-                    retry_state.set_result(result)
+                    retry_state.set_attempt_result(
+                        result, allow_receipt=self.receipt_enabled
+                    )
             elif isinstance(do, DoSleep):
                 retry_state.prepare_for_next_attempt()
                 await self.sleep(do)  # type: ignore[misc]
@@ -149,6 +158,37 @@ class AsyncRetrying(BaseRetrying):
         self.iter_state.retry_run_result = await _utils.wrap_to_async_func(self.retry)(
             retry_state
         )
+
+    @override
+    async def _run_receipt_write(self, retry_state: "RetryCallState") -> t.Any:
+        envelope = retry_state.receipt_result
+        if envelope is None or envelope.write is None:
+            retry_state.clear_receipt()
+            self._add_action_func(self._finish_with_result)
+            return
+
+        try:
+            value = await _write_receipt_async(envelope.write, envelope.result)
+        except BaseException:
+            error = sys.exc_info()[1]
+            retry_state.receipt_error = error
+            retry_state.receipt_write_done = False
+            if error is not None and tenacity.is_receipt_busy(error):
+                retry_state.receipt_pending = True
+                retry_state.receipt_write_only = True
+                retry_state.receipt_needs_result = False
+            elif error is not None and tenacity.is_manifest_superseded(error):
+                retry_state.clear_receipt()
+                retry_state.receipt_needs_result = True
+            else:
+                retry_state.clear_receipt()
+            retry_state.set_attempt_exception(sys.exc_info())
+            self._add_action_func(self._run_retry)
+            self._add_action_func(self._after_receipt_judgement)
+            return
+
+        self._complete_receipt_write(retry_state, value)
+        self._add_action_func(self._finish_with_receipt)
 
     @override
     async def _run_wait(self, retry_state: "RetryCallState") -> None:  # type: ignore[override]

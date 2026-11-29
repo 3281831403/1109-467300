@@ -20,6 +20,16 @@ Retry Main API
 .. autoclass:: tenacity.RetryCallState
    :members:
 
+Receipt Helpers
+---------------
+
+Those objects support the opt-in "judge, then write a receipt" flow enabled
+with the ``receipt`` keyword argument of :class:`tenacity.Retrying` and
+:class:`tenacity.AsyncRetrying`.
+
+.. automodule:: tenacity.receipt
+   :members:
+
 After Functions
 ---------------
 

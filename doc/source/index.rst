@@ -705,6 +705,50 @@ in retry strategies like ``retry_if_result``. This can be done accessing the
                attempt.retry_state.set_result(result)
        return result
 
+Judging a result and then writing a receipt
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some workflows compute a value that must first pass the retry rules and only
+then be committed with a write operation that returns a receipt.  Pass
+``receipt=True`` to ``Retrying`` or ``AsyncRetrying`` and hand back a
+``ReceiptResult`` holding both the value and its write operation:
+
+.. code-block:: python
+
+    from tenacity import ReceiptResult, Retrying, retry_if_result, stop_after_attempt
+
+    retrying = Retrying(
+        retry=retry_if_result(lambda delta: delta != 0),
+        stop=stop_after_attempt(5),
+        receipt=True,
+    )
+
+    def reconcile():
+        manifest, delta = read_and_reconcile()
+        return ReceiptResult(delta, lambda: write_receipt(manifest))
+
+    receipt_number = retrying(reconcile)
+
+The normal retry rules judge ``delta`` (the ``ReceiptResult.result``).  Only
+when they accept it is the write operation invoked.  The caller receives the
+value returned by the writer unchanged.  Inside an attempt block, use
+``attempt.set_result(delta, write)``; the result is judged only when the block
+exits normally.
+
+Two write errors have special meaning.  ``ReceiptBusy`` says the write did not
+happen but the accepted result is still valid, so the next retry only writes
+the same receipt again and does not re-enter the block body or re-run the
+result rules.  ``ManifestSuperseded`` says the write did not happen and the
+manifest is stale, so the next retry must read and judge a fresh result.  Both
+errors are passed to the regular retry rules and share the same attempt count
+and wait strategy.
+
+The controller exposes ``receipt_value`` and ``receipt_source`` after the call.
+``receipt_source`` is one of ``ReceiptSource.RECEIPT``, ``ReceiptSource.RESULT``
+or ``ReceiptSource.RETRY_ERROR_CALLBACK`` (manual triage), so a receipt whose
+writer returns ``None`` is still distinguishable from manual triage.  Calls
+that do not opt in keep their existing result and exception behaviour.
+
 Async and retry
 ~~~~~~~~~~~~~~~
 
