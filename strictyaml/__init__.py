@@ -37,6 +37,17 @@ from strictyaml.compound import Seq
 from strictyaml.compound import UniqueSeq
 from strictyaml.compound import FixedSeq
 
+# Cross-field references and non fail-fast diagnostics
+from strictyaml.references import Reference
+from strictyaml.references import Ref
+from strictyaml.references import Targets
+from strictyaml.diagnostics import validate_all
+from strictyaml.diagnostics import diagnostics
+from strictyaml.diagnostics import load_all
+from strictyaml.diagnostics import check
+from strictyaml.diagnostics import Diagnostic
+from strictyaml.diagnostics import ValidationResult
+
 # Base exception from strictyaml.ruamel (all exceptions inherit from this)
 from strictyaml.ruamel import YAMLError
 

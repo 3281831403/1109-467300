@@ -93,12 +93,15 @@ class MapPattern(MapValidator):
 
 
 class Map(MapValidator):
-    def __init__(self, validator, key_validator=None):
+    def __init__(self, validator, key_validator=None, reference=None, references=None):
         self._validator = validator
         self._key_validator = Str() if key_validator is None else key_validator
         assert isinstance(
             self._key_validator, ScalarValidator
         ), "key validator must be ScalarValidator"
+
+        self._reference = reference
+        self._references = tuple(references or ())
 
         self._validator_dict = {
             key.key if isinstance(key, Optional) else key: value
@@ -135,6 +138,30 @@ class Map(MapValidator):
     @property
     def key_validator(self):
         return self._key_validator
+
+    @property
+    def reference(self):
+        return self._reference
+
+    @reference.setter
+    def reference(self, reference):
+        self._reference = reference
+
+    @property
+    def references(self):
+        return self._references
+
+    @references.setter
+    def references(self, references):
+        self._references = tuple(references or ())
+
+    def with_reference(self, reference):
+        self._reference = reference
+        return self
+
+    def add_reference(self, reference):
+        self._references = self._references + (reference,)
+        return self
 
     def __repr__(self):
         # TODO : repr key_validator
@@ -236,8 +263,26 @@ class MapCombined(Map):
 
 
 class Seq(SeqValidator):
-    def __init__(self, validator):
+    def __init__(self, validator, reference=None, references=None):
         self._validator = validator
+        self._reference = reference
+        self._references = tuple(references or ())
+
+    @property
+    def reference(self):
+        return self._reference
+
+    @reference.setter
+    def reference(self, reference):
+        self._reference = reference
+
+    @property
+    def references(self):
+        return self._references
+
+    @references.setter
+    def references(self, references):
+        self._references = tuple(references or ())
 
     def __repr__(self):
         return "Seq({0})".format(repr(self._validator))
