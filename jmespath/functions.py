@@ -31,7 +31,7 @@ REVERSE_TYPES_MAP = {
     'null': ('NoneType',),
     'string': ('unicode', 'str'),
     'number': ('float', 'int', 'long'),
-    'expref': ('_Expression',),
+    'expref': ('_Expression', 'TrackingExpression'),
 }
 
 
@@ -69,7 +69,7 @@ class Functions(metaclass=FunctionRegistry):
     FUNCTION_TABLE = {
     }
 
-    def call_function(self, function_name, resolved_args):
+    def call_function(self, function_name, resolved_args, context=None):
         try:
             spec = self.FUNCTION_TABLE[function_name]
         except KeyError:
@@ -77,27 +77,41 @@ class Functions(metaclass=FunctionRegistry):
                 "Unknown function: %s()" % function_name)
         function = spec['function']
         signature = spec['signature']
-        self._validate_arguments(resolved_args, signature, function_name)
+        self._validate_arguments(
+            resolved_args, signature, function_name, context=context)
         return function(self, *resolved_args)
 
-    def _validate_arguments(self, args, signature, function_name):
+    def _validate_arguments(self, args, signature, function_name,
+                            context=None):
         if signature and signature[-1].get('variadic'):
             if len(args) < len(signature):
-                raise exceptions.VariadictArityError(
-                    len(signature), len(args), function_name)
+                self._raise_arity_error(
+                    exceptions.VariadictArityError,
+                    len(signature), len(args), function_name, context)
         elif len(args) != len(signature):
-            raise exceptions.ArityError(
-                len(signature), len(args), function_name)
-        return self._type_check(args, signature, function_name)
+            self._raise_arity_error(
+                exceptions.ArityError,
+                len(signature), len(args), function_name, context)
+        return self._type_check(args, signature, function_name, context)
 
-    def _type_check(self, actual, signature, function_name):
+    def _raise_arity_error(self, error_cls, expected, actual,
+                           function_name, context):
+        error = error_cls(expected, actual, function_name)
+        if context is not None:
+            error.expression = None
+            error.location = None
+        raise error
+
+    def _type_check(self, actual, signature, function_name, context=None):
         for i in range(len(signature)):
             allowed_types = signature[i]['types']
             if allowed_types:
-                self._type_check_single(actual[i], allowed_types,
-                                        function_name)
+                self._type_check_single(
+                    actual[i], allowed_types, function_name,
+                    argument_index=i, context=context)
 
-    def _type_check_single(self, current, types, function_name):
+    def _type_check_single(self, current, types, function_name,
+                           argument_index=None, context=None):
         # Type checking involves checking the top level type,
         # and in the case of arrays, potentially checking the types
         # of each element.
@@ -108,17 +122,28 @@ class Functions(metaclass=FunctionRegistry):
         # integers in python for example).
         actual_typename = type(current).__name__
         if actual_typename not in allowed_types:
-            raise exceptions.JMESPathTypeError(
+            self._raise_type_error(
                 function_name, current,
-                self._convert_to_jmespath_type(actual_typename), types)
+                self._convert_to_jmespath_type(actual_typename), types,
+                argument_index, None, context)
         # If we're dealing with a list type, we can have
         # additional restrictions on the type of the list
         # elements (for example a function can require a
         # list of numbers or a list of strings).
         # Arrays are the only types that can have subtypes.
         if allowed_subtypes:
-            self._subtype_check(current, allowed_subtypes,
-                                types, function_name)
+            self._subtype_check(
+                current, allowed_subtypes, types, function_name,
+                argument_index=argument_index, context=context)
+
+    def _raise_type_error(self, function_name, current, actual_type,
+                          types, argument_index, element_index, context):
+        error = exceptions.JMESPathTypeError(
+            function_name, current, actual_type, types)
+        if context is not None:
+            error.set_location(context(
+                function_name, argument_index, element_index, None))
+        raise error
 
     def _get_allowed_pytypes(self, types):
         allowed_types = []
@@ -133,16 +158,18 @@ class Functions(metaclass=FunctionRegistry):
             allowed_types.extend(REVERSE_TYPES_MAP[type_])
         return allowed_types, allowed_subtypes
 
-    def _subtype_check(self, current, allowed_subtypes, types, function_name):
+    def _subtype_check(self, current, allowed_subtypes, types, function_name,
+                       argument_index=None, context=None):
         if len(allowed_subtypes) == 1:
             # The easy case, we know up front what type
             # we need to validate.
             allowed_subtypes = allowed_subtypes[0]
-            for element in current:
+            for index, element in enumerate(current):
                 actual_typename = type(element).__name__
                 if actual_typename not in allowed_subtypes:
-                    raise exceptions.JMESPathTypeError(
-                        function_name, element, actual_typename, types)
+                    self._raise_type_error(
+                        function_name, element, actual_typename, types,
+                        argument_index, index, context)
         elif len(allowed_subtypes) > 1 and current:
             # Dynamic type validation.  Based on the first
             # type we see, we validate that the remaining types
@@ -153,13 +180,15 @@ class Functions(metaclass=FunctionRegistry):
                     allowed = subtypes
                     break
             else:
-                raise exceptions.JMESPathTypeError(
-                    function_name, current[0], first, types)
-            for element in current:
+                self._raise_type_error(
+                    function_name, current[0], first, types,
+                    argument_index, 0, context)
+            for index, element in enumerate(current):
                 actual_typename = type(element).__name__
                 if actual_typename not in allowed:
-                    raise exceptions.JMESPathTypeError(
-                        function_name, element, actual_typename, types)
+                    self._raise_type_error(
+                        function_name, element, actual_typename, types,
+                        argument_index, index, context)
 
     @signature({'types': ['number']})
     def _func_abs(self, arg):
@@ -353,8 +382,12 @@ class Functions(metaclass=FunctionRegistry):
             jmespath_type = self._convert_to_jmespath_type(actual_typename)
             # allowed_types is in term of jmespath types, not python types.
             if jmespath_type not in allowed_types:
-                raise exceptions.JMESPathTypeError(
+                error = exceptions.JMESPathTypeError(
                     function_name, result, jmespath_type, allowed_types)
+                set_location = getattr(expref, 'set_error_location', None)
+                if set_location is not None:
+                    set_location(error)
+                raise error
             return result
         return keyfunc
 

@@ -1,7 +1,10 @@
 Next Release (TBD)
 ==================
 
-* No changes yet.
+* Add optional error location information.  ``jmespath.Options``
+  accepts ``track_locations=True``; ``JMESPathTypeError`` then exposes
+  ``call_range``, ``argument_range``, ``data_pointer``,
+  ``source_range``, ``argument_index`` and ``element_index``.
 
 
 1.1.0

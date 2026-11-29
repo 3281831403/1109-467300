@@ -101,9 +101,40 @@ of your dict keys.  To do this you can use either of these options:
     ...               jmespath.Options(dict_cls=collections.OrderedDict))
 
 
+Error Locations
+~~~~~~~~~~~~~~~
+
+Type errors raised while evaluating functions can optionally include
+the source range of the failing function call, the source range of the
+argument that failed validation, and a `JSON Pointer
+<https://www.rfc-editor.org/rfc/rfc6901>`__ to the value in the
+original input document.  Enable this with ``track_locations=True``:
+
+.. code:: python
+
+    >>> import jmespath
+    >>> try:
+    ...     jmespath.search(
+    ...         'join(`","`, tags)',
+    ...         {'tags': ['ok', 1]},
+    ...         options=jmespath.Options(track_locations=True))
+    ... except jmespath.exceptions.JMESPathTypeError as e:
+    ...     print(e.call_range)        # [0, 17)
+    ...     print(e.argument_range)    # [12, 16)
+    ...     print(e.data_pointer)      # /tags/1
+
+Ranges are half-open ``[start, end)`` offsets into the original
+expression, measured in Unicode characters and preserving the original
+quotes and escapes.  When the offending value comes from a literal in
+the expression, ``data_pointer`` is ``None`` and ``source_range``
+points at the literal instead.  ``location`` exposes the same data as
+a dictionary.
+
+The feature is opt-in: without ``track_locations=True`` results and
+exceptions are unchanged.
+
 Custom Functions
 ~~~~~~~~~~~~~~~~
-
 The JMESPath language has numerous
 `built-in functions
 <http://jmespath.org/specification.html#built-in-functions>`__, but it is

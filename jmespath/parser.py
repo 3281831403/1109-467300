@@ -116,6 +116,7 @@ class Parser(object):
             raise
 
     def _parse(self, expression):
+        self._source = expression
         self.tokenizer = lexer.Lexer().tokenize(expression)
         self._tokens = list(self.tokenizer)
         self._index = 0
@@ -142,17 +143,32 @@ class Parser(object):
             else:
                 self._advance()
                 left = led(left)
+                if getattr(left, 'source_start', None) is None:
+                    end_token = self._tokens[self._index - 1]
+                    ast.set_source_range(
+                        left, left_token['start'],
+                        self._token_source_end(end_token))
                 current_token = self._current_token()
+        if getattr(left, 'source_start', None) is None:
+            end_token = self._tokens[self._index - 1]
+            ast.set_source_range(
+                left, left_token['start'],
+                self._token_source_end(end_token))
         return left
 
     def _token_nud_literal(self, token):
-        return ast.literal(token['value'])
+        return ast.set_source_range(
+            ast.literal(token['value']),
+            token['start'], self._token_source_end(token))
 
     def _token_nud_unquoted_identifier(self, token):
-        return ast.field(token['value'])
+        return ast.set_source_range(ast.field(token['value']),
+                                    token['start'], token['end'])
 
     def _token_nud_quoted_identifier(self, token):
-        field = ast.field(token['value'])
+        field = ast.set_source_range(
+            ast.field(token['value']),
+            token['start'], self._token_source_end(token))
         # You can't have a quoted identifier as a function
         # name.
         if self._current_token() == 'lparen':
@@ -171,25 +187,32 @@ class Parser(object):
         return ast.value_projection(left, right)
 
     def _token_nud_filter(self, token):
-        return self._token_led_filter(ast.identity())
+        return self._token_led_filter(ast.identity(), token['start'])
 
     def _token_nud_lbrace(self, token):
-        return self._parse_multi_select_hash()
+        return self._parse_multi_select_hash(token['start'])
 
     def _token_nud_lparen(self, token):
         expression = self._expression()
         self._match('rparen')
+        # Parenthesized expressions keep the inner source range.  The
+        # surrounding range is synthesized by ``_expression`` when
+        # this node is used as an argument.
         return expression
 
     def _token_nud_flatten(self, token):
-        left = ast.flatten(ast.identity())
+        left = ast.set_source_range(
+            ast.flatten(ast.identity()), token['start'], token['end'])
         right = self._parse_projection_rhs(
             self.BINDING_POWER['flatten'])
-        return ast.projection(left, right)
+        return ast.set_source_range(
+            ast.projection(left, right),
+            token['start'], self._selection_end())
 
     def _token_nud_not(self, token):
         expr = self._expression(self.BINDING_POWER['not'])
-        return ast.not_expression(expr)
+        return ast.set_source_range(
+            ast.not_expression(expr), token['start'], self._selection_end())
 
     def _token_nud_lbracket(self, token):
         if self._current_token() in ['number', 'colon']:
@@ -198,15 +221,20 @@ class Parser(object):
             # We don't really need an index_expression node, we can
             # just use emit an index node here if we're not dealing
             # with a slice.
-            return self._project_if_slice(ast.identity(), right)
+            return self._project_if_slice(
+                ast.set_source_range(
+                    ast.identity(), token['start'], token['start']),
+                right)
         elif self._current_token() == 'star' and \
                 self._lookahead(1) == 'rbracket':
             self._advance()
             self._advance()
             right = self._parse_projection_rhs(self.BINDING_POWER['star'])
-            return ast.projection(ast.identity(), right)
+            return ast.set_source_range(
+                ast.projection(ast.identity(), right),
+                token['start'], self._selection_end())
         else:
-            return self._parse_multi_select_list()
+            return self._parse_multi_select_list(self._lookahead_token(-1)['start'])
 
     def _parse_index_expression(self):
         # We're here:
@@ -218,15 +246,18 @@ class Parser(object):
             return self._parse_slice_expression()
         else:
             # Parse the syntax [number]
-            node = ast.index(self._lookahead_token(0)['value'])
+            token = self._lookahead_token(0)
+            start, value = token['start'], token['value']
             self._advance()
+            end = self._lookahead_token(0)['end']
             self._match('rbracket')
-            return node
+            return ast.set_source_range(ast.index(value), start, end)
 
     def _parse_slice_expression(self):
         # [start:end:step]
         # Where start, end, and step are optional.
         # The last colon is optional as well.
+        start = self._lookahead_token(0)['start']
         parts = [None, None, None]
         index = 0
         current_token = self._current_token()
@@ -245,14 +276,33 @@ class Parser(object):
                     self._lookahead_token(0), 'syntax error')
             current_token = self._current_token()
         self._match('rbracket')
-        return ast.slice(*parts)
+        end = self._tokens[self._index - 1]['end']
+        return ast.set_source_range(ast.slice(*parts), start, end)
 
     def _token_nud_current(self, token):
-        return ast.current_node()
+        return ast.set_source_range(
+            ast.current_node(), token['start'], token['end'])
 
     def _token_nud_expref(self, token):
         expression = self._expression(self.BINDING_POWER['expref'])
-        return ast.expref(expression)
+        node = ast.expref(expression)
+        # Compute the end of the referenced expression from its own
+        # source range so the expref covers ``&`` through the end.
+        return ast.set_source_range(
+            node, token['start'], self._node_source_end(expression))
+
+    @staticmethod
+    def _node_source_end(node):
+        end = getattr(node, 'source_end', None)
+        if end is not None:
+            return end
+        end = None
+        for child in node.get('children', []):
+            if isinstance(child, dict):
+                child_end = Parser._node_source_end(child)
+                if child_end is not None:
+                    end = child_end if end is None else max(end, child_end)
+        return end
 
     def _token_led_dot(self, left):
         if not self._current_token() == 'star':
@@ -291,17 +341,55 @@ class Parser(object):
                 prev_t['start'], prev_t['value'], prev_t['type'],
                 "Invalid function name '%s'" % prev_t['value'])
         name = left['value']
+        name_start = left.source_start
         args = []
         while not self._current_token() == 'rparen':
-            expression = self._expression()
+            expression = self._expression_argument()
             if self._current_token() == 'comma':
                 self._match('comma')
             args.append(expression)
         self._match('rparen')
+        # The rparen has already been consumed.
+        end = self._tokens[self._index - 1]['end']
         function_node = ast.function_expression(name, args)
-        return function_node
+        return ast.set_source_range(function_node, name_start, end)
 
-    def _token_led_filter(self, left):
+    def _expression_argument(self):
+        # Function arguments need the source range of the whole
+        # argument expression, including any wrapping parentheses.
+        left_token = self._lookahead_token(0)
+        expression = self._expression()
+        if (left_token['type'] == 'lparen' and
+                getattr(expression, 'source_start', None) != left_token['start']):
+            end = self._tokens[self._index - 1]['end']
+            if self._tokens[self._index - 1]['type'] == 'rparen':
+                expression = ast.set_source_range(
+                    expression, left_token['start'], end)
+        return expression
+
+    def _token_source_end(self, token):
+        # The lexer's ``end`` for quoted tokens predates location
+        # tracking and is sometimes not the real end of the token.
+        # Scan the original expression instead of changing the token
+        # format that callers may rely on.
+        source = self._source
+        end = token['end']
+        if end <= token['start'] or end > len(source):
+            end = token['start']
+        if token['type'] in ('literal', 'quoted_identifier'):
+            delimiter = source[token['start']]
+            index = token['start'] + 1
+            while index < len(source):
+                if source[index] == '\\':
+                    index += 2
+                    continue
+                if source[index] == delimiter:
+                    return index + 1
+                index += 1
+            return len(source)
+        return end
+
+    def _token_led_filter(self, left, start=None):
         # Filters are projections.
         condition = self._expression(0)
         self._match('rbracket')
@@ -309,7 +397,10 @@ class Parser(object):
             right = ast.identity()
         else:
             right = self._parse_projection_rhs(self.BINDING_POWER['filter'])
-        return ast.filter_projection(left, right, condition)
+        node = ast.filter_projection(left, right, condition)
+        if start is not None:
+            return ast.set_source_range(node, start, self._selection_end())
+        return node
 
     def _token_led_eq(self, left):
         return self._parse_comparator(left, 'eq')
@@ -344,6 +435,8 @@ class Parser(object):
                 # we can avoid creating another node and instead just add
                 # the right node as a child of the left.
                 left['children'].append(right)
+                if getattr(left, 'source_end', None) is not None:
+                    left.source_end = getattr(right, 'source_end', None)
                 return left
             else:
                 return self._project_if_slice(left, right)
@@ -352,14 +445,23 @@ class Parser(object):
             self._match('star')
             self._match('rbracket')
             right = self._parse_projection_rhs(self.BINDING_POWER['star'])
-            return ast.projection(left, right)
+            return ast.set_source_range(
+                ast.projection(left, right),
+                getattr(left, 'source_start', None),
+                self._selection_end())
 
     def _project_if_slice(self, left, right):
-        index_expr = ast.index_expression([left, right])
+        index_expr = ast.set_source_range(
+            ast.index_expression([left, right]),
+            getattr(left, 'source_start', None),
+            getattr(right, 'source_end', None))
         if right['type'] == 'slice':
-            return ast.projection(
-                index_expr,
-                self._parse_projection_rhs(self.BINDING_POWER['star']))
+            return ast.set_source_range(
+                ast.projection(
+                    index_expr,
+                    self._parse_projection_rhs(self.BINDING_POWER['star'])),
+                getattr(left, 'source_start', None),
+                self._selection_end())
         else:
             return index_expr
 
@@ -367,7 +469,9 @@ class Parser(object):
         right = self._expression(self.BINDING_POWER[comparator])
         return ast.comparator(comparator, left, right)
 
-    def _parse_multi_select_list(self):
+    def _parse_multi_select_list(self, start=None):
+        if start is None:
+            start = self._lookahead_token(0)['start'] - 1
         expressions = []
         while True:
             expression = self._expression()
@@ -377,9 +481,17 @@ class Parser(object):
             else:
                 self._match('comma')
         self._match('rbracket')
-        return ast.multi_select_list(expressions)
+        end = self._tokens[self._index - 1]['end']
+        return ast.set_source_range(
+            ast.multi_select_list(expressions), start, end)
 
-    def _parse_multi_select_hash(self):
+    def _selection_end(self):
+        end_token = self._tokens[self._index - 1]
+        return self._token_source_end(end_token)
+
+    def _parse_multi_select_hash(self, start=None):
+        if start is None:
+            start = self._lookahead_token(0)['start'] - 1
         pairs = []
         while True:
             key_token = self._lookahead_token(0)
@@ -397,7 +509,9 @@ class Parser(object):
             elif self._current_token() == 'rbrace':
                 self._match('rbrace')
                 break
-        return ast.multi_select_dict(nodes=pairs)
+        end = self._tokens[self._index - 1]['end']
+        return ast.set_source_range(
+            ast.multi_select_dict(nodes=pairs), start, end)
 
     def _parse_projection_rhs(self, binding_power):
         # Parse the right hand side of the projection.
@@ -430,11 +544,13 @@ class Parser(object):
         if lookahead in ['quoted_identifier', 'unquoted_identifier', 'star']:
             return self._expression(binding_power)
         elif lookahead == 'lbracket':
+            start = self._lookahead_token(0)['start']
             self._match('lbracket')
-            return self._parse_multi_select_list()
+            return self._parse_multi_select_list(start)
         elif lookahead == 'lbrace':
+            start = self._lookahead_token(0)['start']
             self._match('lbrace')
-            return self._parse_multi_select_hash()
+            return self._parse_multi_select_hash(start)
         else:
             t = self._lookahead_token(0)
             allowed = ['quoted_identifier', 'unquoted_identifier',
@@ -512,8 +628,15 @@ class ParsedResult(object):
         self.parsed = parsed
 
     def search(self, value, options=None):
-        interpreter = visitor.TreeInterpreter(options)
+        if options is not None and getattr(
+                options, 'track_locations', False):
+            interpreter = visitor.TrackingInterpreter(
+                options, expression=self.expression)
+        else:
+            interpreter = visitor.TreeInterpreter(options)
         result = interpreter.visit(self.parsed, value)
+        if isinstance(result, visitor.locations.TrackedValue):
+            return result.value
         return result
 
     def _render_dot_file(self):
