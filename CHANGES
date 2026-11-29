@@ -5,6 +5,13 @@ For a complete changelog, see:
 
 7.0.0.dev0 (TBD)
 
+* Add ``yaml.fidelity``: a token-based, fidelity-preserving editor for flow
+  sequences.  It applies a batch of authorized move/remove/insert edits to one
+  parsed stream, preserves the original encoding/BOM and all untouched
+  comments and bytes, and reports the original and resulting member positions.
+  Conflicting edits on one physical member raise ``FidelityEditConflict`` and
+  produce no output.
+
 * TBD
 
 6.0.2 (2024-08-06)
