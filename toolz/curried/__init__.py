@@ -58,6 +58,9 @@ from .exceptions import merge, merge_with
 accumulate = toolz.curry(toolz.accumulate)
 assoc = toolz.curry(toolz.assoc)
 assoc_in = toolz.curry(toolz.assoc_in)
+assoc_in_many = toolz.curry(toolz.assoc_in_many)
+assoc_in_batch = assoc_in_many
+assoc_paths = assoc_in_many
 cons = toolz.curry(toolz.cons)
 countby = toolz.curry(toolz.countby)
 dissoc = toolz.curry(toolz.dissoc)
@@ -96,6 +99,9 @@ take_nth = toolz.curry(toolz.take_nth)
 topk = toolz.curry(toolz.topk)
 unique = toolz.curry(toolz.unique)
 update_in = toolz.curry(toolz.update_in)
+update_in_many = toolz.curry(toolz.update_in_many)
+update_in_batch = update_in_many
+update_paths = update_in_many
 valfilter = toolz.curry(toolz.valfilter)
 valmap = toolz.curry(toolz.valmap)
 

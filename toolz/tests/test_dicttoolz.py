@@ -3,7 +3,8 @@ from collections.abc import Mapping
 import os
 from toolz.dicttoolz import (merge, merge_with, valmap, keymap, update_in,
                              assoc, dissoc, keyfilter, valfilter, itemmap,
-                             itemfilter, assoc_in, get_in)
+                             itemfilter, assoc_in, get_in,
+                             update_in_many, assoc_in_many, InvalidPathError)
 from toolz.functoolz import identity
 from toolz.utils import raises
 
@@ -297,3 +298,98 @@ def test_dissoc_agrees_on_both_sides_of_its_size_heuristic():
     assert dissoc(d, "1", "2") == {k: v for k, v in d.items() if k not in ("1", "2")}
     assert dissoc(d, *[str(i) for i in range(9)]) == {"9": 9}
     assert dissoc(d) == d
+
+
+def _ledger():
+    form = {"name": "form"}
+    record = {"tax": 10, "batch": form}
+    supplement = {"tax": 20}
+    form["detail"] = [record, record]
+    form["check"] = [record]
+    form["supplement"] = supplement
+    form["metadata"] = {"source": "raw"}
+    cycle = {"keep": 1}
+    cycle["self"] = cycle
+    form["branch"] = cycle
+    return form, record, supplement, cycle
+
+
+def test_update_in_many_shares_identity_through_aliases_and_cycles():
+    form, record, supplement, cycle = _ledger()
+
+    new = update_in_many(form, [
+        (["detail", 0, "tax"], inc),
+        (["detail", 1], ("set", supplement)),
+        (["check", 0, "batch", "detail", 1, "tax"], lambda x: x + 2),
+    ])
+
+    # The old form is untouched and keeps its sharing and back reference.
+    assert form["detail"][0] is record
+    assert form["detail"][1] is record
+    assert form["check"][0] is record
+    assert record["tax"] == 10
+    assert record["batch"] is form
+    assert form["supplement"]["tax"] == 20
+
+    # Every alias that still points at the edited record sees the update.
+    assert new["detail"][0] is new["check"][0]
+    assert new["detail"][0]["tax"] == 11
+    assert new["detail"][0]["batch"] is new
+
+    # Rebinding one entry does not rebind its former alias.
+    assert new["detail"][1] is new["supplement"]
+    assert new["detail"][1]["tax"] == 22
+
+    # Untouched branches, including cyclic ones, are shared with the input.
+    assert new["metadata"] is form["metadata"]
+    assert new["branch"] is cycle
+    assert new["branch"]["self"] is cycle
+
+
+def test_update_in_many_rejects_any_invalid_path_without_a_result():
+    form, record, _, _ = _ledger()
+
+    try:
+        update_in_many(form, [
+            (["detail", 0, "tax"], inc),
+            (["detail", 1], ("set", form["supplement"])),
+            (["check", 0, "batch", "detail", 1, "tax"], lambda x: x + 2),
+            (["detail", 2, "tax"], inc),
+        ])
+    except InvalidPathError as exc:
+        error = exc
+    else:
+        raise AssertionError("expected InvalidPathError")
+
+    assert error.index == 3
+    assert error.path == ["detail", 2, "tax"]
+    assert "detail[2].tax" in str(error)
+    assert form["detail"][0] is record
+    assert record["tax"] == 10
+
+
+def test_update_in_many_list_indices_are_zero_based_and_non_negative():
+    for bad_path in (["items", -1, "value"], ["items", 2, "value"],
+                     ["items", "0", "value"], ["missing", "value"]):
+        assert raises(InvalidPathError,
+                      lambda path=bad_path: update_in_many(
+                          {"items": [{"value": 1}]}, [(path, inc)]))
+
+    assert update_in_many({"items": [{"value": 1}]},
+                          [(["items", 0, "value"], inc)]) == \
+        {"items": [{"value": 2}]}
+
+
+def test_update_in_many_keeps_missing_key_creation_for_single_paths():
+    assert update_in({}, ["a", "b"], inc, 0) == {"a": {"b": 1}}
+    assert assoc_in({}, ["a", "b"], 1) == {"a": {"b": 1}}
+
+
+def test_batch_forms_are_available_from_dicttoolz_and_curried():
+    import toolz
+    import toolz.curried as curried
+
+    assert toolz.update_in_many is update_in_many
+    assert toolz.assoc_in_many is assoc_in_many
+    assert curried.update_in_many is not None
+    assert curried.assoc_in_many is not None
