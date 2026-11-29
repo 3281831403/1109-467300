@@ -13,7 +13,7 @@ if sys.version_info >= (3, 14):
 
 __all__ = ('identity', 'apply', 'thread_first', 'thread_last', 'memoize',
            'compose', 'compose_left', 'pipe', 'complement', 'juxt', 'do',
-           'curry', 'flip', 'excepts')
+           'curry', 'flip', 'excepts', 'ReleaseCheck', 'ReleaseRoute')
 
 PYPY = hasattr(sys, 'pypy_version_info')
 
@@ -340,6 +340,59 @@ class curry:
     def call(self, *args, **kwargs):
         return self._partial(*args, **kwargs)
 
+    def release_check(self, steps, record=None):
+        """ Check a switch-driven release plan without calling the function
+
+        ``steps`` is an ordered sequence of configuration steps, each chaining
+        off the previous curry exactly as the real release flow does.  Every
+        step is a tuple ``(kind, args, kwargs)`` or
+        ``(kind, args, kwargs, options)`` where ``kind`` is ``'bind'`` (a
+        :meth:`bind` step, which never enters the function body) or ``'call'``
+        (an ordinary curry call, which enters the body as soon as the argument
+        set is complete).  ``options`` is an optional dict with the keys:
+
+        - ``label``: name used when reporting the step; defaults to its index.
+        - ``switch``: name of the boolean switch gating the step.  Steps
+          without a switch always run.
+        - ``when``: when ``True`` (the default) the step runs while the switch
+          is on; when ``False`` it runs only while the switch is off.
+
+        The same switch may gate several steps, including steps that run only
+        while it is off.  Every feasible route is covered without expanding
+        the full truth table: partial routes that share an argument-binding
+        shape (positional count and keyword names, which is all a signature
+        inspects) are merged, and a switch only keeps routes separate while
+        some later step still references it.  Each reported route carries a
+        concrete switch assignment that reproduces it.
+
+        ``record`` is the ordinary call made when the formal record arrives,
+        given as ``(args, kwargs)`` (or ``None``).  It is analyzed, never made.
+
+        The check never invokes the wrapped function and never touches a
+        record: it only accumulates arguments with the same rules as
+        ``functools.partial``/``curry`` (positional arguments are appended to
+        the existing ones, new keywords override earlier values for the same
+        name, bound methods keep their instance in the positional arguments)
+        and inspects the signature.  Exceptions raised inside the function body
+        are out of scope; only whether the body can be entered is checked.
+
+        Each route ends in one of these statuses:
+
+        - ``'waiting'``: still missing arguments, only ``bind`` steps so far.
+        - ``'ready_bound'``: arguments are complete but only ``bind`` steps
+          ran, so the body has not been entered.
+        - ``'invalid'``: a ``bind`` or ordinary call accumulated arguments
+          that can never form a valid call; the first offending step is given.
+        - ``'early_entry'``: an ordinary call completes the argument set
+          before the record arrives, so the body is entered too early.
+        - ``'unbindable'``: the record call still cannot complete the binding.
+        - ``'undecidable'``: no trustworthy signature is available.
+
+        See :class:`ReleaseCheck` and :class:`ReleaseRoute` for the result
+        structure.
+        """
+        return _release_check(self, steps, record)
+
     def __get__(self, instance, owner):
         if instance is None:
             return self
@@ -388,6 +441,295 @@ def _restore_curry(cls, func, args, kwargs, userdict, is_decorated):
     obj = cls(func, *args, **(kwargs or {}))
     obj.__dict__.update(userdict)
     return obj
+
+
+class ReleaseRoute:
+    """ One feasible switch route examined by :meth:`curry.release_check`
+
+    Attributes
+    ----------
+    switches : dict
+        A concrete switch assignment that realizes the route and can be
+        replayed to reproduce it.  Only switches the route touches are
+        present, so one object may stand for many concrete assignments.
+    status : str
+        ``'waiting'`` (arguments still incomplete), ``'ready_bound'``
+        (arguments complete without the body ever being entered),
+        ``'invalid'`` (the accumulated arguments can never bind),
+        ``'early_entry'`` (an ordinary call would enter the body before the
+        record arrives), ``'unbindable'`` (the record call cannot complete
+        the binding) or ``'undecidable'`` (no trustworthy signature).
+    step : object
+        Label of the first step where the route goes wrong, or ``None`` for
+        a healthy route.  The record call is reported as ``'<record>'``.
+    error : str or None
+        Explanation of the problem.
+    args, kwargs
+        Arguments accumulated along the route.
+    """
+
+    __slots__ = ('switches', 'status', 'step', 'error', 'args', 'kwargs')
+
+    def __init__(self, switches, status, step, error, args, kwargs):
+        self.switches = switches
+        self.status = status
+        self.step = step
+        self.error = error
+        self.args = args
+        self.kwargs = kwargs
+
+    def __repr__(self):
+        return ('ReleaseRoute(status=%r, switches=%r, step=%r)'
+                % (self.status, self.switches, self.step))
+
+
+class ReleaseCheck:
+    """ Result of :meth:`curry.release_check`
+
+    Iterate over it to get the :class:`ReleaseRoute` objects, one per
+    feasible route.  ``ok`` is ``True`` only when every route stays in the
+    ``'waiting'`` or ``'ready_bound'`` status; :meth:`failures` returns the
+    routes that would break the release.
+    """
+
+    __slots__ = ('curry_obj', 'routes')
+
+    def __init__(self, curried, routes):
+        self.curry_obj = curried
+        self.routes = tuple(routes)
+
+    @property
+    def ok(self):
+        return not any(route.status in _RELEASE_BAD_STATUSES
+                       for route in self.routes)
+
+    def failures(self):
+        return [route for route in self.routes
+                if route.status in _RELEASE_BAD_STATUSES]
+
+    def __iter__(self):
+        return iter(self.routes)
+
+    def __len__(self):
+        return len(self.routes)
+
+    def __repr__(self):
+        counts = {}
+        for route in self.routes:
+            counts[route.status] = counts.get(route.status, 0) + 1
+        return 'ReleaseCheck(%r, %r)' % (self.curry_obj.__name__, counts)
+
+
+_RECORD_STEP = '<record>'
+_RELEASE_BAD_STATUSES = frozenset(
+    ('invalid', 'early_entry', 'unbindable', 'undecidable'))
+
+
+def _normalize_release_step(step, index):
+    if not isinstance(step, tuple):
+        raise TypeError('each release step must be a tuple')
+    kind = step[0]
+    if kind not in ('bind', 'call'):
+        raise ValueError("step kind must be 'bind' or 'call', got %r"
+                         % (kind,))
+    raw_args = step[1] if len(step) > 1 and step[1] is not None else ()
+    raw_kwargs = step[2] if len(step) > 2 and step[2] is not None else {}
+    options = step[3] if len(step) > 3 and step[3] is not None else {}
+    if not isinstance(raw_kwargs, dict):
+        raise TypeError('step kwargs must be a dict')
+    return (kind, tuple(raw_args), dict(raw_kwargs),
+            options.get('label', index), options.get('switch'),
+            bool(options.get('when', True)))
+
+
+def _merge_release_state(args, kwargs, new_args, new_kwargs):
+    # Match functools.partial/curry accumulation: positional arguments are
+    # appended to the existing ones, later keywords override earlier ones.
+    merged_kwargs = dict(kwargs)
+    merged_kwargs.update(new_kwargs)
+    return args + new_args, merged_kwargs
+
+
+def _with_switch(switches, name, value):
+    if switches.get(name) == (not value):
+        return None
+    result = dict(switches)
+    result[name] = value
+    return result
+
+
+def _release_check(curried, steps, record):
+    normalized = tuple(_normalize_release_step(step, i)
+                       for i, step in enumerate(steps))
+    if record is None:
+        record_args, record_kwargs = (), {}
+    elif isinstance(record, tuple) and len(record) == 2:
+        record_args = tuple(record[0])
+        record_kwargs = dict(record[1])
+    else:
+        raise TypeError("record must be an (args, kwargs) tuple or None")
+
+    func = curried.func
+    base_args = curried.args or ()
+    base_kwargs = dict(curried.keywords or {})
+    sigspec = _sigs.signature_or_spec(func)
+    if not isinstance(sigspec, inspect.Signature):
+        route = ReleaseRoute({}, 'undecidable', None,
+                             'no trustworthy signature for %r' % (func,),
+                             base_args, base_kwargs)
+        return ReleaseCheck(curried, (route,))
+
+    declared_names = frozenset(sigspec.parameters)
+
+    def probe(args, kwargs):
+        # Tri-state, mirroring curry._should_curry: False means no future
+        # arguments can make the call valid, None means the signature cannot
+        # decide, True means a valid call remains possible.
+        partial_ok = is_partial_args(func, args, kwargs, sigspec)
+        if partial_ok is False:
+            return 'invalid'
+        if partial_ok is None:
+            return 'undecidable'
+        return ('complete' if is_valid_args(func, args, kwargs, sigspec)
+                else 'waiting')
+
+    initial = probe(base_args, base_kwargs)
+    if initial == 'undecidable':
+        route = ReleaseRoute({}, 'undecidable', None,
+                             'argument validity cannot be determined for %r'
+                             % (func,), base_args, base_kwargs)
+        return ReleaseCheck(curried, (route,))
+    if initial == 'invalid':
+        route = ReleaseRoute({}, 'invalid', None,
+                             'the bound curry already has illegal arguments',
+                             base_args, base_kwargs)
+        return ReleaseCheck(curried, (route,))
+
+    def shape_key(args, kwargs, state, failure_key):
+        # Signature binding inspects positional counts and keyword names,
+        # never values.  Keyword names that only the variadic-keyword
+        # parameter can absorb are interchangeable, so they collapse to a
+        # single flag.  This keeps the frontier independent of the number of
+        # switch combinations instead of enumerating the truth table.
+        declared = frozenset(name for name in kwargs if name in declared_names)
+        extra = any(name not in declared_names for name in kwargs)
+        return (len(args), declared, extra, state, failure_key)
+
+    # Switches referenced by each suffix of the plan.  Two partial routes
+    # may share an argument shape only while they also agree on every
+    # *reused* switch a later step can still reference.  A switch used once
+    # is never read again after its step, so its value is safe to merge (it
+    # is still recorded in the witness); a reused switch that still has a
+    # later occurrence must keep the branches apart or a feasible route would
+    # be dropped.  This bounds branching to reused switches with overlapping
+    # ranges rather than the full set of switches.
+    usage = {}
+    for step in normalized:
+        switch_name = step[4]
+        if switch_name is not None:
+            usage[switch_name] = usage.get(switch_name, 0) + 1
+    reused = frozenset(name for name, count in usage.items() if count > 1)
+
+    future_switches = [set() for _ in range(len(normalized) + 1)]
+    for index in range(len(normalized) - 1, -1, -1):
+        future_switches[index] = set(future_switches[index + 1])
+        switch_name = normalized[index][4]
+        if switch_name is not None:
+            future_switches[index].add(switch_name)
+
+    def node_key(args, kwargs, state, failure, switches, live):
+        failure_key = None if failure is None else failure[:2]
+        projection = frozenset(
+            (name, value) for name, value in switches.items()
+            if name in live and name in reused)
+        return shape_key(args, kwargs, state, failure_key), projection
+
+    # Each node maps a key to (args, kwargs, switches, state, failure).
+    # ``switches`` is one concrete assignment realizing the route, ``state``
+    # is the last probe outcome and ``failure`` is the (label, status,
+    # message) of its first broken step.
+    frontier = {
+        node_key(base_args, base_kwargs, initial, None, {},
+                 future_switches[0]):
+        (base_args, base_kwargs, {}, initial, None),
+    }
+    for index, (kind, new_args, new_kwargs, label, switch, when) in enumerate(
+            normalized):
+        next_frontier = {}
+        live = future_switches[index + 1]
+
+        def add_node(args, kwargs, switches, state, failure):
+            key = node_key(args, kwargs, state, failure, switches, live)
+            if key not in next_frontier:
+                next_frontier[key] = (args, kwargs, switches, state,
+                                      failure)
+
+        for args, kwargs, switches, state, failure in frontier.values():
+            if switch is not None:
+                skipped = _with_switch(switches, switch, not when)
+                if skipped is not None:
+                    add_node(args, kwargs, skipped, state, failure)
+            taken_switches = (_with_switch(switches, switch, when)
+                              if switch is not None else dict(switches))
+            if taken_switches is None:
+                continue
+            taken_args, taken_kwargs = _merge_release_state(
+                args, kwargs, new_args, new_kwargs)
+            if failure is not None:
+                add_node(taken_args, taken_kwargs, taken_switches, state,
+                         failure)
+                continue
+            outcome = probe(taken_args, taken_kwargs)
+            if outcome == 'invalid':
+                node_failure = (
+                    label, 'invalid',
+                    'illegal arguments at step %r' % (label,))
+            elif outcome == 'undecidable':
+                node_failure = (
+                    label, 'undecidable',
+                    'argument validity cannot be determined at step %r'
+                    % (label,))
+            elif kind == 'call' and outcome == 'complete':
+                node_failure = (
+                    label, 'early_entry',
+                    'ordinary call at step %r enters the function body '
+                    'before the record arrives' % (label,))
+            else:
+                node_failure = None
+            add_node(taken_args, taken_kwargs, taken_switches, outcome,
+                     node_failure)
+        frontier = next_frontier
+
+    routes = []
+    for args, kwargs, switches, state, failure in frontier.values():
+        if failure is not None:
+            label, status, message = failure
+            routes.append(ReleaseRoute(dict(switches), status, label,
+                                       message, args, kwargs))
+            continue
+        if record is not None:
+            final_args, final_kwargs = _merge_release_state(
+                args, kwargs, record_args, record_kwargs)
+            partial_ok = is_partial_args(func, final_args, final_kwargs,
+                                         sigspec)
+            valid = is_valid_args(func, final_args, final_kwargs, sigspec)
+            if partial_ok is None or valid is None:
+                routes.append(ReleaseRoute(
+                    dict(switches), 'undecidable', _RECORD_STEP,
+                    'the record call validity cannot be determined',
+                    final_args, final_kwargs))
+                continue
+            if partial_ok is not True or valid is not True:
+                routes.append(ReleaseRoute(
+                    dict(switches), 'unbindable', _RECORD_STEP,
+                    'the record call cannot complete the binding',
+                    final_args, final_kwargs))
+                continue
+        routes.append(ReleaseRoute(
+            dict(switches),
+            'ready_bound' if state == 'complete' else 'waiting',
+            None, None, args, kwargs))
+    return ReleaseCheck(curried, routes)
 
 
 @curry
