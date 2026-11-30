@@ -1,0 +1,14 @@
+# sent_id = cosign-sample-1
+# 票1: 2→7 conj ref+ nsubj；票2: 9→10 dep ref nsubj
+# 3.1→5 的 ref 是两票共享的咽喉边；5→3.1 还有一条反向 ref；5→7 之间另有 orphan 与 nsubj 两条分别声明的边
+1	t1	_	X	_	_	0	root	_	_
+2	t2	_	X	_	_	1	dep	3.1:conj|4:conj	_
+3	t3	_	X	_	_	1	dep	_	_
+3.1	e1	_	X	_	_	_	_	5:ref	_
+4	t4	_	X	_	_	1	dep	6:ref	_
+5	t5	_	X	_	_	1	dep	3.1:ref|7:nsubj|7:orphan|10:nsubj	_
+6	t6	_	X	_	_	1	dep	8:ref	_
+7	t7	_	X	_	_	1	dep	_	_
+8	t8	_	X	_	_	1	dep	7:nsubj	_
+9	t9	_	X	_	_	1	dep	3.1:dep	_
+10	t10	_	X	_	_	1	dep	_	_

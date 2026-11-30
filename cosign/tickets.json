@@ -1,0 +1,17 @@
+{
+  "sentence": 0,
+  "tickets": [
+    {
+      "name": "票1",
+      "start": "2",
+      "end": "7",
+      "patterns": [["conj", "ref+", "nsubj"]]
+    },
+    {
+      "name": "票2",
+      "start": "9",
+      "end": "10",
+      "patterns": [["dep", "ref", "nsubj"]]
+    }
+  ]
+}
