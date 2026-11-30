@@ -126,6 +126,8 @@ Primary configuration parameters:
 - `[DRAIN]/max_children` - max number of children of an internal node (default 100)
 - `[DRAIN]/max_clusters` - max number of tracked clusters (unlimited by default). When this number is reached, model
   starts replacing old clusters with a new ones according to the LRU cache eviction policy.
+- `[DRAIN]/use_index` - when true, `match(full_search_strategy="always")` uses a positional index to avoid scoring
+  clusters that cannot match, while preserving full-search results (default false).
 - `[DRAIN]/extra_delimiters` - delimiters to apply when splitting log message into words (in addition to whitespace) (
   default none). Format is a Python list e.g. `['_', ':']`.
 - `[MASKING]/masking` - parameters masking - in json format (default "")
@@ -239,6 +241,11 @@ In inference mode you should call `template_miner.match(log_line)`. This will ma
 clusters only. No new clusters are created and templates of existing clusters are not changed. Match to existing cluster
 has to be perfect, otherwise `None` is returned. You can use persistence option to load previously trained clusters
 before inference.
+
+For exact `"always"` matching over a large model, enable the optional positional index with the `[DRAIN]/use_index`
+configuration option (or `use_index=True` on `Drain`/`TemplateMiner.match`). It returns the same cluster as a full
+search, including tie-breaking, but only scores clusters that can match at every token position. The index is derived
+state: it is rebuilt lazily, is never persisted, and does not change LRU eviction order.
 
 ## Memory efficiency
 

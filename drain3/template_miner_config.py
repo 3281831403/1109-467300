@@ -28,6 +28,7 @@ class TemplateMinerConfig:
         self.mask_suffix = ">"
         self.parameter_extraction_cache_capacity = 3000
         self.parametrize_numeric_tokens = True
+        self.drain_use_index = False
 
     def load(self, config_filename: str) -> None:
         parser = configparser.ConfigParser()
@@ -66,6 +67,8 @@ class TemplateMinerConfig:
                                                 fallback=self.drain_max_clusters)
         self.parametrize_numeric_tokens = parser.getboolean(section_drain, 'parametrize_numeric_tokens',
                                                             fallback=self.parametrize_numeric_tokens)
+        self.drain_use_index = parser.getboolean(section_drain, 'use_index',
+                                                 fallback=self.drain_use_index)
 
         masking_instructions_str = parser.get(section_masking, 'masking',
                                               fallback=str(self.masking_instructions))

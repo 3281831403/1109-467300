@@ -66,7 +66,8 @@ class TemplateMiner:
             extra_delimiters=self.config.drain_extra_delimiters,
             profiler=self.profiler,
             param_str=param_str,
-            parametrize_numeric_tokens=self.config.parametrize_numeric_tokens
+            parametrize_numeric_tokens=self.config.parametrize_numeric_tokens,
+            use_index=self.config.drain_use_index
         )
 
         self.masker = LogMasker(self.config.masking_instructions, self.config.mask_prefix, self.config.mask_suffix)
@@ -105,6 +106,7 @@ class TemplateMiner:
         self.drain.id_to_cluster = loaded_drain.id_to_cluster
         self.drain.clusters_counter = loaded_drain.clusters_counter
         self.drain.root_node = loaded_drain.root_node
+        self.drain.invalidate_match_index()
 
         logger.info(f"Restored {len(loaded_drain.clusters)} clusters "
                     f"built from {loaded_drain.get_total_cluster_size()} messages")
@@ -161,7 +163,8 @@ class TemplateMiner:
         self.profiler.report(self.config.profiling_report_sec)
         return result
 
-    def match(self, log_message: str, full_search_strategy: str = "never") -> Optional[LogCluster]:
+    def match(self, log_message: str, full_search_strategy: str = "never",
+              use_index: Optional[bool] = None) -> Optional[LogCluster]:
         """
         Mask log message and match against an already existing cluster.
         Match shall be perfect (sim_th=1.0).
@@ -178,11 +181,13 @@ class TemplateMiner:
             (3) "always" is the slowest. It will select the best match among all known clusters, by always evaluating
             all clusters with the same token count, and selecting the cluster with perfect all token match and least
             count of wildcard matches.
+            (4) "always_indexed" is like "always", with candidate filtering by the positional cluster index.
+        :param use_index: overrides the configuration flag for "always" matching.
         :return: Matched cluster or None if no match found.
         """
 
         masked_content = self.masker.mask(log_message)
-        matched_cluster = self.drain.match(masked_content, full_search_strategy)
+        matched_cluster = self.drain.match(masked_content, full_search_strategy, use_index)
         return matched_cluster
 
     def get_parameter_list(self, log_template: str, log_message: str) -> Sequence[str]:

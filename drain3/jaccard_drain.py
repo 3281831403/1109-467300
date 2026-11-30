@@ -201,9 +201,10 @@ class JaccardDrain(DrainBase):
 
         return ret_val
 
-    def match(self, content: str, full_search_strategy: str = "never") -> Optional[LogCluster]:
+    def match(self, content: str, full_search_strategy: str = "never",
+              use_index: Optional[bool] = None) -> Optional[LogCluster]:
 
-        assert full_search_strategy in ["always", "never", "fallback"]
+        assert full_search_strategy in ["always", "always_indexed", "never", "fallback"]
 
         # Because the template length and data are not equal in length, Jaccard distance required_sim_th != 1
         required_sim_th = 0.8
@@ -214,7 +215,7 @@ class JaccardDrain(DrainBase):
             cluster = self.fast_match(all_ids, content_tokens, required_sim_th, include_params=True)
             return cluster
 
-        if full_search_strategy == "always":
+        if full_search_strategy in ("always", "always_indexed"):
             return full_search()
 
         match_cluster = self.tree_search(self.root_node, content_tokens, required_sim_th, include_params=True)

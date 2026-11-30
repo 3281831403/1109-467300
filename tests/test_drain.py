@@ -272,3 +272,98 @@ class DrainTest(unittest.TestCase):
 
         # Test for equal lengths input vectors
         self.assertRaises(AssertionError, model.create_template, seq1, ["aa"])
+
+    def test_indexed_match_matches_always_across_branches(self):
+        model = Drain(param_str="*", use_index=True)
+        model.add_log_message("aa bb cc")
+        model.add_log_message("* bb cc")
+
+        # The legacy tree prefers the literal branch, while a full search
+        # evaluates both branches and selects the wildcard cluster.
+        tree_match = model.match("aa bb cc", full_search_strategy="never")
+        self.assertIsNotNone(tree_match)
+        self.assertEqual(1, tree_match.cluster_id)
+
+        expected = model.match("aa bb cc", full_search_strategy="always")
+        indexed = model.match("aa bb cc", full_search_strategy="always_indexed")
+        self.assertIsNotNone(expected)
+        self.assertIsNotNone(indexed)
+        self.assertEqual(2, expected.cluster_id)
+        self.assertEqual(expected.cluster_id, indexed.cluster_id)
+
+    def test_indexed_match_reflects_template_widening_and_eviction(self):
+        model = Drain(param_str="*", max_clusters=3, use_index=True)
+        model.add_log_message("aa bb cc")
+        model.add_log_message("aa bb dd")
+        model.add_log_message("xx yy zz")
+
+        # Widening an existing template must invalidate indexed candidate data.
+        model.add_log_message("aa qq ee")
+        expected = [model.match("aa bb dd", "always") for _ in range(3)]
+        actual = [model.match("aa bb dd", "always_indexed") for _ in range(3)]
+        self.assertListEqual([c.cluster_id if c else None for c in expected],
+                             [c.cluster_id if c else None for c in actual])
+
+        # Force eviction, then confirm stale candidates cannot win.
+        model.add_log_message("new template here")
+        model.add_log_message("another template here")
+        self.assertEqual(model.match("aa bb dd", "always"),
+                         model.match("aa bb dd", "always_indexed"))
+
+    def test_indexed_match_skips_non_candidates(self):
+        indexed = Drain(param_str="*", sim_th=0.99, max_children=1000, use_index=True)
+        baseline = Drain(param_str="*", sim_th=0.99, max_children=1000)
+        for i in range(100):
+            entry = f"key{i} alpha beta"
+            indexed.add_log_message(entry)
+            baseline.add_log_message(entry)
+
+        original = Drain.get_seq_distance
+        indexed_scores = []
+        baseline_scores = []
+
+        def count_indexed(model, seq1, seq2, include_params):
+            indexed_scores.append(seq1)
+            return original(model, seq1, seq2, include_params)
+
+        def count_baseline(model, seq1, seq2, include_params):
+            baseline_scores.append(seq1)
+            return original(model, seq1, seq2, include_params)
+
+        try:
+            Drain.get_seq_distance = count_indexed
+            indexed_result = indexed.match("key7 alpha beta", "always_indexed")
+        finally:
+            Drain.get_seq_distance = original
+
+        try:
+            Drain.get_seq_distance = count_baseline
+            baseline_result = baseline.match("key7 alpha beta", "always")
+        finally:
+            Drain.get_seq_distance = original
+
+        self.assertEqual(baseline_result.cluster_id, indexed_result.cluster_id)
+        self.assertLess(len(indexed_scores), len(baseline_scores))
+        self.assertEqual(1, len(indexed_scores))
+
+    def test_indexed_match_is_read_only(self):
+        model = Drain(param_str="*", max_clusters=2, use_index=True)
+        model.add_log_message("aa bb cc")
+        model.add_log_message("aa bb dd")
+        before_keys = list(model.id_to_cluster.keys())
+
+        model.match("aa bb cc", "always_indexed")
+        self.assertListEqual(before_keys, list(model.id_to_cluster.keys()))
+
+        # Queries must not affect the LRU order used by training.
+        model.add_log_message("xx yy zz")
+        self.assertListEqual([1, 2], list(model.id_to_cluster.keys()))
+
+    def test_indexed_match_matches_always_on_empty_cluster(self):
+        model = Drain(param_str="*", use_index=True)
+        model.add_log_message("")
+        expected = model.match("", "always")
+        actual = model.match("", "always_indexed")
+        self.assertIsNotNone(expected)
+        self.assertIsNotNone(actual)
+        self.assertEqual(expected.cluster_id, actual.cluster_id)

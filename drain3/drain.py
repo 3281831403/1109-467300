@@ -3,11 +3,12 @@
 # Based on https://github.com/logpai/logparser/blob/master/logparser/Drain/Drain.py by LogPAI team
 
 from abc import ABC, abstractmethod
-from typing import cast, Collection, IO, Iterable, MutableMapping, MutableSequence, Optional, Sequence, Tuple, \
-    TYPE_CHECKING, TypeVar, Union
+from typing import Any, cast, Collection, IO, Iterable, Mapping, MutableMapping, MutableSequence, Optional, \
+    Sequence, Tuple, TYPE_CHECKING, TypeVar, Union
 
 from cachetools import LRUCache, Cache
 
+from drain3.match_index import ClusterMatchIndex
 from drain3.simple_profiler import Profiler, NullProfiler
 
 
@@ -68,7 +69,9 @@ class DrainBase(ABC):
                  extra_delimiters: Sequence[str] = (),
                  profiler: Profiler = NullProfiler(),
                  param_str: str = "<*>",
-                 parametrize_numeric_tokens: bool = True) -> None:
+                 parametrize_numeric_tokens: bool = True,
+                 use_index: bool = False,
+                 match_index: bool = False) -> None:
         """
         Create a new Drain instance.
 
@@ -86,6 +89,9 @@ class DrainBase(ABC):
         :param extra_delimiters: delimiters to apply when splitting log message into words (in addition to whitespace).
         :param parametrize_numeric_tokens: whether to treat tokens that contains at least one digit
             as template parameters.
+        :param use_index: when True, "always" matching uses the positional cluster
+            index to avoid scoring every cluster with the same token count.
+        :param match_index: alias of use_index.
         """
         if depth < 3:
             raise ValueError("depth argument must be at least 3")
@@ -100,14 +106,29 @@ class DrainBase(ABC):
         self.max_clusters = max_clusters
         self.param_str = param_str
         self.parametrize_numeric_tokens = parametrize_numeric_tokens
+        self.use_index = use_index or match_index
 
         self.id_to_cluster: MutableMapping[int, Optional[LogCluster]] = \
             {} if max_clusters is None else LogClusterCache(maxsize=max_clusters)
         self.clusters_counter = 0
+        self._length_indexes: MutableMapping[int, ClusterMatchIndex] = {}
 
     @property
     def clusters(self) -> Collection[LogCluster]:
         return cast(Collection[LogCluster], self.id_to_cluster.values())
+
+    @property
+    def match_index(self) -> MutableMapping[int, ClusterMatchIndex]:
+        """Lazily-built positional indexes over live clusters, keyed by token count."""
+        return self._length_indexes
+
+    def __getstate__(self) -> Mapping[str, Any]:
+        state = self.__dict__.copy()
+        state["_length_indexes"] = {}
+        return state
+
+    def invalidate_match_index(self) -> None:
+        self._length_indexes.clear()
 
     @staticmethod
     def has_numbers(s: Iterable[str]) -> bool:
@@ -203,6 +224,7 @@ class DrainBase(ABC):
             match_cluster = LogCluster(content_tokens, cluster_id)
             self.id_to_cluster[cluster_id] = match_cluster
             self.add_seq_to_prefix_tree(self.root_node, match_cluster)
+            self.invalidate_match_index()
             update_type = "cluster_created"
 
         # Add the new log message to the existing cluster
@@ -214,6 +236,7 @@ class DrainBase(ABC):
                 update_type = "none"
             else:
                 match_cluster.log_template_tokens = tuple(new_template_tokens)
+                self.invalidate_match_index()
                 update_type = "cluster_template_changed"
             match_cluster.size += 1
             # Touch cluster to update its state in the cache.
@@ -230,6 +253,23 @@ class DrainBase(ABC):
         for c in self.id_to_cluster.values():
             size += cast(LogCluster, c).size
         return size
+
+    def _get_live_clusters_in_order(self, seq_len: int) -> Iterable[LogCluster]:
+        """Yield live clusters of a given token count in prefix-tree DFS order."""
+        for cluster_id in self.get_clusters_ids_for_seq_len(seq_len):
+            cluster = self.id_to_cluster.get(cluster_id)
+            if cluster is not None:
+                yield cluster
+
+    def _get_match_index(self, seq_len: int) -> ClusterMatchIndex:
+        """Return the positional index for a token count, building it lazily."""
+        index = self._length_indexes.get(seq_len)
+        if index is None:
+            index = ClusterMatchIndex(seq_len, self.param_str)
+            for cluster in self._get_live_clusters_in_order(seq_len):
+                index.add_cluster(cluster.cluster_id, cluster.log_template_tokens)
+            self._length_indexes[seq_len] = index
+        return index
 
     def get_clusters_ids_for_seq_len(self, seq_fir: Union[int, str]) -> Collection[int]:
         """
@@ -273,7 +313,8 @@ class DrainBase(ABC):
         ...
 
     @abstractmethod
-    def match(self, content: str, full_search_strategy: str = "never") -> Optional[LogCluster]:
+    def match(self, content: str, full_search_strategy: str = "never",
+              use_index: Optional[bool] = None) -> Optional[LogCluster]:
         ...
 
 
@@ -424,7 +465,8 @@ class Drain(DrainBase):
         assert len(seq1) == len(seq2)
         return [token2 if token1 == token2 else self.param_str for token1, token2 in zip(seq1, seq2)]
 
-    def match(self, content: str, full_search_strategy: str = "never") -> Optional[LogCluster]:
+    def match(self, content: str, full_search_strategy: str = "never",
+              use_index: Optional[bool] = None) -> Optional[LogCluster]:
         """
         Match log message against an already existing cluster.
         Match shall be perfect (sim_th=1.0).
@@ -441,13 +483,17 @@ class Drain(DrainBase):
             (3) "always" is the slowest. It will select the best match among all known clusters, by always evaluating
             all clusters with the same token count, and selecting the cluster with perfect all token match and least
             count of wildcard matches.
+            (4) "always_indexed" is like "always", but uses the positional index to skip clusters that
+            cannot possibly match, and then applies the same scoring and tie-breaking.
+        :param use_index: overrides the instance flag for "always" matching.
         :return: Matched cluster or None if no match found.
         """
 
-        assert full_search_strategy in ["always", "never", "fallback"]
+        assert full_search_strategy in ["always", "always_indexed", "never", "fallback"]
 
         required_sim_th = 1.0
         content_tokens = self.get_content_as_tokens(content)
+        use_index = self.use_index if use_index is None else use_index
 
         # consider for future improvement:
         # It is possible to implement a recursive tree_search (first try exact token match and fallback to
@@ -458,6 +504,15 @@ class Drain(DrainBase):
             all_ids = self.get_clusters_ids_for_seq_len(len(content_tokens))
             cluster = self.fast_match(all_ids, content_tokens, required_sim_th, include_params=True)
             return cluster
+
+        def indexed_search() -> Optional[LogCluster]:
+            index = self._get_match_index(len(content_tokens))
+            candidate_ids = index.get_candidate_ids(content_tokens)
+            return self.fast_match(candidate_ids, content_tokens, required_sim_th, include_params=True)
+
+        if full_search_strategy == "always_indexed" or (
+                full_search_strategy == "always" and use_index):
+            return indexed_search()
 
         if full_search_strategy == "always":
             return full_search()
