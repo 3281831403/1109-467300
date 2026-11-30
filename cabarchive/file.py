@@ -7,7 +7,61 @@
 
 import datetime
 
-from typing import Optional
+from typing import TYPE_CHECKING, Dict, Optional, Tuple
+
+if TYPE_CHECKING:
+    from cabarchive.volumes import CabFileStatus
+
+
+def _default_file_status() -> "CabFileStatus":
+    # Imported lazily: cabarchive.volumes depends on CabFile.
+    from cabarchive.volumes import CabFileStatus
+
+    return CabFileStatus.READY
+
+
+class CabBlockRef:
+    """A reference to one CFDATA block in a cabinet volume set.
+
+    ``volume`` is the local file name that supplied (part of) the block and
+    ``index`` is the zero-based block index inside the logical folder.
+    ``folder`` identifies the logical folder the block belongs to.
+    """
+
+    __slots__ = ("volume", "folder", "index")
+
+    def __init__(self, volume: str, folder: int, index: int):
+        self.volume = volume
+        self.folder = folder
+        self.index = index
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, CabBlockRef):
+            return NotImplemented
+        return (
+            self.volume == other.volume
+            and self.folder == other.folder
+            and self.index == other.index
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.volume, self.folder, self.index))
+
+    @property
+    def block(self) -> int:
+        """Alias for :attr:`index`."""
+        return self.index
+
+    @property
+    def block_index(self) -> int:
+        """Alias for :attr:`index`."""
+        return self.index
+
+    def __repr__(self) -> str:
+        return (
+            f"CabBlockRef(volume={self.volume!r}, "
+            f"folder={self.folder}, index={self.index})"
+        )
 
 
 def _is_ascii(text: str) -> bool:
@@ -52,6 +106,39 @@ class CabFile:
         self.is_system = False  #: set if file is a system file
         self.is_arch = False  #: set if file modified since last backup
         self.is_exec = False  #: set if file is executable
+        self.volume_refs: Tuple[CabBlockRef, ...] = ()  #: volumes and blocks used
+        self.volumes: Tuple[str, ...] = ()  #: volume names used
+        self.volume_offsets: Dict[str, int] = {}  #: bytes per volume
+        self.volume_blocks: Dict[str, Tuple[int, ...]] = {}  #: blocks per volume
+        self.status: "CabFileStatus" = _default_file_status()  #: volume-set status
+        self.missing_volumes: Tuple[str, ...] = ()  #: what is still needed
+
+    @property
+    def block_refs(self) -> Tuple[CabBlockRef, ...]:
+        """Alias for :attr:`volume_refs`."""
+        return self.volume_refs
+
+    @property
+    def blocks(self) -> Tuple[CabBlockRef, ...]:
+        """Alias for :attr:`volume_refs`."""
+        return self.volume_refs
+
+    @property
+    def used_volumes(self) -> Tuple[str, ...]:
+        """Alias for :attr:`volumes`."""
+        return self.volumes
+
+    @property
+    def is_ready(self) -> bool:
+        return getattr(self.status, "value", self.status) == "ready"
+
+    @property
+    def is_missing(self) -> bool:
+        return getattr(self.status, "value", self.status) == "missing"
+
+    @property
+    def is_mismatch(self) -> bool:
+        return getattr(self.status, "value", self.status) == "mismatch"
 
     def __len__(self) -> int:
         if not self.buf:

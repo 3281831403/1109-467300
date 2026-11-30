@@ -5,6 +5,18 @@
 #
 # SPDX-License-Identifier: LGPL-2.1+
 
-from cabarchive.file import CabFile
+from cabarchive.file import CabBlockRef, CabFile
 from cabarchive.archive import CabArchive
 from cabarchive.errors import CorruptionError, NotSupportedError
+from cabarchive.volumes import (
+    CabFileMatch,
+    CabFileStatus,
+    CabMissingVolume,
+    CabSetStatus,
+    CabVolumeInfo,
+    CabVolumeIssue,
+    CabVolumeIssueCode,
+    CabVolumeSet,
+    open_volumes,
+    read_volumes,
+)

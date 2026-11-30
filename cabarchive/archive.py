@@ -9,11 +9,23 @@
 
 import fnmatch
 
-from typing import Optional, List
+from typing import Iterable, List, Mapping, Optional, Union
 
 from cabarchive.file import CabFile
 from cabarchive.parser import CabArchiveParser
 from cabarchive.writer import CabArchiveWriter
+from cabarchive.volumes import (
+    CabFileStatus,
+    CabMissingVolume,
+    CabSetStatus,
+    CabVolumeInfo,
+    CabVolumeIssue,
+    CabVolumeIssueCode,
+    CabVolumeSet,
+    VolumeInput,
+    open_volumes,
+    read_volumes,
+)
 
 
 class CabArchive(dict):
@@ -60,6 +72,22 @@ class CabArchive(dict):
         dict.__init__(self)
 
         self.set_id: int = 0  #: The "Set ID" used for multi-file archives
+        self.volume_info: List[CabVolumeInfo] = []  #: Supplied volume headers
+        self.missing_volumes: tuple = ()  #: Names/indexes not yet delivered
+        self.missing_indices: tuple = ()  #: Cabinet indexes not yet delivered
+        self.groups: List["CabArchive"] = []  #: All chains found at intake
+        self.volume_set: Optional[CabVolumeSet] = None  #: Intake result
+        self.issues: List[CabVolumeIssue] = []  #: Relationship diagnostics
+        self.status: CabSetStatus = CabSetStatus.COMPLETE  #: Set state
+        self.volume_status: CabSetStatus = CabSetStatus.COMPLETE
+        self.volume_names: tuple = ()  #: Supplied volume names
+        self.group_id: int = 0  #: Intake chain identifier
+        self.missing: tuple = ()  #: Alias for missing_volumes
+        self.complete: bool = True  #: True when the original can be released
+        self.is_ready: bool = True
+        self.is_missing: bool = False
+        self.is_mismatch: bool = False
+        self.has_issues: bool = False
 
         # load archive
         if buf:
@@ -74,6 +102,10 @@ class CabArchive(dict):
     def parse(self, buf: bytes) -> None:
         """Parse .cab binary data
 
+        This is the traditional single-volume entry point.  Use
+        :meth:`from_volumes` or :func:`cabarchive.read_volumes` for a real
+        split cabinet set.
+
         Args:
             self: A CabArchive instance.
             bytes: Binary blob loaded from disk.
@@ -84,6 +116,58 @@ class CabArchive(dict):
 
         """
         CabArchiveParser(self).parse(buf)
+
+    @classmethod
+    def from_volumes(
+        cls,
+        volumes: Union[Iterable[VolumeInput], "Mapping[str, bytes]"],
+        flattern: bool = False,
+        volume_names: Optional[Iterable[str]] = None,
+    ) -> "CabArchive":
+        """Load a real split cabinet set from local volumes.
+
+        Args:
+            cls: A CabArchive class.
+            volumes: Local paths, ``(registered_name, bytes)`` pairs, or a
+                mapping of names to blobs.  The order does not matter and the
+                group may be incomplete.
+            flattern: Disregard archive directory structure when loading.
+            volume_names: Optional local file names when ``volumes`` yields
+                raw blobs without names.
+
+        Returns:
+            The primary :class:`CabArchive`; other independent chains found in
+            the same intake are available via ``archive.groups``.
+        """
+        if volume_names is not None:
+            volumes = list(zip(volume_names, volumes))  # type: ignore[arg-type]
+        return open_volumes(volumes, flattern=flattern)
+
+    @classmethod
+    def read_volumes(
+        cls, volumes: Union[Iterable[VolumeInput], "Mapping[str, bytes]"], flattern: bool = False
+    ) -> CabVolumeSet:
+        """Load every independent cabinet chain found in ``volumes``."""
+        return read_volumes(volumes, flattern=flattern)
+
+    #: Backwards-friendly aliases for the split intake entry point.
+    parse_volumes = from_volumes
+    load_volumes = from_volumes
+
+    def volumes_for(self, filename: str) -> tuple:
+        """Volumes used to rebuild ``filename`` in this archive."""
+        cabfile = self.get(filename)
+        return cabfile.volumes if cabfile is not None else ()
+
+    def blocks_for(self, filename: str) -> tuple:
+        """CFDATA block references used to rebuild ``filename``."""
+        cabfile = self.get(filename)
+        return cabfile.volume_refs if cabfile is not None else ()
+
+    def missing_for(self, filename: str) -> tuple:
+        """Volumes still required before ``filename`` can be released."""
+        cabfile = self.get(filename)
+        return cabfile.missing_volumes if cabfile is not None else ()
 
     def find_file(self, glob: str) -> Optional[CabFile]:
         """Gets a file from the archive using a glob.

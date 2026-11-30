@@ -13,7 +13,13 @@ import argparse
 
 sys.path.append(os.path.realpath("."))
 
-from cabarchive import CabArchive, CabFile, NotSupportedError
+from cabarchive import (
+    CabArchive,
+    CabFile,
+    CabFileStatus,
+    NotSupportedError,
+    read_volumes,
+)
 
 
 def main():
@@ -48,12 +54,36 @@ def main():
         help="Specify the output directory for decompression",
         default=".",
     )
+    parser.add_argument(
+        "--volumes",
+        action="store_true",
+        help="Treat the inputs as volumes of one split cabinet set",
+        default=False,
+    )
 
     if len(sys.argv) == 1:
         print("No input files given")
         return 1
 
     args, argv = parser.parse_known_args()
+    if args.volumes:
+        result = read_volumes(argv)
+        for group in result:
+            names = ", ".join(info.name for info in group.volume_info)
+            print(f"Set {names}: {group.status.value}")
+            for missing in group.missing_volumes:
+                print(f"  missing: {missing}")
+            for issue in group.issues:
+                print(f"  {issue.code.value}: {issue.message}")
+            for filename, cabfile in group.items():
+                print(f"  {filename}: {cabfile.status.value}")
+                if cabfile.status is not CabFileStatus.READY:
+                    continue
+                path = os.path.join(args.outdir, filename)
+                os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+                with open(path, "wb") as f:
+                    f.write(cabfile.buf)
+        return 0 if result.complete else 1
     if args.decompress:
         for fn in argv:
             arc = CabArchive()
