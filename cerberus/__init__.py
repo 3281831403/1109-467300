@@ -13,7 +13,12 @@ from __future__ import absolute_import
 from cerberus.platform import importlib_metadata
 from cerberus.schema import rules_set_registry, schema_registry, SchemaError
 from cerberus.utils import TypeDefinition
-from cerberus.validator import DocumentError, Validator
+from cerberus.validator import (
+    DefaultReceipt,
+    DefaultSetter,
+    DocumentError,
+    Validator,
+)
 
 try:
     __version__ = importlib_metadata.version("Cerberus")
@@ -21,6 +26,8 @@ except importlib_metadata.PackageNotFoundError:
     __version__ = "unknown"
 
 __all__ = [
+    DefaultReceipt.__name__,
+    DefaultSetter.__name__,
     DocumentError.__name__,
     SchemaError.__name__,
     TypeDefinition.__name__,

@@ -27,6 +27,70 @@ from cerberus.utils import drop_item_from_tuple, readonly_classproperty, TypeDef
 
 toy_error_handler = errors.ToyErrorHandler()
 
+_DEFAULT_READ_RULES = (
+    'default_reads',
+    'default_read',
+    'default_dependencies',
+    'default_dependency',
+    'default_depends_on',
+    'reads',
+)
+
+_DEFAULT_SETTER_KEYS = (
+    'setter',
+    'callable',
+    'compute',
+    'handler',
+)
+_DEFAULT_READ_KEYS = (
+    'reads',
+    'depends_on',
+    'dependencies',
+    'sources',
+    'inputs',
+) + _DEFAULT_READ_RULES
+
+
+class DefaultReceipt(dict):
+    """
+    A mapping that describes how a default value was determined.
+
+    In addition to mapping access, its keys are available as attributes.
+    """
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name)
+
+
+class DefaultSetter(object):
+    """
+    A callable default setter with declared read dependencies.
+
+    Reads may be a sequence of field names or a callable that receives the
+    current document and returns such a sequence.  This allows a default to
+    depend on one branch of a conditional without waiting for the unused
+    branch.
+    """
+
+    def __init__(self, setter=None, reads=None, **kwargs):
+        if setter is not None and not callable(setter) and callable(reads):
+            setter, reads = reads, setter
+        self.setter = setter
+        self.reads = reads
+        for name, value in kwargs.items():
+            setattr(self, name, value)
+
+    def __call__(self, document):
+        if self.setter is None:
+            raise TypeError('This default setter has no callable.')
+        return self.setter(document)
+
+
+_MISSING = object()
+
 
 def dummy_for_rule_validation(rule_constraints):
     def dummy(self, constraint, field, value):
@@ -475,6 +539,27 @@ class BareValidator(object):
         return self.error_handler(self._errors)
 
     @property
+    def default_receipts(self):
+        """
+        How default values were determined during the last processing.
+
+        Maps each defaulted field to a :class:`~cerberus.validator.DefaultReceipt`
+        that records the default rule, the fields that were read, their original
+        input keys (before renaming) and whether the default was applied, is
+        still pending due to a cycle or lacks a source.
+        """
+        return getattr(self, '_default_receipts', {})
+
+    def default_receipt(self, field):
+        """Returns the receipt for a field's default or :obj:`None`."""
+        return self.default_receipts.get(field)
+
+    @property
+    def rename_origins(self):
+        """Maps fields that were renamed to their original input keys."""
+        return getattr(self, '_rename_origins', {})
+
+    @property
     def ignore_none_values(self):
         """
         Whether to not process :obj:`None`-values in a document or not.
@@ -630,6 +715,8 @@ class BareValidator(object):
         self.document_error_tree = errors.DocumentErrorTree()
         self.schema_error_tree = errors.SchemaErrorTree()
         self.document = copy(document)
+        self._rename_origins = {}
+        self._default_receipts = {}
         if not self.is_child:
             self._is_normalized = False
 
@@ -914,7 +1001,9 @@ class BareValidator(object):
     def _normalize_rename(self, mapping, schema, field):
         """{'type': 'hashable'}"""
         if 'rename' in schema[field]:
-            mapping[schema[field]['rename']] = mapping[field]
+            new_name = schema[field]['rename']
+            self._rename_origins[new_name] = self._rename_origins.get(field, field)
+            mapping[new_name] = mapping[field]
             del mapping[field]
 
     def _normalize_rename_handler(self, mapping, schema, field):
@@ -933,6 +1022,7 @@ class BareValidator(object):
             schema[field]['rename_handler'], field, field, False, errors.RENAMING_FAILED
         )
         if new_name != field:
+            self._rename_origins[new_name] = self._rename_origins.get(field, field)
             mapping[new_name] = mapping[field]
             del mapping[field]
 
@@ -954,6 +1044,14 @@ class BareValidator(object):
                 and not schema[x].get('nullable', False)
             )  # noqa: W503
         ]
+        input_states = {
+            field: (
+                'explicit-null'
+                if field in mapping and mapping[field] is None
+                else 'missing'
+            )
+            for field in empty_fields
+        }
 
         try:
             fields_with_default = [x for x in empty_fields if 'default' in schema[x]]
@@ -961,48 +1059,436 @@ class BareValidator(object):
             raise _SchemaRuleTypeError
         for field in fields_with_default:
             self._normalize_default(mapping, schema, field)
+            self.__annotate_receipt(field, input_states[field])
 
-        known_fields_states = set()
         fields_with_default_setter = [
             x for x in empty_fields if 'default_setter' in schema[x]
         ]
-        while fields_with_default_setter:
-            field = fields_with_default_setter.pop(0)
+        declared_setters = [
+            x
+            for x in fields_with_default_setter
+            if self.__declared_default_reads(schema[x]) is not None
+        ]
+        legacy_setters = [
+            x for x in fields_with_default_setter if x not in declared_setters
+        ]
+
+        if declared_setters:
+            self.__normalize_declared_defaults(
+                mapping, schema, declared_setters, input_states
+            )
+
+        known_fields_states = set()
+        while legacy_setters:
+            field = legacy_setters.pop(0)
             try:
                 self._normalize_default_setter(mapping, schema, field)
             except KeyError:
-                fields_with_default_setter.append(field)
+                legacy_setters.append(field)
             except Exception as e:
                 self._error(field, errors.SETTING_DEFAULT_FAILED, str(e))
+            else:
+                self.__annotate_receipt(field, input_states[field])
 
-            fields_processing_state = hash(tuple(fields_with_default_setter))
+            fields_processing_state = hash(tuple(legacy_setters))
             if fields_processing_state in known_fields_states:
-                for field in fields_with_default_setter:
+                for field in legacy_setters:
                     self._error(
                         field,
                         errors.SETTING_DEFAULT_FAILED,
                         'Circular dependencies of default setters.',
                     )
+                    if field in self._default_receipts:
+                        self._default_receipts[field].update(
+                            status='circular', input=input_states.get(field)
+                        )
                 break
             else:
                 known_fields_states.add(fields_processing_state)
 
+    def __default_setter_spec(self, rules):
+        """Returns a ``(setter, reads)`` tuple for a field's rules."""
+        raw = rules.get('default_setter')
+        if isinstance(raw, DefaultSetter):
+            return raw, raw.reads
+
+        setter = raw
+        reads = None
+
+        if isinstance(raw, Mapping):
+            setter = None
+            for key in _DEFAULT_SETTER_KEYS:
+                if key in raw:
+                    setter = raw[key]
+                    break
+            if setter is None:
+                setter = raw.get('default_setter')
+            for key in _DEFAULT_READ_KEYS:
+                if key in raw:
+                    reads = raw[key]
+                    break
+        elif (
+            isinstance(raw, Sequence)
+            and not isinstance(raw, _str_type)
+            and len(raw) == 2
+        ):
+            first, second = raw
+            if callable(first) or isinstance(first, _str_type):
+                setter, reads = first, second
+            else:
+                setter, reads = second, first
+
+        if reads is None:
+            for name in ('reads', 'dependencies', 'depends_on', 'sources'):
+                reads = getattr(setter, name, None)
+                if reads is not None:
+                    break
+
+        return setter, reads
+
+    def __declared_default_reads(self, rules):
+        _, reads = self.__default_setter_spec(rules)
+        if reads is not None:
+            return reads
+        for key in _DEFAULT_READ_RULES:
+            if key in rules:
+                return rules[key]
+        return None
+
+    def __default_reads_rule(self, rules):
+        for key in _DEFAULT_READ_RULES:
+            if key in rules:
+                return key
+        return None
+
+    def __resolve_default_reads(self, mapping, reads):
+        if callable(reads):
+            try:
+                reads = reads(mapping)
+            except KeyError as e:
+                missing = e.args[0] if e.args else None
+                return (missing,) if missing is not None else ()
+        if reads is None:
+            return ()
+        if isinstance(reads, _str_type) or not isinstance(reads, Iterable):
+            reads = (reads,)
+        return tuple(reads)
+
+    def __source_parts(self, source):
+        if isinstance(source, Sequence) and not isinstance(source, _str_type):
+            return list(source)
+        elif isinstance(source, _str_type) and '.' in source:
+            return source.split('.')
+        else:
+            return [source]
+
+    def __read_default_source(self, mapping, source):
+        context = mapping
+        for part in self.__source_parts(source):
+            if not isinstance(context, Mapping) or part not in context:
+                return _MISSING
+            context = context[part]
+        return context
+
+    def __source_is_available(self, mapping, source):
+        return self.__read_default_source(mapping, source) is not _MISSING
+
+    def __source_origin(self, source):
+        """Maps a (possibly dotted) read back to its pre-rename input key."""
+        parts = self.__source_parts(source)
+        origin = self._rename_origins.get(parts[0], parts[0])
+        if len(parts) > 1:
+            return '.'.join([str(origin)] + [str(x) for x in parts[1:]])
+        return origin
+
+    def __normalize_declared_defaults(self, mapping, schema, fields, input_states):
+        remaining = list(fields)
+        blockers = {field: () for field in remaining}
+        dynamic_blockers = {field: () for field in remaining}
+        failures = {field: None for field in remaining}
+        failure_kinds = {field: None for field in remaining}
+        failed_fields = []
+        applied = set()
+
+        def all_blockers(field):
+            result = []
+            for source in blockers[field] + dynamic_blockers[field]:
+                if source not in result:
+                    result.append(source)
+            return tuple(result)
+
+        progressed = True
+        while remaining and progressed:
+            progressed = False
+
+            for field in list(remaining):
+                if field in applied or failures[field] is not None:
+                    continue
+                rules = schema[field]
+
+                reads = self.__resolve_default_reads(
+                    mapping, self.__declared_default_reads(rules)
+                )
+                blockers[field] = tuple(
+                    source
+                    for source in reads
+                    if source == field
+                    or not self.__source_is_available(mapping, source)
+                )
+                dynamic_blockers[field] = tuple(
+                    source
+                    for source in dynamic_blockers[field]
+                    if source == field
+                    or not self.__source_is_available(mapping, source)
+                )
+
+                if all_blockers(field):
+                    continue
+
+                setter, _ = self.__default_setter_spec(rules)
+                if setter is None:
+                    failures[field] = 'No callable default setter is defined.'
+                    continue
+                if isinstance(setter, _str_type):
+                    setter = self.__get_rule_handler(
+                        'normalize_default_setter', setter
+                    )
+
+                try:
+                    value = setter(mapping)
+                except KeyError as e:
+                    missing = e.args[0] if e.args else None
+                    if isinstance(missing, Sequence) and not isinstance(
+                        missing, _str_type
+                    ):
+                        missing = tuple(missing)
+                    dynamic_blockers[field] = (missing,)
+                    failures[field] = 'default setter could not be applied: '
+                    if missing is None:
+                        failures[field] += 'no source available'
+                    else:
+                        failures[field] += 'missing source {!r}'.format(missing)
+                    failure_kinds[field] = 'missing-source'
+                    remaining.remove(field)
+                    failed_fields.append(field)
+                    progressed = True
+                    continue
+                except Exception as e:
+                    failures[field] = str(e)
+                    failure_kinds[field] = 'error'
+                    remaining.remove(field)
+                    failed_fields.append(field)
+                    progressed = True
+                    continue
+
+                sources = {}
+                for source in reads:
+                    sources[source] = self.__read_default_source(mapping, source)
+                mapping[field] = value
+                remaining.remove(field)
+                applied.add(field)
+                progressed = True
+                self.__record_default_receipt(
+                    field,
+                    value,
+                    reads,
+                    sources,
+                    'defaulted',
+                    input_state=input_states.get(field),
+                    reads_rule=self.__default_reads_rule(rules),
+                )
+
+        if remaining or failed_fields:
+            self.__report_pending_defaults(
+                mapping,
+                schema,
+                remaining + failed_fields,
+                remaining,
+                all_blockers,
+                dynamic_blockers,
+                failures,
+                failure_kinds,
+                input_states,
+            )
+
+    def __classify_pending_default(self, field, remaining, dependencies, seen=None):
+        """
+        Returns ``('circular', ())`` or ``('missing-source', (sources))`` for a
+        pending field.
+        """
+        if seen is None:
+            seen = set()
+        if field in seen:
+            return 'circular', ()
+        seen = seen | {field}
+
+        external = tuple(
+            source for source in dependencies.get(field, ()) if source not in remaining
+        )
+        if external:
+            return 'missing-source', external
+
+        for dependency in dependencies.get(field, ()):
+            kind, details = self.__classify_pending_default(
+                dependency, remaining, dependencies, seen
+            )
+            if kind != 'circular':
+                return kind, details
+        return 'circular', ()
+
+    def __report_pending_defaults(
+        self,
+        mapping,
+        schema,
+        failed_fields,
+        remaining,
+        all_blockers,
+        dynamic_blockers,
+        failures,
+        failure_kinds,
+        input_states,
+    ):
+        dependency_map = {
+            field: tuple(all_blockers(field)) for field in remaining
+        }
+
+        for field in failed_fields:
+            reads = self.__resolve_default_reads(
+                mapping, self.__declared_default_reads(schema[field])
+            )
+            reads_rule = self.__default_reads_rule(schema[field])
+            declared = tuple(
+                source
+                for source in all_blockers(field)
+                if source not in remaining
+            )
+
+            if failures[field] is not None:
+                self._error(field, errors.SETTING_DEFAULT_FAILED, failures[field])
+                self.__record_default_receipt(
+                    field,
+                    None,
+                    reads,
+                    {},
+                    failure_kinds[field] or 'error',
+                    declared or dynamic_blockers.get(field, ()),
+                    input_state=input_states.get(field),
+                    reads_rule=reads_rule,
+                )
+                continue
+
+            kind, details = self.__classify_pending_default(
+                field, remaining, dependency_map
+            )
+            missing = details or declared
+            if kind == 'circular' and not missing:
+                self._error(
+                    field,
+                    errors.SETTING_DEFAULT_FAILED,
+                    'Circular dependencies of default setters.',
+                )
+                self.__record_default_receipt(
+                    field,
+                    None,
+                    reads,
+                    {},
+                    'circular',
+                    all_blockers(field),
+                    input_state=input_states.get(field),
+                    reads_rule=reads_rule,
+                )
+            else:
+                actual_missing = missing or all_blockers(field)
+                message = 'default setter could not be applied: '
+                if actual_missing:
+                    message += 'missing source{} {}'.format(
+                        's' if len(actual_missing) != 1 else '',
+                        ', '.join(repr(source) for source in actual_missing),
+                    )
+                else:
+                    message += 'no source available'
+                self._error(field, errors.SETTING_DEFAULT_FAILED, message)
+                self.__record_default_receipt(
+                    field,
+                    None,
+                    reads,
+                    {},
+                    'missing-source',
+                    actual_missing,
+                    input_state=input_states.get(field),
+                    reads_rule=reads_rule,
+                )
+
+    def __record_default_receipt(
+        self,
+        field,
+        value,
+        reads,
+        sources,
+        status,
+        missing=(),
+        input_state=None,
+        reads_rule=None,
+        rule='default_setter',
+    ):
+        receipt = DefaultReceipt(
+            field=field,
+            value=value,
+            rule=rule,
+            default_rule=rule,
+            reads=tuple(reads),
+            read_fields=tuple(reads),
+            sources=tuple(sources),
+            source_values=dict(sources),
+            origin=self._rename_origins.get(field),
+            source_origins={source: self.__source_origin(source) for source in sources},
+            reads_rule=reads_rule,
+            input=input_state,
+            input_state=input_state,
+            status=status,
+            missing=tuple(missing),
+        )
+        self._default_receipts[field] = receipt
+        return receipt
+
+    def __annotate_receipt(self, field, input_state):
+        receipt = self._default_receipts.get(field)
+        if receipt is not None:
+            receipt['input'] = input_state
+            receipt['input_state'] = input_state
+
     def _normalize_default(self, mapping, schema, field):
         """{'nullable': True}"""
-        mapping[field] = schema[field]['default']
+        value = schema[field]['default']
+        mapping[field] = value
+        self.__record_default_receipt(
+            field, value, (), {}, 'defaulted', rule='default'
+        )
 
     def _normalize_default_setter(self, mapping, schema, field):
         """
         {'oneof': [
             {'type': 'callable'},
-            {'type': 'string'}
+            {'type': 'string'},
+            {'type': 'dict'},
+            {'type': 'list'}
         ]}
         """
         if 'default_setter' in schema[field]:
-            setter = schema[field]['default_setter']
+            setter, reads = self.__default_setter_spec(schema[field])
             if isinstance(setter, _str_type):
                 setter = self.__get_rule_handler('normalize_default_setter', setter)
-            mapping[field] = setter(mapping)
+            value = setter(mapping)
+            mapping[field] = value
+            if reads is not None:
+                reads = self.__resolve_default_reads(mapping, reads)
+                sources = {
+                    source: self.__read_default_source(mapping, source)
+                    for source in reads
+                }
+                self.__record_default_receipt(
+                    field, value, reads, sources, 'defaulted'
+                )
 
     # # Validating
 
@@ -1645,6 +2131,18 @@ class InspectedValidator(type):
         cls.normalization_rules['default_setter']['oneof'][1][
             'allowed'
         ] = cls.default_setters
+
+        read_rule_schema = {
+            'oneof': [
+                {'type': 'callable'},
+                {'type': 'string'},
+                {'type': 'list', 'schema': {'type': ['string', 'list']}},
+                {'type': 'dict'},
+                {'type': 'set'},
+            ]
+        }
+        for rule in _DEFAULT_READ_RULES:
+            cls.normalization_rules.setdefault(rule, read_rule_schema)
 
         cls.rules = {}
         cls.rules.update(cls.validation_rules)

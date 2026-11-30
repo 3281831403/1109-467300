@@ -96,6 +96,88 @@ string, it points to a :doc:`custom method <customize>`.
    >>> v.errors
    {'a': ["default value for 'a' cannot be set: Circular dependencies of default setters."]}
 
+Declared Default Reads
+......................
+A ``default_setter`` can declare which fields it reads with ``default_reads``.
+Declared reads make the dependency explicit: Cerberus sets a default only after
+every declared source is available, and it does not invoke the setter while a
+source is still pending. Defaults whose reads are callables may select a branch
+dynamically, so only fields in the selected branch are awaited.
+
+.. doctest::
+
+   >>> schema = {
+   ...     'item': {'rename': 'sku'},
+   ...     'sku': {'type': 'string'},
+   ...     'zone': {'type': 'string'},
+   ...     'rate_v1': {'type': 'number'},
+   ...     'rate_v2': {'type': 'number'},
+   ...     'default_rate': {
+   ...         'type': 'number',
+   ...         'default_reads': lambda document: [
+   ...             'sku',
+   ...             'zone',
+   ...             ('rate_v1',) if document['zone'] == 'A' else ('rate_v2',),
+   ...         ],
+   ...         'default_setter': lambda document: (
+   ...             document['rate_v1']
+   ...             if document['zone'] == 'A'
+   ...             else document['rate_v2']
+   ...         ),
+   ...     },
+   ... }
+   >>> v = Validator(schema)
+   >>> v.validate({'item': 'S1', 'zone': 'A', 'rate_v1': 10})
+   True
+   >>> v.document['default_rate']
+   10
+   >>> v.default_receipt('default_rate').source_origins['sku']
+   'item'
+
+A read may be a field name, a dotted path or a tuple of path elements. A
+declared setter is not retried while a declared source is unavailable; if the
+sources never become available the receipt states whether a real cycle was found
+or which source is missing. An explicitly supplied value is a source like any
+other, so it cuts off the dependency on that field's own default.
+
+.. doctest::
+
+   >>> schema = {
+   ...     'quantity': {'type': 'integer'},
+   ...     'default_rate': {
+   ...         'default_reads': ['total', 'quantity'],
+   ...         'default_setter': lambda document: document['total'] / document['quantity'],
+   ...     },
+   ...     'total': {
+   ...         'default_reads': ['default_rate', 'quantity'],
+   ...         'default_setter': lambda document: document['default_rate']
+   ...         * document['quantity'],
+   ...     },
+   ... }
+   >>> v = Validator(schema)
+   >>> v.validate({'quantity': 2, 'default_rate': 5})
+   True
+   >>> v.document['total']
+   10
+
+Receipts
+........
+:attr:`~cerberus.Validator.default_receipts` records how every default was
+determined. Each :class:`~cerberus.validator.DefaultReceipt` lists the default
+rule, the fields that were read, the values that were read and the original
+input keys before renaming. Its ``status`` is ``defaulted``, ``missing-source``
+or ``circular``. :attr:`~cerberus.Validator.rename_origins` maps renamed fields
+back to their input keys.
+
+:class:`~cerberus.validator.DefaultSetter` is available as an alternative to a
+mapping; it bundles a callable and its declared reads.
+
+``default_setter`` callables without declared reads keep their previous
+behavior, including the existing circular-dependency detection.
+
+.. versionadded:: 1.3.9
+   Declared default reads, rename origins and default receipts.
+
 You can even use both ``default`` and :ref:`readonly` on the same field. This
 will create a field that cannot be assigned a value manually but it will be
 automatically supplied with a default value by Cerberus. Of course the same

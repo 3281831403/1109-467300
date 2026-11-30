@@ -376,6 +376,169 @@ def test_circular_depending_default_setters(validator):
     assert errors.SETTING_DEFAULT_FAILED in validator._errors
 
 
+def _billing_schema():
+    return {
+        'item': {'rename': 'sku'},
+        'sku': {'type': 'string'},
+        'zone': {'type': 'string'},
+        'rate_v1': {'type': 'number'},
+        'rate_v2': {'type': 'number'},
+        'default_rate': {
+            'type': 'number',
+            'default_reads': lambda document: [
+                'sku',
+                'zone',
+                ('rate_v1',) if document['zone'] == 'A' else ('rate_v2',),
+            ],
+            'default_setter': lambda document: (
+                document['rate_v1']
+                if document['zone'] == 'A'
+                else document['rate_v2']
+            ),
+        },
+    }
+
+
+def test_declared_default_reads_only_selected_branch():
+    validator = Validator(_billing_schema())
+    assert validator.validate({'item': 'S1', 'zone': 'A', 'rate_v1': 10})
+    assert validator.document['default_rate'] == 10
+    receipt = validator.default_receipt('default_rate')
+    assert receipt.status == 'defaulted'
+    assert receipt.reads == ('sku', 'zone', ('rate_v1',))
+
+
+def test_declared_default_traces_renamed_source():
+    validator = Validator(_billing_schema())
+    assert validator.validate({'item': 'S1', 'zone': 'A', 'rate_v1': 10})
+    receipt = validator.default_receipt('default_rate')
+    assert receipt.source_origins['sku'] == 'item'
+    assert validator.rename_origins['sku'] == 'item'
+
+
+def test_declared_default_does_not_reuse_other_zone_rate():
+    validator = Validator(_billing_schema())
+    assert not validator.validate({'item': 'S1', 'zone': 'B', 'rate_v1': 10})
+    assert 'default_rate' not in validator.document
+    receipt = validator.default_receipt('default_rate')
+    assert receipt.status == 'missing-source'
+    assert receipt.missing == (('rate_v2',),)
+
+
+def test_declared_default_reusable_validator_does_not_share_state():
+    validator = Validator(_billing_schema())
+    assert validator.validate({'item': 'S1', 'zone': 'A', 'rate_v1': 10})
+    assert not validator.validate({'item': 'S1', 'zone': 'B', 'rate_v1': 10})
+    assert 'default_rate' not in validator.document
+
+
+def test_declared_default_waits_for_dependency():
+    calls = []
+
+    def total(document):
+        calls.append(document['default_rate'])
+        return document['default_rate'] * document['quantity']
+
+    schema = {
+        'quantity': {'type': 'integer'},
+        'rate_v1': {'type': 'number'},
+        'default_rate': {
+            'type': 'number',
+            'default_reads': ['rate_v1'],
+            'default_setter': lambda document: document['rate_v1'] * 2,
+        },
+        'total': {
+            'type': 'number',
+            'default_reads': ['default_rate', 'quantity'],
+            'default_setter': total,
+        },
+    }
+    validator = Validator(schema)
+    assert validator.validate({'quantity': 3, 'rate_v1': 5})
+    assert validator.document['total'] == 30
+    assert calls == [10]
+
+
+def test_declared_default_explicit_value_cuts_dependency():
+    schema = {
+        'quantity': {'type': 'integer'},
+        'default_rate': {
+            'type': 'number',
+            'default_reads': ['total', 'quantity'],
+            'default_setter': lambda document: document['total'] / document['quantity'],
+        },
+        'total': {
+            'type': 'number',
+            'default_reads': ['default_rate', 'quantity'],
+            'default_setter': lambda document: document['default_rate']
+            * document['quantity'],
+        },
+    }
+    validator = Validator(schema)
+    assert validator.validate({'quantity': 2, 'default_rate': 5})
+    assert validator.document['total'] == 10
+
+    validator = Validator(schema)
+    assert not validator.validate({'quantity': 2})
+    assert validator.default_receipt('default_rate').status == 'circular'
+    assert validator.default_receipt('total').status == 'circular'
+
+
+def test_declared_default_reports_true_missing_source_through_chain():
+    schema = {
+        'quantity': {'type': 'integer'},
+        'default_rate': {
+            'type': 'number',
+            'default_reads': ['rate_v2'],
+            'default_setter': lambda document: document['rate_v2'],
+        },
+        'total': {
+            'type': 'number',
+            'default_reads': ['default_rate', 'quantity'],
+            'default_setter': lambda document: document['default_rate']
+            * document['quantity'],
+        },
+    }
+    validator = Validator(schema)
+    assert not validator.validate({'quantity': 2})
+    assert validator.default_receipt('default_rate').status == 'missing-source'
+    assert validator.default_receipt('total').status == 'missing-source'
+    assert validator.default_receipt('total').missing == ('rate_v2',)
+
+
+def test_declared_default_setter_not_retried_while_source_missing():
+    calls = []
+
+    def setter(document):
+        calls.append(document)
+        return document['source']
+
+    schema = {
+        'source': {'type': 'string'},
+        'target': {
+            'type': 'string',
+            'default_reads': ['source'],
+            'default_setter': setter,
+        },
+    }
+    validator = Validator(schema)
+    assert not validator.validate({})
+    assert calls == []
+
+
+def test_declared_default_distinguishes_explicit_null():
+    schema = {
+        'implicit': {'nullable': False, 'default': 'filled'},
+        'explicit': {'nullable': True, 'default': 'untouched'},
+    }
+    validator = Validator(schema)
+    assert validator.validate({'explicit': None})
+    assert validator.document == {'implicit': 'filled', 'explicit': None}
+    assert validator.default_receipt('implicit').input == 'missing'
+    assert 'explicit' not in validator.default_receipts
+
+
+
 def test_issue_250():
     # https://github.com/pyeve/cerberus/issues/250
     schema = {
