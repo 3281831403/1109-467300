@@ -1,6 +1,13 @@
 Changelist
 ----------
 
+Unreleased
+~~~~~~~~~~
+
+- Time-aware DTW Barycenter Averaging with template cell time ranges,
+  per-device second-weighted averaging and optional hard per-device
+  minimum coverage requirements (``dtw_barycenter_time``).
+
 Version 2.3
 ~~~~~~~~~~~
 

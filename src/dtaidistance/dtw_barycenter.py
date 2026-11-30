@@ -63,8 +63,21 @@ def get_good_c(s, mask, nb_initial_samples, use_c=False, **kwargs):
     return s[best_i]
 
 
+def _time_aware_requested(template=None, samples=None, segments=None, cells=None,
+                          coverage=None, requirements=None, constraints=None,
+                          time_aware=False):
+    return bool(time_aware or template is not None or cells is not None or
+                (samples is not None and not isinstance(samples, (int, float))) or
+                segments is not None or
+                coverage is not None or requirements is not None or
+                constraints is not None)
+
+
 def dba_loop(s, c=None, max_it=10, thr=0.001, mask=None,
-             keep_averages=False, use_c=False, nb_initial_samples=None, nb_prob_samples=None, **kwargs):
+             keep_averages=False, use_c=False, nb_initial_samples=None, nb_prob_samples=None,
+             template=None, cells=None, samples=None, segments=None,
+             coverage=None, requirements=None, constraints=None,
+             time_aware=False, return_info=None, **kwargs):
     """Loop around the DTW Barycenter Averaging (DBA) method until convergence.
 
     :param s: Container of sequences
@@ -82,8 +95,36 @@ def dba_loop(s, c=None, max_it=10, thr=0.001, mask=None,
     :param nb_prob_samples: Probabilistically sample the best path instead of the
         deterministic version.
     :param use_c: Use a fast C implementation instead of a Python version.
+    :param template: Enable time-aware DBA with these template cells.  Each cell
+        has a half-open time range ``[start, end)``.  See
+        :mod:`dtaidistance.dtw_barycenter_time`.
+    :param cells: Alias for ``template``.
+    :param samples: Corrected original samples with time spans and device ids.
+    :param segments: Alias for ``samples``.
+    :param coverage: Hard per-device minimum coverage requirements.
+    :param requirements: Alias for ``coverage``.
+    :param constraints: Alias for ``coverage``.
+    :param time_aware: Force the time-aware mode.
+    :param return_info: In time-aware mode, return the per-cell report when
+        true (the default for that mode) and only the centre when false.
     :param kwargs: Arguments for dtw.distance
     """
+    if _time_aware_requested(template=template, cells=cells, samples=samples,
+                             segments=segments, coverage=coverage,
+                             requirements=requirements, constraints=constraints,
+                             time_aware=time_aware):
+        from . import dtw_barycenter_time
+        if template is None and cells is None:
+            raise ValueError("Time-aware DBA requires a template with time ranges")
+        return dtw_barycenter_time.dba_loop_time_aware(
+            s, c=c, max_it=max_it, thr=thr, mask=mask,
+            template=template if template is not None else cells,
+            samples=samples if samples is not None else segments,
+            requirements=(requirements if requirements is not None else
+                          (coverage if coverage is not None else constraints)),
+            keep_averages=keep_averages, use_c=use_c,
+            nb_initial_samples=nb_initial_samples, nb_prob_samples=nb_prob_samples,
+            return_info=True if return_info is None else return_info, **kwargs)
     if np is None:
         raise NumpyException('The method dba_loop requires Numpy to be available')
     s = SeriesContainer.wrap(s)
@@ -165,7 +206,10 @@ def dba_loop(s, c=None, max_it=10, thr=0.001, mask=None,
     return avg
 
 
-def dba(s, c, mask=None, samples=None, use_c=False, nb_initial_samples=None, **kwargs):
+def dba(s, c, mask=None, samples=None, use_c=False, nb_initial_samples=None,
+        template=None, cells=None, segments=None, coverage=None,
+        requirements=None, constraints=None, time_aware=False,
+        return_info=None, max_it=1, thr=None, **kwargs):
     """DTW Barycenter Averaging.
 
     F. Petitjean, A. Ketterlin, and P. Gan ̧carski.
@@ -178,13 +222,43 @@ def dba(s, c, mask=None, samples=None, use_c=False, nb_initial_samples=None, **k
         Better performance can be achieved by starting from an informed
         starting point (Petitjean et al. 2011).
     :param mask: Boolean array with the series in s to use. If None, use all.
+    :param samples: In ordinary DBA mode, probabilistically sample the best path.
+        In time-aware mode (when ``template`` is given), this is an alias for the
+        corrected original samples; use ``nb_prob_samples`` for the sampling
+        option there.
     :param nb_initial_samples: If c is None, and this argument is not None, select
         nb_initial_samples samples and select the series closest to all other samples
         as c.
     :param use_c: Use a fast C implementation instead of a Python version.
+    :param template: Enable time-aware DBA for these template cells.  By default
+        one round is performed, matching :func:`dba`.
+    :param cells: Alias for ``template``.
+    :param segments: Alias for ``samples`` in time-aware mode.
+    :param coverage: Hard per-device minimum coverage requirements.
+    :param requirements: Alias for ``coverage``.
+    :param constraints: Alias for ``coverage``.
+    :param time_aware: Force the time-aware mode.
+    :param return_info: In time-aware mode, return the per-cell report when true.
+    :param max_it: Number of time-aware rounds (default 1).
+    :param thr: Convergence threshold for time-aware rounds (default None).
     :param kwargs: Arguments for dtw.distance
     :return: Bary-center of length len(c).
     """
+    if _time_aware_requested(template=template, cells=cells, samples=samples,
+                             segments=segments, coverage=coverage,
+                             requirements=requirements, constraints=constraints,
+                             time_aware=time_aware):
+        from . import dtw_barycenter_time
+        if template is None and cells is None:
+            raise ValueError("Time-aware DBA requires a template with time ranges")
+        return dtw_barycenter_time.dba_loop_time_aware(
+            s, c=c, max_it=max_it, thr=thr, mask=mask,
+            template=template if template is not None else cells,
+            samples=samples if samples is not None else segments,
+            requirements=(requirements if requirements is not None else
+                          (coverage if coverage is not None else constraints)),
+            use_c=use_c, nb_initial_samples=nb_initial_samples,
+            nb_prob_samples=None, return_info=return_info, **kwargs)
     if samples is not None and samples > 0:
         # TODO
         raise Exception("Prob sampling for DBA not yet implemented for Python")

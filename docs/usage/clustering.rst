@@ -109,6 +109,41 @@ noise.
    :alt: KMeans clustering with differencing and low-pass filter
 
 
+**Time-aware DBA with coverage requirements**:
+
+When template cells describe real time ranges and the original samples carry
+their own half-open time spans, enable the time-aware mode.  Each device is
+aligned to the template separately and every cell is averaged per device in
+seconds before the devices are combined with equal weight:
+
+::
+
+    from dtaidistance import dtw_barycenter_time as dbt
+
+    cells = [dbt.TemplateCell(0, 2), dbt.TemplateCell(2, 4)]
+    samples = [
+        dbt.Sample(value=10.0, start=0.0, end=1.0, device="press-1"),
+        dbt.Sample(value=4.0, start=2.0, end=4.0, device="press-2"),
+    ]
+    requirements = [
+        dbt.CoverageRequirement(cell=0, device="press-1", min_seconds=1.0),
+        dbt.CoverageRequirement(cell=1, device="press-1", min_seconds=2.0),
+    ]
+    result = dbt.dba_loop_time_aware(samples, template=cells, c=[0.0, 0.0],
+                                     requirements=requirements, max_it=1)
+
+The same mode is available through the ordinary entry points by passing
+``template=`` (and optionally ``requirements=``)::
+
+    result = dtw_barycenter.dba_loop(samples, template=cells,
+                                     requirements=requirements, max_it=1)
+
+Without the time-aware option, ``dba`` and ``dba_loop`` keep returning the
+ordinary DBA centre.  A missing sample still follows the DTW path, but it
+contributes zero valid seconds.  Cells without any valid second keep their
+previous value and are marked as missing in the result.
+
+
 K-Medoids clustering
 ~~~~~~~~~~~~~~~~~~~~
 
