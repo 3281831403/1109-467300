@@ -6,7 +6,14 @@ from itertools import product
 import pytest
 
 from pipefunc import Pipeline, pipefunc
-from pipefunc.sweep import MultiSweep, Sweep, count_sweep, generate_sweep, set_cache_for_sweep
+from pipefunc.sweep import (
+    ExclusionRule,
+    MultiSweep,
+    Sweep,
+    count_sweep,
+    generate_sweep,
+    set_cache_for_sweep,
+)
 
 has_pandas = importlib.util.find_spec("pandas") is not None
 
@@ -477,3 +484,172 @@ def test_exception_dims_length() -> None:
         match="Dimension 'b' has a different length than the other dimensions",
     ):
         sweep.list()
+
+
+def _calibration_sweep() -> Sweep:
+    items = {
+        "station": ["A", "B", "A", "A"],
+        "gain": [1, 1, 2, 1],
+        "day": ["dry", "wet"],
+        "method": ["fast", "exact"],
+    }
+    return Sweep(
+        items,
+        dims=[("station", "gain"), "day", "method"],
+        rules=[
+            {"station": {"A"}, "day": {"wet"}},
+            {"gain": {1}, "method": {"exact"}},
+        ],
+    )
+
+
+def test_rules_equivalent_to_callable_exclude() -> None:
+    sweep = _calibration_sweep()
+
+    def exclude(combination):
+        return (combination["station"] == "A" and combination["day"] == "wet") or (
+            combination["gain"] == 1 and combination["method"] == "exact"
+        )
+
+    expected = Sweep(sweep.items, dims=sweep.dims, exclude=exclude).list()
+    assert sweep.list() == expected
+    assert len(sweep) == len(expected)
+
+
+def test_rules_duplicate_combinations_count_twice() -> None:
+    sweep = _calibration_sweep()
+    # ('A', 1) appears twice in the linked station/gain axis and both survive.
+    assert sweep.list().count({"station": "A", "gain": 1, "day": "dry", "method": "fast"}) == 2
+    assert sweep.projected_counts(["station", "gain"]) == {
+        ("A", 1): 2,
+        ("B", 1): 2,
+        ("A", 2): 2,
+    }
+    assert sweep.projected_counts(["gain"]) == {(1,): 4, (2,): 2}
+
+
+def test_rules_overlapping_rules_excluded_once() -> None:
+    items = {"a": [1], "b": [1], "c": [1]}
+    rule1 = {"a": {1}, "b": {1}}
+    rule2 = {"a": {1}, "c": {1}}
+    sweep = Sweep(items, rules=[rule1, rule2])
+    assert sweep.list() == []
+    assert sweep.projected_counts(["a"]) == {}
+
+
+def test_rules_no_arbitrary_python_and_large_product() -> None:
+    # The independent product is 10_000_000 combinations, but neither
+    # ``list`` nor ``projected_counts`` needs to enumerate it.
+    items = {"gain": [1, 2], "station": ["A", "B"], "other": list(range(2_500_000))}
+    sweep = Sweep(items, rules=[{"station": {"A"}}])
+    assert sweep.projected_counts(["gain", "station"]) == {
+        (1, "B"): 2_500_000,
+        (2, "B"): 2_500_000,
+    }
+
+
+def test_rules_use_final_values_after_derivers() -> None:
+    sweep = Sweep(
+        {"a": [1, 2]},
+        derivers={"b": lambda combination: combination["a"] * 10},
+        rules=[{"b": {20}}],
+    )
+    assert sweep.list() == [{"a": 1, "b": 10}]
+    assert sweep.projected_counts(["a"]) == {(1,): 1}
+
+
+def test_rules_with_constants() -> None:
+    sweep = Sweep({"a": [1, 2]}, constants={"c": 9}, rules=[{"a": {1}}])
+    assert sweep.projected_counts(["a", "c"]) == {(2, 9): 1}
+    sweep = Sweep({"a": [1, 2]}, constants={"c": 9}, rules=[{"c": {8}}])
+    assert sweep.projected_counts(["a"]) == {(1,): 1, (2,): 1}
+
+
+def test_rules_match_unhashable_values() -> None:
+    sweep = Sweep({"a": [[1], [2]]}, rules=[{"a": [[1]]}])
+    assert sweep.list() == [{"a": [2]}]
+
+
+def test_rules_len_and_empty() -> None:
+    assert len(Sweep({"a": [1]}, rules=[{"a": {1}}])) == 0
+    assert Sweep({"a": [1]}, rules=[{"a": {1}}]).projected_counts(["a"]) == {}
+    # A rule on a parameter that never receives a value cannot match.
+    sweep = Sweep({"a": [1, 2]}, rules=[{"missing": {1}}])
+    assert sweep.projected_counts(["a"]) == {(1,): 1, (2,): 1}
+
+
+def test_rules_unknown_projection_key() -> None:
+    # Parameters outside the sweep contribute no calls, matching ``count_sweep``
+    # on an explicit list of combinations.
+    assert Sweep({"a": [1]}).projected_counts(["b"]) == {}
+    with pytest.raises(ValueError, match="Duplicate projection key"):
+        Sweep({"a": [1]}).projected_counts(["a", "a"])
+    assert Sweep({}).projected_counts(["b"]) == {}
+
+
+def test_rules_preserved_through_product_and_derivers() -> None:
+    sweep1 = Sweep({"a": [1, 2]}, rules=[{"a": {1}}])
+    sweep2 = Sweep({"b": [3, 4]}, rules=[{"b": {3}}])
+    combined = sweep1.product(sweep2)
+    assert combined.list() == [{"a": 2, "b": 4}]
+    added = sweep1.add_derivers(c=lambda combination: combination["a"])
+    assert added.list() == [{"a": 2, "c": 2}]
+    filtered = sweep1.filtered_sweep(("a",))
+    assert filtered.list() == [{"a": 2}]
+
+
+def test_rules_single_rule_mapping() -> None:
+    sweep = Sweep({"a": [1, 2]}, rules={"a": {1}})
+    assert sweep.list() == [{"a": 2}]
+    assert sweep.projected_counts(["a"]) == {(2,): 1}
+
+
+def test_exclusion_rule_class() -> None:
+    rule = ExclusionRule({"station": {"A"}, "day": {"wet"}})
+    assert rule.matches({"station": "A", "day": "wet", "method": "fast"})
+    assert not rule.matches({"station": "B", "day": "wet"})
+    assert not rule.matches({"station": "A"})
+    assert "ExclusionRule" in repr(rule)
+    assert Sweep({"a": [1]}, rules=ExclusionRule(a=[1])).list() == []
+
+
+def test_count_sweep_with_rules_uses_projection(pipeline):
+    @pipefunc(output_name="g")
+    def f_gain(gain):
+        return gain
+
+    @pipefunc(output_name="h")
+    def f_station_gain(station, gain):
+        return station
+
+    @pipefunc(output_name="i")
+    def f_final(g, h, day, method):
+        return g, h, day, method
+
+    pipeline = Pipeline([f_gain, f_station_gain, f_final])
+    sweep = _calibration_sweep()
+    counts = count_sweep("i", sweep, pipeline)
+    assert counts["g"] == {(1,): 4, (2,): 2}
+    assert counts["h"] == {(1, "A"): 2, (1, "B"): 2, (2, "A"): 2}
+    assert sum(counts["g"].values()) == len(sweep)
+
+
+def test_set_cache_for_sweep_with_rules():
+    @pipefunc(output_name="c")
+    def f1(gain):
+        return gain
+
+    @pipefunc(output_name="d")
+    def f2(gain, station):
+        return gain
+
+    @pipefunc(output_name="e")
+    def f3(day, method, c, d):
+        return day
+
+    pipeline = Pipeline([f1, f2, f3])
+    sweep = _calibration_sweep()
+    set_cache_for_sweep("e", pipeline, sweep, verbose=True)
+    assert pipeline["c"].cache is True
+    assert pipeline["d"].cache is True
+    assert pipeline["e"].cache is False
