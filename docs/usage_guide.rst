@@ -945,6 +945,74 @@ this can lead to ``inf`` values, and with integers it can lead to entirely
 meaningless values. A full discussion of this issue is outside the scope of
 this guide; see the numpy documentation for more information.
 
+Querying a partially measured unit cell
+---------------------------------------
+
+Sometimes an MRC file stores only a small block of the grid points in a
+periodic unit cell. The :class:`~mrcfile.periodic_query.PeriodicGridQuery`
+class provides a read-only query interface alongside the measured data. The
+full unit-cell volume is never built: only the measured block is held in the
+file, and other grid points are resolved only when they are asked about.
+
+A query is given the confirmed grid counts of the full unit cell, the
+physical start point of the measured block (``origin``) and any approved
+integer-lattice symmetry operations. Coordinates outside the cell are
+wrapped back into it using the real axis counts, so a query at ``x = 8`` in
+a six-point cell is checked against the same grid point as ``x = 2``. Grid
+points with no measured support are reported as ``"unmeasured"`` and no value
+is guessed.
+
+.. doctest::
+
+   >>> import numpy as np
+   >>> import mrcfile
+   >>> from mrcfile.periodic_query import LatticeOperation, PeriodicGridQuery
+   >>> data = np.array([[7, 0, 0, 0, 7]], dtype=np.int16)
+   >>> mask = np.array([[True, False, False, False, True]])
+   >>> with mrcfile.new('partial.mrc', overwrite=True) as mrc:
+   ...     mrc.set_data(data)
+   ...
+   >>> with mrcfile.open('partial.mrc') as mrc:
+   ...     translation = LatticeOperation(np.eye(2, dtype=int), (2, 0))
+   ...     query = PeriodicGridQuery(
+   ...         mrc, grid_counts=(6, 1), mask=mask, operations=[translation])
+   ...     result = query.query((2, 0))
+   ...
+   >>> result.status
+   'measured'
+   >>> int(result.value)
+   7
+   >>> query.query((1, 0)).status
+   'unmeasured'
+
+The measured value at ``x = 2`` is reached through the approved translation
+of two grid points. The :attr:`~mrcfile.periodic_query.GridPoint.evidence`
+attribute lists every original measurement supporting the result, each
+exactly once even when several symmetry paths lead to it.
+
+Equivalence classes can be inspected directly:
+
+.. doctest::
+
+   >>> query.equivalence_class((0, 0))
+   ((0, 0), (2, 0), (4, 0))
+
+If a distinct value is later reported for an equivalent grid point, both
+values are retained and the affected grid points become contradictory:
+
+.. doctest::
+
+   >>> query.report_measurement((4, 0), 9, source='corrected report')
+   Measurement(physical_index=(4, 0), value=9, block_index=None, measurement_id=2, source='corrected report')
+   >>> query.query((2, 0)).status
+   'contradictory'
+   >>> sorted(int(m.value) for m in query.query((2, 0)).evidence)
+   [7, 7, 9]
+
+Symmetry operations use integer matrices and shifts, so they always map grid
+points onto grid points. Two- and three-dimensional regular grids work in the
+same way, with coordinates given in physical ``(x, y, z)`` order.
+
 Dealing with large files
 ------------------------
 

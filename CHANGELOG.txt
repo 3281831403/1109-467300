@@ -1,6 +1,16 @@
 Change log for mrcfile
 ======================
 
+Version 1.6.0 (unreleased)
+--------------------------
+
+* Add a query interface for partially measured periodic unit cells
+  (``mrcfile.periodic_query``). A measured data block can be resolved against
+  the full unit-cell grid counts and approved integer-lattice symmetry
+  operations, without materialising the complete volume; unsupported grid
+  points remain unmeasured and contradictory measurements are reported with
+  all original evidence retained.
+
 Version 1.5.4 (2025-01-21)
 --------------------------
 

@@ -126,6 +126,16 @@ mrcfile.mrcobject module
     :private-members:
     :show-inheritance:
 
+mrcfile.periodic_query module
+-----------------------------
+
+.. automodule:: mrcfile.periodic_query
+    :special-members: __init__
+    :members:
+    :undoc-members:
+    :private-members:
+    :show-inheritance:
+
 mrcfile.utils module
 --------------------
 

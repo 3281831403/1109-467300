@@ -19,6 +19,15 @@ Functions
 * :func:`new_mmap`: Create a new empty memory-mapped MRC file (fast for large files).
 * :func:`validate`: Validate an MRC file
 
+Partially measured unit cells
+-----------------------------
+
+The :class:`PeriodicGridQuery` class provides a query interface for an MRC
+data block that holds only part of a periodic unit cell. Grid points are
+wrapped into the cell using the real axis grid counts and resolved through
+approved integer-lattice symmetry operations. Grid points without measured
+support are reported as unmeasured rather than guessed.
+
 Basic usage
 -----------
 
@@ -68,10 +77,26 @@ from .load_functions import (
     read,
     write,
 )
+from .periodic_query import (
+    CONTRADICTORY,
+    MEASURED,
+    UNMEASURED,
+    GridPoint,
+    LatticeOperation,
+    Measurement,
+    PeriodicGridQuery,
+)
 from .validator import validate
 from .version import __version__
 
 __all__ = [
+    "CONTRADICTORY",
+    "MEASURED",
+    "UNMEASURED",
+    "GridPoint",
+    "LatticeOperation",
+    "Measurement",
+    "PeriodicGridQuery",
     "__version__",
     "mmap",
     "new",
