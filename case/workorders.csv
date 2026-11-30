@@ -1,0 +1,6 @@
+row,warehouse,receipt_no,doc_type,item_no,check_code,attachment
+1,W3,RCV-1001,receipt,ITEM-9,SG-OK-4471,S1.sig
+2,W3,RCV-1001,receipt,ITEM-9,SG-OK-4471,S1.sig
+3,W3,RCV-1001,slip,ITEM-9,XX-BAD!!,S1.sig
+4,W3,RCV-1002,reslip,ITEM-9,SG-OK-8810,
+5,W3,RCV-1003,sigcheck,ITEM-9,SG-OK-4471,
