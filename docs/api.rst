@@ -18,6 +18,29 @@ Cursors
 .. autoclass:: aiosqlite.cursor.Cursor
     :special-members: __aiter__, __anext__, __aenter__, __aexit__
 
+Step Budgets
+------------
+
+Long-running reads can claim a cumulative cap on the number of SQLite
+virtual-machine steps they take.  Budgets are created on a connection and
+passed to ``execute`` and the ``fetch*`` methods through the ``budget``
+parameter; the same connection can host several independent budgets at once.
+
+.. autoclass:: aiosqlite.StepBudget
+    :members:
+
+.. autoclass:: aiosqlite.StopReason
+    :members:
+
+.. autoexception:: aiosqlite.StepBudgetError
+    :members:
+
+.. autoexception:: aiosqlite.StepBudgetExceeded
+    :members:
+
+.. autoexception:: aiosqlite.StepBudgetCancelled
+    :members:
+
 Errors
 ------
 

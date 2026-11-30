@@ -18,8 +18,9 @@ from warnings import warn
 
 from .context import contextmanager
 from .cursor import Cursor
+from .quota import StepBudget, StepBudgetRegistry
 
-__all__ = ["connect", "Connection", "Cursor"]
+__all__ = ["connect", "Connection", "Cursor", "StepBudget"]
 
 AuthorizerCallback = Callable[[int, str, str, str, str], int]
 
@@ -88,6 +89,9 @@ class Connection:
         self._tx: _TxQueue = SimpleQueue()
         self._iter_chunk_size = iter_chunk_size
         self._thread = Thread(target=_connection_worker_thread, args=(self._tx,))
+        self._business_progress_handler: Optional[Callable[[], Optional[int]]] = None
+        self._business_progress_interval: int = 1
+        self._step_budgets = StepBudgetRegistry()
 
         if loop is not None:
             warn(
@@ -159,6 +163,89 @@ class Connection:
 
         return await future
 
+    def _restore_progress_handler(self) -> None:
+        """Put the business progress handler back after a budgeted call."""
+        if self._business_progress_handler is not None:
+            self._conn.set_progress_handler(
+                self._business_progress_handler, self._business_progress_interval
+            )
+        else:
+            self._conn.set_progress_handler(None, 0)
+
+    def _budgeted_operation(
+        self,
+        operation: Callable[[], Any],
+        budget: StepBudget,
+        count_rows: Callable[[Any], int],
+    ) -> Any:
+        """Run one worker-thread operation while a step budget is active.
+
+        The budget's per-step callback is installed for the duration of this
+        single queued operation only.  When the operation finishes the regular
+        business handler is restored, so statements belonging to other tasks
+        are never charged to this budget or interrupted by its cancellation.
+        """
+        budget.attach_progress_handler(
+            self._business_progress_handler, self._business_progress_interval
+        )
+        self._conn.set_progress_handler(budget._charge_step, 1)
+        try:
+            result = operation()
+            budget.record_rows(count_rows(result))
+            return result
+        except sqlite3.OperationalError:
+            # pysqlite reports every progress-handler abort as the same
+            # OperationalError("interrupted"); the budget remembers which of
+            # callback rejection, exhaustion or cancellation actually fired.
+            if budget.stop_reason is not None:
+                raise budget._make_exception() from None
+            raise
+        finally:
+            self._restore_progress_handler()
+
+    async def _execute_budgeted(
+        self,
+        fn: Callable[..., Any],
+        args: tuple,
+        budget: StepBudget,
+        count_rows: Callable[[Any], int],
+    ) -> Any:
+        """Queue an operation that runs against a cumulative step budget."""
+        if not self._running or not self._connection:
+            raise ValueError("Connection closed")
+
+        operation = partial(fn, *args)
+        function = partial(
+            self._budgeted_operation, operation, budget, count_rows
+        )
+        future = asyncio.get_event_loop().create_future()
+        self._tx.put_nowait((future, function))
+        return await future
+
+    def create_step_budget(self, limit: int) -> StepBudget:
+        """Open a cumulative execution-step budget on this connection.
+
+        The budget wraps whatever business progress handler is currently
+        installed, so that handler keeps its own cadence and may still reject
+        an operation while the budget is metering steps.
+        """
+        budget = StepBudget(
+            limit,
+            self._business_progress_handler,
+            self._business_progress_interval,
+        )
+        self._step_budgets.add(budget)
+        return budget
+
+    def get_step_budget(self, budget_id: int) -> Optional[StepBudget]:
+        """Look up a live budget by id, to see who owns the remaining limit."""
+        return self._step_budgets.get(budget_id)
+
+    @property
+    def step_budgets(self) -> list[StepBudget]:
+        """All budgets opened on this connection, including finished ones."""
+        return self._step_budgets.all()
+
     async def _connect(self) -> "Connection":
         """Connect to the actual sqlite database."""
         if self._connection is None:
@@ -215,13 +302,26 @@ class Connection:
 
     @contextmanager
     async def execute(
-        self, sql: str, parameters: Optional[Iterable[Any]] = None
+        self,
+        sql: str,
+        parameters: Optional[Iterable[Any]] = None,
+        *,
+        budget: Optional[StepBudget] = None,
     ) -> Cursor:
-        """Helper to create a cursor and execute the given query."""
+        """Helper to create a cursor and execute the given query.
+
+        When ``budget`` is given, execution steps are charged to that
+        :class:`StepBudget` from the moment the statement starts running.
+        """
         if parameters is None:
             parameters = []
-        cursor = await self._execute(self._conn.execute, sql, parameters)
-        return Cursor(self, cursor)
+        if budget is None:
+            cursor = await self._execute(self._conn.execute, sql, parameters)
+            return Cursor(self, cursor)
+
+        cursor = Cursor(self, await self._execute(self._conn.cursor))
+        await cursor.execute(sql, parameters, budget=budget)
+        return cursor
 
     @contextmanager
     async def execute_insert(
@@ -323,6 +423,12 @@ class Connection:
         self, handler: Callable[[], Optional[int]], n: int
     ) -> None:
         await self._execute(self._conn.set_progress_handler, handler, n)
+        self._business_progress_handler = handler
+        self._business_progress_interval = max(1, n)
+
+    def release_step_budget(self, budget: StepBudget) -> None:
+        """Detach a budget from this connection's registry."""
+        self._step_budgets.discard(budget)
 
     async def set_trace_callback(self, handler: Callable) -> None:
         await self._execute(self._conn.set_trace_callback, handler)

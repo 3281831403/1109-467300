@@ -7,6 +7,7 @@ from typing import Any, Callable, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .core import Connection
+    from .quota import StepBudget
 
 
 class Cursor:
@@ -31,13 +32,46 @@ class Cursor:
         """Execute the given function on the shared connection's thread."""
         return await self._conn._execute(fn, *args, **kwargs)
 
+    async def _run_budgeted(
+        self,
+        fn: Callable[..., Any],
+        args: tuple,
+        budget: "StepBudget",
+        count_rows: Callable[[Any], int],
+    ) -> Any:
+        """Run one worker-thread call and report this cursor on the budget."""
+        budget.set_active_cursor(self)
+        try:
+            return await self._conn._execute_budgeted(
+                fn, args, budget, count_rows
+            )
+        finally:
+            budget.set_active_cursor(None)
+
     async def execute(
-        self, sql: str, parameters: Optional[Iterable[Any]] = None
+        self,
+        sql: str,
+        parameters: Optional[Iterable[Any]] = None,
+        *,
+        budget: Optional["StepBudget"] = None,
     ) -> "Cursor":
-        """Execute the given query."""
+        """Execute the given query.
+
+        When ``budget`` is given, the statement's SQLite execution steps are
+        charged to that cumulative :class:`~aiosqlite.StepBudget` starting
+        immediately, before any rows are fetched.
+        """
         if parameters is None:
             parameters = []
-        await self._execute(self._cursor.execute, sql, parameters)
+        if budget is None:
+            await self._execute(self._cursor.execute, sql, parameters)
+        else:
+            await self._run_budgeted(
+                self._cursor.execute,
+                (sql, parameters),
+                budget,
+                lambda _result: 0,
+            )
         return self
 
     async def executemany(
@@ -52,20 +86,57 @@ class Cursor:
         await self._execute(self._cursor.executescript, sql_script)
         return self
 
-    async def fetchone(self) -> Optional[sqlite3.Row]:
-        """Fetch a single row."""
-        return await self._execute(self._cursor.fetchone)
+    async def fetchone(
+        self, *, budget: Optional["StepBudget"] = None
+    ) -> Optional[sqlite3.Row]:
+        """Fetch a single row.
 
-    async def fetchmany(self, size: Optional[int] = None) -> Iterable[sqlite3.Row]:
-        """Fetch up to `cursor.arraysize` number of rows."""
+        Passing ``budget`` meters the SQLite steps of this fetch and, when a
+        row is returned, permanently counts it as delivered on that budget.
+        """
+        if budget is None:
+            return await self._execute(self._cursor.fetchone)
+
+        def count_rows(row: Optional[sqlite3.Row]) -> int:
+            return 1 if row is not None else 0
+
+        return await self._run_budgeted(
+            self._cursor.fetchone, (), budget, count_rows
+        )
+
+    async def fetchmany(
+        self,
+        size: Optional[int] = None,
+        *,
+        budget: Optional["StepBudget"] = None,
+    ) -> Iterable[sqlite3.Row]:
+        """Fetch up to `cursor.arraysize` number of rows.
+
+        Passing ``budget`` meters the SQLite steps of this fetch and records
+        every row handed back as permanently delivered on that budget.
+        """
         args: tuple[int, ...] = ()
         if size is not None:
             args = (size,)
-        return await self._execute(self._cursor.fetchmany, *args)
+        if budget is None:
+            return await self._execute(self._cursor.fetchmany, *args)
+        return await self._run_budgeted(
+            self._cursor.fetchmany, args, budget, len
+        )
 
-    async def fetchall(self) -> Iterable[sqlite3.Row]:
-        """Fetch all remaining rows."""
-        return await self._execute(self._cursor.fetchall)
+    async def fetchall(
+        self, *, budget: Optional["StepBudget"] = None
+    ) -> Iterable[sqlite3.Row]:
+        """Fetch all remaining rows.
+
+        Passing ``budget`` meters the SQLite steps of this fetch and records
+        every returned row as delivered on that budget.
+        """
+        if budget is None:
+            return await self._execute(self._cursor.fetchall)
+        return await self._run_budgeted(
+            self._cursor.fetchall, (), budget, len
+        )
 
     async def close(self) -> None:
         """Close the cursor."""
