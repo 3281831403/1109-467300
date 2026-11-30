@@ -62,6 +62,17 @@ def fetcher(client, metrics, subscription_state, topic, assignment):
     return Fetcher(client, subscription_state, metrics=metrics)
 
 
+def _ordered_fetcher(client, topic):
+    """Fetcher with deterministic assignment order (no shuffle) for tests
+    that assert the round-robin scan order."""
+    tps = [TopicPartition(topic, i) for i in range(3)]
+    subscriptions = SubscriptionState()
+    subscriptions.assign_from_user(tps)
+    for tp in tps:
+        subscriptions.seek(tp, 0)
+    return Fetcher(client, subscriptions, check_crcs=False), tps
+
+
 def _build_record_batch(msgs, compression=0, offset=0, magic=2):
     builder = MemoryRecordsBuilder(
         magic=magic, compression_type=0, batch_size=9999999, offset=offset)
@@ -1056,6 +1067,369 @@ def test__parse_fetched_data__stale_offset(fetcher, topic, mocker):
     completed_fetch = completed_fetch._replace(fetched_offset=10)
     partition_record = fetcher._parse_fetched_data(completed_fetch)
     assert partition_record is None
+
+
+def test_partition_records_peek_does_not_consume(mocker):
+    """peek() must leave offset/byte accounting untouched until take()."""
+    tp = TopicPartition('foo', 0)
+    messages = [(None, b'msg-%d' % i, None) for i in range(3)]
+    memory_records = MemoryRecords(_build_record_batch(messages))
+    records = Fetcher.PartitionRecords(0, tp, memory_records)
+
+    assert records.next_fetch_offset == 0
+    pending = records.peek()
+    assert pending.offset == 0
+    assert records.next_fetch_offset == 0
+    assert records.records_read == 0
+    assert records.bytes_read == 0
+    # Repeated peeks return the same cached record, not the following one.
+    assert records.peek().offset == 0
+
+    taken = records.take(1)
+    assert [record.offset for record in taken] == [0]
+    assert records.next_fetch_offset == 1
+    assert records.records_read == 1
+    assert records.bytes_read > 0
+    assert [record.offset for record in records.take(2)] == [1, 2]
+
+
+def test_partition_records_take_pending_with_limit(mocker):
+    """take(1) returns exactly the peeked record, not the record after it."""
+    tp = TopicPartition('foo', 0)
+    messages = [(None, b'msg-%d' % i, None) for i in range(3)]
+    memory_records = MemoryRecords(_build_record_batch(messages))
+    records = Fetcher.PartitionRecords(0, tp, memory_records)
+    assert records.peek().offset == 0
+    assert [record.offset for record in records.take(1)] == [0]
+    assert records.next_fetch_offset == 1
+    assert [record.offset for record in records.take(1)] == [1]
+
+
+def test_partition_records_drain_clears_pending_peek(mocker):
+    tp = TopicPartition('foo', 0)
+    memory_records = MemoryRecords(
+        _build_record_batch([(None, b'msg', None)]))
+    records = Fetcher.PartitionRecords(0, tp, memory_records)
+    assert records.peek() is not None
+    records.drain()
+    assert not records
+    assert records._pending_record is None
+    assert records._pending_record_state is None
+
+
+# ---------------------------------------------------------------------------
+# max_poll_bytes: per-record net-byte budgeted poll
+# ---------------------------------------------------------------------------
+
+
+def _offsets(records, tp):
+    return [record.offset for record in records.get(tp, [])]
+
+
+def test_fetched_records_max_bytes_limits_total_net_size(fetcher, topic):
+    """Records are delivered up to the byte budget, in offset order."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    msgs = [(None, b'x' * 5, None) for _ in range(4)]
+    fetcher._completed_fetches.append(_build_completed_fetch(tp, msgs))
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [0]
+    # Value-only records have no key/headers.
+    assert records[tp][0].serialized_value_size == 5
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [1]
+
+
+def test_fetched_records_max_bytes_counts_key_value_and_headers():
+    """Net size is key + value + header content, not the record's framing."""
+    tp = TopicPartition('foo', 0)
+    builder = MemoryRecordsBuilder(
+        magic=2, compression_type=0, batch_size=9999999)
+    builder.append(key=b'kk', value=b'vvv', timestamp=0,
+                   headers=[('h', b'abcd')])
+    builder.close()
+    memory_records = MemoryRecords(builder.buffer())
+    part = Fetcher.PartitionRecords(0, tp, memory_records)
+    record = part.peek()
+    assert hasattr(record, 'serialized_key_size')
+    assert record.serialized_key_size == 2
+    assert record.serialized_value_size == 3
+    assert record.serialized_header_size == 5
+    assert fetcher_module._record_net_size_bytes(record) == 10
+
+
+def test_max_bytes_large_record_defers_one_round_then_runs_alone(
+        client, topic):
+    """Scenario: budget 8. A's next record is 11 bytes, B has two 5-byte
+    records, C one 3-byte. Round one delivers B[0] + C[0] (A's giant is
+    deferred). With A paused, round two delivers B[1]; after resume A's
+    giant takes its own round before B's later small records."""
+    fetcher, (tp_a, tp_b, tp_c) = _ordered_fetcher(client, topic)
+
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp_a, [(None, b'a' * 11, None)]))
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp_b, [(None, b'b' * 5, None),
+                                      (None, b'b' * 5, None)]))
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp_c, [(None, b'c' * 3, None)]))
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp_a) == []
+    assert _offsets(records, tp_b) == [0]
+    assert _offsets(records, tp_c) == [0]
+    assert fetcher._subscriptions.position(tp_a).offset == 0
+
+    # A paused: its deferred giant is ineligible; B's second 5-byte record.
+    fetcher._subscriptions.pause(tp_a)
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp_a) == []
+    assert _offsets(records, tp_b) == [1]
+    assert fetcher._byte_poll_deferred.get(tp_a) is not None
+
+    # Resume A and add a steady supply of 1-byte records to B. A's giant is
+    # eligible now (a full round has passed since it was deferred) and must
+    # take the next round rather than wait behind B forever.
+    fetcher._subscriptions.resume(tp_a)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp_b, [(None, b'b', None) for _ in range(5)],
+                               offset=2))
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp_a) == [0]
+    assert _offsets(records, tp_b) == []
+    assert tp_a not in fetcher._byte_poll_deferred
+
+
+def test_max_bytes_large_record_needs_full_empty_round(fetcher, topic):
+    """An oversized record may not be combined with a small record."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    other = TopicPartition(topic, 1)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 11, None)]))
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(other, [(None, b'y' * 3, None)]))
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    # Giant deferred; the 3-byte record still goes out.
+    assert tp not in records
+    assert _offsets(records, other) == [0]
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [0]
+    assert other not in records
+
+
+def test_max_bytes_multiple_large_records_rotate(client, topic):
+    """Several deferred large records are released by deferral-rotation
+    order, one per round, even while small records keep arriving."""
+    fetcher, (tp_a, tp_b, tp_c) = _ordered_fetcher(client, topic)
+    for tp, size in ((tp_a, 11), (tp_b, 12), (tp_c, 13)):
+        fetcher._completed_fetches.append(
+            _build_completed_fetch(tp, [(None, b'z' * size, None)]))
+
+    first, _ = fetcher.fetched_records(max_bytes=8)
+    assert first == {}
+    # Deferral rotation order is the order they were scanned and parked.
+    rotation_order = [
+        tp for tp, entry in sorted(
+            fetcher._byte_poll_deferred.items(),
+            key=lambda item: item[1].rotation)]
+    assert set(rotation_order) == {tp_a, tp_b, tp_c}
+    for tp in rotation_order:
+        records, _ = fetcher.fetched_records(max_bytes=8)
+        assert list(records) == [tp]
+
+
+def test_max_bytes_stale_ahead_response_is_discarded(client, metrics, topic):
+    """A buffered response for an offset the position has not reached is
+    discarded (pre-existing behavior), and delivery resumes at the position."""
+    fetcher = Fetcher(client, SubscriptionState(), metrics=metrics,
+                      check_crcs=False)
+    tp = TopicPartition(topic, 0)
+    fetcher._subscriptions.assign_from_user([tp])
+    fetcher._subscriptions.seek(tp, 0)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 5, None)], offset=2))
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 5, None)], offset=0))
+    fetcher._completed_fetches.clear()
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 5, None)], offset=0))
+    records, _ = fetcher.fetched_records(max_bytes=10)
+    assert _offsets(records, tp) == [0]
+    assert fetcher._subscriptions.position(tp).offset == 1
+    fetcher.close()
+
+
+def test_max_bytes_partition_order_independent_of_completion_order(
+        client, metrics, topic):
+    """Same buffered records, different response arrival order -> same
+    round-by-round delivery."""
+    def run(order):
+        tps = [TopicPartition(topic, i) for i in range(3)]
+        subscriptions = SubscriptionState()
+        subscriptions.assign_from_user(tps)
+        for tp in tps:
+            subscriptions.seek(tp, 0)
+        f = Fetcher(client, subscriptions, check_crcs=False)
+        completions = {
+            tp: _build_completed_fetch(
+                tp, [(None, b'v' * 4, None), (None, b'v' * 4, None)])
+            for tp in tps
+        }
+        for tp in order:
+            f._completed_fetches.append(completions[tp])
+        rounds = []
+        for _ in range(3):
+            records, _ = f.fetched_records(max_bytes=8)
+            rounds.append({tp.partition: _offsets(records, tp)
+                           for tp in tps})
+        f.close()
+        return rounds
+
+    tps = [TopicPartition(topic, i) for i in range(3)]
+    assert run(tps) == run(list(reversed(tps)))
+
+
+def test_max_bytes_seek_invalidates_deferred_record(fetcher, topic):
+    """A deferred record's waiting status dies with its original batch when
+    the application seeks elsewhere."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 11, None),
+                                    (None, b'x' * 11, None)]))
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert records == {}
+    assert tp in fetcher._byte_poll_deferred
+
+    fetcher._subscriptions.seek(tp, 1)
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert records == {}
+    assert not fetcher._byte_poll_deferred
+    assert not fetcher._byte_poll_partitions
+
+
+def test_max_bytes_seek_keeps_batch_already_fetched_for_new_position(
+        fetcher, topic):
+    """A batch fetched for the seeked-to position must survive even though
+    an older batch for the previous position is still buffered."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+
+    # Batch for offset 0 still holds record 1 after record 0 is delivered.
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 2, None),
+                                    (None, b'x' * 2, None)]))
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [0, 1]
+
+    # Reproduce an in-progress batch plus a newer completion under a seek.
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 2, None)], offset=2))
+    fetcher.fetched_records(max_bytes=8)
+    # A second completion for the seek target arrives before the drain.
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'n' * 2, None)], offset=3))
+    fetcher._subscriptions.seek(tp, 3)
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [3]
+    assert fetcher._subscriptions.position(tp).offset == 4
+
+
+def test_max_bytes_compacted_tail_advances_position(fetcher, topic):
+    """When the iterator exhausts ahead of the last yielded record (e.g.
+    compacted tail), the reported position moves to the batch end."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    builder = MemoryRecordsBuilder(
+        magic=2, compression_type=0, batch_size=9999999)
+    builder.append(key=None, value=b'x' * 3, timestamp=0, headers=[])
+    builder.skip(4)  # offsets 1..4 removed by compaction
+    builder.append(key=None, value=b'y' * 3, timestamp=0, headers=[])
+    builder.close()
+    partition_data = _ResponsePartition(
+        error_code=0, high_watermark=100, records=builder.buffer())
+    fetcher._completed_fetches.append(
+        CompletedFetch(tp, 0, 0, partition_data, MagicMock()))
+
+    records, _ = fetcher.fetched_records(max_bytes=4)
+    assert _offsets(records, tp) == [0]
+    # The compacted gap does not advance the position by itself.
+    assert fetcher._subscriptions.position(tp).offset == 1
+    records, _ = fetcher.fetched_records(max_bytes=4)
+    assert _offsets(records, tp) == [5]
+    # Once the iterator is exhausted, the position moves to the batch end.
+    assert fetcher._subscriptions.position(tp).offset == 6
+
+
+def test_max_bytes_revoked_partition_buffer_released(client, topic):
+    """A rebalance that revokes a partition drops its byte-path buffers."""
+    tps = [TopicPartition(topic, i) for i in range(2)]
+    subscriptions = SubscriptionState()
+    subscriptions.assign_from_user(tps)
+    for tp in tps:
+        subscriptions.seek(tp, 0)
+    fetcher = Fetcher(client, subscriptions, check_crcs=False)
+    tp = tps[0]
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 11, None)]))
+    assert fetcher.fetched_records(max_bytes=8)[0] == {}
+    assert tp in fetcher._byte_poll_partitions
+    assert tp in fetcher._byte_poll_deferred
+
+    subscriptions.assign_from_user([tps[1]])
+    subscriptions.seek(tps[1], 0)
+    assert fetcher.fetched_records(max_bytes=8)[0] == {}
+    assert tp not in fetcher._byte_poll_partitions
+    assert tp not in fetcher._byte_poll_deferred
+    fetcher.close()
+
+
+def test_max_bytes_paused_partition_buffers_survive_resume(fetcher, topic):
+    """Pausing parks the buffered records intact (including a deferred one)
+    so resuming does not lose or reorder them."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 11, None),
+                                    (None, b'x' * 2, None)]))
+
+    assert fetcher.fetched_records(max_bytes=8)[0] == {}
+    fetcher._subscriptions.pause(tp)
+    assert fetcher.fetched_records(max_bytes=8)[0] == {}
+    fetcher._subscriptions.resume(tp)
+
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [0]
+    records, _ = fetcher.fetched_records(max_bytes=8)
+    assert _offsets(records, tp) == [1]
+
+
+def test_max_bytes_result_format_and_position(fetcher, topic):
+    """The return value keeps poll's {TopicPartition: [ConsumerRecord]}
+    shape and only delivered offsets advance the position."""
+    fetcher.config['check_crcs'] = False
+    tp = TopicPartition(topic, 0)
+    fetcher._completed_fetches.append(
+        _build_completed_fetch(tp, [(None, b'x' * 3, None) for _ in range(3)]))
+
+    records, _ = fetcher.fetched_records(max_bytes=6)
+    assert list(records) == [tp]
+    assert all(isinstance(record, ConsumerRecord) for record in records[tp])
+    assert _offsets(records, tp) == [0, 1]
+    assert fetcher._subscriptions.position(tp).offset == 2
+
+
+def test_max_bytes_validates_positive(fetcher):
+    with pytest.raises(ValueError):
+        fetcher.fetched_records(max_bytes=0)
+    with pytest.raises(ValueError):
+        fetcher.fetched_records(max_bytes=-1)
+
 
 
 def test__parse_fetched_data__not_leader(fetcher, topic, mocker):

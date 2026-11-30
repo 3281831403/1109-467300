@@ -67,6 +67,21 @@ ExceptionMetadata = collections.namedtuple("ExceptionMetadata",
     ["partition", "fetched_offset", "exception"])
 
 
+_DeferredPollRecord = collections.namedtuple("_DeferredPollRecord",
+    ["topic_partition", "partition_records", "offset", "round", "rotation"])
+
+
+def _record_net_size_bytes(record):
+    """Return the record's serialized key + value + header content size.
+
+    Serialized size fields use -1 to mean "field is absent"; count those as
+    zero so the result is the number of bytes of actual record content.
+    """
+    return (max(record.serialized_key_size, 0)
+            + max(record.serialized_value_size, 0)
+            + max(record.serialized_header_size, 0))
+
+
 _FetchTopic = FetchRequest.FetchTopic
 _FetchPartition = _FetchTopic.FetchPartition
 _ForgottenTopic = FetchRequest.ForgottenTopic
@@ -89,6 +104,7 @@ class Fetcher:
         'fetch_max_bytes': 52428800,
         'max_partition_fetch_bytes': 1048576,
         'max_poll_records': sys.maxsize,
+        'max_poll_bytes': None,
         'check_crcs': True,
         'metrics': None,
         'metric_group_prefix': 'consumer',
@@ -168,6 +184,17 @@ class Fetcher:
         self._next_partition_records = None  # Holds a single PartitionRecords until fully consumed
         self._paused_completed_fetches = {}  # tp -> CompletedFetch (raw)
         self._paused_partition_records = {}  # tp -> PartitionRecords (parsed)
+        # Byte-budgeted poll state. Only used when max_poll_bytes is set;
+        # the default (None) path is unchanged.
+        self._byte_poll_partitions = collections.OrderedDict()  # tp -> deque[PartitionRecords]
+        # tp -> _DeferredPollRecord. A record that does not fit the *whole*
+        # byte budget is deferred for one round, then eligible to be
+        # returned by itself. Keyed by partition and tagging the batch that
+        # holds it (so a seek invalidates the deferral with the batch).
+        self._byte_poll_deferred = collections.OrderedDict()
+        self._byte_poll_cursor = None
+        self._byte_poll_round = 0
+        self._byte_poll_rotation = 0
         self._iterator = None
         self._fetch_futures = collections.deque()
         if self.config['metrics']:
@@ -195,7 +222,8 @@ class Fetcher:
             return False
         return self.config['enable_incremental_fetch_sessions']
 
-    def fetch_records(self, max_records=None, update_offsets=True, timeout_ms=None):
+    def fetch_records(self, max_records=None, update_offsets=True, timeout_ms=None,
+                      max_bytes=None):
         """Drain buffered records, pipeline next fetches, and wait briefly
         for in-flight responses if no records are immediately available.
 
@@ -211,6 +239,11 @@ class Fetcher:
                 consumed records.
             timeout_ms (int, optional): wall-clock cap on the wait phase.
                 Only applies when no records are immediately available.
+            max_bytes (int, optional): cap on the total net size (serialized
+                key + value + header content) of returned records. Defaults
+                to the max_poll_bytes config; None there disables the byte
+                cap. A record over the cap is deferred one call, then
+                returned alone. Applied only when a cap is in effect.
 
         Returns:
             tuple[dict[TopicPartition, list[ConsumerRecord]], bool]:
@@ -222,7 +255,7 @@ class Fetcher:
         """
         # Drain whatever's already buffered from prior fetch responses.
         records, partial = self.fetched_records(
-            max_records, update_offsets=update_offsets)
+            max_records, update_offsets=update_offsets, max_bytes=max_bytes)
         if not partial:
             # No buffered records remaining; send next batch of fetch requests.
             self.send_fetches()
@@ -260,7 +293,7 @@ class Fetcher:
         self._net.wait_for(wakeup, timeout_ms=timeout_ms, raise_error=False)
 
         records, _ = self.fetched_records(
-            max_records, update_offsets=update_offsets)
+            max_records, update_offsets=update_offsets, max_bytes=max_bytes)
         return records, False
 
     def send_fetches(self):
@@ -547,12 +580,19 @@ class Fetcher:
             offsets[tp] = offsets[tp].offset
         return offsets
 
-    def fetched_records(self, max_records=None, update_offsets=True):
+    def fetched_records(self, max_records=None, update_offsets=True,
+                        max_bytes=None):
         """Returns previously fetched records and updates consumed offsets.
 
         Arguments:
             max_records (int): Maximum number of records returned. Defaults
                 to max_poll_records configuration.
+            max_bytes (int): Optional maximum total net size of the returned
+                records, where a record's net size is the sum of its
+                serialized key, value, and header content. Defaults to
+                max_poll_bytes configuration (None disables the byte cap).
+                A single record larger than the cap is still returned, by
+                itself, once it has been deferred for one round.
 
         Raises:
             OffsetOutOfRangeError: if no subscription offset_reset_strategy
@@ -562,7 +602,7 @@ class Fetcher:
                 configured max_partition_fetch_bytes
             TopicAuthorizationError: if consumer is not authorized to fetch
                 messages from the topic
-            ValueError: if max_records is <= 0
+            ValueError: if max_records is <= 0 or max_bytes is <= 0
 
         Returns: (records (dict), partial (bool))
             records: {TopicPartition: [messages]}
@@ -575,12 +615,24 @@ class Fetcher:
         if max_records <= 0:
             raise ValueError('max_records must be > 0')
 
+        if max_bytes is None:
+            max_bytes = self.config['max_poll_bytes']
+        if max_bytes is not None and max_bytes <= 0:
+            raise ValueError('max_bytes must be > 0')
+
         if self._next_in_line_exception_metadata is not None:
             exc_meta = self._next_in_line_exception_metadata
             self._next_in_line_exception_metadata = None
             tp = exc_meta.partition
             if self._subscriptions.is_fetchable(tp) and self._subscriptions.position(tp).offset == exc_meta.fetched_offset:
                 raise exc_meta.exception
+
+        # The byte-budgeted path also owns draining once it has buffered
+        # anything (e.g. max_bytes was passed on one call, then omitted),
+        # otherwise those records would be stranded outside the inline slot.
+        if max_bytes is not None or self._byte_poll_partitions:
+            return self._fetched_records_by_bytes(
+                max_records, update_offsets, max_bytes)
 
         drained = collections.defaultdict(list)
         records_remaining = max_records
@@ -683,6 +735,325 @@ class Fetcher:
 
         part.drain()
         return 0
+
+    # ------------------------------------------------------------------
+    # Byte-budgeted poll path (max_poll_bytes is set)
+    #
+    # Records are returned from as many partitions as fit the byte budget,
+    # starting each call at the partition after the previous call's last
+    # delivery (round-robin), so a partition that always has small records
+    # cannot starve one that occasionally produces a large record. Records
+    # within a partition are delivered in offset order.
+    #
+    # A record larger than the whole budget is deferred for one round: it
+    # stays buffered and only blocks its own partition. From the next round
+    # on it may occupy a round by itself. Deferrals are keyed by partition
+    # and by the PartitionRecords batch holding the record, so a seek (which
+    # makes that batch stale) also discards the record's waiting status.
+    # ------------------------------------------------------------------
+
+    def _fetched_records_by_bytes(self, max_records, update_offsets, max_bytes):
+        drained = collections.defaultdict(list)
+        records_remaining = max_records
+        # A None budget after earlier byte-limited calls means "no cap now".
+        bytes_remaining = float('inf') if max_bytes is None else max_bytes
+        fetched_partition = None
+        fetched_offset = -1
+        parse_context = [None, -1]
+
+        self._byte_poll_round += 1
+        round_no = self._byte_poll_round
+
+        try:
+            self._sync_byte_poll_partitions(parse_context)
+
+            # 1. Records deferred in an earlier round go first. An oversized
+            # record consumes the whole budget, so several of them take turns
+            # in deferral-rotation order.
+            for entry in self._eligible_byte_poll_deferrals(round_no):
+                if records_remaining <= 0 or bytes_remaining <= 0:
+                    break
+                tp = entry.topic_partition
+                status, part = self._byte_poll_status(tp)
+                if status == 'gone':
+                    continue
+                if status != 'ok' or part is not entry.partition_records:
+                    if status == 'ok':
+                        self._byte_poll_deferred.pop(tp, None)
+                    continue
+                fetched_partition = tp
+                fetched_offset = part.next_fetch_offset
+                peeked = part.peek()
+                if peeked is None or peeked.offset != entry.offset:
+                    self._byte_poll_deferred.pop(tp, None)
+                    continue
+                size = _record_net_size_bytes(peeked)
+                # An oversized record may exceed the budget only when the
+                # round is otherwise empty -- i.e. it takes the whole round.
+                if size > bytes_remaining and not (
+                        max_bytes is not None
+                        and size > max_bytes
+                        and bytes_remaining == max_bytes):
+                    continue
+                record = self._take_byte_poll_record(drained, tp, update_offsets)
+                if record is not None:
+                    records_remaining -= 1
+                    bytes_remaining -= size
+                    self._byte_poll_deferred.pop(tp, None)
+                if bytes_remaining <= 0:
+                    break
+
+            # 2. Round-robin scan over partitions in assignment order (not
+            # response-arrival order, so delivery does not depend on how
+            # buffered network responses happened to be grouped).
+            order = self._byte_poll_order()
+            if order:
+                start = 0
+                if self._byte_poll_cursor in order:
+                    start = order.index(self._byte_poll_cursor)
+                last_taken = None
+                for step in range(len(order)):
+                    if records_remaining <= 0 or bytes_remaining <= 0:
+                        break
+                    index = (start + step) % len(order)
+                    tp = order[index]
+                    while records_remaining > 0 and bytes_remaining > 0:
+                        status, part = self._byte_poll_status(tp)
+                        if status == 'gone':
+                            break
+                        if status != 'ok':
+                            break
+                        fetched_partition = tp
+                        fetched_offset = part.next_fetch_offset
+                        peeked = part.peek()
+                        if peeked is None:
+                            self._byte_poll_drop_head(
+                                tp, update_offsets, empty=True)
+                            continue
+                        size = _record_net_size_bytes(peeked)
+                        if max_bytes is not None and size > max_bytes:
+                            # Too large for this round: defer once; keep
+                            # serving other partitions meanwhile.
+                            self._defer_byte_poll_record(
+                                tp, part, peeked, round_no)
+                            break
+                        if size > bytes_remaining:
+                            break
+                        record = self._take_byte_poll_record(
+                            drained, tp, update_offsets)
+                        if record is None:
+                            break
+                        records_remaining -= 1
+                        bytes_remaining -= size
+                        last_taken = index
+                        if bytes_remaining <= 0:
+                            break
+                if last_taken is not None:
+                    self._byte_poll_cursor = order[
+                        (last_taken + 1) % len(order)]
+        except Exception as e:
+            if not drained:
+                raise e
+            if fetched_partition is None:
+                fetched_partition, fetched_offset = parse_context
+            # To be thrown in the next call of this method
+            self._next_in_line_exception_metadata = ExceptionMetadata(
+                fetched_partition, fetched_offset, e)
+
+        return dict(drained), bool(self._completed_fetches)
+
+    def _byte_poll_order(self):
+        buffered = self._byte_poll_partitions
+        order = [tp for tp in self._subscriptions.assignment if tp in buffered]
+        order.extend(tp for tp in buffered if tp not in order)
+        return order
+
+    def _sync_byte_poll_partitions(self, parse_context=None):
+        """Pick up newly completed fetches."""
+        # Release buffers for partitions that are no longer assigned (e.g.
+        # revoked by a rebalance) so they cannot pin memory forever.
+        for tp in list(self._byte_poll_partitions):
+            if not self._subscriptions.is_assigned(tp):
+                self._drop_byte_poll_partition(tp)
+
+        for tp in list(self._paused_completed_fetches):
+            if not self._subscriptions.is_paused(tp):
+                self._completed_fetches.append(
+                    self._paused_completed_fetches.pop(tp))
+
+        # Data parsed by the record-count path (only possible if the byte
+        # limit was enabled between calls) rejoins the same buffers.
+        if self._next_partition_records is not None:
+            part = self._next_partition_records
+            self._next_partition_records = None
+            self._add_byte_poll_part(part)
+        for tp in list(self._paused_partition_records):
+            if not self._subscriptions.is_paused(tp):
+                self._add_byte_poll_part(
+                    self._paused_partition_records.pop(tp))
+
+        while self._completed_fetches:
+            completion = self._completed_fetches.popleft()
+            tp = completion.topic_partition
+            if self._subscriptions.is_paused(tp):
+                self._paused_completed_fetches[tp] = completion
+                continue
+            if parse_context is not None:
+                parse_context[0] = tp
+                parse_context[1] = completion.fetched_offset
+            part = self._parse_fetched_data(completion)
+            if part is not None:
+                self._add_byte_poll_part(part)
+
+    def _add_byte_poll_part(self, part):
+        tp = part.topic_partition
+        state = self._subscriptions.assignment.get(tp)
+        if state is not None:
+            part.seek_generation = state.seek_generation
+            part.seek_owner = state
+        batches = self._byte_poll_partitions.get(tp)
+        if batches is None:
+            batches = collections.deque()
+            self._byte_poll_partitions[tp] = batches
+        batches.append(part)
+        if len(batches) > 1:
+            self._byte_poll_partitions[tp] = collections.deque(
+                sorted(batches, key=lambda p: p.fetch_offset))
+
+    def _byte_poll_status(self, tp):
+        """Return (status, head_batch) for tp: 'ok', 'paused', or 'gone'."""
+        batches = self._byte_poll_partitions.get(tp)
+        if not batches:
+            self._byte_poll_partitions.pop(tp, None)
+            self._byte_poll_deferred.pop(tp, None)
+            return 'gone', None
+        state = self._subscriptions.assignment.get(tp)
+        if state is None:
+            log.debug("Not returning fetched records for partition %s"
+                      " since it is no longer assigned", tp)
+            self._drop_byte_poll_partition(tp)
+            return 'gone', None
+        # A seek invalidates only the batches parsed before it; a batch for
+        # the new position may already have arrived and is still valid.
+        while batches and (
+                batches[0].seek_owner is not state
+                or batches[0].seek_generation != state.seek_generation):
+            log.debug("Discarding fetched records for %s after seek", tp)
+            batches.popleft().drain()
+            self._byte_poll_deferred.pop(tp, None)
+        if not batches:
+            self._byte_poll_partitions.pop(tp, None)
+            return 'gone', None
+        part = batches[0]
+        if state.paused:
+            return 'paused', part
+        if not state.is_fetchable():
+            log.debug("Not returning fetched records for assigned partition"
+                      " %s since it is no longer fetchable", tp)
+            self._drop_byte_poll_partition(tp)
+            return 'gone', None
+        return 'ok', part
+
+    def _byte_poll_drop_head(self, tp, update_offsets, empty=False):
+        batches = self._byte_poll_partitions.get(tp)
+        if not batches:
+            return
+        part = batches.popleft()
+        part.drain()
+        # An exhausted batch has already advanced next_fetch_offset past
+        # every record it yielded; only act when nothing was yielded (e.g.
+        # only skipped control records) so we don't re-fetch it. Stale
+        # batches dropped by callers pass empty=False and leave the
+        # position untouched.
+        if empty:
+            self._skip_to_partition_records_offset(tp, part)
+        if not batches:
+            self._byte_poll_partitions.pop(tp, None)
+            self._byte_poll_deferred.pop(tp, None)
+            if self._byte_poll_cursor == tp:
+                self._byte_poll_cursor = None
+
+    def _skip_to_partition_records_offset(self, tp, part):
+        """Advance the consumed position past an exhausted batch (e.g. one
+        with only skipped control records) so it is not re-fetched."""
+        if not self._subscriptions.is_assigned(tp):
+            return
+        state = self._subscriptions.assignment[tp]
+        if not state.has_valid_position:
+            return
+        if state.position.offset <= part.next_fetch_offset:
+            state.position = OffsetAndMetadata(
+                part.next_fetch_offset, '', part.leader_epoch)
+
+    def _take_byte_poll_record(self, drained, tp, update_offsets):
+        status, part = self._byte_poll_status(tp)
+        if status != 'ok':
+            return None
+        if not self._subscriptions.is_assigned(tp):
+            # Rebalance between _byte_poll_status() and here.
+            self._drop_byte_poll_partition(tp)
+            return None
+        if update_offsets:
+            # The batch must line up with the consumed position; otherwise
+            # it is stale (e.g. records already skipped by a reset).
+            state = self._subscriptions.assignment[tp]
+            if part.next_fetch_offset != state.position.offset:
+                # Matches the record-count path: data that is not next in
+                # line (behind the position, or ahead of it because the
+                # position was reset) is obsolete.
+                log.debug("Ignoring fetched records for %s at offset %s since"
+                          " the current position is %d", tp,
+                          part.next_fetch_offset, state.position.offset)
+                self._byte_poll_drop_head(tp, update_offsets)
+                return None
+        records = part.take(1)
+        if not records:
+            self._byte_poll_drop_head(tp, update_offsets)
+            return None
+        record = records[0]
+        drained[tp].append(record)
+        if self._sensors:
+            highwater = self._subscriptions.assignment[tp].highwater
+            if highwater is not None:
+                self._sensors.records_fetch_lag.record(
+                    highwater - part.next_fetch_offset)
+        if part.peek() is None:
+            # Exhausting the iterator may have moved next_fetch_offset past
+            # a compacted tail / trailing control batch; mirror the
+            # record-count path and expose that skippable range.
+            if update_offsets:
+                self._subscriptions.assignment[tp].position = OffsetAndMetadata(
+                    part.next_fetch_offset, '', part.leader_epoch)
+            self._byte_poll_drop_head(tp, update_offsets)
+        elif update_offsets:
+            self._subscriptions.assignment[tp].position = OffsetAndMetadata(
+                part.next_fetch_offset, '', part.leader_epoch)
+        return record
+
+    def _drop_byte_poll_partition(self, tp):
+        batches = self._byte_poll_partitions.pop(tp, None)
+        if batches:
+            for part in batches:
+                part.drain()
+        self._byte_poll_deferred.pop(tp, None)
+        if self._byte_poll_cursor == tp:
+            self._byte_poll_cursor = None
+
+    def _defer_byte_poll_record(self, tp, part, record, round_no):
+        existing = self._byte_poll_deferred.get(tp)
+        if (existing is not None
+                and existing.partition_records is part
+                and existing.offset == record.offset):
+            return
+        self._byte_poll_rotation += 1
+        self._byte_poll_deferred[tp] = _DeferredPollRecord(
+            tp, part, record.offset, round_no, self._byte_poll_rotation)
+
+    def _eligible_byte_poll_deferrals(self, round_no):
+        entries = [entry for entry in self._byte_poll_deferred.values()
+                   if entry.round < round_no]
+        entries.sort(key=lambda entry: entry.rotation)
+        return entries
 
     def _reset_offset_if_needed(self, partition, timestamp, offset):
         # we might lose the assignment while fetching the offset, or the user might seek to a different offset,
@@ -1235,6 +1606,7 @@ class Fetcher:
             discard.add(current.topic_partition)
         discard.update(self._paused_completed_fetches)
         discard.update(self._paused_partition_records)
+        discard.update(self._byte_poll_partitions)
         return [tp for tp in fetchable if tp not in discard]
 
     def _select_read_replica(self, tp):
@@ -1591,6 +1963,11 @@ class Fetcher:
             parked.drain()
         self._paused_partition_records.clear()
         self._paused_completed_fetches.clear()
+        for batches in self._byte_poll_partitions.values():
+            for part in batches:
+                part.drain()
+        self._byte_poll_partitions.clear()
+        self._byte_poll_deferred.clear()
         self._next_in_line_exception_metadata = None
 
     class PartitionRecords:
@@ -1618,6 +1995,17 @@ class Fetcher:
                 self._unpack_records(tp, records, key_deserializer, value_deserializer))
             self.on_drain = on_drain
             self._next_inline_exception = None
+            # A record pulled from the iterator by peek() but not yet handed
+            # to the caller, plus the iterator accounting state it produced.
+            # take() emits it and restores that accounting.
+            self._pending_record = None
+            self._pending_record_state = None
+            # Seek/reset generation and owning TopicPartitionState captured
+            # when this batch was parsed. Used by the byte-budgeted poll
+            # path to invalidate buffered records when the application
+            # seeks the partition.
+            self.seek_generation = 0
+            self.seek_owner = None
 
         def _maybe_skip_record(self, record):
             # When fetching an offset that is in the middle of a
@@ -1638,6 +2026,8 @@ class Fetcher:
         def drain(self):
             if self.record_iterator is not None:
                 self.record_iterator = None
+                self._pending_record = None
+                self._pending_record_state = None
                 self._next_inline_exception = None
                 if self.metric_aggregator:
                     self.metric_aggregator.record(self.topic_partition, self.bytes_read, self.records_read)
@@ -1648,9 +2038,43 @@ class Fetcher:
                 exc, self._next_inline_exception = self._next_inline_exception, None
                 raise exc
 
+        def peek(self):
+            """Return the next record without consuming it.
+
+            The iterator's offset/byte/record accounting is rolled back so a
+            peeked-but-not-taken record does not advance the consumed
+            position. The record is cached and returned by the next take().
+            """
+            if self._pending_record is not None:
+                return self._pending_record
+            if self.record_iterator is None:
+                return None
+            saved = (self.next_fetch_offset, self.bytes_read, self.records_read)
+            try:
+                record = next(self.record_iterator)
+            except StopIteration:
+                return None
+            self._pending_record_state = (
+                self.next_fetch_offset, self.bytes_read, self.records_read)
+            self.next_fetch_offset, self.bytes_read, self.records_read = saved
+            self._pending_record = record
+            return record
+
         def take(self, n=None):
             self._maybe_raise_next_inline_exception()
             records = []
+            if self._pending_record is not None:
+                record = self._pending_record
+                self._pending_record = None
+                (self.next_fetch_offset,
+                 self.bytes_read,
+                 self.records_read) = self._pending_record_state
+                self._pending_record_state = None
+                records.append(record)
+                if n is not None:
+                    n -= 1
+                    if n <= 0:
+                        return records
             try:
                 # Note that records.extend(iter) will extend partially when exception raised mid-stream
                 records.extend(itertools.islice(self.record_iterator, 0, n))

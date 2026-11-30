@@ -168,6 +168,16 @@ class KafkaConsumer:
             Default: [RangePartitionAssignor, RoundRobinPartitionAssignor]
         max_poll_records (int): The maximum number of records returned in a
             single call to :meth:`~kafka.KafkaConsumer.poll`. Default: 500
+        max_poll_bytes (int): The maximum total net size, in bytes, of the
+            records returned in a single call to
+            :meth:`~kafka.KafkaConsumer.poll`. A record's net size is the
+            sum of the serialized key, value, and header content. Records
+            that do not fit are kept buffered for a later call; a single
+            record larger than this limit is deferred for one call and then
+            returned by itself. Partitions are served round-robin so a
+            steady stream of small records cannot starve a partition with
+            an occasional large record. ``None`` disables the byte limit
+            (only max_poll_records applies). Default: None.
         max_poll_interval_ms (int): The maximum delay between invocations of
             :meth:`~kafka.KafkaConsumer.poll` when using consumer group
             management. This places an upper bound on the amount of time that
@@ -352,6 +362,7 @@ class KafkaConsumer:
         'client_dns_lookup': 'use_all_dns_ips',
         'partition_assignment_strategy': (RangePartitionAssignor, RoundRobinPartitionAssignor),
         'max_poll_records': 500,
+        'max_poll_bytes': None,
         'max_poll_interval_ms': 300000,
         'session_timeout_ms': 45000,
         'heartbeat_interval_ms': 3000,
@@ -838,7 +849,8 @@ class KafkaConsumer:
             partitions = self._cluster.partitions_for_topic(topic)
         return partitions or set()
 
-    def poll(self, timeout_ms=0, max_records=None, update_offsets=True):
+    def poll(self, timeout_ms=0, max_records=None, update_offsets=True,
+             max_bytes=None):
         """Fetch data from assigned topics / partitions.
 
         Records are fetched and returned in batches by topic-partition.
@@ -857,10 +869,20 @@ class KafkaConsumer:
             max_records (int, optional): The maximum number of records returned
                 in a single call to :meth:`~kafka.KafkaConsumer.poll`.
                 Default: Inherit value from max_poll_records.
+            max_bytes (int, optional): The maximum total net size, in bytes,
+                of the records returned in a single call. A record's net size
+                is the sum of its serialized key, value, and header content.
+                Records that do not fit stay buffered for a later call; a
+                single record larger than the limit is deferred for one call
+                and then returned by itself. Partitions are served
+                round-robin, so a partition producing only small records
+                cannot starve one that occasionally produces a large record.
+                Default: Inherit value from max_poll_bytes (None disables the
+                byte limit).
 
         Raises:
-            ValueError: if timeout is < 0 or max_records <= 0.
-            TypeError: if max_records is not int.
+            ValueError: if timeout is < 0, or max_records / max_bytes <= 0.
+            TypeError: if max_records or max_bytes is not int.
             IllegalStateError: if consumer already closed.
 
         Returns:
@@ -881,20 +903,30 @@ class KafkaConsumer:
             raise TypeError('max_records must be an integer')
         if max_records <= 0:
             raise ValueError('max_records must be positive')
+        if max_bytes is None:
+            max_bytes = self.config['max_poll_bytes']
+        if max_bytes is not None:
+            if not isinstance(max_bytes, int):
+                raise TypeError('max_bytes must be an integer')
+            if max_bytes <= 0:
+                raise ValueError('max_bytes must be positive')
         if self._closed:
             raise Errors.IllegalStateError('KafkaConsumer is closed')
 
         # Poll for new data until the timeout expires
         timer = Timer(timeout_ms)
         while not self._closed:
-            records = self._poll_once(timer, max_records, update_offsets=update_offsets)
+            records = self._poll_once(
+                timer, max_records, max_bytes=max_bytes,
+                update_offsets=update_offsets)
             if records:
                 return records
             elif timer.expired:
                 break
         return {}
 
-    def _poll_once(self, timer, max_records, update_offsets=True):
+    def _poll_once(self, timer, max_records, update_offsets=True,
+                   max_bytes=None):
         """Do one round of polling. In addition to checking for new data, this does
         any needed heart-beating, auto-commits, and offset updates.
 
@@ -926,7 +958,8 @@ class KafkaConsumer:
             poll_timeout_ms = min(poll_timeout_ms, self._coordinator.time_to_next_poll() * 1000)
 
         records, idle = self._fetcher.fetch_records(
-            max_records, update_offsets=update_offsets, timeout_ms=poll_timeout_ms)
+            max_records, update_offsets=update_offsets, timeout_ms=poll_timeout_ms,
+            max_bytes=max_bytes)
         if not records and idle and poll_timeout_ms > 0:
             # Nothing fetchable and nothing in flight (no assignment, all
             # paused, or no resolvable positions). Sleep up to poll_timeout_ms

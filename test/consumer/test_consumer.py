@@ -194,3 +194,56 @@ def test_poll_once_does_not_sleep_when_fetcher_waited_but_empty(mocker):
         sleep.assert_not_called()
     finally:
         consumer.close()
+
+
+def _poll_with_stubbed_fetcher(mocker, **configs):
+    consumer = KafkaConsumer(api_version=(0, 10, 0), **configs)
+    mocker.patch.object(consumer._coordinator, 'poll', return_value=True)
+    mocker.patch.object(consumer, '_refresh_committed_offsets')
+    mocker.patch.object(consumer._fetcher, 'reset_offsets_if_needed')
+    mocker.patch.object(consumer._fetcher, 'maybe_validate_positions')
+    mocker.patch.object(consumer._fetcher, 'validate_offsets_if_needed')
+    fetch_records = mocker.patch.object(
+        consumer._fetcher, 'fetch_records', return_value=({}, False))
+    return consumer, fetch_records
+
+
+def test_poll_passes_max_bytes_to_fetcher(mocker):
+    consumer, fetch_records = _poll_with_stubbed_fetcher(mocker)
+    try:
+        consumer.poll(timeout_ms=0, max_bytes=1024)
+        assert fetch_records.call_args.kwargs['max_bytes'] == 1024
+    finally:
+        consumer.close()
+
+
+def test_poll_inherits_max_poll_bytes_config(mocker):
+    consumer, fetch_records = _poll_with_stubbed_fetcher(
+        mocker, max_poll_bytes=2048)
+    try:
+        consumer.poll(timeout_ms=0)
+        assert fetch_records.call_args.kwargs['max_bytes'] == 2048
+    finally:
+        consumer.close()
+
+
+def test_poll_max_bytes_default_none_disables_limit(mocker):
+    consumer, fetch_records = _poll_with_stubbed_fetcher(mocker)
+    try:
+        consumer.poll(timeout_ms=0)
+        assert fetch_records.call_args.kwargs['max_bytes'] is None
+    finally:
+        consumer.close()
+
+
+def test_poll_rejects_non_positive_or_non_int_max_bytes(mocker):
+    consumer, _ = _poll_with_stubbed_fetcher(mocker)
+    try:
+        with pytest.raises(ValueError):
+            consumer.poll(timeout_ms=0, max_bytes=0)
+        with pytest.raises(ValueError):
+            consumer.poll(timeout_ms=0, max_bytes=-5)
+        with pytest.raises(TypeError):
+            consumer.poll(timeout_ms=0, max_bytes=1.5)
+    finally:
+        consumer.close()

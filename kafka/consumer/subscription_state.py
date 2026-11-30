@@ -562,6 +562,10 @@ class TopicPartitionState:
         self._position = None # OffsetAndMetadata exposed to the user
         self.highwater = None
         self.drop_pending_record_batch = False
+        # Incremented by seek(); the byte-budgeted poll path stamps fetched
+        # batches with the generation they were parsed under so a seek can
+        # invalidate them (and any deferral keyed to them).
+        self.seek_generation = 0
         self.next_allowed_retry_time = None
         # KIP-320: offset validation state. _awaiting_validation gates fetches
         # until OffsetForLeaderEpoch confirms the position is consistent with
@@ -639,6 +643,7 @@ class TopicPartitionState:
         self._position = offset if isinstance(offset, OffsetAndMetadata) else OffsetAndMetadata(offset, '', -1)
         self.reset_strategy = None
         self.drop_pending_record_batch = True
+        self.seek_generation += 1
         self.next_allowed_retry_time = None
         self._awaiting_validation = False
         # A freshly-seeked position has not been reconciled against any leader;

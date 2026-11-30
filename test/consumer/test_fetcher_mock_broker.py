@@ -740,3 +740,41 @@ class TestFetchV12Epoch:
 
         assert manager.cluster.leader_for_partition(tp) == broker.node_id
         assert manager.cluster.leader_epoch_for_partition(tp) == 3
+
+
+class TestMaxPollBytesWire:
+    """End-to-end max_poll_bytes through a real FetchResponse."""
+
+    def test_fetch_response_records_are_byte_budgeted(
+            self, broker, net, manager, fetcher):
+        from kafka.record.memory_records import MemoryRecordsBuilder
+
+        tp = TopicPartition(TOPIC, PARTITION)
+        fetcher._subscriptions.seek(tp, 0)
+
+        builder = MemoryRecordsBuilder(
+            magic=2, compression_type=0, batch_size=9999999)
+        for size in (5, 5, 3):
+            builder.append(key=None, value=b'z' * size, timestamp=0,
+                           headers=[])
+        builder.close()
+
+        def handler(api_key, api_version, correlation_id, request_bytes):
+            return FetchResponse(
+                throttle_time_ms=0, error_code=0, session_id=0,
+                responses=[_FetchTopic(topic=TOPIC, partitions=[_FetchPartition(
+                    partition_index=PARTITION, error_code=0,
+                    high_watermark=100, last_stable_offset=-1,
+                    log_start_offset=-1, aborted_transactions=[],
+                    preferred_read_replica=-1,
+                    records=bytes(builder.buffer()))])])
+        broker.respond_fn(FetchRequest, handler)
+
+        fetcher.send_fetches()
+        # Offsets come from the values 5, 5, 3: offset 0 fits; then offset
+        # 1 (5 bytes) plus offset 2 (3 bytes) exactly fill a second call.
+        records, _ = fetcher.fetch_records(timeout_ms=500, max_bytes=8)
+        assert [record.offset for record in records[tp]] == [0]
+        records, _ = fetcher.fetched_records(max_bytes=8)
+        assert [record.offset for record in records[tp]] == [1, 2]
+        assert fetcher.fetched_records(max_bytes=8)[0] == {}

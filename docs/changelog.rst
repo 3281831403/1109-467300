@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Unreleased
+##########
+
+Consumer
+--------
+* Add ``max_poll_bytes`` / ``poll(max_bytes=...)`` to cap the total net record bytes (serialized key + value + headers) returned per poll, with round-robin partition fairness and one-round deferral for oversized records.
+
 3.0.13 (Nov 5, 2026)
 ####################
 
