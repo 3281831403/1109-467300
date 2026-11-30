@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- Added pinned, strictly read-only reference snapshots (`SqliteDict.open_reference`)
+  that read every table from one commit and validate the in-database release.
+- Added a per-row correction entry (`ReferenceSnapshot.correct`) that records
+  lookup facts, reruns only rows whose facts changed, reissues their
+  credentials, and returns corrections together with complete replayable
+  credentials.  Failures deliver nothing.
+- Fixed read-only `SqliteDict`/`SqliteMultithread` connections to open SQLite in
+  `mode=ro` with `PRAGMA query_only` instead of issuing a journal-mode write.
+
 ## 2.1.0, 2022-12-03
 
 - Introduced weak references (PR [#165](https://github.com/RaRe-Technologies/sqlitedict/pull/165), [@mpenkov](https://github.com/mpenkov))

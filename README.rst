@@ -119,6 +119,52 @@ Note: Writes are serialized, having multiple tables does not improve performance
 In case you're wondering, the unnamed table comes from the previous examples,
 where we did not specify a table name.
 
+Reference corrections
+---------------------
+
+The read-only entry point ``SqliteDict.open_reference`` (or
+``open_reference`` at module level) pins one commit of a reference database,
+validates the release registered in that same commit, and produces corrections
+for already-backfilled rows.  Writers may commit a newer release while the
+snapshot is open; every table read through the snapshot -- including a table
+first opened later -- still observes the pinned commit.
+
+.. code-block:: python
+
+    with SqliteDict.open_reference(
+            "reference.sqlite", release=55,
+            reference_table="regions", supplier_table="suppliers") as ref:
+        result = ref.correct(
+            rows,
+            backfill,                 # backfill(row, ref) -> region
+            credentials=previous,     # CorrectionCredentials or None
+            encode_key=job.encode_key,
+            supplier_encode_key=job.supplier_encode_key,
+            decode=job.decode)
+    result.corrections               # only actual region changes
+    result.credentials               # complete evidence for release 56
+
+Each original row is addressed by its stable row number.  The first run records
+the *lookup facts* of every row: which table was queried, the encoded key, a
+miss versus a hit, and the hit row's actual key, SQLite storage class and value
+content.  Later runs rerun only rows whose facts changed (or whose product or
+supplier changed) and reissue their credentials even when the output region did
+not change.  Rows whose facts are unchanged are reused without calling the
+backfill function or the value decoder.
+
+The override table keeps the ``key TEXT PRIMARY KEY, value BLOB`` shape.  A row
+holding integer ``1``, real ``1.0`` or SQL ``NULL`` is a hit; the supplier
+default is read only when the encoded key is absent.  The result object is not
+persisted by the run, so if the caller does not accept it the previous
+credentials and the same release can simply be used again.  If any row fails,
+``RowCorrectionError`` is raised and no result is delivered.
+
+Correction errors are explicit: ``MissingReferenceDatabase``,
+``MissingReferenceTable``, ``ReleaseMismatch`` and ``ReferenceSchemaError``
+cover missing files, missing tables, wrong in-database releases and
+unexpected table shapes.  Snapshot connections are opened with SQLite
+``mode=ro`` plus ``PRAGMA query_only`` and reject writes.
+
 Serialization
 -------------
 
