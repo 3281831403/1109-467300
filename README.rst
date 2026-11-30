@@ -301,6 +301,49 @@ You need to pass a BytesIO instance to Writer:
     >>> # object for downloading
 
 
+Slicing an ODS workbook into a new report
+--------------------------------------------------------------------------------
+
+``pyexcel_ods3.slicer`` republishes an explicit set of local cells into a
+brand new ODS workbook while rewriting every formula reference onto the new
+position of the same source cell.  The caller provides a point-to-point
+coordinate mapping, the extra dependency cells that may travel with a
+formula, and the references allowed to remain as blocking externals.
+
+Absolute and relative anchoring (``$``) is preserved per reference token:
+remapping follows the actual coordinates of each referenced source cell,
+never a uniform offset of the formula row.  A fragmented source range is
+published for set-capable functions (such as ``SUM``) as an explicit union;
+continuous-range functions raise ``FragmentedRangeError`` instead of pulling
+unrelated cells into the slice.  Cached display values and cell styles are
+carried over, and a ``Reference Audit`` sheet plus an optional CSV receipt
+record every retained reference.
+
+.. code-block:: python
+
+    from pyexcel_ods3 import slice_workbook
+
+    report = slice_workbook(
+        "source.ods",
+        "report.ods",
+        cell_mapping={
+            ("明细", "F10"): ("报表", "G4"),
+            ("明细", "C9"): ("报表", "I7"),
+            ("明细", "C10"): ("报表", "I10"),
+            ("明细", "C11"): ("报表", "J10"),
+        },
+        extra_dependencies=[{("单价页", "B2"): ("新单价页", "B2")}],
+        blocking_externals=[("明细", "Z99")],
+        sheet_renames={"单价页": "新单价页"},
+        default_sheet="明细",
+        audit_csv_path="reference_audit.csv",
+    )
+
+Only explicit local cell and range references are handled in this version.
+External file references, whole-row/whole-column references and cross-sheet
+ranges raise ``UnsupportedReferenceError``.
+
+
 License
 ================================================================================
 

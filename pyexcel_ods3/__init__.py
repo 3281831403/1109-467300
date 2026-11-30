@@ -48,3 +48,14 @@ def get_data(afile, file_type=None, **keywords):
     if isstream(afile) and file_type is None:
         file_type = __FILE_TYPE__
     return read_data(afile, file_type=file_type, **keywords)
+
+
+from pyexcel_ods3.slicer import (  # noqa: E402
+    BlockingReferenceError,
+    FragmentedRangeError,
+    MappingError,
+    Slicer,
+    SlicingError,
+    UnsupportedReferenceError,
+    slice_workbook,
+)

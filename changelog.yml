@@ -4,6 +4,18 @@ releases:
 - changes:
   - action: added
     details:
+    - 'slicer: publish an explicit cell/range slice of an ODS workbook into
+      a new report, rewriting formula references onto mapped coordinates
+      while preserving $ anchoring, cached values, styles and sheet renames'
+    - 'slicer: fragmented source ranges become explicit unions for
+      set-capable functions such as SUM; continuous-range functions fail the
+      slice instead of including unrelated cells, with a reference audit
+      sheet and optional CSV receipt'
+  date: tbd
+  version: 0.6.3
+- changes:
+  - action: added
+    details:
     - '`#36`: fixing get_data for a currency cell with no currency defined'
   date: 10.7.2024
   version: 0.6.2
