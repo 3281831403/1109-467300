@@ -73,6 +73,65 @@ All value below the min bound will be included in the first group and all value 
 [array([], dtype=float64), array([2.5, 3.5]), array([6.5]), array([], dtype=float64)]
 ```
 
+### Linked breaks across several measuring stations
+
+`linked_jenks_breaks` handles several stations (e.g. torque benches) that share
+some inspected items. Each station keeps its own break values, but an item
+measured on several stations must fall into the same class index on every
+station. Class centers pool every station's weighted readings of that class and
+the minimized objective is the overall weighted within-class sum of squares
+around those pooled centers:
+
+```python
+>>> from jenkspy import linked_jenks_breaks
+
+>>> # Rows are (item_id, value) or (item_id, value, weight); the same item_id
+>>> # links the readings across stations.
+>>> station_a = [("P", 0), ("a2", 2), ("Q", 8), ("a10", 10)]
+>>> station_b = [("P", 0), ("Q", 4), ("b6", 6), ("b10", 10)]
+
+>>> result = linked_jenks_breaks([station_a, station_b], n_classes=2)
+>>> result.inner_breaks_   # re-readable measured breaks, one tuple per station
+{0: (2,), 1: (0,)}
+>>> result.means_          # pooled weighted center of each class
+(0.6666666666666666, 7.6)
+>>> result.weights_        # pooled weight of each class
+(3.0, 5.0)
+>>> result.cost_           # total weighted within-class sum of squares
+29.866666666666656
+>>> result.class_items_   # original item ids of each class, for cross-checking
+{0: ['P', 'a2'], 1: ['Q', 'a10', 'b6', 'b10']}
+```
+
+Inner breaks are always actual measured values and use the same `<=` convention
+as `predict`: a value equal to a break enters the lower class, so equal values on
+a station can never be split. Stations sharing only some items, repeated rows
+with equal values and per-row weights are all supported.
+
+Inner breaks can be locked to re-readable measured values. If two locks force a
+shared item into different classes, an `InconsistentConstraintsError` is raised
+whose `conflicts` attribute reports both lock conditions and the disagreement:
+
+```python
+>>> from jenkspy import InconsistentConstraintsError
+
+>>> linked_jenks_breaks([station_a, station_b], 2, locked_breaks={1: 4}).inner_breaks_
+{0: (8,), 1: (4,)}  # locking station B at 4 moves station A to 8; Q is low on both
+
+>>> try:
+...     linked_jenks_breaks([station_a, station_b], 2, locked_breaks={0: 2, 1: 4})
+... except InconsistentConstraintsError as err:
+...     err.conflicts[0].item            # 'Q'
+...     err.conflicts[0].conditions      # station 0 lock (2,) -> class 1
+...                                     # station 1 lock (4,) -> class 0
+```
+
+The solver enumerates each station's partitions independently (an additive cost)
+and runs a branch-and-bound search with bit-mask constraint propagation, so the
+cartesian product of per-station partitions is never materialized;
+`n_search_nodes_` and `n_candidate_states_` on the result expose how much was
+pruned.
+
 ## Installation
 
 - **From pypi**

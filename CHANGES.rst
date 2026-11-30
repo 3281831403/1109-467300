@@ -1,6 +1,18 @@
 Changes
 =======
 
+0.5.0 (unreleased)
+------------------
+
+- Add ``linked_jenks_breaks`` for computing Fisher-Jenks breaks across several
+  measuring stations while keeping shared inspection items in the same class.
+  Class centers pool the weighted readings of every station and the minimized
+  objective is the overall weighted within-class sum of squares around those
+  pooled centers. Per-station inner breaks can be locked; conflicting locks raise
+  ``InconsistentConstraintsError`` detailing the clashing items and conditions.
+  The branch-and-bound search uses bit-mask constraint propagation and never
+  materializes the cartesian product of per-station partitions.
+
 0.4.1 (2024-06-03)
 ------------------
 
