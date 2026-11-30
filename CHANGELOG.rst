@@ -6,6 +6,14 @@ NEXT_NETADDR_VERSION
 
 Date: not released yet
 
+Added:
+
+* Add ``netaddr.contrib.address_audit``, a versioned address inventory ledger
+  that audits legal/used/conflicting address-seconds over half-open time
+  windows, folds overlapping renewals once, tracks corrections via snapshots
+  and supersession, and applies per-site time-effective IPv4-mapped IPv6
+  normalization rules
+
 --------------
 Release: 1.3.0
 --------------

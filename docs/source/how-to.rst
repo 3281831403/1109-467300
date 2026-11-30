@@ -7,3 +7,4 @@ The pages in this section are recipes and provide steps to address common proble
     :maxdepth: 1
 
     installation
+    address-audit
