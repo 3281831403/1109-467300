@@ -1,0 +1,20 @@
+{
+  "horizon": 4,
+  "processes": [
+    {"pid": 51, "start_time": -1, "name": "W"},
+    {"pid": 52, "start_time": -1, "name": "V"}
+  ],
+  "readings": [
+    {"pid": 51, "start_time": -1, "time": 0, "cumulative": 4, "kind": "initial"},
+    {"pid": 52, "start_time": -1, "time": 0, "cumulative": 10, "kind": "initial"},
+    {"pid": 51, "start_time": -1, "time": 4, "cumulative": 6},
+    {"pid": 52, "start_time": -1, "time": 4, "cumulative": 12}
+  ],
+  "handoffs": [
+    {"time": 0, "to_team": "A"},
+    {"time": 2, "to_team": "B"}
+  ],
+  "capacity": [
+    {"start": 0, "end": null, "rate": 1}
+  ]
+}
