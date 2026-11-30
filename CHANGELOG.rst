@@ -4,6 +4,13 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add :func:`~packaging.wheelfilenames.generate_wheel_filenames`, which
+  generates the shortest official list of wheel filenames covering an approved
+  set of compatibility tag triples while honoring per-reader limits on the
+  compressed interpreter, ABI, and platform lists and on filename length.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)
