@@ -1,0 +1,295 @@
+{
+  "source_reads": {
+    "W": {
+      "field": "W",
+      "source": "source1.ttf",
+      "source_nameid": 256,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_WIN_FR": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      }
+    },
+    "ST": {
+      "field": "ST",
+      "source": "source1.ttf",
+      "source_nameid": 256,
+      "reads": {
+        "M_WIN_EN": {
+          "AxisNameID": {
+            "nameID": 256,
+            "platformID": 3,
+            "platEncID": 1,
+            "langID": 1033,
+            "string": "Width"
+          },
+          "ValueNameID": {
+            "nameID": 256,
+            "platformID": 3,
+            "platEncID": 1,
+            "langID": 1033,
+            "string": "Width"
+          }
+        }
+      }
+    },
+    "I": {
+      "field": "I",
+      "source": "source1.ttf",
+      "source_nameid": 258,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_WIN_FR": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      }
+    },
+    "C": {
+      "field": "C",
+      "source": "source2.ttf",
+      "source_nameid": 256,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      }
+    },
+    "W2": {
+      "field": "W2",
+      "source": "source2.ttf",
+      "source_nameid": 257,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 257,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      }
+    },
+    "SI": {
+      "field": "SI",
+      "source": "source2.ttf",
+      "source_nameid": 258,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Wide"
+        },
+        "M_WIN_FR": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      }
+    },
+    "B": {
+      "field": "B",
+      "source": "source3.ttf",
+      "source_nameid": 258,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_MAC_EN": {
+          "nameID": 258,
+          "platformID": 1,
+          "platEncID": 0,
+          "langID": 0,
+          "string": "Width"
+        }
+      }
+    },
+    "S": {
+      "field": "S",
+      "source": "source3.ttf",
+      "source_nameid": 259,
+      "reads": {
+        "M_WIN_EN": {
+          "nameID": 259,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      }
+    }
+  },
+  "solution": {
+    "assignment": {
+      "W": 256,
+      "I": 257,
+      "ST": 256,
+      "C": 256,
+      "W2": 256,
+      "SI": 258,
+      "B": 256,
+      "S": 256
+    },
+    "slot_records": {
+      "256": [
+        {
+          "platformID": 1,
+          "platEncID": 0,
+          "langID": 0,
+          "string": "Width"
+        },
+        {
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      ],
+      "257": [
+        {
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        {
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      ],
+      "258": [
+        {
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Wide"
+        },
+        {
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      ]
+    },
+    "decisions": [
+      {
+        "field": "W",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "I",
+        "slot_tried": 256,
+        "verdict": "rejected",
+        "reasons": [
+          "W@M_WIN_FR: merged slot resolves (3, 1, 1036)='Largeur', approved read is (3, 1, 1033)='Width'"
+        ]
+      },
+      {
+        "field": "I",
+        "slot_tried": 257,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "ST",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "C",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "W2",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "SI",
+        "slot_tried": 256,
+        "verdict": "rejected",
+        "reasons": [
+          "record conflict on (3, 1, 1033): slot has 'Width', field requires 'Wide'",
+          "W@M_WIN_EN: merged slot resolves (3, 1, 1033)='Wide', approved read is (3, 1, 1033)='Width'",
+          "W@M_WIN_FR: merged slot resolves (3, 1, 1036)='Largeur', approved read is (3, 1, 1033)='Width'",
+          "ST@M_WIN_EN: merged slot resolves (3, 1, 1033)='Wide', approved read is (3, 1, 1033)='Width'",
+          "C@M_WIN_EN: merged slot resolves (3, 1, 1033)='Wide', approved read is (3, 1, 1033)='Width'",
+          "W2@M_WIN_EN: merged slot resolves (3, 1, 1033)='Wide', approved read is (3, 1, 1033)='Width'"
+        ]
+      },
+      {
+        "field": "SI",
+        "slot_tried": 257,
+        "verdict": "rejected",
+        "reasons": [
+          "record conflict on (3, 1, 1033): slot has 'Width', field requires 'Wide'",
+          "I@M_WIN_EN: merged slot resolves (3, 1, 1033)='Wide', approved read is (3, 1, 1033)='Width'"
+        ]
+      },
+      {
+        "field": "SI",
+        "slot_tried": 258,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "B",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      },
+      {
+        "field": "S",
+        "slot_tried": 256,
+        "verdict": "placed",
+        "reasons": []
+      }
+    ],
+    "used_slot_count": 3,
+    "used_slots": [
+      256,
+      257,
+      258
+    ]
+  }
+}

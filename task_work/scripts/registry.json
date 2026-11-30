@@ -1,0 +1,83 @@
+{
+  "custom_nameid_allowlist": [256, 257, 258],
+  "machines": {
+    "M_WIN_EN": {
+      "description": "Windows English recognizer",
+      "search_order": [[3, 1, 1033]]
+    },
+    "M_WIN_FR": {
+      "description": "Windows French recognizer; French first, English fallback",
+      "search_order": [[3, 1, 1036], [3, 1, 1033]]
+    },
+    "M_MAC_EN": {
+      "description": "Mac Roman English recognizer",
+      "search_order": [[1, 0, 0]]
+    }
+  },
+  "fields": [
+    {
+      "id": "W", "source": "source1.ttf", "kind": "fvar_axis", "axis_or_item": "wdth",
+      "source_nameid": 256, "frozen": true, "redirect_approved": false,
+      "machines": ["M_WIN_EN", "M_WIN_FR"],
+      "approved_records": [[3, 1, 1033, "Width"]],
+      "note": "Old window freezes slot 256; the FR machine must keep resolving the English line, so no French record may ever be added to 256."
+    },
+    {
+      "id": "ST", "source": "source1.ttf", "kind": "stat_axis", "axis_or_item": "wdth (AxisRecord + AxisValue)",
+      "source_nameid": 256, "frozen": false, "redirect_approved": false,
+      "machines": ["M_WIN_EN"],
+      "approved_records": [[3, 1, 1033, "Width"]],
+      "note": "STAT axis entry and its axis value reuse the English-only 256 record."
+    },
+    {
+      "id": "I", "source": "source1.ttf", "kind": "fvar_instance", "axis_or_item": "wdth=125",
+      "source_nameid": 258, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN", "M_WIN_FR"],
+      "approved_records": [[3, 1, 1033, "Width"], [3, 1, 1036, "Largeur"]],
+      "borrow": {"donor_source": "source1.ttf", "donor_nameid": 258, "triplet": [3, 1, 1036], "string": "Largeur"},
+      "note": "Already redirected off frozen 256 under approval; slot 258 holds English Width plus the borrowed French line. Pointing it back at 256 and appending French there would break the axis machine's approved English fallback."
+    },
+    {
+      "id": "C", "source": "source2.ttf", "kind": "fvar_axis", "axis_or_item": "cntr",
+      "source_nameid": 256, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN"],
+      "approved_records": [[3, 1, 1033, "Width"]],
+      "note": "Cross-source 256 collision with source1; identical English-only record verified, merge by number allowed."
+    },
+    {
+      "id": "W2", "source": "source2.ttf", "kind": "fvar_axis", "axis_or_item": "opsz",
+      "source_nameid": 257, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN"],
+      "approved_records": [[3, 1, 1033, "Width"]],
+      "note": "Genuine English-only synonym axis; shares the Width record set (slot 257 in product2)."
+    },
+    {
+      "id": "SI", "source": "source2.ttf", "kind": "fvar_instance", "axis_or_item": "cntr=100",
+      "source_nameid": 258, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN", "M_WIN_FR"],
+      "approved_records": [[3, 1, 1033, "Wide"], [3, 1, 1036, "Largeur"]],
+      "note": "French-first instance; French word matches I's but the English line is Wide, so it cannot share I's slot."
+    },
+    {
+      "id": "B", "source": "source3.ttf", "kind": "fvar_axis", "axis_or_item": "wght",
+      "source_nameid": 258, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN", "M_MAC_EN"],
+      "approved_records": [[3, 1, 1033, "Width"], [1, 0, 0, "Width"]],
+      "note": "English-only true synonym carrying a Mac Roman line; same source number 258 as SI but records differ, so number-only merging is banned and it is repointed to the Width slot."
+    },
+    {
+      "id": "S", "source": "source3.ttf", "kind": "fvar_axis", "axis_or_item": "slnt",
+      "source_nameid": 259, "frozen": false, "redirect_approved": true,
+      "machines": ["M_WIN_EN"],
+      "approved_records": [[3, 1, 1033, "Width"]],
+      "note": "English-only synonym; source number 259 is outside the registered allowlist and must be repointed."
+    }
+  ],
+  "verified_number_merges": [
+    {"nameid": 256, "sources": ["source1.ttf", "source2.ttf"], "verdict": "merge_allowed",
+     "evidence": "Both hold only (3,1,1033) 'Width'; every machine registered on 256 resolves the same approved string."},
+    {"nameid": 258, "sources": ["source2.ttf", "source3.ttf"], "verdict": "merge_forbidden",
+     "evidence": "source2 258 = Wide/Largeur, source3 258 = Width on Windows and Mac; equal numbers with unverified records, so no number-only merge."}
+  ],
+  "handover_priority": ["W", "I", "ST", "C", "W2", "SI", "B", "S"]
+}

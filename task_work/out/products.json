@@ -1,0 +1,25 @@
+[
+  {
+    "source": "source1.ttf",
+    "product": "source1-product.ttf",
+    "referenced_custom_nameids": [
+      256,
+      257
+    ]
+  },
+  {
+    "source": "source2.ttf",
+    "product": "source2-product.ttf",
+    "referenced_custom_nameids": [
+      256,
+      258
+    ]
+  },
+  {
+    "source": "source3.ttf",
+    "product": "source3-product.ttf",
+    "referenced_custom_nameids": [
+      256
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "forbidden_layout": "axis and instance share nameID 256 with (3,1,1036) 'Largeur' appended",
+  "axis_on_M_WIN_FR": {
+    "nameID": 256,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1036,
+    "string": "Largeur"
+  },
+  "axis_on_M_WIN_EN": {
+    "nameID": 256,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1033,
+    "string": "Width"
+  },
+  "instance_on_M_WIN_FR": {
+    "nameID": 256,
+    "platformID": 3,
+    "platEncID": 1,
+    "langID": 1036,
+    "string": "Largeur"
+  },
+  "regression": true,
+  "approved_behavior": "axis must keep resolving (3,1,1033) 'Width' on M_WIN_FR"
+}

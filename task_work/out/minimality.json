@@ -1,0 +1,17 @@
+{
+  "assignments_evaluated": 729,
+  "feasible_count": 32,
+  "minimum_distinct_slots": 3,
+  "greedy_uses": 3,
+  "sample_minimal_assignment": {
+    "W": 256,
+    "ST": 256,
+    "I": 257,
+    "C": 256,
+    "W2": 256,
+    "SI": 258,
+    "B": 256,
+    "S": 256
+  },
+  "two_slot_feasible": false
+}

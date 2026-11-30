@@ -1,0 +1,179 @@
+{
+  "failures": [],
+  "readouts": {
+    "source1.ttf": {
+      "W": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_WIN_FR": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      },
+      "ST": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      },
+      "I": {
+        "M_WIN_EN": {
+          "nameID": 257,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_WIN_FR": {
+          "nameID": 257,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      },
+      "custom_name_records": [
+        [
+          256,
+          3,
+          1,
+          1033,
+          "Width"
+        ],
+        [
+          257,
+          3,
+          1,
+          1033,
+          "Width"
+        ],
+        [
+          257,
+          3,
+          1,
+          1036,
+          "Largeur"
+        ]
+      ]
+    },
+    "source2.ttf": {
+      "C": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      },
+      "W2": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      },
+      "SI": {
+        "M_WIN_EN": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Wide"
+        },
+        "M_WIN_FR": {
+          "nameID": 258,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1036,
+          "string": "Largeur"
+        }
+      },
+      "custom_name_records": [
+        [
+          256,
+          3,
+          1,
+          1033,
+          "Width"
+        ],
+        [
+          258,
+          3,
+          1,
+          1033,
+          "Wide"
+        ],
+        [
+          258,
+          3,
+          1,
+          1036,
+          "Largeur"
+        ]
+      ]
+    },
+    "source3.ttf": {
+      "B": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        },
+        "M_MAC_EN": {
+          "nameID": 256,
+          "platformID": 1,
+          "platEncID": 0,
+          "langID": 0,
+          "string": "Width"
+        }
+      },
+      "S": {
+        "M_WIN_EN": {
+          "nameID": 256,
+          "platformID": 3,
+          "platEncID": 1,
+          "langID": 1033,
+          "string": "Width"
+        }
+      },
+      "custom_name_records": [
+        [
+          256,
+          1,
+          0,
+          0,
+          "Width"
+        ],
+        [
+          256,
+          3,
+          1,
+          1033,
+          "Width"
+        ]
+      ]
+    }
+  },
+  "slot_count_used": 3,
+  "used_slots": [
+    256,
+    257,
+    258
+  ]
+}
