@@ -35,6 +35,7 @@ setup(
     entry_points="""
         [console_scripts]
         db-to-sqlite=db_to_sqlite.cli:cli
+        audit-sample=db_to_sqlite.audit_cli:audit_sample
     """,
     url="https://datasette.io/tools/db-to-sqlite",
     project_urls={

@@ -130,6 +130,56 @@ You can even do this using a bash one-liner:
     [####################################]  100%
     ...
 
+## Audit sampling
+
+`audit-sample` builds a small, foreign-key-complete SQLite sample from a
+prioritised list of candidate orders when the audit team only has room for a
+few rows per table.
+
+    audit-sample CONNECTION PATH \
+        --order-table orders \
+        --score-column priority_score \
+        --merchant-column merchant_id \
+        --rank-column candidate_rank \
+        --quota orders=2 --quota contracts=1 --quota stores=1 \
+        --force-order 1042 --json
+
+How a batch is chosen:
+
+* each selected order is copied together with every row reachable through
+  declared foreign keys, transitively; rows referenced more than once (including
+  reference cycles) occupy a single slot;
+* an order whose non-null foreign key points at a missing row is ineligible and
+  is never selected, while nullable foreign keys are allowed to stay `NULL`;
+* `--quota table=n` sets a global, cross-merchant row limit per table;
+* orders are grouped by `--merchant-column`. Originals are only shared inside a
+  single group (at most eight orders). Each group's subsets are enumerated once
+  (`2^8`), then groups are combined by a dynamic program over the shared quota
+  vector, so merchant combinations are never enumerated against each other;
+* the baseline maximises total score. On an exact score tie the batch that
+  prefers the earlier candidate in the order given by `--rank-column` (or the
+  table's natural scan order when omitted) wins;
+* each `--force-order` adds a what-if scenario constrained to include that
+  order. It is re-solved from scratch (not the baseline minus a few rows), so
+  orders from other merchants' store regions can enter; an order that cannot fit
+  on its own closure yields an exact infeasibility reason.
+
+The output `PATH` contains the baseline source rows plus these audit tables:
+
+* `audit_candidate` - every candidate, its score, eligibility and reason;
+* `audit_scenario` - baseline and each forced scenario, score and feasibility;
+* `audit_selection` - the selected orders for each feasible scenario;
+* `audit_row_usage` - rows used versus quota per table and scenario;
+* `audit_swap` - the exact `order_in`/`order_out` and `row_in`/`row_out` source
+  keys for a forced scenario versus the baseline;
+* the `audit_self_check` view flags any over-quota table and reports
+  `fk_violations`, which is also verifiable with native
+  `PRAGMA foreign_key_check` on the file.
+
+Because the dynamic program's state space is bounded by the quota box rather
+than the candidate count, it stays fast for the nightly run of roughly 20,000
+candidates as long as the per-table quotas remain small.
+
 ## Related projects
 
 * [Datasette](https://github.com/simonw/datasette): A tool for exploring and publishing data. Works great with SQLite files generated using `db-to-sqlite`.
