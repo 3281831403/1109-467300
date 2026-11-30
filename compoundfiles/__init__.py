@@ -52,6 +52,22 @@ CompoundFileEntity
     :members:
 
 
+Offline cross-check
+===================
+
+.. autoclass:: OfflineFragment
+    :members:
+
+.. autoclass:: OfflineReceipt
+    :members:
+
+.. autoclass:: OfflineCrossCheck
+    :members:
+
+.. autoclass:: OfflineResult
+    :members:
+
+
 Exceptions
 ==========
 
@@ -87,6 +103,7 @@ from compoundfiles.errors import (
     CompoundFileDirLoopError,
     CompoundFileNotFoundError,
     CompoundFileNotStreamError,
+    CompoundFileOfflineError,
     CompoundFileWarning,
     CompoundFileHeaderWarning,
     CompoundFileMasterFatWarning,
@@ -109,4 +126,11 @@ from compoundfiles.errors import (
 from compoundfiles.streams import CompoundFileStream
 from compoundfiles.entities import CompoundFileEntity
 from compoundfiles.reader import CompoundFileReader
+from compoundfiles.offline import (
+    OfflineFragment,
+    OfflineReceipt,
+    OfflineCrossCheck,
+    OfflineResult,
+    offline_check,
+    )
 

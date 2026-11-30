@@ -5,6 +5,20 @@ Change log
 ==========
 
 
+Unreleased
+==========
+
+* Added an offline cross-check for ``find``/``rfind`` lookups when only part of
+  the source bytes can be re-inspected. :class:`OfflineFragment` carries the
+  released surrounding bytes (undisclosed offsets are omitted),
+  :class:`OfflineReceipt` re-asserts legacy lookup results, and
+  :class:`OfflineCrossCheck` reports the determined first/last positions and
+  the ranges still possible. The same undisclosed source byte is constrained to
+  one actual value across all receipts; irreconcilable receipts raise
+  :class:`CompoundFileOfflineError` naming the receipts and original offsets
+  involved. Compound document reading itself is unchanged.
+
+
 Release 0.3 (2014-09-01)
 ========================
 

@@ -112,6 +112,13 @@ class CompoundFileNotStreamError(CompoundFileError):
     Error raised when an attempt is made to open a storage.
     """
 
+class CompoundFileOfflineError(CompoundFileError):
+    """
+    Error raised when an offline cross-check fails, e.g. two fragments or
+    receipts demand different values for the same, still undisclosed source
+    byte.
+    """
+
 
 class CompoundFileWarning(Warning):
     """
