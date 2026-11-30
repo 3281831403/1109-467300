@@ -11,6 +11,28 @@ Functions
 
 .. autofunction:: ndindex.broadcast_shapes
 
+Named-Axis Auditing
+-------------------
+
+These functions broadcast shapes by axis name instead of by dimension. They
+are useful when several reports use the same physical arrays with different
+output axis orders, and when the interpretation of a physical axis is not yet
+fixed.
+
+.. autofunction:: ndindex.audit_shapes
+
+.. autofunction:: ndindex.broadcast_axis_names
+
+.. autoclass:: ndindex.NamedShape
+
+.. autoclass:: ndindex.Source
+
+.. autoclass:: ndindex.Report
+
+.. autoclass:: ndindex.ShapeAuditResult
+
+.. autoexception:: ndindex.NamedShapeError
+
 Exceptions
 ----------
 
