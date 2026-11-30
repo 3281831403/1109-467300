@@ -2,6 +2,14 @@
 
 Significant changes in major and minor releases of this library:
 
+## Unreleased
+
+- Added `reorder`, `explain_reorder`, and the matching `OrderedSet.reorder` /
+  `OrderedSet.explain_reorder` methods. They build a new OrderedSet from
+  precedence rules while leaving the old set's positions untouched, minimizing
+  inversions of old codes and rejecting contradictory rules with a concrete
+  cycle via `PrecedenceCycleError`.
+
 ## Version 4.1 (January 2022)
 
 - Packaged using flit. Wheels now exist, and setuptools is no longer required.

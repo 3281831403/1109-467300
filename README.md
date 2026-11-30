@@ -102,6 +102,47 @@ indexing in reverse) are both aliases for `index` (which handles both cases
 in OrderedSet).
 
 
+## Reordering with precedence rules
+
+`reorder()` builds a new OrderedSet from an old one plus rules such as
+"`E` must come before `A`". The old set keeps its positions; only the new set
+is rearranged, and it supports `index()` and `[]` as usual.
+
+    >>> from ordered_set import OrderedSet, reorder
+
+    >>> old = OrderedSet("ABCDE")
+    >>> reorder(old, [("E", "A"), ("E", "B")])
+    OrderedSet(['E', 'A', 'B', 'C', 'D'])
+    >>> old
+    OrderedSet(['A', 'B', 'C', 'D', 'E'])
+
+When several valid orders exist, the one with the fewest inverted pairs of old
+codes wins. Ties go to the sequence that compares earlier by old position, one
+position at a time. A plain old-first greedy choice would have produced
+`C D E A B` here, which inverts six pairs; the chosen answer inverts four.
+
+Items mentioned only by the rules are new codes. They take part in the rules
+but do not count toward the inversion total. Rules from several teams can be
+passed as separate groups (or mappings):
+
+    >>> reorder(old, [("E", "A")], [("E", "B")])
+    OrderedSet(['E', 'A', 'B', 'C', 'D'])
+    >>> reorder(old, {"E": ["A", "B"]})
+    OrderedSet(['E', 'A', 'B', 'C', 'D'])
+
+Contradictory rules raise `PrecedenceCycleError` with a concrete, checkable
+cycle, and no partial table is returned. `explain_reorder()` additionally
+reports which rules force each old-code inversion, including inversions
+reached indirectly through a new code:
+
+    >>> from ordered_set import explain_reorder
+    >>> report = explain_reorder(old, [("B", "N"), ("N", "A")])
+    >>> report.order
+    OrderedSet(['B', 'N', 'A', 'C', 'D', 'E'])
+    >>> report.causes[("B", "A")]
+    [('B', 'N'), ('N', 'A')]
+
+
 ## Authors
 
 OrderedSet was implemented by Elia Robyn Lake (maiden name: Robyn Speer).

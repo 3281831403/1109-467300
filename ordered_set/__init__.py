@@ -532,3 +532,56 @@ class OrderedSet(MutableSet[T], Sequence[T]):
         self._update_items(
             [item for item in self.items if item not in items_to_remove] + items_to_add
         )
+
+    def reorder(self, *rules: object, **kwargs: object) -> "OrderedSet[T]":
+        """
+        Return a new OrderedSet that obeys precedence rules.
+
+        The old positions of this set are left untouched; the result is a new
+        OrderedSet whose own positions can be looked up with ``index`` and
+        ``[]`` as usual.  Items absent from this set are treated as new codes.
+
+        Example:
+            >>> old = OrderedSet("ABCDE")
+            >>> old.reorder([("E", "A"), ("E", "B")])
+            OrderedSet(['E', 'A', 'B', 'C', 'D'])
+            >>> old
+            OrderedSet(['A', 'B', 'C', 'D', 'E'])
+        """
+        from .reorder import reorder
+
+        return reorder(self, *rules, **kwargs)
+
+    def reordered(self, *rules: object, **kwargs: object) -> "OrderedSet[T]":
+        """
+        Alias for :meth:`reorder`.
+        """
+        return self.reorder(*rules, **kwargs)
+
+    def explain_reorder(self, *rules: object, **kwargs: object):
+        """
+        Return a report describing a reorder and the rules behind inversions.
+
+        Example:
+            >>> old = OrderedSet("ABCDE")
+            >>> report = old.explain_reorder([("B", "N"), ("N", "A")])
+            >>> report.order
+            OrderedSet(['B', 'N', 'A', 'C', 'D', 'E'])
+            >>> report.causes[("B", "A")]
+            [('B', 'N'), ('N', 'A')]
+        """
+        from .reorder import explain_reorder
+
+        return explain_reorder(self, *rules, **kwargs)
+
+
+from .reorder import (
+    PrecedenceCycleError,
+    ReorderReport,
+    explain_reorder,
+    find_cycle,
+    reorder,
+    reorder_with_new_codes,
+)
+
+reordered = reorder
