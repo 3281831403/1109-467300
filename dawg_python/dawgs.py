@@ -5,6 +5,7 @@ import struct
 from binascii import a2b_base64
 
 from . import wrapper
+from . import editmatching
 from .compat import int_from_byte
 
 class DAWG(object):
@@ -90,6 +91,21 @@ class DAWG(object):
             )
             for k, v in replaces.items()
         )
+
+    def best_matches(self, key, costs, prefix="", max_edits=None):
+        """
+        Returns the minimum-cost variants of ``key`` reachable with the
+        weighted character edits defined by ``costs`` (an
+        :class:`editmatching.EditCostTable`).
+
+        All edits operate on Unicode characters; ``prefix`` is frozen
+        and must be matched without edits.  Every dictionary word
+        reached at the shared minimum cost is returned (shared DAWG
+        tails do not collapse distinct words), each with one stable
+        minimum-cost edit sequence as evidence.
+        """
+        return editmatching.best_matches(
+            self, key, costs, prefix, max_edits)
 
     def prefixes(self, key):
         '''
@@ -410,6 +426,20 @@ class BytesDAWG(CompletionDAWG):
         unicode strings.
         """
         return self._similar_item_values(0, key, self.dct.ROOT, replaces)
+
+    def best_match_items(self, key, costs, prefix="", max_edits=None):
+        """
+        Returns ``(match, payloads)`` pairs for the minimum-cost
+        variants of ``key`` according to weighted character edits.
+
+        ``match`` is an :class:`editmatching.Match` with one stable
+        minimum-cost edit sequence; ``payloads`` is the list of every
+        payload (e.g. archive numbers) stored for the matched word.
+        The payload separator is never treated as an editable
+        character.
+        """
+        return editmatching.best_match_items(
+            self, key, costs, prefix, max_edits)
 
 
 class RecordDAWG(BytesDAWG):
