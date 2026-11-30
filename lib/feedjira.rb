@@ -42,6 +42,12 @@ require_relative "feedjira/parser/atom_youtube_entry"
 require_relative "feedjira/parser/atom_youtube"
 require_relative "feedjira/parser/json_feed"
 require_relative "feedjira/parser/json_feed_item"
+require_relative "feedjira/chapter_table/interval"
+require_relative "feedjira/chapter_table/source_chapter"
+require_relative "feedjira/chapter_table/domain"
+require_relative "feedjira/chapter_table/row"
+require_relative "feedjira/chapter_table/result"
+require_relative "feedjira/chapter_table/builder"
 
 # Feedjira
 module Feedjira

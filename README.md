@@ -108,6 +108,61 @@ Feedjira.configure do |config|
 end
 ```
 
+## Synthesizing a chapter table
+
+`Feedjira::ChapterTable` rebuilds the chapter index shown when original
+programs overlap. It only consumes the original feed chapters and the editing
+work order — no audio is needed.
+
+The work order splits each track into finite, half-open intervals `[s, e)`.
+Inside an interval the source timeline and the display weight are affine:
+
+- source time: `origin + slope * (t - start)`
+- weight: `weight_origin + weight_slope * (t - start)`
+
+All coefficients are rational (`Rational`), so comparisons such as an exact
+weight tie never float. At every point the active track with the greatest
+weight wins; exact ties follow work-order track order. With no active track
+the result is empty rather than a continuation of the previous chapter.
+
+```ruby
+chapter_table = Feedjira::ChapterTable
+
+a = chapter_table::Interval.new(
+  track_index: 0, start_time: 4000, end_time: 4002,
+  origin: 0, slope: 1, weight_origin: 1, weight_slope: 0
+)
+b = chapter_table::Interval.new(
+  track_index: 1, start_time: 4000, end_time: 4002,
+  origin: Rational(37, 4), slope: 1,
+  weight_origin: Rational(3, 4), weight_slope: 1
+)
+
+chapters = [
+  [chapter_table::SourceChapter.new(
+    source_index: 0, chapter_index: 0, start_time: 0, title: "A 开场")],
+  [chapter_table::SourceChapter.new(
+     source_index: 1, chapter_index: 0, start_time: 0, title: "B 前章"),
+   chapter_table::SourceChapter.new(
+     source_index: 1, chapter_index: 1, start_time: 10, title: "B 后章")]
+]
+
+result = chapter_table::Builder.new(
+  range: [4000, 4002], intervals: [a, b], chapters: chapters
+).build
+
+result.chapter_at(4000).title # => "A 开场"
+result.chapter_at(4001).title # => "B 后章"
+```
+
+`result.rows` are the segments a display client can actually reopen: integer
+millisecond spans plus exact continuous-axis bounds and full provenance
+(`source_index`, `chapter_index`, `source_start_time`). State changes are
+found as event points instead of per-millisecond scans, so production ranges
+stay cheap. `result.hidden_ranges` lists chapters that were genuinely in force
+on the continuous axis but owned no integer display time, and
+`result.empty_ranges` lists spans with no active track.
+
 ## Contributing
 
 Bug reports and pull requests are welcome on GitHub at
