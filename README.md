@@ -365,6 +365,58 @@ asyncio.run(main())
 
 To read a file line by line, prefer `LineReader` over `async_open`.
 
+### `SegmentStore` — reliable fixed-offset segmented writes
+
+`SegmentStore` collects fixed-length fragments copied from several machines into one
+logical file. Every submission carries the real logical offset of the original bytes,
+the source machine and the base volume revision it was copied from:
+
+```python
+from aiofile import AIOFile, SegmentStore, CoverageError
+
+
+async def rebuild():
+    afp = await AIOFile("/tmp/replica.bin", "w+b")
+    store = await SegmentStore(afp, length=1 << 30).open()
+
+    handle = await store.submit(
+        payload,
+        offset=0,                 # real offset in the original file
+        source="machine-a",
+        base_version="volume-42",
+    )
+    await handle                 # resolves only after the real pwrite returns
+
+    try:
+        revision = await store.seal()
+    except CoverageError as error:
+        print(error.missing, error.disputed, error.base_versions)
+    else:
+        print(revision.version, revision.root)
+```
+
+Guarantees:
+
+* Submitted bytes land in a copy-on-write pool appended after the logical file region;
+  a half-written `Future` never makes a byte readable and `seal()` waits for every real
+  pwrite, then calls `fsync()` before returning the signed `PublishedVersion`.
+* Overlapping submissions whose bytes disagree mark only the contested bytes as
+  disputed. `handle.revoke()` lets an upstream correct a fragment before publication;
+  the other fragments it submitted stay valid.
+* `seal()` succeeds only when `[0, length)` is fully covered by undisputed material
+  coming from a single `base_version`. Identical bytes supplied from another base
+  revision do not fill the gap — `CoverageError` reports the precise `missing`,
+  `disputed` and observed `base_versions`.
+* Published fragments are immutable and cannot be revoked; later corrections allocate
+  fresh extents and produce a new lending revision instead of overwriting sealed bytes.
+* `borrow()` returns an immutable snapshot. An existing borrower keeps reading its
+  starting revision while new borrowers see the current bytes; revisions share physical
+  extents, so a 1 GiB original is never copied per revision. `evidence(offset)` exposes
+  the provenance (`source`, `base_version`, digest, physical extent) of any byte.
+* State is persisted in a `.segments.json` sidecar (atomic replace + fsync); reopening a
+  store restores revisions, revokes orphaned writes interrupted by a crash and verifies
+  pool extents against their digests.
+
 ## More examples
 
 ### Async CSV Dict Reader
