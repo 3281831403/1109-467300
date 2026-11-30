@@ -145,3 +145,55 @@ with open('my_gcode.gcode', 'r') as f:
     lines = list(parse_gcode_lines(f))
 df = pd.DataFrame(lines)
 ```
+
+## Auditing Send/Receive Logs
+
+`audit_log()` is a separate entry point for auditing saved send/receive logs from a print
+control box. It does not change how commands are parsed; it only reads the saved log and
+reports which commands are certain to have been accepted by the box.
+
+The log keeps the raw packet lines and the receipts, one per line:
+
+- received packets look like `N7 G1 X1*102`, where the checksum is the bytewise XOR of the
+  ASCII bytes before `*`;
+- receipts look like `ok N7`, or `ok N7 -> N7 G1 X1*102` when they point at the actual
+  received raw line;
+- contiguous stretches of the log are closed by `record: complete` or `record: incomplete`;
+- blank lines and lines starting with `;` or `#` are ignored.
+
+Within one segment each packet number is accepted at most once, and after an accepted
+`M110 Nn` packet a new segment opens whose next packet must start at `n + 1`. A segment
+whose first acceptance opens a complete record is known to start at that acceptance's
+number, which pins down which reset packet took effect.
+
+```python
+from gcodeparser import audit_log
+
+report = audit_log("""\
+N7 G1 X9*0
+N7 G1 X1*102
+ok N7
+N8 M110 N6*115
+N8 M110 N9*124
+ok N8
+record: incomplete
+N7 G1 X2*101
+N7 G1 X3*100
+ok N7
+record: complete
+""")
+
+report.delivered  # commands certain to have been accepted:
+                  # G1 X1 (segment 0) and M110 N6 (segment 0), the reset pinned
+                  # down by the complete record starting at N7
+report.ambiguous  # acceptances with several possible original packets and the
+                  # receipts constraining them: N7 in segment 1, candidates
+                  # 'N7 G1 X2*101' and 'N7 G1 X3*100'
+report.rejected   # packets that failed the checksum: 'N7 G1 X9*0'
+```
+
+Each `DeliveredCommand` carries the parsed `GcodeLine`, the `ReceivedPacket` it came from
+and the segment number. If one packet splits into several commands, all of them point
+back to the same received packet. Adding a pointing receipt such as
+`ok N7 -> N7 G1 X2*101` to the log resolves the remaining ambiguity, and each segment
+keeps its own number-7 move.

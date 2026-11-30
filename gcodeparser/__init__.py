@@ -1,5 +1,18 @@
 __version__ = "0.3.0"
-__all__ = ["parse_gcode_lines", "GcodeParser", "GcodeLine", "Commands", "infer_element_type", "parse_parameters"]
+__all__ = [
+    "parse_gcode_lines",
+    "GcodeParser",
+    "GcodeLine",
+    "Commands",
+    "infer_element_type",
+    "parse_parameters",
+    "audit_log",
+    "AuditReport",
+    "DeliveredCommand",
+    "AmbiguousAcceptance",
+    "ReceivedPacket",
+    "Receipt",
+]
 
 import io
 import re
@@ -227,3 +240,13 @@ def parse_parameters(line: str) -> dict[str, float | str | bool]:
         params[element[0].upper()] = element_type(element[1])
 
     return params
+
+
+from .audit import (  # noqa: E402
+    AmbiguousAcceptance,
+    AuditReport,
+    DeliveredCommand,
+    Receipt,
+    ReceivedPacket,
+    audit_log,
+)
