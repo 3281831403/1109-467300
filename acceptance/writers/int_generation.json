@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "InstrumentReading",
+  "namespace": "gsb1109",
+  "fields": [
+    {"name": "station", "type": "string"},
+    {"name": "measurement", "type": "int"},
+    {"name": "remark", "type": ["null", "string"]}
+  ]
+}
