@@ -12,11 +12,37 @@ module Feedjira
     end
 
     module ClassMethods
-      def parse(xml, &)
+      def parse(xml, *args, **options, &block)
         xml = strip_whitespace(xml)
         xml = preprocess(xml) if preprocess_xml
-        super(xml, &)
+
+        field_args, legacy_args = args.partition { |arg| declaration_arg?(arg) }
+
+        if field_args.empty? && !options.key?(:fields) && options.empty?
+          return super(xml, *legacy_args, &block)
+        end
+
+        declarations = ExtensionFields.extract(field_args, options)
+
+        scoped_class = ExtensionFields.scoped_class(self, declarations, xml)
+        ExtensionFields.parse_scoped(scoped_class, xml, *legacy_args, &block)
       end
+
+      def declaration_arg?(arg)
+        arg.is_a?(Hash) || arg.is_a?(Array) || arg.is_a?(String) || arg.is_a?(Symbol)
+      end
+
+      def with_fields(*field_args, **options)
+        ExtensionFields.scoped_class(self, ExtensionFields.extract(field_args, options))
+      end
+
+      alias with_elements with_fields
+      alias with_custom_fields with_fields
+
+      def parse_with_fields(xml, *field_args, **options)
+        parse(xml, *field_args, **options)
+      end
+      alias parse_with_elements parse_with_fields
 
       def preprocess(xml)
         # noop

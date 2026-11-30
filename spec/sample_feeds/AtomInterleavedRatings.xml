@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:forensic="http://example.com/forensic"
+      xmlns:decoy="http://example.com/decoy">
+  <title>Interleaved Evidence</title>
+  <forensic:rating>2</forensic:rating>
+  <decoy:rating>7</decoy:rating>
+  <entry>
+    <title>First entry</title>
+    <forensic:rating>9</forensic:rating>
+    <decoy:rating>7</decoy:rating>
+  </entry>
+  <entry>
+    <title>Unrated entry</title>
+    <decoy:rating>7</decoy:rating>
+  </entry>
+</feed>

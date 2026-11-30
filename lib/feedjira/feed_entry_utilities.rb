@@ -4,6 +4,28 @@ module Feedjira
   module FeedEntryUtilities
     include Enumerable
 
+    def self.included(base)
+      base.extend(ClassMethods) if base.respond_to?(:sax_config)
+    end
+
+    module ClassMethods
+      def parse(xml, *args, **options, &block)
+        field_args, legacy_args = args.partition { |arg| declaration_arg?(arg) }
+
+        if field_args.empty? && !options.key?(:fields) && options.empty?
+          return super(xml, *legacy_args, &block)
+        end
+
+        declarations = ExtensionFields.extract(field_args, options)
+        scoped = ExtensionFields.scoped_entry_class(self, declarations)
+        scoped.new.parse(xml, *legacy_args, &block)
+      end
+
+      def declaration_arg?(arg)
+        arg.is_a?(Hash) || arg.is_a?(Array) || arg.is_a?(String) || arg.is_a?(Symbol)
+      end
+    end
+
     def published
       @published ||= @updated
     end

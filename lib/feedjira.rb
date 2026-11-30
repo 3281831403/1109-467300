@@ -10,6 +10,7 @@ require_relative "feedjira/sax_nokogiri_handler_patch"
 require_relative "feedjira/util"
 require_relative "feedjira/util/parse_time"
 require_relative "feedjira/configuration"
+require_relative "feedjira/extension_fields"
 require_relative "feedjira/feed_entry_utilities"
 require_relative "feedjira/feed_utilities"
 require_relative "feedjira/feed"
@@ -55,14 +56,23 @@ module Feedjira
   # @example
   #   xml = HTTParty.get("http://example.com").body
   #   Feedjira.parse(xml)
-  def parse(xml, parser: nil, &block)
+  def parse(xml, parser: nil, fields: nil, **options, &block)
     parser ||= parser_for_xml(xml)
 
     if parser.nil?
       raise NoParserAvailable, "No valid parser for XML."
     end
 
-    parser.parse(xml, &block)
+    parse_options = options
+    unless fields.nil?
+      parse_options = { fields: fields }.merge(options)
+    end
+
+    if parse_options.empty?
+      parser.parse(xml, &block)
+    else
+      parser.parse(xml, **parse_options, &block)
+    end
   end
   module_function :parse
 

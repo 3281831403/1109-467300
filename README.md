@@ -67,6 +67,67 @@ Feedjira.parse(xml).entries.each do |entry|
 end
 ```
 
+## Adding attributes to only one parse
+
+The class-level declarations above change every parse. To read extra fields
+without leaving anything behind, declare them for a single parse instead:
+
+```ruby
+feed = Feedjira.parse(xml, fields: {
+  # Read the feed-level <forensic:rating> into feed.score
+  feed: { "forensic:rating" => "score" },
+  # Read the entry-level <forensic:rating> into entry.score
+  entry: { "forensic:rating" => "score" }
+})
+
+feed.score                 # => "2"
+feed.entries.first.score   # => "9"
+```
+
+Each declaration names the concrete XML tag (including its prefix), whether to
+read it from the `feed` or the `entry`, and the name to expose on that result.
+Tags can also be described with a namespace URI or prefix:
+
+```ruby
+Feedjira::Parser::Atom.parse(
+  xml,
+  entry: { namespace: "http://example.com/forensic", name: "rating", as: "score" }
+)
+```
+
+A declaration only exists for that one result. It does not add methods to the
+parser classes, entries parsed normally, or later parses. If an entry has no
+matching tag, its extension value is `nil`; the feed-level value is never used
+as a fallback. Use `extensions`, `extension(name)`, or `extension?(name)` to
+inspect the values a parse produced.
+
+Declaring an extension under a native name such as `title` does not replace the
+ordinary accessor: `feed.title` and `entry.title` keep returning the native
+title, while `feed.extension(:title)` returns the extension value.
+
+When parsing entry fragments directly, the same declarations can be passed to
+an entry class:
+
+```ruby
+Feedjira::Parser::AtomEntry.parse(entry_xml, fields: { "forensic:rating" => "score" })
+```
+
+For a parser class you can also build a one-off scoped class, which is useful
+when several parses must proceed independently:
+
+```ruby
+entry_scorer = Feedjira::Parser::Atom.with_fields(entry: { "forensic:rating" => "score" })
+feed_scorer = Feedjira::Parser::Atom.with_fields(feed: { "forensic:rating" => "score" })
+
+first = entry_scorer.new
+second = feed_scorer.new
+first.parse(xml)
+second.parse(xml)
+
+first.entries.first.score # => "9"
+second.score             # => "2"
+```
+
 ## Configuration
 
 ### Parsers
