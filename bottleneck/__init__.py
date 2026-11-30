@@ -4,6 +4,21 @@ from bottleneck.tests.util import get_functions
 
 from . import slow
 from ._pytesttester import PytestTester
+from .compressed_rank import (
+    CompressedPage,
+    CountPage,
+    RankIndex,
+    RankResult,
+    ValueRankResult,
+    build_index,
+    make_index,
+    nanrankdata_compressed,
+    nanrankdata_counts,
+    nanrankdata_pages,
+    rankdata_compressed,
+    rankdata_counts,
+    rankdata_pages,
+)
 from .move import (
     move_argmax,
     move_argmin,

@@ -19,6 +19,9 @@ non-reduce with axis               :meth:`rankdata <bottleneck.rankdata>`, :meth
                                    :meth:`partition <bottleneck.partition>`, :meth:`argpartition <bottleneck.argpartition>`,
                                    :meth:`push <bottleneck.push>`
 
+compressed ranks                   :class:`RankIndex <bottleneck.RankIndex>`, :class:`CountPage <bottleneck.CountPage>`,
+                                   :meth:`rankdata_counts <bottleneck.rankdata_counts>`
+
 moving window                      :meth:`move_sum <bottleneck.move_sum>`, :meth:`move_mean <bottleneck.move_mean>`,
                                    :meth:`move_std <bottleneck.move_std>`, :meth:`move_var <bottleneck.move_var>`,
                                    :meth:`move_min <bottleneck.move_min>`, :meth:`move_max <bottleneck.move_max>`,
@@ -122,6 +125,31 @@ axis.
 ------------
 
 .. autofunction:: bottleneck.push
+
+
+Compressed ranks
+----------------
+
+Average ranks directly over run-length compressed count pages.  A scope is a
+union of segments, pages, and original position ranges; display ranges select
+which rows are returned without shrinking the ranking population.  Missing
+readings occupy their original positions but not the denominator.  When a rank
+cannot be represented exactly by float64, the result contains exact
+:class:`fractions.Fraction` values and an exact doubled-rank integer array.
+
+------------
+
+.. autoclass:: bottleneck.CountPage
+   :members:
+
+------------
+
+.. autoclass:: bottleneck.RankIndex
+   :members:
+
+------------
+
+.. autofunction:: bottleneck.rankdata_counts
 
 
 Moving window functions
