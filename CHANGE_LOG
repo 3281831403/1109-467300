@@ -1,5 +1,10 @@
 2026-XX-XX  3.12.5:
 -------------------
+  * add `bitarray.inspection` module for querying paged inspection bitmaps,
+    with per-page coverage and bit order, rank/select lookups between device
+    numbers and passed-device ordinals, per-device overlay of overlapping
+    pages, shared (copy-on-write) page versions, explicit revocations, and
+    range reports, see [Paged inspection bitmaps](doc/inspection.rst)
 
 
 2026-11-15  3.12.4:

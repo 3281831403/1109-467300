@@ -33,6 +33,9 @@ Key features
 * Fast searching for bits and bit patterns
 * ``bitfields`` sub-module for packing and unpacking fixed-width
   `bit-field structures <https://github.com/ilanschnell/bitarray/blob/master/doc/bitfields.rst>`__
+* ``inspection`` sub-module for querying `paged inspection bitmaps
+  <https://github.com/ilanschnell/bitarray/blob/master/doc/inspection.rst>`__
+  (rank/select over overlapping pages with shared versions)
 * Type hinting
 * Extensive test suite with over 700 unit tests
 * Utility module ``bitarray.util``:
