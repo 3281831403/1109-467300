@@ -71,6 +71,7 @@ setuptools.setup(
             'ebml2xml=ebmlite.tools.ebml2xml:main',
             'xml2ebml=ebmlite.tools.xml2ebml:main',
             'list-schemata=ebmlite.tools.list_schemata:main',
+            'quarantine-ebml=ebmlite.tools.quarantine_ebml:main',
         ]},
         test_suite='tests',
         install_requires=INSTALL_REQUIRES,

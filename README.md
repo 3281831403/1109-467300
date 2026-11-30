@@ -229,6 +229,36 @@ Optional Argument *out*: A file-like stream to which to write.
 Optional argument *indent*: The string containing the character(s) used for each
         indentation.
 
+### Quarantine Planning
+`quarantine.py` plans the removal ("quarantine") of whole sub-elements from
+independent device segments while guaranteeing the retained volume stays legal:
+each retained master still satisfies the schema's direct-child `mandatory` and
+`multiple` declarations, and every retained reading resolves all of its
+calibration references to retained calibrations of the same device. Only
+sub-elements named in a quarantine table can be removed; everything else is
+kept. Each independent device segment gets its own highest-weight plan, with
+ties broken by the smallest original header offset.
+
+```python
+from ebmlite import loadSchema, quarantine
+
+schema = loadSchema('mide_ide.xml')
+doc = schema.load('recording.ide')
+table = [{'id': 1,
+          'readings': [{'offset': 1234, 'weight': 10,
+                        'quarantinable': False},
+                       {'offset': 5678, 'weight': 20}],
+          'calibrations': [{'offset': 901}, {'offset': 950}]}]
+plans = quarantine.planRetention(doc, table)
+retained_bytes = quarantine.extractDocument(doc, plans)   # legal EBML
+receipt = plans[0].receipt.toDict()                       # audit trail
+```
+A `NoRetentionPlanError` is raised for a segment with no legal plan (its
+`.reasons` explain why); other segments are unaffected. The receipt records
+every reading's references and their resolved targets, plus the original
+offsets of all retained and quarantined elements, so the source stream is read
+only once.
+
 Command Line Utilities
 ----------------------
 When `ebmlite` is installed as a Python library, the utilities can be called from the command line.
@@ -237,6 +267,7 @@ From the command line, documentation can be viewed using one of the following:
 python -m ebmlite.tools.ebml2xml -h
 python -m ebmlite.tools.xml2ebml -h
 python -m ebmlite.tools.view_ebml -h
+python -m ebmlite.tools.quarantine_ebml -h
 ```
 The commands available are:
 ### ebml2xml
@@ -279,6 +310,16 @@ directories/modules that share the base name. If the schema's base name is used 
 will be loaded.
 
 _New to version 3.3._
+
+### quarantine_ebml
+```
+python -m ebmlite.tools.quarantine_ebml <EBML file> <schema> <table.json> -o <retained.ebml> -r <receipt.json>
+```
+`quarantine_ebml` applies a JSON quarantine table (see "Quarantine Planning") to
+an EBML file, writes the structurally legal, reference-consistent retained
+document, and optionally writes JSON receipts that trace every reading's
+calibration references and the original offsets of retained and quarantined
+elements.
 
 To Do
 =====
