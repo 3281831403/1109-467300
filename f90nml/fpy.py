@@ -13,7 +13,7 @@ def pyfloat(v_str):
     """Convert string repr of Fortran floating point to Python double."""
     # NOTE: There is no loss of information from SP to DP floats
 
-    return float(re.sub('(?<=[^eEdD])(?=[+-])', 'e',
+    return float(re.sub(r'(?<=[^eEdD\s])(?=[+-])', 'e',
                         v_str.lower().replace('d', 'e')))
 
 

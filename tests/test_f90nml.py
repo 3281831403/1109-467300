@@ -1446,6 +1446,225 @@ class Test(unittest.TestCase):
 
         self.assertRaises(TypeError, setattr, test_nml, 'float_format', 123)
 
+    def card_layout_str(self, nml):
+        output = StringIO()
+        nml.write(output)
+        return output.getvalue()
+
+    def card_layout_str(self, nml):
+        output = StringIO()
+        nml.write(output)
+        return output.getvalue()
+
+    def test_card_layout_negative_zero_windows(self):
+        # Two negative zeros, registered header, two 4-byte windows.
+        # `-0.,` exactly fills each card; a repeat item cannot fit.
+        test_nml = f90nml.Namelist({'neg_nml': {'x': [-0.0, -0.0]}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    x ='}, {'width': 4}, {'width': 4}],
+            'variables': {'x': {'windows': [0, 1], 'header': 'registered'}},
+            'float_formats': ['#.0f'],
+            'allow_repeat': True,
+        }
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&neg_nml\n    x =\n-0.,\n-0.,\n/\n')
+
+        # The two negative zeros survive the round trip, sign included
+        read_nml = f90nml.reads(self.card_layout_str(test_nml))
+        self.assertEqual(read_nml['neg_nml']['x'], [-0.0, -0.0])
+        for val in read_nml['neg_nml']['x']:
+            self.assertEqual(math.copysign(1, val), -1.0)
+
+    def test_card_layout_repeat_window(self):
+        # A 6-byte first window holds the shorter repeat item `2*-0.,`
+        # and leaves the second card for later variables.
+        test_nml = f90nml.Namelist({'neg_nml': {'x': [-0.0, -0.0]}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    x ='}, {'width': 6}, {'width': 4}],
+            'variables': {'x': {'windows': [0, 1], 'header': 'registered'}},
+            'float_formats': ['#.0f'],
+            'allow_repeat': True,
+        }
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&neg_nml\n    x =\n2*-0.,\n\n/\n')
+
+    def test_card_layout_repeat_default_off(self):
+        # Repeat items are only used when the work order allows them.
+        test_nml = f90nml.Namelist({'neg_nml': {'x': [-0.0, -0.0]}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    x ='}, {'width': 6}, {'width': 4}],
+            'variables': {'x': {'windows': [0, 1], 'header': 'registered'}},
+            'float_formats': ['#.0f'],
+        }
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&neg_nml\n    x =\n-0.,\n-0.,\n/\n')
+
+    def test_card_layout_no_false_repeat(self):
+        # A positive zero, a float one ulp larger, and a complex with a
+        # negative-zero imaginary part must not be merged into repeat
+        # items just because a short format writes the same literal.
+        test_nml = f90nml.Namelist({'mix_nml': {
+            'x': [-0.0, -0.0, 0.0],
+            'y': [1.0, 1.0 + 2.0**-52],
+            'z': [complex(1.0, -0.0), complex(1.0, 0.0)],
+        }})
+        test_nml.card_layout = {
+            'cards': [{'width': 13}, {'width': 26}, {'width': 23}],
+            'variables': {'x': [0], 'y': [1], 'z': [2]},
+            'float_formats': ['#.0f', '.17g'],
+            'allow_repeat': True,
+        }
+        output = self.card_layout_str(test_nml)
+        self.assertEqual(output,
+                         '&mix_nml\n'
+                         'x = 2*-0.,0.,\n'
+                         'y = 1.,1.0000000000000002,\n'
+                         'z = (1., -0.),(1., 0.),\n'
+                         '/\n')
+        self.assertNotIn('3*-0.', output)
+        self.assertNotIn('2*1.', output)
+        self.assertNotIn('2*(1.', output)
+
+        # Bit patterns, signs, and real/imaginary parts survive
+        read_nml = f90nml.reads(output)
+        read_x = read_nml['mix_nml']['x']
+        self.assertEqual([math.copysign(1, v) for v in read_x],
+                         [-1.0, -1.0, 1.0])
+        self.assertEqual(read_nml['mix_nml']['y'],
+                         [1.0, 1.0 + 2.0**-52])
+        read_z = read_nml['mix_nml']['z']
+        self.assertEqual(math.copysign(1, read_z[0].imag), -1.0)
+        self.assertEqual(math.copysign(1, read_z[1].imag), 1.0)
+
+    def test_card_layout_shared_window(self):
+        # The first variable's placement must leave the later variable
+        # its allowed window; here only the repeat item frees card 2.
+        test_nml = f90nml.Namelist({'share_nml': {'x': [-0.0, -0.0],
+                                                  'y': 1}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    x ='}, {'width': 6}, {'width': 8}],
+            'variables': {'x': {'windows': [0, 1], 'header': 'registered'},
+                          'y': {'windows': [1]}},
+            'float_formats': ['#.0f'],
+            'allow_repeat': True,
+        }
+        output = self.card_layout_str(test_nml)
+        self.assertEqual(output,
+                         '&share_nml\n    x =\n2*-0.,\ny = 1,\n/\n')
+
+        read_nml = f90nml.reads(output)
+        self.assertEqual(read_nml['share_nml']['x'], [-0.0, -0.0])
+        self.assertEqual(read_nml['share_nml']['y'], 1)
+
+    def test_card_layout_window_tiebreak(self):
+        # Equal-cost layouts prefer the earlier window.
+        test_nml = f90nml.Namelist({'tie_nml': {'x': 7}})
+        test_nml.card_layout = {
+            'cards': [{'width': 8}, {'width': 8}],
+            'variables': {'x': [0, 1]},
+        }
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&tie_nml\nx = 7,\n\n/\n')
+
+    def test_card_layout_format_tiebreak(self):
+        # Equal-length formats follow the work order's format order.
+        for formats, token in ((['.0e', '.1f'], '1e+02'),
+                               (['.1f', '.0e'], '100.0')):
+            test_nml = f90nml.Namelist({'fmt_nml': {'x': 100.0}})
+            test_nml.card_layout = {
+                'cards': [{'width': 12}],
+                'variables': {'x': [0]},
+                'float_formats': formats,
+            }
+            self.assertEqual(self.card_layout_str(test_nml),
+                             '&fmt_nml\nx = {0},\n/\n'.format(token))
+
+    def test_card_layout_start_index(self):
+        # Subscripts are preserved in the laid-out assignment.
+        test_nml = f90nml.Namelist({'idx_nml': {'x': [1, 2]}})
+        test_nml['idx_nml'].start_index = {'x': [0]}
+        test_nml.card_layout = {
+            'cards': [{'width': 16}],
+            'variables': {'x': [0]},
+        }
+        output = self.card_layout_str(test_nml)
+        self.assertEqual(output, '&idx_nml\nx(0:1) = 1,2,\n/\n')
+        self.assertEqual(f90nml.reads(output)['idx_nml'].start_index,
+                         {'x': [0]})
+
+    def test_card_layout_per_group_spec(self):
+        # The work order may also map group names to per-group specs.
+        test_nml = f90nml.Namelist(OrderedDict([
+            ('neg_nml', {'x': [-0.0, -0.0]}),
+            ('free_nml', {'y': 1.5}),
+        ]))
+        test_nml.card_layout = {
+            'neg_nml': {
+                'cards': [{'content': '    x ='}, 4, 4],
+                'variables': {'x': {'windows': [0, 1],
+                                    'header': 'registered'}},
+                'float_formats': ['#.0f'],
+                'allow_repeat': True,
+            },
+        }
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&neg_nml\n    x =\n-0.,\n-0.,\n/\n'
+                         '\n&free_nml\n    y = 1.5\n/\n')
+
+    def test_card_layout_infeasible_fallback(self):
+        # If nothing fits, report the card and leftover values, and keep
+        # the standard output.
+        test_nml = f90nml.Namelist({'over_nml': {'x': [1.0, 2.0, 3.0]}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    x ='}, 4, 4],
+            'variables': {'x': {'windows': [0, 1], 'header': 'registered'}},
+            'float_formats': ['.1f'],
+        }
+        with self.assertWarns(UserWarning) as ctx:
+            output = self.card_layout_str(test_nml)
+        self.assertIn('card 3', str(ctx.warning))
+        self.assertIn('3.0', str(ctx.warning))
+        self.assertEqual(output, '&over_nml\n    x = 1.0, 2.0, 3.0\n/\n')
+
+        # The engine also reports the details directly
+        from f90nml import cardpack
+        with self.assertRaises(cardpack.CardLayoutError) as ctx:
+            cardpack.layout_group(test_nml, 'over_nml',
+                                  test_nml['over_nml'],
+                                  test_nml.card_layout)
+        self.assertEqual(ctx.exception.card, 3)
+        self.assertEqual(ctx.exception.variable, 'x')
+        self.assertEqual(ctx.exception.values, [3.0])
+
+    def test_card_layout_verification_fallback(self):
+        # A registered header which does not match the variable fails
+        # the re-read check, and the standard output is kept.
+        test_nml = f90nml.Namelist({'chk_nml': {'x': [1.0, 2.0]}})
+        test_nml.card_layout = {
+            'cards': [{'content': '    y ='}, {'width': 8}],
+            'variables': {'x': {'windows': [0], 'header': 'registered'}},
+            'float_formats': ['.1f'],
+        }
+        with self.assertWarns(UserWarning):
+            output = self.card_layout_str(test_nml)
+        self.assertEqual(output, '&chk_nml\n    x = 1.0, 2.0\n/\n')
+
+    def test_card_layout_disabled(self):
+        # Without a work order the standard output is used.
+        test_nml = f90nml.Namelist({'plain_nml': {'x': [-0.0, -0.0]}})
+        self.assertIsNone(test_nml.card_layout)
+        self.assertEqual(self.card_layout_str(test_nml),
+                         '&plain_nml\n    x = -0.0, -0.0\n/\n')
+
+        self.assertRaises(TypeError, setattr, test_nml, 'card_layout', 123)
+
+    def test_complex_negative_imag(self):
+        # Complex values with a negative imaginary part parse as complex
+        test_nml = f90nml.reads('&cplx_nml z = (1.0, -0.0) /\n')
+        self.assertEqual(test_nml['cplx_nml']['z'], complex(1.0, -0.0))
+        self.assertEqual(
+            math.copysign(1, test_nml['cplx_nml']['z'].imag), -1.0)
+
     def test_logical_repr(self):
         parser = f90nml.Parser()
         parser.strict_logical = False

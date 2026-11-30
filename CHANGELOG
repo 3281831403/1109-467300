@@ -1,4 +1,21 @@
 1.5:
+    - Property: card_layout.  An opt-in fixed-card "work order" for the
+      namelist writer.  Each card declares a writable range or fixed
+      (already registered) content, each variable declares the windows it
+      may appear in, and the reader's accepted float formats are given in
+      preference order.  Values keep their original order and subscripts,
+      cards break only after a complete value or repeat item (commas
+      included), and complex items never span cards.  The layout with the
+      fewest assignment characters is chosen, with ties broken by the
+      work order's format and window order, and the result is verified by
+      re-reading it and comparing value bit patterns, real and imaginary
+      parts, and subscripts.  If no layout fits, a warning reports the
+      card and remaining values and the standard output is written.
+
+    - Bugfix: Complex values with a negative or signed imaginary part,
+      such as ``(1.0, -0.0)``, now parse as complex values instead of
+      strings.
+
     - The scanner is now a more formally constructed DFA.  This has led to
       several internal changes.
       - Whitespace is now tokenized, rather than discarded.

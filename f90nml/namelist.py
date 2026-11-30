@@ -13,6 +13,9 @@ import itertools
 import numbers
 import os
 import platform
+import warnings
+
+from f90nml import cardpack
 try:
     from StringIO import StringIO   # Python 2.x
 except ImportError:
@@ -147,6 +150,7 @@ class Namelist(OrderedDict):
         self._assign_spacing = True
         self._repeat_counter = False
         self._split_strings = False
+        self._card_layout = None
 
         # Namelist group spacing flag
         self._newline = False
@@ -524,6 +528,62 @@ class Namelist(OrderedDict):
         self._split_strings = value
 
     @property
+    def card_layout(self):
+        """Set a fixed-card work order for the namelist output.
+
+        :type: ``dict``, ``None``
+        :default: ``None``
+
+        When set, each namelist group is laid out on the work order's
+        cards instead of the standard line wrapping.  The work order is a
+        dict with the following keys:
+
+        ``cards``
+            Ordered list of cards.  ``{'content': '    x ='}`` denotes a
+            fixed card emitted verbatim (e.g. a registered assignment
+            beginning), and ``{'width': 4}`` or
+            ``{'width': 4, 'start': 0}`` denotes a writable window which
+            accepts assignment text.  A plain integer ``n`` is shorthand
+            for ``{'width': n}``.
+        ``variables``
+            Map of variable name to the windows it may appear in, e.g.
+            ``{'x': [0, 1]}`` or
+            ``{'x': {'windows': [0, 1], 'header': 'registered'}}``.
+            Window indices count the writable windows in order.  A
+            ``registered`` header is already provided by a fixed card; an
+            ``inline`` header (the default) is written into the windows.
+        ``float_formats``
+            Float formats accepted by the reader, as Python format spec
+            strings in the work order's preference order.
+        ``allow_repeat``
+            Permit repeat assignments such as ``2*-0.``
+            (default ``False``).
+
+        Alternatively, the dict may map group names to per-group work
+        orders; groups without an entry use the standard output.
+
+        Values keep their original variable order and subscripts, cards
+        break only after a complete value or repeat item (commas
+        included), and complex items never span cards.  The layout with
+        the fewest assignment characters wins; ties are broken by the
+        work order's format and window order.  The result is verified by
+        re-reading it and comparing value bit patterns, real and
+        imaginary parts, and subscripts.  If no layout fits or
+        verification fails, a warning reports the card and the remaining
+        values, and the standard output is written instead.
+
+        When ``None`` (the default), the standard output is used.
+        """
+        return self._card_layout
+
+    @card_layout.setter
+    def card_layout(self, value):
+        """Validate and set the card layout work order."""
+        if value is not None and not isinstance(value, dict):
+            raise TypeError('card_layout must be a dict or None.')
+        self._card_layout = value
+
+    @property
     def start_index(self):
         """Set the starting index for each vector in the namelist.
 
@@ -764,7 +824,40 @@ class Namelist(OrderedDict):
             sel = self
 
         for grp_name, grp_vars in sel.items():
-            self._write_nmlgrp(grp_name, grp_vars, nml_file, sort)
+            spec = self._card_layout_spec(grp_name)
+            if spec is None:
+                self._write_nmlgrp(grp_name, grp_vars, nml_file, sort)
+                continue
+
+            try:
+                lines = cardpack.layout_group(self, grp_name, grp_vars, spec)
+            except cardpack.CardLayoutError as err:
+                warnings.warn('{0}; writing standard layout'.format(err))
+                self._write_nmlgrp(grp_name, grp_vars, nml_file, sort)
+            else:
+                self._write_card_grp(grp_name, lines, nml_file)
+
+    def _card_layout_spec(self, grp_name):
+        """Return the card layout work order for a group, if any."""
+        if not self._card_layout:
+            return None
+        if 'cards' in self._card_layout:
+            return self._card_layout
+        return self._card_layout.get(str(grp_name).lower())
+
+    def _write_card_grp(self, grp_name, lines, nml_file):
+        """Write a namelist group laid out on fixed cards."""
+        if self._newline:
+            print(file=nml_file)
+        self._newline = True
+
+        if self.uppercase:
+            grp_name = str(grp_name).upper()
+
+        print('&{0}'.format(grp_name), file=nml_file)
+        for line in lines:
+            print(line, file=nml_file)
+        print('/', file=nml_file)
 
     def _write_nmlgrp(self, grp_name, grp_vars, nml_file, sort=False):
         """Write namelist group to target file."""

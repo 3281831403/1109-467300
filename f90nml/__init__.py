@@ -4,6 +4,7 @@
 :license: Apache License, Version 2.0, see LICENSE for details.
 """
 from f90nml.namelist import Namelist
+from f90nml.cardpack import CardLayoutError
 from f90nml.parser import Parser
 from f90nml.version import __version__
 
