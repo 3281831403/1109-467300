@@ -217,6 +217,38 @@ class TokenList(T.List[Token]):
 
         return tokens
 
+    def projectivize(self, approvals: T.Any = None) -> T.Any:
+        from conllu.projective import projectivize
+
+        return projectivize(self, approvals)
+
+    make_projective = projectivize
+    to_projective = projectivize
+    training_view = projectivize
+    projectivize_sentence = projectivize
+
+    def restore(self, record: T.Any) -> 'TokenList':
+        from conllu.projective import restore
+
+        return restore(self, record)
+
+    restore_heads = restore
+
+    def is_projective(self) -> bool:
+        from conllu.projective import is_projective
+
+        return is_projective(self)
+
+    projectivity_check = is_projective
+    check_projectivity = is_projective
+
+    def non_projective_edges(self) -> T.Any:
+        from conllu.projective import non_projective_edges
+
+        return non_projective_edges(self)
+
+    blocking_edges = non_projective_edges
+
 
 _T = T.TypeVar("_T")
 def traverse_dict(obj: T.Mapping[str, _T], query: str) -> T.Optional[_T]:

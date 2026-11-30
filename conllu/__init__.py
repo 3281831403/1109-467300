@@ -5,11 +5,20 @@ from conllu.models import Metadata, SentenceGenerator, SentenceList, Token, Toke
 from conllu.parser import (
     DEFAULT_FIELDS, _FieldParserType, _MetadataParserType, parse_sentences, parse_token_and_metadata,
 )
+from conllu.projective import (
+    Edge, HeadChange, OriginalHeads, ProjectivizationResult, basic_head_sequence, check_projectivity,
+    head_sequence, is_projective, non_projective_edges, projectivize, projectivize_sentence, restore,
+    restore_heads, training_view,
+)
 
 __all__ = [
     "parse", "parse_incr", "parse_tree", "parse_tree_incr",
     "SentenceGenerator", "SentenceList", "TokenList", "TokenTree", "Token", "Metadata",
     "parse_sentences", "parse_token_and_metadata",
+    "projectivize", "projectivize_sentence", "training_view", "restore",
+    "restore_heads", "is_projective", "check_projectivity", "non_projective_edges",
+    "basic_head_sequence", "head_sequence",
+    "ProjectivizationResult", "OriginalHeads", "HeadChange", "Edge",
 ]
 
 def parse(data: str, fields: T.Optional[T.Sequence[str]] = None,

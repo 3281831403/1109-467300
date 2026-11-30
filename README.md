@@ -336,6 +336,67 @@ If you want to write it back to a file, you can use something like this:
 ...     f.writelines([sentence.serialize() + "\n" for sentence in sentences])
 ```
 
+## Build a projective training view with reversible heads
+
+Some training pipelines can only consume projective dependency trees. `projectivize()`
+attaches each word only to an approved ancestor from the original tree, changes as few
+basic `HEAD` values as possible, and keeps a record so the original tree can be restored.
+Word order, roots, multiword range rows, empty nodes and enhanced dependencies are left
+alone. `parse()` and friends are unchanged and still read original files.
+
+```python
+>>> from conllu import parse, projectivize, restore
+>>> data = """
+... # sent_id = six
+... 1   a   a   X   _   _   6   dep    _   _
+... 2   b   b   X   _   _   1   dep    _   _
+... 3   c   c   X   _   _   1   dep    _   _
+... 4   d   d   X   _   _   2   dep    _   _
+... 5   e   e   X   _   _   1   dep    _   _
+... 6   f   f   X   _   _   0   root   _   _
+... """
+>>> sentence = parse(data)[0]
+>>> result = projectivize(sentence, {3: [6], 4: [1]})
+>>> result.ok
+True
+>>> result.changes
+[HeadChange(dependent=4, old_head=2, new_head=1)]
+>>> [token["head"] for token in result.training if isinstance(token["id"], int)]
+[6, 1, 1, 1, 1, 0]
+```
+
+Both words 3 and 4 are approved for reattachment, but only word 4 needs to move: moving
+word 3 alone would only shift the crossing to the other side. Withdrawing word 4's
+approval blocks the sentence; no training copy is produced, while the original sentence
+and the basic edges that stand in the way are still available.
+
+```python
+>>> blocked = projectivize(sentence, {3: [6]})
+>>> blocked.ok
+False
+>>> blocked.training is None
+True
+>>> blocked.blocking_edges
+[Edge(dependent=3, head=1), Edge(dependent=4, head=2)]
+```
+
+When two repair schemes change the same number of edges, the one with the smaller total
+number of levels lifted along the original ancestor path wins; a remaining tie is settled
+by the new `HEAD` sequence in word order. The result carries the full original head record,
+and `restore()` puts the original six values back after a training copy has been reopened
+with the normal parser.
+
+```python
+>>> reopened = parse(result.training.serialize())[0]
+>>> [token["head"] for token in restore(reopened, result.record) if isinstance(token["id"], int)]
+[6, 1, 1, 2, 1, 0]
+>>> result.record
+{1: 6, 2: 1, 3: 1, 4: 2, 5: 1, 6: 0}
+```
+
+The result also exposes `is_projective()` on any `TokenList` to check the read-back
+condition, and `non_projective_edges()` to list edges involved in a crossing.
+
 ## Customizing parsing to handle strange variations of CoNLL-U
 
 Far from all CoNLL-U files found in the wild follow the CoNLL-U format specification. CoNLL-U tries to parse even files that are malformed according to the specification, but sometimes that doesn't work. For those situations you can change how conllu parses your files.
