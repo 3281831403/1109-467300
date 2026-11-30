@@ -1,0 +1,54 @@
+{
+  "caller_parameters": {
+    "strict": true,
+    "optionxform": "str.lower",
+    "interpolation": "ExtendedInterpolation",
+    "same_parser_for_all_pieces": true
+  },
+  "minimum_pieces": 2,
+  "whole_volume_error": "DuplicateOptionError: While reading from 'source.ini' [line  4]: option 'path' in section 'pump' already exists",
+  "cut": {
+    "before_source_line": 4,
+    "section": "pump",
+    "option_raw_key": "path",
+    "occurrence": 2
+  },
+  "pieces": [
+    {
+      "file": "piece-01.ini",
+      "source_lines": [
+        1,
+        2,
+        3
+      ],
+      "added_header": null
+    },
+    {
+      "file": "piece-02.ini",
+      "source_lines": [
+        4,
+        5,
+        6
+      ],
+      "added_header": {
+        "text": "[pump]",
+        "repeats_source_line": 1
+      }
+    }
+  ],
+  "readings_after_piece": [
+    {
+      "file": "piece-01.ini",
+      "values": {
+        "pump.path": "in\nnorth"
+      }
+    },
+    {
+      "file": "piece-02.ini",
+      "values": {
+        "pump.path": "retry\neast",
+        "pump.archive": "retry\neast"
+      }
+    }
+  ]
+}

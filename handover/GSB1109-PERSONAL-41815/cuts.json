@@ -1,0 +1,107 @@
+[
+  {
+    "variant": "core: cut before north (line 3), no added header",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "[pump]\nPath = in\n",
+        "values": {
+          "pump.path": "in"
+        }
+      },
+      {
+        "piece": 2,
+        "text": "    north\npath = retry\n    east\narchive = ${pump:path}\n",
+        "error": "MissingSectionHeaderError: File contains no section headers. | file: 'piece-2', line: 1 | '    north\\n'"
+      }
+    ]
+  },
+  {
+    "variant": "core: cut before north (line 3), added [pump]",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "[pump]\nPath = in\n",
+        "values": {
+          "pump.path": "in"
+        }
+      },
+      {
+        "piece": 2,
+        "text": "[pump]\n    north\npath = retry\n    east\narchive = ${pump:path}\n",
+        "error": "ParsingError: Source contains parsing errors: 'piece-2' | \t[line  2]: '    north\\n'"
+      }
+    ]
+  },
+  {
+    "variant": "core: cut before second path (line 4), added [pump]",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "[pump]\nPath = in\n    north\n",
+        "values": {
+          "pump.path": "in\nnorth"
+        }
+      },
+      {
+        "piece": 2,
+        "text": "[pump]\npath = retry\n    east\narchive = ${pump:path}\n",
+        "values": {
+          "pump.path": "retry\neast",
+          "pump.archive": "retry\neast"
+        }
+      }
+    ]
+  },
+  {
+    "variant": "core: whole volume",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "[pump]\nPath = in\n    north\npath = retry\n    east\narchive = ${pump:path}\n",
+        "error": "DuplicateOptionError: While reading from 'piece-1' [line  4]: option 'path' in section 'pump' already exists"
+      }
+    ]
+  },
+  {
+    "variant": "extended: cut before second path (line 10), no added header",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "# collected by shift A\n[dock]\npath = west\n    berth\n\n# pump manifest\n[pump]\nPath = in\n    north\n",
+        "values": {
+          "dock.path": "west\nberth",
+          "pump.path": "in\nnorth"
+        }
+      },
+      {
+        "piece": 2,
+        "text": "path = retry\n    east\narchive = ${pump:path}\n\n[log]\nsource = ${dock:path}\n",
+        "error": "MissingSectionHeaderError: File contains no section headers. | file: 'piece-2', line: 1 | 'path = retry\\n'"
+      }
+    ]
+  },
+  {
+    "variant": "extended: cut before second path (line 10), added [pump]",
+    "pieces": [
+      {
+        "piece": 1,
+        "text": "# collected by shift A\n[dock]\npath = west\n    berth\n\n# pump manifest\n[pump]\nPath = in\n    north\n",
+        "values": {
+          "dock.path": "west\nberth",
+          "pump.path": "in\nnorth"
+        }
+      },
+      {
+        "piece": 2,
+        "text": "[pump]\npath = retry\n    east\narchive = ${pump:path}\n\n[log]\nsource = ${dock:path}\n",
+        "values": {
+          "dock.path": "west\nberth",
+          "pump.path": "retry\neast",
+          "pump.archive": "retry\neast",
+          "log.source": "west\nberth"
+        }
+      }
+    ]
+  }
+]
