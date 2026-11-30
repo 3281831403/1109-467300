@@ -1,4 +1,5 @@
 import os.path
+import json
 
 from click.testing import CliRunner
 import pytest
@@ -43,3 +44,29 @@ def test_cli_roundtrip(props_json):
     assert result.exit_code == 0
     assert "@context" in result.output
     assert result.output.count("Feature") == 6
+
+
+def test_cli_sidecar_roundtrip(tmpdir):
+    source = {
+        'type': 'GeometryCollection',
+        'geometries': [
+            {'type': 'LineString', 'coordinates': [[0, 0], [1, 1]]},
+            {'type': 'LineString', 'coordinates': [[0, 0, 0], [1, 1, 3]]},
+        ],
+    }
+    sidecar = str(tmpdir.join('heights.json'))
+    runner = CliRunner()
+    result = runner.invoke(cli, ['encode', '--sidecar', sidecar],
+                           input=json.dumps(source))
+    assert result.exit_code == 0
+    pbf = result.stdout_bytes
+
+    legacy = runner.invoke(cli, ['decode'], input=pbf)
+    assert legacy.exit_code == 0
+    assert json.loads(legacy.output)['geometries'][1]['coordinates'] == [
+        [0.0, 0.0], [1.0, 1.0]]
+
+    restored = runner.invoke(cli, ['decode', '--sidecar', sidecar], input=pbf)
+    assert restored.exit_code == 0
+    assert json.loads(restored.output)['geometries'][1]['coordinates'] == [
+        [0.0, 0.0, 0], [1.0, 1.0, 3]]

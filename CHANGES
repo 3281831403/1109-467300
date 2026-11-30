@@ -1,6 +1,15 @@
 Changes
 =======
 
+Unreleased
+----------
+- Add optional height sidecars for mixed 2D/3D delivery.  The main Geobuf
+  payload stays plain 2D for legacy decoders; heights are keyed structurally
+  (feature occurrence, geometry child, ring/line, vertex) and restore without
+  treating missing Z as a measured zero.
+- Report ring-closure height conflicts and height-localization failures with
+  the actual feature, child, and ring/line.
+
 2.0.1 (2026-01-20)
 ------------------
 - Fix decoding of geobuf data encoded by the JS library where dimensions field is unset (#59)

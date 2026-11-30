@@ -7,6 +7,7 @@ from typing import Mapping
 import six
 
 from . import geobuf_pb2
+from .sidecar import build_sidecar
 
 
 class Encoder:
@@ -28,9 +29,14 @@ class Encoder:
         self.e: int = pow(10, self.precision)
         self.keys = collections.OrderedDict()
 
-    def encode(self, data_json: Mapping, precision: int = 6, dim: int = 2):
+    def encode(self, data_json: Mapping, precision: int = 6, dim: int = 2,
+               sidecar: bool = False):
         obj = self.json = data_json
         data = self.data = geobuf_pb2.Data()
+        if sidecar:
+            # The interoperable payload is deliberately always 2D.  Anything
+            # beyond X/Y is delivered in the accompanying height sidecar.
+            dim = 2
         data.dimensions = dim
         data.precision = precision
 
@@ -47,7 +53,15 @@ class Encoder:
         else:
             self.encode_geometry(data.geometry, obj)
 
-        return data.SerializeToString()
+        pbf = data.SerializeToString()
+
+        if sidecar:
+            from .decode import Decoder
+            decoded_2d = Decoder().decode(pbf)
+            return pbf, build_sidecar(obj, decoded_2d,
+                                      precision=precision).dumps()
+
+        return pbf
 
     def encode_feature_collection(self, feature_collection, feature_collection_json):
         self.encode_custom_properties(feature_collection, feature_collection_json, ('type', 'features'))
@@ -147,7 +161,7 @@ class Encoder:
         coords.append(int(round(coord * self.e)))
 
     def add_point(self, coords, point):
-        for x in point:
+        for x in point[:self.dim]:
             self.add_coord(coords, x)
 
     def add_line(self, coords, points, is_closed=False):

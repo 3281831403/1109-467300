@@ -15,7 +15,7 @@ class Decoder:
         self.e: int = 1
         self.dim: int = 2
 
-    def decode(self, data_str: bytes):
+    def decode(self, data_str: bytes, sidecar=None):
 
         data = self.data = geobuf_pb2.Data()
         data.ParseFromString(data_str)
@@ -26,11 +26,19 @@ class Decoder:
         data_type = data.WhichOneof('data_type')
 
         if data_type == 'feature_collection':
-            return self.decode_feature_collection(data.feature_collection)
+            result = self.decode_feature_collection(data.feature_collection)
         elif data_type == 'feature':
-            return self.decode_feature(data.feature)
+            result = self.decode_feature(data.feature)
         elif data_type == 'geometry':
-            return self.decode_geometry(data.geometry)
+            result = self.decode_geometry(data.geometry)
+        else:
+            result = None
+
+        if sidecar is not None:
+            from .sidecar import apply_sidecar
+            result = apply_sidecar(result, sidecar)
+
+        return result
 
     def decode_feature_collection(self, feature_collection):
         obj = {'type': 'FeatureCollection', 'features': []}
