@@ -10,6 +10,7 @@ __version__ = '0.12.0.dev1'
 # Datatest Core API (__all__ property defined in submodules)
 from .validation import *   # Validation error and functions.
 from .differences import *  # Difference classes.
+from .chunkedorder import *  # Chunked order validation.
 from .acceptances import accepted
 from ._vendor.predicate import Predicate
 

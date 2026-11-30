@@ -52,6 +52,37 @@ Validation
 .. autofunction:: valid
 
 
+Chunked Sequence Order
+======================
+
+Long sequences can be validated without loading every value into
+memory by describing their volumes with a :class:`Manifest` and
+reading values through a :class:`ChunkedSequence`.
+
+.. autoclass:: Manifest
+    .. autoattribute:: keys
+    .. autoattribute:: total_length
+
+.. autoclass:: Volume
+
+.. autoclass:: ChunkedSequence
+
+.. autofunction:: order_chunks
+
+.. autoclass:: ChunkedOrderResult
+    .. automethod:: for_chunk
+    .. automethod:: by_volume
+    .. automethod:: location
+    .. automethod:: volumes_for
+
+.. autoclass:: ChunkLocation
+    .. autoattribute:: kind
+    .. autoattribute:: volume
+    .. autoattribute:: position
+    .. autoattribute:: before
+    .. autoattribute:: after
+
+
 .. autoexception:: ValidationError
 
     .. autoattribute:: differences

@@ -15,6 +15,9 @@ from ._compatibility.functools import partial
 from .differences import BaseDifference
 from ._normalize import normalize
 from . import requirements
+from .chunkedorder import ChunkedSequence
+from .chunkedorder import Manifest
+from .chunkedorder import order_chunks
 from ._utils import BaseElement
 from ._utils import IterItems
 from ._utils import exhaustible
@@ -662,7 +665,7 @@ class ValidateType(object):
         __tracebackhide__ = _pytest_tracebackhide
         self(data, requirements.RequiredUnique(), msg=msg)
 
-    def order(self, data, requirement, msg=None):
+    def order(self, data, requirement, msg=None, loader=None, manifest=None):
         r"""Check that elements in *data* match the relative order of
         elements in *requirement*:
 
@@ -722,6 +725,14 @@ class ValidateType(object):
         their index positions are different.
         """
         __tracebackhide__ = _pytest_tracebackhide
+
+        if isinstance(data, ChunkedSequence) or isinstance(data, Manifest) \
+                or manifest is not None:
+            result = order_chunks(data, requirement, loader=loader,
+                                  manifest=manifest)
+            if result:
+                raise ValidationError(result, msg or 'does not match required order')
+            return
 
         requirement = normalize(requirement, lazy_evaluation=False, default_type=list)
 

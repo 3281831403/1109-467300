@@ -142,6 +142,56 @@ relative order produces only one difference:
     ]
 
 
+Checking Order Across Volumes
+-----------------------------
+
+Long sequences are often stored as many small, read-only volumes.
+Loading every volume into one list can be impractical. A
+:class:`Manifest` records the fixed volume order and each volume's
+length, and a :class:`ChunkedSequence` reads values from the volume
+that holds them:
+
+.. code-block:: python
+
+    from datatest import Manifest, ChunkedSequence, validate
+
+    manifest = Manifest([
+        ('volume-1', 2),
+        ('volume-2', 2),
+    ])
+
+    def read(volume, position):
+        """Open volume and return value at original position."""
+        return open_volume(volume).read(position)
+
+    data = ChunkedSequence(manifest, read)
+    validate.order(data, ['A', 'B', 'C', 'D'])
+
+The reader is called as ``read(volume, position)``; it may instead
+accept only ``position`` or accept ``(volume, position, volume_object)``.
+
+Validation always uses the complete sequence, so the differences are
+the same ``Missing`` and ``Extra`` objects---with the same global
+indexes---that :meth:`validate.order` produces for a single list. To
+look at just one volume, query the differences returned by
+:func:`order_chunks`:
+
+.. code-block:: python
+
+    from datatest import order_chunks
+
+    result = order_chunks(data, requirement)
+    result.for_chunk('volume-2')       # Differences owned by volume-2.
+    result.by_volume()                 # Every volume's differences.
+    result.location(result[0])         # Seam or interior position.
+
+For a ``Missing`` difference, ``location().kind`` is ``'seam'`` when its
+insertion point is at a volume boundary and ``'interior'`` when it is
+inside a volume.
+
+Ordinary, one-off sequences should continue to use :meth:`validate.order`.
+
+
 .. rubric:: Footnotes
 
 .. [1] The validate() function will check *data* by index position when the
