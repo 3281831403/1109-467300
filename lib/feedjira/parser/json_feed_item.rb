@@ -25,6 +25,10 @@ module Feedjira
         @categories = json.fetch("tags", [])
       end
 
+      def attachments
+        parse_attachments(json.fetch("attachments", []))
+      end
+
       private
 
       def parse_published(date_published)
@@ -45,6 +49,19 @@ module Feedjira
         return content_html unless content_html.nil?
 
         content_text
+      end
+
+      def parse_attachments(items)
+        items.map do |item|
+          Attachment.new(
+            url: item.fetch("url", nil),
+            length: item.fetch("size_in_bytes", nil),
+            duration: item.fetch("duration_in_seconds", nil),
+            language: item.fetch("language", nil),
+            mime_type: item.fetch("mime_type", nil),
+            title: item.fetch("title", nil)
+          )
+        end
       end
 
       def author_name(author_obj)

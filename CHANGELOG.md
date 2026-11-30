@@ -1,5 +1,12 @@
 # Feedjira Changelog
 
+## Unreleased
+
+* Expose `attachments` on RSS/iTunes and JSON Feed entries, keeping literal
+  lengths, durations and languages (an explicit zero stays zero)
+* Add `Feedjira::AttachmentLedger` to reconcile attachments against signed
+  local release materials without re-fetching media links
+
 ## 4.0.4
 
 * Detect Atom feeds that declare the iTunes namespace as Atom, not ITunesRSS (#584)

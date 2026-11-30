@@ -108,6 +108,58 @@ Feedjira.configure do |config|
 end
 ```
 
+## Attachment reconciliation
+
+Feeds can repeat the same media URL across days, and a JSON Feed backfill may
+fail to keep the publication version. Comparing attachments by URL alone would
+then copy a duration or language from one day onto another. The attachment
+ledger reconciles parsed attachments with locally kept publication materials
+instead, without fetching any link.
+
+Every parsed entry exposes its media as `attachments`:
+
+```ruby
+feed = Feedjira.parse(rss_xml)
+feed.entries.first.attachments
+# => [#<Feedjira::Parser::Attachment url="https://media.example.test/r1/track"
+#      length="120" duration="31:00" language=nil mime_type="audio/mpeg">]
+```
+
+Values stay in their literal form: RSS enclosure attributes stay strings, JSON
+Feed numbers stay numbers, a missing value is `nil`, and an explicit `0` stays
+`0`. The legacy `enclosure_url`, `enclosure_length`, `enclosure_type` and
+`image` accessors keep working.
+
+Materials live in a directory as signed JSON, with the HMAC key in a `key`
+file: `releases.json` (original publication register), `pages.json` (page
+declarations and occurrences), `candidates.json` (per-occurrence version
+candidates), `evidence.json` (signed claims that one occurrence is one
+release) and `handoffs.json` (signed notes that two occurrences are copies of
+one original). `Feedjira::AttachmentLedger::MaterialWriter` can seed one, and
+`Feedjira::AttachmentLedger.load(dir)` re-opens it.
+
+```ruby
+ledger = Feedjira::AttachmentLedger.load("materials")
+ledger.observe_feed(Feedjira.parse(rss_xml), page_id: "rss-archive")
+ledger.observe_feed(Feedjira::Parser::JSONFeed.parse(json), page_id: "json-day-1")
+
+report = ledger.report
+report.release_for("json-day-1", "X")   # agreed release, or nil while ambiguous
+report.candidates_for("json-day-1", "X") # every still-possible release
+report.fields("json-day-1", "X")         # literal fields the page declared
+report.trace("r1")                       # field-level page/occurrence/evidence
+report.confirmed                         # occurrences every reading agrees on
+report.pending                           # occurrences still under review
+report.alternatives                       # whole-page readings, at most two
+```
+
+The solver works globally: a page's declaration that several occurrences come
+from different originals, a signed handoff that two occurrences are the same
+original, and all signed evidence are solved together. Withdrawing one signed
+claim reopens every coupled occurrence, and a report never commits two
+different readings of the same occurrence. Signed material is verified on load;
+tampering raises `Feedjira::AttachmentLedger::InvalidSignature`.
+
 ## Contributing
 
 Bug reports and pull requests are welcome on GitHub at

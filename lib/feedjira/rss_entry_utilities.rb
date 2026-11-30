@@ -33,7 +33,8 @@ module Feedjira
 
         element :"media:thumbnail", as: :image, value: :url
         element :"media:content", as: :image, value: :url
-        element :enclosure, as: :image, value: :url
+        elements :enclosure, as: :raw_enclosures, class: Feedjira::Parser::Enclosure
+        private :raw_enclosures
 
         element :comments
 
@@ -51,6 +52,45 @@ module Feedjira
 
     def id
       entry_id || @dc_identifier || @url
+    end
+
+    def image
+      @image || enclosure_url
+    end
+
+    def attachments
+      raw_enclosures.map do |enclosure|
+        Feedjira::Parser::Attachment.new(
+          url: enclosure.url,
+          length: enclosure.length,
+          mime_type: enclosure.mime_type,
+          title: enclosure.title,
+          duration: attachment_duration
+        )
+      end
+    end
+
+    def enclosure_url
+      enclosure_fields[:url]
+    end
+
+    def enclosure_length
+      enclosure_fields[:length]
+    end
+
+    def enclosure_type
+      enclosure_fields[:mime_type]
+    end
+
+    private
+
+    def enclosure_fields
+      first_enclosure = raw_enclosures.first
+      first_enclosure ? first_enclosure.to_h : {}
+    end
+
+    def attachment_duration
+      respond_to?(:itunes_duration) ? itunes_duration : nil
     end
   end
 end

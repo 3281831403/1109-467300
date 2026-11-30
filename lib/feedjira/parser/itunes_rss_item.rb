@@ -9,8 +9,6 @@ module Feedjira
       include FeedEntryUtilities
       include RSSEntryUtilities
 
-      sax_config.top_level_elements["enclosure"].clear
-
       # If author is not present use author tag on the item
       element :"itunes:author", as: :itunes_author
       element :"itunes:block", as: :itunes_block
@@ -28,9 +26,6 @@ module Feedjira
 
       # If summary is not present, use the description tag
       element :"itunes:summary", as: :itunes_summary
-      element :enclosure, value: :length, as: :enclosure_length
-      element :enclosure, value: :type, as: :enclosure_type
-      element :enclosure, value: :url, as: :enclosure_url
       elements "psc:chapter", as: :raw_chapters, class: Feedjira::Parser::PodloveChapter
 
       # Podlove requires clients to re-order by start time in the

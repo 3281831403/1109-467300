@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0">
+  <channel>
+    <title>Tracks</title>
+    <link>https://example.test/show</link>
+    <language>en</language>
+    <item>
+      <title>First cut</title>
+      <guid>https://example.test/episodes/1</guid>
+      <pubDate>Mon, 17 Nov 2025 09:00:00 GMT</pubDate>
+      <itunes:duration>31:00</itunes:duration>
+      <enclosure url="https://media.example.test/r1/track" length="120" type="audio/mpeg" />
+    </item>
+    <item>
+      <title>Second cut</title>
+      <guid>https://example.test/episodes/2</guid>
+      <pubDate>Tue, 18 Nov 2025 09:00:00 GMT</pubDate>
+      <itunes:duration>44:00</itunes:duration>
+      <enclosure url="https://media.example.test/r2/track" length="150" type="audio/mpeg" />
+    </item>
+  </channel>
+</rss>

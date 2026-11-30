@@ -17,6 +17,8 @@ require_relative "feedjira/rss_entry_utilities"
 require_relative "feedjira/atom_entry_utilities"
 require_relative "feedjira/parser"
 require_relative "feedjira/parser/globally_unique_identifier"
+require_relative "feedjira/parser/attachment"
+require_relative "feedjira/parser/enclosure"
 require_relative "feedjira/parser/rss_entry"
 require_relative "feedjira/parser/rss_image"
 require_relative "feedjira/parser/rss"
@@ -42,6 +44,7 @@ require_relative "feedjira/parser/atom_youtube_entry"
 require_relative "feedjira/parser/atom_youtube"
 require_relative "feedjira/parser/json_feed"
 require_relative "feedjira/parser/json_feed_item"
+require_relative "feedjira/attachment_ledger"
 
 # Feedjira
 module Feedjira
