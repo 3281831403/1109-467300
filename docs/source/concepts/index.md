@@ -16,6 +16,7 @@ Persisted Run Inspection <run-status>
 MCP Server Integration <mcp>
 SLURM integration <slurm>
 Resource Management <resource-management>
+Node-Local Scheduling <node-local-scheduling>
 Function Chaining Helper <chaining>
 Simplifying Pipelines <simplifying-pipelines>
 Adaptive integration <adaptive-integration>
@@ -52,6 +53,7 @@ Below are the key concepts discussed in this section. Click on any topic to lear
 - **[Persisted Run Inspection](./run-status):** Inspect run folders from disk, list recent runs, and watch live async runs from the terminal.
 - **[SLURM Integration](./slurm):** Submit pipeline.map calls to SLURM clusters with `pipefunc` and [`adaptive-scheduler`](https://adaptive-scheduler.readthedocs.io/en/latest/).
 - **[Resource Management](./resource-management):** Specify and dynamically allocate resources (CPU, memory, GPU) for individual functions.
+- **[Node-Local Scheduling](./node-local-scheduling):** Schedule batches whose intermediates live on specific nodes' local disks, with capacity limits and reference lifetimes.
 - **[Function Chaining Helper](./chaining):** Connect functions linearly with the `chain` helper for simple data flow pipelines.
 - **[Simplifying Pipelines](./simplifying-pipelines):** Merge nodes with `simplified_pipeline` and `NestedPipeFunc`. Understand the trade-offs.
 - **[Adaptive Integration](./adaptive-integration):** Optimize parameter space exploration with `adaptive` library integration.

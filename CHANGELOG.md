@@ -5,6 +5,15 @@ If it is out of date, please run
 
 GITHUB_TOKEN=$(gh auth token) uv run .github/generate-release-notes.py
 
+## Unreleased
+
+### ✨ Enhancements
+
+- Add node-local scheduling with per-node capacity, intermediate-file
+  locations, and reference-based release of local intermediates
+  (`pipefunc.map.LocalityScheduler`, `LocalityPlan`, and
+  `Pipeline.map(..., locality=...)`).
+
 ## v0.91.1 (2026-03-06)
 
 ### 🧹 Maintenance

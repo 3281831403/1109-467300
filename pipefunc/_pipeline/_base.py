@@ -37,6 +37,7 @@ from pipefunc._utils import (
 from pipefunc.cache import DiskCache, HybridCache, LRUCache, SimpleCache
 from pipefunc.exceptions import ErrorSnapshot, UnusedParametersError
 from pipefunc.lazy import _LazyFunction, task_graph
+from pipefunc.map._locality_pipeline import LocalityPlan, run_map_locality
 from pipefunc.map._mapspec import (
     MapSpec,
     mapspec_axes,
@@ -805,6 +806,7 @@ class Pipeline:
         return_results: bool = True,
         error_handling: Literal["raise", "continue"] = "raise",
         scheduling_strategy: Literal["generation", "eager"] = "generation",
+        locality: LocalityPlan | None = None,
     ) -> ResultDict:
         """Run a pipeline with `MapSpec` functions for given ``inputs``.
 
@@ -949,6 +951,14 @@ class Pipeline:
               by maximizing parallel execution, especially for complex dependency graphs
               with varied execution times.
 
+        locality
+            Optional :class:`~pipefunc.map._locality_pipeline.LocalityPlan` for
+            batches whose intermediate files live on local disks of specific
+            worker nodes.  When provided, scheduling accounts for node
+            capacities and intermediate-file lifetimes.  If the plan contains no
+            local intermediates, execution is delegated to the regular eager
+            implementation.
+
         See Also
         --------
         map_async
@@ -969,6 +979,28 @@ class Pipeline:
         else:  # pragma: no cover
             msg = f"Invalid scheduling type: {scheduling_strategy}"
             raise ValueError(msg)
+        if locality is not None:
+            return run_map_locality(
+                self,
+                inputs,
+                run_folder,
+                internal_shapes,
+                plan=locality,
+                output_names=output_names,
+                parallel=parallel,
+                executor=executor,
+                chunksizes=chunksizes,
+                storage=storage,
+                persist_memory=persist_memory,
+                cleanup=None,  # Already handled deprecation above
+                resume=resume,
+                resume_validation=resume_validation,
+                fixed_indices=fixed_indices,
+                auto_subpipeline=auto_subpipeline,
+                show_progress=show_progress,
+                return_results=return_results,
+                error_handling=error_handling,
+            )
         return run_map_func(
             self,
             inputs,
