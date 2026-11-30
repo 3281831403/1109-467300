@@ -37,6 +37,7 @@ py.install_sources(
     beancount/ops/find_prices.py
     beancount/ops/lifetimes.py
     beancount/ops/pad.py
+    beancount/ops/quote_requests.py
     beancount/ops/summarize.py
     beancount/ops/validation.py
     beancount/parser/__init__.py
@@ -139,6 +140,7 @@ py.install_sources('''
     beancount/ops/find_prices_test.py
     beancount/ops/lifetimes_test.py
     beancount/ops/pad_test.py
+    beancount/ops/quote_requests_test.py
     beancount/ops/summarize_test.py
     beancount/ops/validation_test.py
     beancount/parser/booking_full_test.py

@@ -27,6 +27,7 @@ Utilities for extracting specific subsets of data or metadata.
 - **`basicops.py`**: Contains basic filtering and aggregation tools, such as filtering entries by tag or link, and grouping entries.
 - **`find_prices.py`**: Analyzes transactions to determine which currencies require price fetching (e.g., currencies held at cost or converted).
 - **`lifetimes.py`**: Computes the time intervals during which specific commodities are held. This helps in optimizing price fetching by only querying prices for relevant periods.
+- **`quote_requests.py`**: Turns the missing prices derived from holding lifetimes into the cheapest set of vendor quote requests. It enumerates legal single-item and batch requests under each vendor's acceptance window, currency pairs, blacklist and closed dates, then solves the weighted set-cover problem exactly and reports per-gap coverage and any uncovered gaps.
 
 ### External Resources
 - **`documents.py`**: Handles the automatic discovery and association of external document files (PDFs, images) with Beancount transactions based on file system paths and rules.
