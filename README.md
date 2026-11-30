@@ -229,6 +229,39 @@ Optional Argument *out*: A file-like stream to which to write.
 Optional argument *indent*: The string containing the character(s) used for each
         indentation.
 
+Fault Recording Time Calibration
+---------------------------------
+`ebmlite.faultrecord` converts restart-segment counters to exact UTC nanoseconds
+and answers half-open window queries.  Segment counters are local to each
+restart; within a segment, times are interpolated linearly between adjacent
+EBML `Date` anchors.  A `Card` represents a recording card whose date values
+may be uncertain: all anchors using the same card share one error value (also
+across restart segments), and `Recording.setCardExact()` pins that value later
+without changing raw counts.  All comparisons use `fractions.Fraction`, so
+half-nanosecond boundaries are exact and are never rounded to microseconds.
+
+```python
+from ebmlite.faultrecord import Anchor, Card, Recording, Sample, Segment
+
+clock = Card('clock', (-2, 1))          # error interval in nanoseconds
+segment = Segment(
+    anchors=[Anchor(0, 0, clock), Anchor(1, 1, clock)],
+    samples=[Sample(0)],
+)
+rec = Recording([segment])
+result = rec.query(0, 2)                 # UTC [0, 2)
+result.possible, result.definite         # can / must fall in the window
+result.minCount, result.maxCount         # simultaneous count bounds
+result.maxWitness.cardOffsets            # a legal card calibration
+rec.verify(result.maxWitness, 0, 2)
+```
+
+`Anchor.fromElement()` (and `Recording.fromDateSeries()`) retain the source
+EBML elements for verification.  The historical `DateElement.value` and
+`readDate()` APIs still return `datetime` objects; use `nsValue` or
+`readDateNs()` for exact values.
+
+
 Command Line Utilities
 ----------------------
 When `ebmlite` is installed as a Python library, the utilities can be called from the command line.

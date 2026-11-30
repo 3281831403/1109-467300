@@ -57,7 +57,7 @@ from typing import Any, BinaryIO, Dict, List, Optional, TextIO, Tuple, Union
 from xml.etree import ElementTree as ET
 
 from .decoding import readElementID, readElementSize
-from .decoding import readFloat, readInt, readUInt, readDate
+from .decoding import readFloat, readInt, readUInt, readDate, readDateNs
 from .decoding import readString, readUnicode
 from . import encoding
 from . import schemata
@@ -415,8 +415,13 @@ class UnicodeElement(StringElement):
 class DateElement(IntegerElement):
     """ Base class for an EBML 'date' element. Schema-specific subclasses are
         generated when a `Schema` is loaded.
+
+        ``value`` remains a `datetime.datetime`, preserving historical
+        behavior. Use `nsValue` when the exact signed nanosecond value is
+        required (a `datetime` only has microsecond resolution).
     """
-    __slots__ = ("stream", "offset", "size", "sizeLength", "payloadOffset", "_value")
+    __slots__ = ("stream", "offset", "size", "sizeLength", "payloadOffset", "_value",
+                 "_nsValue")
     dtype = datetime
 
     def parse(self, stream: BinaryIO, size: int) -> datetime:
@@ -425,9 +430,37 @@ class DateElement(IntegerElement):
         """
         return readDate(stream, size)
 
+    @property
+    def nsValue(self) -> int:
+        """ The element's exact value as signed nanoseconds since
+            2001-01-01T00:00:00 UTC.
+
+            This is a separate, explicitly-read cache; it does not change
+            `value` (which remains a microsecond-resolution `datetime`) or
+            the behavior of `precache`.
+        """
+        if getattr(self, "_nsValue", None) is not None:
+            return self._nsValue
+        self.stream.seek(self.payloadOffset)
+        self._nsValue = readDateNs(self.stream, self.size)
+        return self._nsValue
+
+    def gc(self, recurse: bool = False) -> int:
+        cleared = super(DateElement, self).gc(recurse)
+        if getattr(self, "_nsValue", None) is not None:
+            self._nsValue = None
+            cleared += 1
+        return cleared
+
     @classmethod
     def encodePayload(cls, data: datetime, length: Optional[int] = None) -> bytes:
-        """ Type-specific payload encoder for date elements. """
+        """ Type-specific payload encoder for date elements.
+
+            Accepts a `datetime.datetime` (the historical behavior) or an
+            integer nanosecond value, which is encoded exactly.
+        """
+        if isinstance(data, int) and not isinstance(data, bool):
+            return encoding.encodeDateNs(data, length)
         return encoding.encodeDate(data, length)
 
 

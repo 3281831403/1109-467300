@@ -11,7 +11,7 @@ __copyright__ = "Copyright 2021, Mide Technology Corporation"
 __credits__ = "David Randall Stokes, Connor Flanigan, Becker Awqatty, Derek Witt"
 
 __all__ = ['readElementID', 'readElementSize', 'readFloat', 'readInt',
-           'readUInt', 'readDate', 'readString', 'readUnicode']
+           'readUInt', 'readDate', 'readDateNs', 'readString', 'readUnicode']
 
 from datetime import datetime, timedelta
 import struct
@@ -217,18 +217,38 @@ def readUnicode(stream: BinaryIO, size: int) -> str:
     return str(data, 'utf_8')
 
 
+def readDateNs(stream: BinaryIO, size: int = 8) -> int:
+    """ Read an EBML date as its exact signed nanosecond value.
+
+        EBML dates are signed 64-bit integers counting nanoseconds from
+        2001-01-01T00:00:00 UTC. Unlike `readDate()`, this function does not
+        round or truncate the value to the microsecond resolution of
+        `datetime.datetime`.
+
+        :param stream: The source file-like object.
+        :param size: The number of bytes to read from the stream.
+        :return: The exact date value in nanoseconds.
+        :raise IOError: raised if the length of the date is not 8 bytes.
+    """
+    if size != 8:
+        raise IOError("Cannot read date value of length %d, only 8." % size)
+    data = stream.read(size)
+    return _struct_int64_unpack(data)[0]
+
+
 def readDate(stream: BinaryIO, size: int = 8) -> datetime:
     """ Read an EBML encoded date (nanoseconds since UTC 2001-01-01T00:00:00)
         from a file (or file-like stream).
+
+        This retains the historical behavior of returning a
+        `datetime.datetime` (i.e. with microsecond resolution). Use
+        `readDateNs()` when the exact nanosecond value is required.
 
         :param stream: The source file-like object.
         :param size: The number of bytes to read from the stream.
         :return: The decoded value (as `datetime.datetime`).
         :raise IOError: raised if the length of the date is not 8 bytes.
     """
-    if size != 8:
-        raise IOError("Cannot read date value of length %d, only 8." % size)
-    data = stream.read(size)
-    nanoseconds = _struct_int64_unpack(data)[0]
+    nanoseconds = readDateNs(stream, size)
     delta = timedelta(microseconds=(nanoseconds // 1000))
     return datetime(2001, 1, 1, tzinfo=None) + delta

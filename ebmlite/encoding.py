@@ -8,8 +8,9 @@ __author__ = "David Randall Stokes, Connor Flanigan"
 __copyright__ = "Copyright 2021, Mide Technology Corporation"
 __credits__ = "David Randall Stokes, Connor Flanigan, Becker Awqatty, Derek Witt"
 
-__all__ = ['encodeBinary', 'encodeDate', 'encodeFloat', 'encodeId', 'encodeInt',
-           'encodeSize', 'encodeString', 'encodeUInt', 'encodeUnicode']
+__all__ = ['encodeBinary', 'encodeDate', 'encodeDateNs', 'encodeFloat',
+           'encodeId', 'encodeInt', 'encodeSize', 'encodeString', 'encodeUInt',
+           'encodeUnicode']
 
 import datetime
 import struct
@@ -290,6 +291,24 @@ def encodeUnicode(val: str, length: Optional[int] = None) -> bytes:
         val = val[:length]
 
     return encodeBinary(val, length)
+
+
+def encodeDateNs(nanoseconds: int, length: Optional[int] = None) -> bytes:
+    """ Encode an exact signed EBML date value (nanoseconds since
+        2001-01-01T00:00:00 UTC).
+
+        :param nanoseconds: The date value in nanoseconds.
+        :param length: An explicit length for the encoded data. Must be
+            `None` or 8; otherwise, a `ValueError` will be raised.
+        :return: The binary representation of the date as an 8-byte dateTime.
+        :raise ValueError: raised if the length of the input is not 8 bytes.
+    """
+    if length is None:
+        length = 8
+    elif length != 8:
+        raise ValueError("Dates must be of length 8")
+
+    return encodeInt(int(nanoseconds), length)
 
 
 def encodeDate(val: datetime.datetime, length: Optional[int] = None) -> bytes:
