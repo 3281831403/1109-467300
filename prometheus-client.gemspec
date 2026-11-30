@@ -13,6 +13,8 @@ Gem::Specification.new do |s|
   s.license           = 'Apache-2.0'
 
   s.files             = %w(README.md LICENSE) + Dir.glob('{lib/**/*}')
+  s.bindir            = 'exe'
+  s.executables       = ['reconciliation']
   s.require_paths     = ['lib']
 
   s.add_dependency 'base64'

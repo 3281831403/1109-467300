@@ -1,0 +1,11 @@
+{
+  "evidence": [
+    {
+      "id": "e1",
+      "before": "jia-A",
+      "after": "jia-B",
+      "signature": "site-confirmed-order 2026-11-30",
+      "note": "field-confirmed: B's jia reading happened after A's jia reading"
+    }
+  ]
+}

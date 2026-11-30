@@ -2,7 +2,13 @@
 
 # Unreleased changes
 
-_None outstanding_
+## New features
+
+- Add `exe/reconciliation`, an offline checker for `:most_recent` gauge archives spread
+    across workers whose clocks have different offsets. It uses one offset per worker for
+    the whole batch, supports field-confirmed orderings, verifies complete candidate sets
+    against a shared clock assignment, and reports minimal conflicts for independent
+    signature cards without modifying any archive or data store.
 
 # 5.0.0 / 2026-08-30
 

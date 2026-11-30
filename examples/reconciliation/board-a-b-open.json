@@ -1,0 +1,13 @@
+{
+  "workers": {
+    "A": { "offset_min": "0", "offset_max": "4" },
+    "B": { "offset_min": "0", "offset_max": "4" }
+  },
+  "observations": [
+    { "id": "jia-A", "label": "jia", "worker": "A", "written_at": "10", "value": "12" },
+    { "id": "jia-B", "label": "jia", "worker": "B", "written_at": "11", "value": "7" },
+    { "id": "yi-A",  "label": "yi",  "worker": "A", "written_at": "12", "value": "3" },
+    { "id": "yi-B",  "label": "yi",  "worker": "B", "written_at": "13", "value": "0" }
+  ],
+  "evidence": []
+}

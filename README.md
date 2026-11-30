@@ -493,6 +493,31 @@ Also note that the `:aggregation` setting works for all metric types, not just f
 It would be unusual to use it for anything other than gauges, but if your use-case
 requires it, the store will respect your aggregation wishes.
 
+### Reconciling `MOST_RECENT` across workers with clock offsets
+
+`MOST_RECENT` picks the value with the latest timestamp written into the archives, and
+each worker writes that timestamp from its own clock. If workers' clocks have different
+offsets, the latest *written* value may not be the latest *observed* one. Normal reads are
+unaffected: `most_recent` still behaves exactly as documented above. The offline tool in
+`examples/reconciliation` only explains which archived observation could have won, using
+one offset per worker for the whole batch.
+
+```bash
+./exe/reconciliation possible batch.json jia yi
+./exe/reconciliation verify   batch.json jia=jia-B yi=yi-B
+./exe/reconciliation audit    batch.json --card card.json
+```
+
+The batch file lists each worker's one allowed offset range, the archived observations
+(worker clock time and stored value; zero is a real reading), and field-confirmed
+`before` / `after` orderings. `possible` answers per label, `verify` checks a complete
+group of candidates against one shared clock assignment and returns their actual stored
+values, and `audit` reports the minimal conflicting constraints when an independent signed
+card disagrees with the batch. No archive or database file is modified.
+
+See `examples/reconciliation/README.md` for the file format, exit codes, and a worked A/B
+example.
+
 ## Tests
 
 Install necessary development gems with `bundle install` and run tests with
