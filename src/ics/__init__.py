@@ -13,6 +13,8 @@ from .rrule import rrule_eq  # ensure the monkey-patching is done
 from .timespan import EventTimespan, Timespan, TodoTimespan
 from .timezone import Timezone
 from .todo import Todo
+from .dispatch import *
+from .dispatch import __all__ as all_dispatch
 
 
 def initialize_converters():
@@ -69,6 +71,7 @@ def dump_converters():
 
 __all__ = [
     *all_alarms,
+    *all_dispatch,
     "Attendee",
     "Calendar",
     "Component",
