@@ -115,6 +115,7 @@ from ._cloudpickle_wrapper import wrap_non_picklable_objects
 from ._parallel_backends import ParallelBackendBase
 from ._store_backends import StoreBackendBase
 from .compressor import register_compressor
+from .generations import Dependency, Manifest, ReadHandle
 from .hashing import hash
 from .logger import Logger, PrintTime
 from .memory import MemorizedResult, Memory, expires_after, register_store_backend
@@ -134,6 +135,10 @@ __all__ = [
     "Memory",
     "MemorizedResult",
     "expires_after",
+    # Generation-aware cache dependencies
+    "Dependency",
+    "Manifest",
+    "ReadHandle",
     # Parallel code execution
     "Parallel",
     "delayed",

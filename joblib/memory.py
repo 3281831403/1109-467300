@@ -36,6 +36,13 @@ from .func_inspect import (
     get_func_code,
     get_func_name,
 )
+from .generations import (
+    CleanupReport,
+    Dependency,
+    HandoverReport,
+    Manifest,
+    ManifestEntry,
+)
 from .logger import Logger, format_time, pformat
 
 FIRST_LINE_TEXT = "# first line:"
@@ -200,6 +207,7 @@ class MemorizedResult(Logger):
         verbose=0,
         timestamp=None,
         metadata=None,
+        generation=None,
     ):
         Logger.__init__(self)
         self._call_id = call_id
@@ -215,6 +223,17 @@ class MemorizedResult(Logger):
             self.metadata = metadata
         else:
             self.metadata = self.store_backend.get_metadata(self._call_id)
+
+        if generation is not None:
+            self.generation = int(generation)
+        else:
+            self.generation = self.metadata.get("generation")
+            if self.generation is None and hasattr(
+                self.store_backend, "get_generation"
+            ):
+                self.generation = self.store_backend.get_generation(self._call_id)
+        if self.generation is not None:
+            self.generation = int(self.generation)
 
         self.duration = self.metadata.get("duration", None)
         self.verbose = verbose
@@ -232,14 +251,25 @@ class MemorizedResult(Logger):
     def args_id(self):
         return self._call_id[1]
 
-    def get(self):
-        """Read value from cache and return it."""
+    @property
+    def key(self):
+        return self.func_id, self.args_id, self.generation
+
+    def get(self, generation=None):
+        """Read value from cache and return it.
+
+        By default the exact generation this reference was created for is
+        read.  Pass ``generation`` explicitly to read another generation.
+        """
+        if generation is None:
+            generation = self.generation
         try:
             return self.store_backend.load_item(
                 self._call_id,
                 timestamp=self.timestamp,
                 metadata=self.metadata,
                 verbose=self.verbose,
+                generation=generation,
             )
         except ValueError as exc:
             new_exc = KeyError(
@@ -250,9 +280,34 @@ class MemorizedResult(Logger):
             )
             raise new_exc from exc
 
-    def clear(self):
-        """Clear value from cache"""
-        self.store_backend.clear_item(self._call_id)
+    def read_handle(self, mmap_mode=None):
+        """Hold an explicit read handle for this exact generation."""
+        if not hasattr(self.store_backend, "read_handle"):
+            raise TypeError("This store backend does not support read handles")
+        generation = self.generation
+        if generation is None:
+            resolve = getattr(self.store_backend, "_reference_generation", None)
+            if resolve is not None:
+                generation = resolve(self._call_id)
+            else:
+                generation = self.store_backend.get_generation(self._call_id)
+        entry = ManifestEntry(self.func_id, self.args_id, int(generation or 1), 0)
+        mode = self.mmap_mode if mmap_mode is None else mmap_mode
+        return self.store_backend.read_handle([entry], mmap_mode=mode)
+
+    def open(self, mmap_mode=None):
+        return self.read_handle(mmap_mode=mmap_mode)
+
+    def generations(self):
+        return self.store_backend.get_generations(self._call_id)
+
+    def clear(self, generation=None):
+        """Clear value from cache."""
+        if generation is None:
+            generation = self.generation
+        if generation is None:
+            return self.store_backend.clear_item(self._call_id)
+        return self.store_backend.clear_generation(self._call_id, generation)
 
     def __repr__(self):
         return "{}(location={!r}, call_id={!r})".format(
@@ -600,6 +655,10 @@ class MemorizedFunc(Logger):
         to send or store it easily. Call .get() on reference object to get
         result.
 
+        The returned reference records the exact generation of the cache
+        entry it was created for, so it keeps reading that generation even
+        if a newer one is persisted later.
+
         Returns
         -------
         cached_result: MemorizedResult or NotMemorizedResult
@@ -609,6 +668,44 @@ class MemorizedFunc(Logger):
         """
         # Return the wrapped output, without the metadata
         return self._cached_call(args, kwargs, shelving=True)[0]
+
+    def _call_id(self, *args, **kwargs):
+        return (self.func_id, self._get_args_id(*args, **kwargs))
+
+    def get_generation(self, *args, **kwargs):
+        """Return the current generation number for these arguments."""
+        call_id = self._call_id(*args, **kwargs)
+        if hasattr(self.store_backend, "get_generation"):
+            return self.store_backend.get_generation(call_id)
+        return None
+
+    def generations(self, *args, **kwargs):
+        """List the generations of a cached call, oldest first."""
+        if not hasattr(self.store_backend, "get_generations"):
+            return []
+        call_id = None if not (args or kwargs) else self._call_id(*args, **kwargs)
+        return self.store_backend.get_generations(call_id)
+
+    def shelve(self, *args, **kwargs):
+        """Return an explicit read handle pinning the referred generations."""
+        reference = self.call_and_shelve(*args, **kwargs)
+        if isinstance(reference, MemorizedResult):
+            return reference.read_handle()
+        return reference
+
+    def read_handle(self, *args, **kwargs):
+        return self.shelve(*args, **kwargs)
+
+    def publish_manifest(self, dependencies, manifest_id=None):
+        """Publish a manifest that records exact cache generations.
+
+        ``dependencies`` is an iterable of ``(func_id, args_id, generation)``
+        triples, :class:`joblib.generations.Dependency` objects, or
+        ``MemorizedResult`` references.
+        """
+        if not hasattr(self.store_backend, "publish_manifest"):
+            raise TypeError("This store backend does not support manifests")
+        return self.store_backend.publish_manifest(dependencies, manifest_id)
 
     def __call__(self, *args, **kwargs):
         # Return the output, without the metadata
@@ -902,12 +999,18 @@ class MemorizedFunc(Logger):
         return metadata
 
     def _get_memorized_result(self, call_id, metadata=None):
+        generation = None
+        if metadata is not None:
+            generation = metadata.get("generation")
+        if generation is None and hasattr(self.store_backend, "get_generation"):
+            generation = self.store_backend.get_generation(call_id)
         return MemorizedResult(
             self.store_backend,
             call_id,
             metadata=metadata,
             timestamp=self.timestamp,
             verbose=self._verbose - 1,
+            generation=generation,
         )
 
     def _load_item(self, call_id, metadata=None):
@@ -1166,6 +1269,12 @@ class Memory(Logger):
         that the number of cache items is no more than ``items_limit``, and
         that all files in cache are not older than ``age_limit``.
 
+        Exactly like :func:`joblib.Memory.reduce_size` before generations
+        were introduced, ``age_limit`` is measured from the last access time
+        of each generation.  Cache generations that are currently held by an
+        explicit read handle are never deleted, and are reported separately
+        so that callers can see which real generations still occupy space.
+
         Parameters
         ----------
         bytes_limit: int | str, optional
@@ -1186,17 +1295,212 @@ class Memory(Logger):
             time ago are deleted. Example: to remove files older than 5 days,
             use datetime.timedelta(days=5). Negative timedelta are not
             accepted.
+
+        Returns
+        -------
+        report: CleanupReport
+            A mapping describing the space that is still occupied after the
+            cleanup.  It exposes ``total_bytes``, ``pinned`` (live
+            generations held by a read handle) and ``manifests``.
         """
         if self.store_backend is None:
             # No cached results, this function does nothing.
-            return
+            return CleanupReport(
+                reclaimed_bytes=0,
+                reclaimed=0,
+                deleted=[],
+                retained=[],
+                pinned=[],
+                pinned_bytes=0,
+                generations=[],
+                manifests=[],
+                openable_manifests=[],
+                total_bytes=0,
+                bytes=0,
+            )
 
         if bytes_limit is None and items_limit is None and age_limit is None:
             # No limitation to impose, returning
             return
 
         # Defers the actual limits enforcing to the store backend.
-        self.store_backend.enforce_store_limits(bytes_limit, items_limit, age_limit)
+        return self.store_backend.enforce_store_limits(
+            bytes_limit, items_limit, age_limit
+        )
+
+    def space_report(self):
+        """Return the space occupied by real, deduplicated generations."""
+        if self.store_backend is None:
+            return HandoverReport(
+                total_bytes=0,
+                bytes=0,
+                generations=[],
+                pinned=[],
+                pinned_bytes=0,
+                manifests=[],
+                openable_manifests=[],
+                chunks=[],
+                leases=[],
+            )
+        if hasattr(self.store_backend, "space_report"):
+            return self.store_backend.space_report()
+        items = self.store_backend.get_items()
+        total = sum(item.size for item in items)
+        return HandoverReport(
+            total_bytes=total,
+            bytes=total,
+            generations=[],
+            pinned=[],
+            pinned_bytes=0,
+            manifests=[],
+            openable_manifests=[],
+            chunks=[],
+            leases=[],
+        )
+
+    handover_report = space_report
+
+    def get_generations(self, func=None, *args, **kwargs):
+        """List the generations of a cached call or of the whole store."""
+        if func is not None and hasattr(func, "_get_args_id"):
+            call_id = (func.func_id, func._get_args_id(*args, **kwargs))
+        else:
+            call_id = None
+        return self.store_backend.get_generations(call_id)
+
+    def _resolve_dependencies(self, dependencies):
+        entries = []
+        newer = getattr(self.store_backend, "newest_generation", None)
+        for dependency in dependencies:
+            if isinstance(dependency, MemorizedResult):
+                entries.append(
+                    ManifestEntry(
+                        dependency.func_id,
+                        dependency.args_id,
+                        int(dependency.generation or 1),
+                        0,
+                    )
+                )
+            elif isinstance(dependency, ManifestEntry):
+                entries.append(dependency)
+            elif isinstance(dependency, Dependency):
+                entries.append(
+                    ManifestEntry(
+                        dependency.func_id,
+                        dependency.args_id,
+                        int(dependency.generation),
+                        dependency.size,
+                    )
+                )
+            elif hasattr(dependency, "func_id") and hasattr(dependency, "args_id"):
+                generation = getattr(dependency, "generation", None)
+                if generation is None:
+                    generation = (
+                        newer(dependency.func_id, dependency.args_id)
+                        if newer is not None
+                        else self.store_backend.get_generation(
+                            (dependency.func_id, dependency.args_id)
+                        )
+                    )
+                entries.append(
+                    ManifestEntry(
+                        dependency.func_id,
+                        dependency.args_id,
+                        int(generation),
+                        0,
+                    )
+                )
+            elif isinstance(dependency, dict):
+                call_id = dependency.get("call_id", (None, None))
+                func_id = dependency.get("func_id", call_id[0])
+                args_id = dependency.get("args_id", call_id[1])
+                generation = dependency.get(
+                    "generation", dependency.get("generation_id")
+                )
+                if generation is None:
+                    generation = (
+                        newer(func_id, args_id)
+                        if newer is not None
+                        else self.store_backend.get_generation((func_id, args_id))
+                    )
+                entries.append(ManifestEntry(func_id, args_id, int(generation), 0))
+            else:
+                func_id, args_id = dependency[0], dependency[1]
+                generation = dependency[2] if len(dependency) > 2 else None
+                if generation is None:
+                    generation = (
+                        newer(func_id, args_id)
+                        if newer is not None
+                        else self.store_backend.get_generation((func_id, args_id))
+                    )
+                entries.append(ManifestEntry(func_id, args_id, int(generation), 0))
+        return entries
+
+    def publish_manifest(self, dependencies, manifest_id=None):
+        """Publish a manifest recording exact cache generations.
+
+        Each dependency must identify a real generation, either as a
+        ``(func_id, args_id, generation)`` triple, as a
+        :class:`joblib.generations.Dependency` or as a
+        ``MemorizedResult``.  The manifest stores the exact generation and
+        the number of bytes occupied, not just the cache key.
+        """
+        if self.store_backend is None:
+            raise ValueError("Cannot publish a manifest without a cache")
+        entries = self._resolve_dependencies(dependencies)
+        if hasattr(self.store_backend, "publish_manifest"):
+            return self.store_backend.publish_manifest(entries, manifest_id)
+        raise TypeError("This store backend does not support manifests")
+
+    publish = publish_manifest
+
+    def load_manifest(self, manifest_id):
+        """Load a published manifest by id."""
+        return self.store_backend.load_manifest(manifest_id)
+
+    def get_manifest(self, manifest_id):
+        return self.load_manifest(manifest_id)
+
+    def list_manifests(self):
+        """Return every published manifest."""
+        if not hasattr(self.store_backend, "list_manifests"):
+            return []
+        return self.store_backend.list_manifests()
+
+    def clear_manifest(self, manifest):
+        """Remove a manifest. Its dependencies remain evictable normally."""
+        return self.store_backend.clear_manifest(manifest)
+
+    def read_handle(self, dependencies, mmap_mode=None):
+        """Open an explicit read handle pinning exact generations.
+
+        ``dependencies`` accepts the same forms as
+        :meth:`publish_manifest`, and may also be a published
+        :class:`Manifest`.  The returned handle holds OS-backed leases for
+        every generation it reads.  A generation with a live lease is never
+        evicted, no matter its age or whether its manifest is still present.
+        """
+        if self.store_backend is None:
+            raise ValueError("Cannot open a read handle without a cache")
+        if isinstance(dependencies, Manifest):
+            return self.store_backend.open_manifest(dependencies, mmap_mode=mmap_mode)
+        entries = self._resolve_dependencies(dependencies)
+        entries = [
+            ManifestEntry(
+                entry.func_id,
+                entry.args_id,
+                entry.generation,
+                entry.size,
+                exists=False,
+            )
+            for entry in entries
+        ]
+        return self.store_backend.read_handle(entries, mmap_mode=mmap_mode)
+
+    def open_manifest(self, manifest, mmap_mode=None):
+        if isinstance(manifest, str):
+            manifest = self.load_manifest(manifest)
+        return self.store_backend.open_manifest(manifest, mmap_mode=mmap_mode)
 
     def eval(self, func, *args, **kwargs):
         """Eval function func with arguments `*args` and `**kwargs`,

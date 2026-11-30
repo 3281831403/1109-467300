@@ -238,6 +238,72 @@ python interpreter.
     point to). All the above remains valid though, except for the
     copy-pasting feature.
 
+Generations, manifests and read handles
+---------------------------------------
+
+A cached value can be recomputed while older references are still in use.
+Each computation therefore produces a new *generation* of the value for the
+same cache key.  A `MemorizedResult` records the exact generation it was
+created for, and keeps returning that generation even if the cache entry is
+recomputed later::
+
+    >>> old = g.call_and_shelve(4)
+    >>> old.generation
+    1
+    >>> g.call(4)  # recompute, creating generation 2
+    >>> g.get_generation(4)
+    2
+    >>> old.get()  # still reads generation 1
+
+Generations are only evicted when no explicit *read handle* holds them.
+Shelved references do not pin a generation by themselves, because a
+reference is only a lightweight record.  Use `MemorizedResult.read_handle`
+(or `MemorizedFunc.shelve`) to hold the generations you are actually
+reading::
+
+    >>> with old.read_handle() as handle:
+    ...     data = handle.get()
+    ...     memory.reduce_size(bytes_limit=0)  # generation 1 is retained
+    >>> memory.reduce_size(bytes_limit=0)  # now it can be evicted
+
+Read handles use operating-system advisory locks instead of file timestamps.
+A handle held by a process that is killed is detected as stale by the next
+cleanup even if its registration was just written, while a slow reader that
+keeps its handle open is never mistaken for a dead one.
+
+A *manifest* records a complete list of exact generations used to build a
+derived value.  Unlike a read handle, publishing a manifest does not pin
+anything: it is a durable description of what the derived value depends on::
+
+    >>> manifest = memory.publish_manifest([chunk_a, chunk_b])
+    >>> manifest.openable()
+    True
+    >>> memory.load_manifest(manifest.manifest_id).entries[0].generation
+    1
+
+Opening a manifest produces a read handle that pins every generation it
+lists::
+
+    >>> handle = memory.open_manifest(manifest)
+    >>> images = handle.values()  # one value per dependency, in order
+
+`Memory.handover_report` summarizes the cache state for hand-over between
+processes.  It reports the real space used after deduplicating generations,
+the generations currently held by live handles, and the manifests that can
+still be opened together with their chunks::
+
+    >>> report = memory.handover_report()
+    >>> report.total_bytes
+    1234
+    >>> [manifest.manifest_id for manifest in report.openable_manifests]
+    [...]
+
+`Memory.reduce_size` keeps its historical ``age_limit`` semantics, measured
+from the last access time of each generation, and returns a report with the
+same information plus the generations removed by this call.  `joblib.load`
+on a cache file does not register any dependency or lease and keeps its
+usual semantics.
+
 Backends
 --------
 

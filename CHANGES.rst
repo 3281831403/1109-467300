@@ -8,6 +8,18 @@ In Development
    This version changes the way functions defined in jupyter notebook are hashed.
    This invalidates existing cache and will automatically clear them in these cases.
 
+- Add generation-aware cache retention.  Recomputing a cached call keeps older
+  generations that a ``MemorizedResult`` still refers to, and
+  ``Memory.publish_manifest`` records the exact generation and size of each
+  dependency.  ``MemorizedResult.read_handle`` / ``Memory.read_handle`` and
+  ``Memory.open_manifest`` pin generations with OS-backed leases, so
+  ``Memory.reduce_size`` distinguishes a slow reader from a dead holder and
+  reports the pinned generations that still occupy space.
+  ``Memory.handover_report`` summarizes deduplicated space, pinned
+  generations, and openable manifests with their chunks.  Plain
+  ``joblib.load`` does not register dependencies and keeps its previous
+  semantics.
+
 - Preserve the values and shared-memory writes of reversed memmap-backed
   array views passed to ``Parallel`` workers.
   https://github.com/joblib/joblib/pull/1872

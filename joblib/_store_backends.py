@@ -6,6 +6,7 @@ import json
 import operator
 import os
 import os.path
+import re
 import shutil
 import threading
 import time
@@ -18,9 +19,32 @@ from pickle import PicklingError
 from . import numpy_pickle
 from .backports import concurrency_safe_rename
 from .disk import memstr_to_bytes, mkdirp, rm_subdirs
+from .generations import (
+    CleanupReport,
+    Dependency,
+    Generation,
+    HandoverReport,
+    Lease,
+    Manifest,
+    ManifestEntry,
+    ReadHandle,
+    _lock,
+    build_lease_owner,
+    is_valid_manifest_id,
+    lease_is_live,
+    lease_name,
+    make_manifest_id,
+)
 from .logger import format_time
 
 CacheItemInfo = collections.namedtuple("CacheItemInfo", "path size last_access")
+_EvictionUnit = collections.namedtuple(
+    "_EvictionUnit",
+    "generation func_id args_id path size last_access pinned current",
+)
+
+_GENERATION_RE = re.compile(r"^v([0-9]{6,})$")
+_MANIFEST_SUFFIX = ".manifest.json"
 
 
 class CacheWarning(Warning):
@@ -157,7 +181,9 @@ class StoreBackendMixin(object):
     and return a file-like object.
     """
 
-    def load_item(self, call_id, verbose=1, timestamp=None, metadata=None):
+    def load_item(
+        self, call_id, verbose=1, timestamp=None, metadata=None, generation=None
+    ):
         """Load an item from the store given its id as a list of str."""
         full_path = os.path.join(self.location, *call_id)
 
@@ -181,6 +207,9 @@ class StoreBackendMixin(object):
 
         mmap_mode = None if not hasattr(self, "mmap_mode") else self.mmap_mode
 
+        if generation is not None and getattr(self, "supports_generations", False):
+            return self._load_generation_item(call_id, generation, mmap_mode=mmap_mode)
+
         filename = os.path.join(full_path, "output.pkl")
         if not self._item_exists(filename):
             raise KeyError(
@@ -198,6 +227,8 @@ class StoreBackendMixin(object):
 
     def dump_item(self, call_id, item, verbose=1):
         """Dump an item in the store at the id given as a list of str."""
+        if getattr(self, "supports_generations", False):
+            return self._dump_item_with_generation(call_id, item, verbose=verbose)
         try:
             item_path = os.path.join(self.location, *call_id)
             if not self._item_exists(item_path):
@@ -260,6 +291,12 @@ class StoreBackendMixin(object):
             item_path = os.path.join(self.location, *call_id)
             self.create_location(item_path)
             filename = os.path.join(item_path, "metadata.json")
+            metadata = dict(metadata)
+            if getattr(self, "supports_generations", False):
+                previous = self.get_metadata(call_id)
+                for key in ("generation", "generation_id"):
+                    if key not in metadata and key in previous:
+                        metadata[key] = previous[key]
 
             def write_func(to_write, dest_filename):
                 with self._open_item(dest_filename, "wb") as f:
@@ -494,7 +531,6 @@ def _split_decorator(cls):
     for method in [
         "load_item",
         "dump_item",
-        "clear_item",
         "contains_item",
         "get_item_info",
         "get_metadata",
@@ -513,6 +549,933 @@ class FileSystemStoreBackend(StoreBackendBase, StoreBackendMixin):
     _unlink_item = staticmethod(os.unlink)
     _move_item = staticmethod(concurrency_safe_rename)
 
+    supports_generations = True
+
+    # ------------------------------------------------------------------
+    # Generation and manifest helpers
+    # ------------------------------------------------------------------
+
+    def _item_path(self, call_id):
+        call_id = self._split_id(tuple(call_id))
+        return os.path.join(self.location, *call_id)
+
+    def _generations_dir(self, item_path):
+        return os.path.join(item_path, "gens")
+
+    def _generation_dir(self, item_path, generation):
+        return os.path.join(item_path, "gens", "v{:06d}".format(int(generation)))
+
+    def _leases_dir(self):
+        return os.path.join(self.location, "_leases")
+
+    def _manifests_dir(self):
+        return os.path.join(self.location, "_manifests")
+
+    def _lease_paths(self, func_id, args_id, generation):
+        directory = self._leases_dir()
+        if not os.path.isdir(directory):
+            return []
+        prefix = lease_name(func_id, args_id, generation) + "."
+        return [
+            os.path.join(directory, name)
+            for name in os.listdir(directory)
+            if name.startswith(prefix)
+        ]
+
+    def _generation_is_pinned(self, func_id, args_id, generation):
+        return any(
+            lease_is_live(path)
+            for path in self._lease_paths(func_id, args_id, generation)
+        )
+
+    def _read_generation(self, item_path):
+        """Return the generation currently stored as ``output.pkl``.
+
+        Returns 0 when the call directory no longer holds a current
+        generation but may still contain archived generations.
+        """
+        metadata_path = os.path.join(item_path, "metadata.json")
+        try:
+            with open(metadata_path, "rb") as f:
+                metadata = json.loads(f.read().decode("utf-8"))
+            generation = int(metadata.get("generation", 1))
+            return max(1, generation)
+        except (OSError, ValueError, TypeError, KeyError):
+            if os.path.exists(os.path.join(item_path, "output.pkl")):
+                return 1
+            return 0
+
+    def _archived_generations(self, item_path):
+        generations = []
+        gens_dir = self._generations_dir(item_path)
+        if not os.path.isdir(gens_dir):
+            return generations
+        for name in os.listdir(gens_dir):
+            match = _GENERATION_RE.match(name)
+            if not match:
+                continue
+            if not os.path.exists(os.path.join(gens_dir, name, "output.pkl")):
+                continue
+            generations.append(int(match.group(1)))
+        return sorted(generations)
+
+    def _latest_generation(self, item_path):
+        generations = self._archived_generations(item_path)
+        current = self._read_generation(item_path)
+        if current:
+            generations.append(current)
+        return max(generations) if generations else 0
+
+    def _reference_generation(self, call_id):
+        """Return the generation a plain shelved reference should pin.
+
+        This is the newest generation still on disk, which is usually the
+        current one.  If the current generation was already evicted, an
+        older archive that is still present is used instead.
+        """
+        item_path = self._item_path(call_id)
+        current = self._read_generation(item_path)
+        if current and os.path.exists(os.path.join(item_path, "output.pkl")):
+            return current
+        archived = self._archived_generations(item_path)
+        if archived:
+            return archived[-1]
+        return current or 1
+
+    def newest_generation(self, func_id, args_id):
+        """Return the newest generation present for a call, current first."""
+        return self._reference_generation((func_id, args_id))
+
+    def get_generation(self, call_id):
+        item_path = self._item_path(call_id)
+        return self._read_generation(item_path)
+
+    def _generation_output(self, item_path, generation):
+        generation = int(generation)
+        current = self._read_generation(item_path)
+        if generation == current:
+            current_path = os.path.join(item_path, "output.pkl")
+            if os.path.exists(current_path):
+                return current_path
+        return os.path.join(self._generation_dir(item_path, generation), "output.pkl")
+
+    @staticmethod
+    def _archive_generation(item_path, generation):
+        archive = os.path.join(item_path, "gens", "v{:06d}".format(int(generation)))
+        if os.path.exists(archive):
+            return archive
+        mkdirp(archive)
+        for name in ("output.pkl", "metadata.json"):
+            src = os.path.join(item_path, name)
+            if os.path.exists(src):
+                try:
+                    concurrency_safe_rename(src, os.path.join(archive, name))
+                except OSError:
+                    # Another process archived this generation concurrently.
+                    pass
+        return archive
+
+    def clear_generation(self, call_id, generation):
+        call_id = tuple(call_id)
+        item_path = self._item_path(call_id)
+        func_id, args_id = call_id[0], call_id[1]
+        generation = int(generation)
+        if self._generation_is_pinned(func_id, args_id, generation):
+            return False
+        if self._read_generation(item_path) == generation:
+            self._remove_current_generation(item_path)
+            return True
+        path = self._generation_dir(item_path, generation)
+        if not os.path.isdir(path):
+            return False
+        shutil.rmtree(path, ignore_errors=True)
+        return True
+
+    @staticmethod
+    def _remove_current_generation(item_path):
+        for name in ("output.pkl", "metadata.json"):
+            try:
+                os.unlink(os.path.join(item_path, name))
+            except FileNotFoundError:
+                pass
+
+    def clear_item(self, call_id, generation=None):
+        """Clear the current generation without discarding archives.
+
+        Older generations may still be referenced by published manifests or
+        by live read handles; only an explicit cleanup decision may remove
+        them.
+        """
+        call_id = tuple(call_id)
+        item_path = self._item_path(call_id)
+        if generation is None:
+            generation = self._read_generation(item_path)
+        if generation:
+            return self.clear_generation(call_id, generation)
+        return False
+
+    def _dump_item_with_generation(self, call_id, item, verbose=1):
+        try:
+            item_path = self._item_path(call_id)
+            call_id = self._split_id(tuple(call_id))
+            if not self._item_exists(item_path):
+                self.create_location(item_path)
+            filename = os.path.join(item_path, "output.pkl")
+            previous = self._read_generation(item_path)
+            if previous == 0:
+                previous = self._latest_generation(item_path)
+            if os.path.exists(filename):
+                self._archive_generation(item_path, previous)
+                generation = previous + 1
+            elif previous:
+                generation = previous + 1
+            else:
+                generation = 1
+
+            if verbose > 10:
+                print("Persisting generation {} in {}".format(generation, item_path))
+
+            def write_func(to_write, dest_filename):
+                with self._open_item(dest_filename, "wb") as f:
+                    try:
+                        numpy_pickle.dump(to_write, f, compress=self.compress)
+                    except PicklingError as e:
+                        warnings.warn(
+                            "Unable to cache to disk: failed to pickle "
+                            "output. In version 1.5 this will raise an "
+                            f"exception. Exception: {e}.",
+                            FutureWarning,
+                        )
+
+            self._concurrency_safe_write(item, filename, write_func)
+            metadata_path = os.path.join(item_path, "metadata.json")
+            try:
+                with open(metadata_path, "rb") as f:
+                    metadata = json.loads(f.read().decode("utf-8"))
+                if not isinstance(metadata, dict):
+                    metadata = {}
+            except (OSError, ValueError):
+                metadata = {}
+            metadata["generation"] = generation
+            metadata["generation_id"] = generation
+
+            def write_metadata(to_write, dest_filename):
+                with self._open_item(dest_filename, "wb") as f:
+                    f.write(json.dumps(to_write).encode("utf-8"))
+
+            self._concurrency_safe_write(metadata, metadata_path, write_metadata)
+            return generation
+        except Exception as e:  # noqa: E722
+            warnings.warn(
+                "Unable to cache to disk. Possibly a race condition in the "
+                f"creation of the directory. Exception: {e}.",
+                CacheWarning,
+            )
+            return None
+
+    def _load_generation_item(self, call_id, generation, mmap_mode=None):
+        item_path = self._item_path(call_id)
+        filename = self._generation_output(item_path, generation)
+        if not self._item_exists(filename):
+            raise KeyError(
+                "Non-existing item (may have been cleared).\nFile %s does not exist"
+                % filename
+            )
+        if mmap_mode is None:
+            with self._open_item(filename, "rb") as f:
+                return numpy_pickle.load(f)
+        return numpy_pickle.load(filename, mmap_mode=mmap_mode)
+
+    def _load_generation(self, entry, mmap_mode=None):
+        return self._load_generation_item(
+            entry.call_id, entry.generation, mmap_mode=mmap_mode
+        )
+
+    def _acquire_lease(self, entry):
+        if not entry.exists:
+            raise KeyError(
+                "Non-existing generation (may have been cleared): "
+                f"{entry.call_id} generation {entry.generation}"
+            )
+        leases_dir = self._leases_dir()
+        mkdirp(leases_dir)
+        prefix = lease_name(entry.func_id, entry.args_id, entry.generation)
+        unique = "{}.{}.{}".format(prefix, os.getpid(), uuid.uuid4().hex)
+        temporary = os.path.join(leases_dir, unique + ".tmp")
+        path = os.path.join(leases_dir, unique + ".lease")
+        fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o666)
+        owner = build_lease_owner()
+        owner.update(
+            {
+                "func_id": entry.func_id,
+                "args_id": entry.args_id,
+                "call_id": list(entry.call_id),
+                "generation": int(entry.generation),
+            }
+        )
+        try:
+            # Take the lock before the registration becomes visible, so a
+            # concurrent cleanup can never observe an unlocked lease file
+            # and mistake this live reader for a dead holder.
+            _lock(fd, exclusive=False, blocking=True)
+            try:
+                os.write(fd, json.dumps(owner).encode("utf-8"))
+            except OSError:
+                pass
+            concurrency_safe_rename(temporary, path)
+        except BaseException:
+            try:
+                os.close(fd)
+            finally:
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
+            raise
+        return Lease(self, entry, fd, path, owner)
+
+    def generation_size(self, func_id, args_id, generation):
+        item_path = self._item_path((func_id, args_id))
+        filename = self._generation_output(item_path, generation)
+        try:
+            size = os.path.getsize(filename)
+        except OSError:
+            return 0
+        metadata_path = os.path.join(os.path.dirname(filename), "metadata.json")
+        try:
+            size += os.path.getsize(metadata_path)
+        except OSError:
+            pass
+        return size
+
+    def get_generations(self, call_id=None, include_missing=False):
+        """List generations of one call (or the whole store)."""
+        if call_id is not None:
+            item_paths = [self._item_path(call_id)]
+        else:
+            item_paths = []
+            seen = set()
+            for path in self._call_item_paths():
+                if path in seen:
+                    continue
+                seen.add(path)
+                item_paths.append(path)
+
+        generations = []
+        for item_path in item_paths:
+            if not os.path.isdir(item_path):
+                continue
+            func_id, args_id = self._call_id_from_path(item_path)
+            current = self._read_generation(item_path)
+            candidates = list(range(1, current + 1))
+            for generation in self._archived_generations(item_path):
+                if generation not in candidates:
+                    candidates.append(generation)
+            for generation in sorted(candidates):
+                filename = self._generation_output(item_path, generation)
+                exists = os.path.exists(filename)
+                if not exists and not include_missing:
+                    continue
+                try:
+                    last_access = datetime.datetime.fromtimestamp(
+                        os.path.getatime(filename)
+                    )
+                except OSError:
+                    try:
+                        last_access = datetime.datetime.fromtimestamp(
+                            os.path.getatime(item_path)
+                        )
+                    except OSError:
+                        last_access = datetime.datetime.fromtimestamp(0)
+                size = self.generation_size(func_id, args_id, generation)
+                generations.append(
+                    Generation(
+                        func_id=func_id,
+                        args_id=args_id,
+                        generation=generation,
+                        size=size,
+                        last_access=last_access,
+                        path=filename,
+                        current=(generation == current),
+                        pinned=self._generation_is_pinned(func_id, args_id, generation),
+                        exists=exists,
+                    )
+                )
+        self._attach_manifest_references(generations)
+        return generations
+
+    def _call_id_from_path(self, item_path):
+        relative = os.path.relpath(item_path, self.location)
+        pieces = relative.split(os.sep)
+        if (
+            len(pieces) >= 3
+            and _check_hex(pieces[-2], 3)
+            and _check_hex(pieces[-1], 29)
+        ):
+            func_id = os.path.join(*pieces[:-2])
+            args_id = pieces[-2] + pieces[-1]
+            return func_id, args_id
+        if len(pieces) >= 2 and _check_hex(pieces[-1], 32):
+            return os.path.join(*pieces[:-1]), pieces[-1]
+        return pieces[0] if pieces else "", os.path.basename(item_path)
+
+    def _iter_leases(self):
+        leases_dir = self._leases_dir()
+        if not os.path.isdir(leases_dir):
+            return []
+        leases = []
+        for name in os.listdir(leases_dir):
+            if not name.endswith(".lease"):
+                continue
+            path = os.path.join(leases_dir, name)
+            live = lease_is_live(path)
+            payload = {}
+            entry = None
+            try:
+                with open(path, "rb") as f:
+                    payload = json.loads(f.read().decode("utf-8")) or {}
+                call_id = payload.get("call_id", [None, None])
+                if len(call_id) == 2:
+                    entry = ManifestEntry(
+                        call_id[0], call_id[1], int(payload.get("generation", 1)), 0
+                    )
+            except (OSError, ValueError, TypeError):
+                entry = None
+            leases.append(
+                {"path": path, "live": live, "owner": payload, "entry": entry}
+            )
+        return leases
+
+    def _attach_manifest_references(self, generations):
+        references = {}
+        for manifest in self.list_manifests():
+            for entry in manifest.entries:
+                references.setdefault(
+                    (entry.func_id, entry.args_id, int(entry.generation)), []
+                ).append(manifest.manifest_id)
+        for index, generation in enumerate(generations):
+            key = (generation.func_id, generation.args_id, generation.generation)
+            generations[index] = Generation(
+                func_id=generation.func_id,
+                args_id=generation.args_id,
+                generation=generation.generation,
+                size=generation.size,
+                last_access=generation.last_access,
+                path=generation.path,
+                current=generation.current,
+                pinned=generation.pinned,
+                referenced_by=tuple(references.get(key, ())),
+                exists=generation.exists,
+            )
+
+    # ------------------------------------------------------------------
+    # Manifest storage
+    # ------------------------------------------------------------------
+
+    def publish_manifest(self, dependencies, manifest_id=None):
+        entries = []
+        for dependency in dependencies:
+            if isinstance(dependency, ManifestEntry):
+                entry = dependency
+            elif isinstance(dependency, Dependency):
+                entry = ManifestEntry(
+                    dependency.func_id,
+                    dependency.args_id,
+                    dependency.generation,
+                    dependency.size,
+                )
+            elif isinstance(dependency, dict):
+                call_id = tuple(dependency.get("call_id", ()))
+                func_id = dependency.get("func_id", call_id[0] if call_id else None)
+                args_id = dependency.get(
+                    "args_id", call_id[1] if len(call_id) > 1 else None
+                )
+                generation = dependency.get(
+                    "generation", dependency.get("generation_id")
+                )
+                if generation is None:
+                    generation = self.get_generation((func_id, args_id))
+                entry = ManifestEntry(func_id, args_id, int(generation), 0)
+            else:
+                func_id, args_id = dependency[0], dependency[1]
+                generation = dependency[2] if len(dependency) > 2 else None
+                if generation is None:
+                    generation = self.get_generation((func_id, args_id))
+                entry = ManifestEntry(func_id, args_id, int(generation), 0)
+            size = self.generation_size(entry.func_id, entry.args_id, entry.generation)
+            entries.append(
+                ManifestEntry(
+                    entry.func_id,
+                    entry.args_id,
+                    entry.generation,
+                    size,
+                    exists=self._generation_exists(entry),
+                )
+            )
+
+        if manifest_id is None:
+            manifest_id = make_manifest_id(entries)
+        if not is_valid_manifest_id(manifest_id):
+            raise ValueError(f"Invalid manifest id: {manifest_id!r}")
+
+        manifest = Manifest(
+            manifest_id=manifest_id,
+            entries=entries,
+            backend=self,
+        )
+        mkdirp(self._manifests_dir())
+        path = os.path.join(self._manifests_dir(), manifest_id + _MANIFEST_SUFFIX)
+        manifest.path = path
+        payload = manifest.as_dict()
+        payload["entries"] = [entry.as_dict() for entry in entries]
+        payload["dependencies"] = payload["entries"]
+        payload["chunks"] = payload["entries"]
+        payload["openable"] = None
+
+        def write_func(to_write, dest_filename):
+            with self._open_item(dest_filename, "wb") as f:
+                f.write(json.dumps(to_write).encode("utf-8"))
+
+        self._concurrency_safe_write(payload, path, write_func)
+        return manifest
+
+    # A short alias used by callers that think of a manifest as a
+    # published computation result.
+    publish = publish_manifest
+
+    def load_manifest(self, manifest_id):
+        if not is_valid_manifest_id(manifest_id):
+            raise ValueError(f"Invalid manifest id: {manifest_id!r}")
+        path = os.path.join(self._manifests_dir(), manifest_id + _MANIFEST_SUFFIX)
+        with self._open_item(path, "rb") as f:
+            payload = json.loads(f.read().decode("utf-8"))
+        return self._manifest_from_payload(payload, path)
+
+    def _manifest_from_payload(self, payload, path=None):
+        entries = []
+        raw_entries = payload.get("dependencies", payload.get("entries", []))
+        for raw in raw_entries:
+            call_id = raw.get("call_id", [raw.get("func_id"), raw.get("args_id")])
+            entries.append(
+                ManifestEntry(
+                    raw.get("func_id", call_id[0]),
+                    raw.get("args_id", call_id[1]),
+                    int(raw.get("generation", raw.get("generation_id", 1))),
+                    int(raw.get("bytes", raw.get("size", 0))),
+                    exists=bool(raw.get("exists", True)),
+                )
+            )
+        return Manifest(
+            manifest_id=payload.get("manifest_id", payload.get("id")),
+            entries=entries,
+            created_at=payload.get("created_at", 0),
+            path=path,
+            backend=self,
+        )
+
+    def list_manifests(self):
+        manifests_dir = self._manifests_dir()
+        if not os.path.isdir(manifests_dir):
+            return []
+        manifests = []
+        for name in sorted(os.listdir(manifests_dir)):
+            if not name.endswith(_MANIFEST_SUFFIX):
+                continue
+            manifest_id = name[: -len(_MANIFEST_SUFFIX)]
+            try:
+                manifests.append(self.load_manifest(manifest_id))
+            except (OSError, ValueError):
+                continue
+        return manifests
+
+    def clear_manifest(self, manifest):
+        manifest_id = manifest if isinstance(manifest, str) else manifest.manifest_id
+        if not is_valid_manifest_id(manifest_id):
+            raise ValueError(f"Invalid manifest id: {manifest_id!r}")
+        path = os.path.join(self._manifests_dir(), manifest_id + _MANIFEST_SUFFIX)
+        try:
+            os.unlink(path)
+            return True
+        except FileNotFoundError:
+            return False
+
+    def manifest_is_openable(self, manifest):
+        for entry in manifest.entries:
+            item_path = self._item_path(entry.call_id)
+            if not os.path.exists(self._generation_output(item_path, entry.generation)):
+                return False
+        return True
+
+    def open_manifest(self, manifest, mmap_mode=None):
+        return self.read_handle(
+            manifest.entries, mmap_mode=mmap_mode, manifest=manifest
+        )
+
+    def read_handle(self, dependencies, mmap_mode=None, manifest=None):
+        if isinstance(dependencies, Manifest):
+            manifest = dependencies
+            dependencies = dependencies.entries
+        if isinstance(dependencies, (Dependency, ManifestEntry)):
+            dependencies = [dependencies]
+        entries = list(dependencies)
+        if manifest is None:
+            # A read handle is explicit: it pins exactly what the caller
+            # asked for, even when no manifest was published.
+            resolved = []
+            for dependency in entries:
+                if isinstance(dependency, (Dependency, ManifestEntry)):
+                    resolved.append(dependency)
+                else:
+                    func_id, args_id = dependency[0], dependency[1]
+                    generation = dependency[2] if len(dependency) > 2 else None
+                    if generation is None:
+                        generation = self.get_generation((func_id, args_id))
+                    resolved.append(ManifestEntry(func_id, args_id, int(generation), 0))
+            entries = resolved
+        entries = [
+            ManifestEntry(
+                entry.func_id,
+                entry.args_id,
+                entry.generation,
+                entry.size,
+                exists=entry.exists or self._generation_exists(entry),
+            )
+            for entry in entries
+        ]
+        missing = [entry for entry in entries if not entry.exists]
+        if missing:
+            entry = missing[0]
+            raise KeyError(
+                "Non-existing generation (may have been cleared): "
+                f"{entry.call_id} generation {entry.generation}"
+            )
+        return ReadHandle(self, entries, mmap_mode=mmap_mode, manifest=manifest)
+
+    def _generation_exists(self, entry):
+        item_path = self._item_path(entry.call_id)
+        return os.path.exists(self._generation_output(item_path, entry.generation))
+
+    # ------------------------------------------------------------------
+    # Reporting and cleanup
+    # ------------------------------------------------------------------
+
+    def space_report(self):
+        generations = self.get_generations()
+        unique = {}
+        for generation in generations:
+            unique[(generation.func_id, generation.args_id, generation.generation)] = (
+                generation
+            )
+        manifests = self.list_manifests()
+        openable = [
+            manifest for manifest in manifests if self.manifest_is_openable(manifest)
+        ]
+        pinned = [generation for generation in unique.values() if generation.pinned]
+        return HandoverReport(
+            total_bytes=sum(generation.size for generation in unique.values()),
+            bytes=sum(generation.size for generation in unique.values()),
+            generations=list(unique.values()),
+            pinned=pinned,
+            pinned_bytes=sum(generation.size for generation in pinned),
+            manifests=manifests,
+            openable_manifests=openable,
+            leases=self._iter_leases(),
+            chunks=[
+                {
+                    "manifest_id": manifest.manifest_id,
+                    "call_id": list(entry.call_id),
+                    "generation": entry.generation,
+                    "bytes": entry.size,
+                }
+                for manifest in openable
+                for entry in manifest.entries
+            ],
+        )
+
+    handover_report = space_report
+
+    def _path_generation(self, path):
+        item_path = os.path.dirname(path)
+        basename = os.path.basename(item_path)
+        match = _GENERATION_RE.match(basename)
+        if match and os.path.basename(os.path.dirname(item_path)) == "gens":
+            item_path = os.path.dirname(os.path.dirname(item_path))
+            return item_path, int(match.group(1))
+        return item_path, self._read_generation(item_path)
+
+    def _call_item_paths(self):
+        """Return every call directory, even if its current item is gone."""
+        paths = []
+        for dirpath, dirnames, filenames in os.walk(self.location):
+            basename = os.path.basename(dirpath)
+            parent = os.path.basename(os.path.dirname(dirpath))
+            is_call = (
+                _check_hex(basename, 29) and _check_hex(parent, 3)
+            ) or _check_hex(basename, 32)
+            if is_call:
+                if "output.pkl" in filenames or "gens" in dirnames:
+                    paths.append(dirpath)
+                # Do not descend below a call directory except into gens.
+                dirnames[:] = [name for name in dirnames if name == "gens"]
+            elif basename == "gens" or _GENERATION_RE.match(basename):
+                dirnames[:] = []
+        return paths
+
+    def _call_item_path(self, path):
+        # ``path`` is an item directory as returned by ``get_items``.
+        basename = os.path.basename(path)
+        if (
+            _GENERATION_RE.match(basename)
+            and basename != "gens"
+            and os.path.basename(os.path.dirname(path)) == "gens"
+        ):
+            return os.path.dirname(os.path.dirname(path))
+        return path
+
+    def _item_is_pinned(self, item):
+        item_path, generation = self._path_generation(item.path)
+        func_id, args_id = self._call_id_from_path(item_path)
+        return self._generation_is_pinned(func_id, args_id, generation)
+
+    def _eviction_units(self):
+        """Return the units that ``reduce_size`` can evict.
+
+        A unit describes one real generation.  The current generation of a
+        call is represented by its call directory; archived generations are
+        represented by their ``gens/vNNNNNN`` directory.  Units that are
+        held by a live read lease are flagged as pinned and are never
+        chosen for deletion.
+        """
+        units = []
+        for item_path in self._call_item_paths():
+            func_id, args_id = self._call_id_from_path(item_path)
+            current = self._read_generation(item_path)
+            current_output = os.path.join(item_path, "output.pkl")
+            if current and os.path.exists(current_output):
+                units.append(
+                    _EvictionUnit(
+                        generation=current,
+                        func_id=func_id,
+                        args_id=args_id,
+                        path=item_path,
+                        size=self._directory_size(item_path),
+                        last_access=datetime.datetime.fromtimestamp(
+                            os.path.getatime(current_output)
+                        ),
+                        pinned=self._generation_is_pinned(func_id, args_id, current),
+                        current=True,
+                    )
+                )
+
+            generations_dir = self._generations_dir(item_path)
+            for generation in self._archived_generations(item_path):
+                path = os.path.join(generations_dir, "v{:06d}".format(generation))
+                output = os.path.join(path, "output.pkl")
+                units.append(
+                    _EvictionUnit(
+                        generation=generation,
+                        func_id=func_id,
+                        args_id=args_id,
+                        path=path,
+                        size=self._directory_size(path),
+                        last_access=datetime.datetime.fromtimestamp(
+                            os.path.getatime(output)
+                        ),
+                        pinned=self._generation_is_pinned(func_id, args_id, generation),
+                        current=False,
+                    )
+                )
+        return units
+
+    @staticmethod
+    def _directory_size(path):
+        size = 0
+        for dirpath, _, filenames in os.walk(path):
+            for name in filenames:
+                try:
+                    size += os.path.getsize(os.path.join(dirpath, name))
+                except OSError:
+                    pass
+        return size
+
+    def _evict_unit(self, unit):
+        if unit.current:
+            # Remove only the files that make up the current generation so
+            # that archived generations (some of them possibly pinned by a
+            # reader) are preserved.
+            self._remove_current_generation(unit.path)
+        else:
+            self.clear_location(unit.path)
+
+    def _cleanup_report(self, **kwargs):
+        report = {
+            "reclaimed_bytes": 0,
+            "reclaimed": 0,
+            "deleted": [],
+            "deleted_generations": [],
+            "retained": [],
+            "pinned": [],
+            "pinned_generations": [],
+            "pinned_bytes": 0,
+            "generations": [],
+            "manifests": [],
+            "openable_manifests": [],
+            "total_bytes": 0,
+            "bytes": 0,
+        }
+        report.update(kwargs)
+        return CleanupReport(**report)
+
+    def enforce_store_limits(self, bytes_limit, items_limit=None, age_limit=None):
+        if not self._eviction_units():
+            manifests = self.list_manifests()
+            return self._cleanup_report(
+                manifests=manifests,
+                openable_manifests=[
+                    manifest
+                    for manifest in manifests
+                    if self.manifest_is_openable(manifest)
+                ],
+            )
+
+        if isinstance(bytes_limit, str):
+            bytes_limit = memstr_to_bytes(bytes_limit)
+        if age_limit is not None and age_limit.total_seconds() < 0:
+            raise ValueError("age_limit has to be a positive timedelta")
+
+        units = self._eviction_units()
+        size = sum(unit.size for unit in units)
+        if bytes_limit is not None:
+            to_delete_size = size - bytes_limit
+        else:
+            to_delete_size = 0
+        if items_limit is not None:
+            to_delete_items = len(units) - items_limit
+        else:
+            to_delete_items = 0
+        deadline = None
+        if age_limit is not None:
+            deadline = datetime.datetime.now() - age_limit
+
+        evictable = [unit for unit in units if not unit.pinned]
+        evictable.sort(key=operator.attrgetter("last_access"))
+        units_to_delete = []
+        size_so_far = 0
+        units_so_far = 0
+        for unit in evictable:
+            enough = (
+                (size_so_far >= to_delete_size)
+                and units_so_far >= to_delete_items
+                and (deadline is None or deadline < unit.last_access)
+            )
+            if enough:
+                break
+            units_to_delete.append(unit)
+            size_so_far += unit.size
+            units_so_far += 1
+
+        deleted = []
+        reclaimed_bytes = 0
+        for unit in units_to_delete:
+            func_id, args_id = unit.func_id, unit.args_id
+            if self._generation_is_pinned(func_id, args_id, unit.generation):
+                # A reader may have opened a handle after the selection.
+                continue
+            if self.verbose > 10:
+                print("Deleting generation {0}".format(unit.generation))
+            try:
+                self._evict_unit(unit)
+                deleted.append(unit)
+                reclaimed_bytes += unit.size
+            except OSError:
+                pass
+
+        # Registrations whose owner is gone are stale: leave no ledger entry
+        # behind for them so a later round is not blocked by a dead owner.
+        for lease in self._iter_leases():
+            if not lease["live"]:
+                try:
+                    os.unlink(lease["path"])
+                except OSError:
+                    pass
+
+        generations = self.get_generations()
+        pinned = [generation for generation in generations if generation.pinned]
+        remaining = self._eviction_units()
+        retained = [unit for unit in remaining if unit not in deleted]
+        total_bytes = sum(generation.size for generation in generations)
+        manifests = self.list_manifests()
+        return self._cleanup_report(
+            reclaimed_bytes=reclaimed_bytes,
+            reclaimed=reclaimed_bytes,
+            deleted=deleted,
+            deleted_generations=[unit.generation for unit in deleted],
+            retained=retained,
+            pinned=pinned,
+            pinned_generations=pinned,
+            pinned_bytes=sum(generation.size for generation in pinned),
+            generations=generations,
+            manifests=manifests,
+            openable_manifests=[
+                manifest
+                for manifest in manifests
+                if self.manifest_is_openable(manifest)
+            ],
+            total_bytes=total_bytes,
+            bytes=total_bytes,
+        )
+
+    def _get_items_to_delete(self, bytes_limit, items_limit=None, age_limit=None):
+        if isinstance(bytes_limit, str):
+            bytes_limit = memstr_to_bytes(bytes_limit)
+
+        items = self.get_items()
+        if not items:
+            return []
+
+        items = [item for item in items if not self._item_is_pinned(item)]
+
+        size = sum(item.size for item in items)
+        if bytes_limit is not None:
+            to_delete_size = size - bytes_limit
+        else:
+            to_delete_size = 0
+        if items_limit is not None:
+            to_delete_items = len(items) - items_limit
+        else:
+            to_delete_items = 0
+        if age_limit is not None:
+            older_item = min(item.last_access for item in items) if items else None
+            if age_limit.total_seconds() < 0:
+                raise ValueError("age_limit has to be a positive timedelta")
+            deadline = datetime.datetime.now() - age_limit
+        else:
+            older_item = None
+            deadline = None
+
+        if (
+            to_delete_size <= 0
+            and to_delete_items <= 0
+            and (deadline is None or older_item is None or older_item > deadline)
+        ):
+            return []
+
+        items.sort(key=operator.attrgetter("last_access"))
+        items_to_delete = []
+        size_so_far = 0
+        items_so_far = 0
+        for item in items:
+            if (
+                (size_so_far >= to_delete_size)
+                and items_so_far >= to_delete_items
+                and (deadline is None or deadline < item.last_access)
+            ):
+                break
+            items_to_delete.append(item)
+            size_so_far += item.size
+            items_so_far += 1
+        return items_to_delete
+
     def clear_location(self, location):
         """Delete location on store."""
         if location == self.location:
@@ -524,19 +1487,53 @@ class FileSystemStoreBackend(StoreBackendBase, StoreBackendMixin):
         """Create object location on store"""
         mkdirp(location)
 
-    def get_items(self):
-        """Returns the whole list of items available in the store."""
+    def get_items(self, include_generations=False):
+        """Returns the whole list of items available in the store.
+
+        By default the item of a cached call is the call directory itself,
+        which preserves the historical meaning of ``get_items``.  When
+        ``include_generations`` is true, every archived generation under
+        ``gens/vNNNNNN`` is returned as an independent item as well so that
+        byte and age limits can select them.
+        """
         items = []
 
-        for dirpath, _, filenames in os.walk(self.location):
+        for dirpath, dirnames, filenames in os.walk(self.location):
             parent, basename = os.path.split(dirpath)
-            if not _check_hex(basename, 32):
-                if not _check_hex(basename, 29):
+            is_generation_dir = (
+                basename != "gens"
+                and _GENERATION_RE.match(basename) is not None
+                and os.path.basename(parent) == "gens"
+            )
+            if basename == "gens":
+                continue
+            if _GENERATION_RE.match(basename) and not is_generation_dir:
+                dirnames[:] = []
+                continue
+            if is_generation_dir:
+                dirnames[:] = []
+                if not include_generations:
                     continue
-                if not _check_hex(os.path.basename(parent), 3):
+            else:
+                dirnames[:] = [
+                    name for name in dirnames if include_generations or name != "gens"
+                ]
+                if not (
+                    _check_hex(basename, 32)
+                    or (
+                        _check_hex(basename, 29)
+                        and _check_hex(os.path.basename(parent), 3)
+                    )
+                ):
                     continue
 
             output_filename = os.path.join(dirpath, "output.pkl")
+            if not os.path.exists(output_filename):
+                # The current generation may have been evicted while older
+                # archived generations are still in ``gens/``.  The call
+                # directory itself no longer holds an item.
+                if not is_generation_dir:
+                    continue
             try:
                 last_access = os.path.getatime(output_filename)
             except OSError:
