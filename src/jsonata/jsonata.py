@@ -32,7 +32,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, MutableSequence, Optional, Sequence, Type, MutableMapping, Union
 
-from jsonata import functions, jexception, parser, signature as sig, timebox, utils
+from jsonata import functions, jexception, parser, signature as sig, timebox, tracing, utils
 from jsonata.regex_engine import RegexEngine, default_regex_engine
 
 
@@ -543,42 +543,55 @@ class Jsonata:
             input = utils.Utils.create_sequence()
         elif not (isinstance(input, list)):
             input = utils.Utils.create_sequence(input)
-        if predicate.type == "number":
-            index = int(predicate.value)  # round it down - was Math.floor
-            if index < 0:
-                # count in from end of array
-                index = len(input) + index
-            if 0 <= index < len(input):
-                item = input[index]
-                # Preserve JSON null at this index (vs. out-of-bounds, which is undefined)
-                if item is None:
-                    item = utils.Utils.NULL_VALUE
-                if isinstance(item, list):
-                    results = item
-                else:
-                    results.append(item)
-        else:
-            for index, item in enumerate(input):
-                context = item
-                env = environment
-                if isinstance(input, utils.Utils.JList) and input.tuple_stream:
-                    context = item["@"]
-                    env = self.create_frame_from_tuple(environment, item)
-                res = self.eval(predicate, context, env)
-                if utils.Utils.is_numeric(res):
-                    res = utils.Utils.create_sequence(res)
-                if utils.Utils.is_array_of_numbers(res):
-                    for ires in res:
-                        # round it down
-                        ii = int(ires)  # Math.floor(ires);
-                        if ii < 0:
-                            # count in from end of array
-                            ii = len(input) + ii
-                        if ii == index:
-                            results.append(item)
-                elif Jsonata.boolize(res):
-                    results.append(item)
-        return results
+        # Optional presence trace: the filter symbol itself is not evaluated
+        # through eval(), so notify an active recorder around the real filtering.
+        # Resolve it from the environment frame (not thread state) so a nested
+        # traced evaluation cannot redirect the hook to another recorder.
+        recorder = tracing.TraceRecorder.resolve(environment)
+        if recorder is None:
+            recorder = tracing.TraceRecorder.current()
+        if recorder is not None:
+            recorder.filter_start(predicate, input)
+        try:
+            if predicate.type == "number":
+                index = int(predicate.value)  # round it down - was Math.floor
+                if index < 0:
+                    # count in from end of array
+                    index = len(input) + index
+                if 0 <= index < len(input):
+                    item = input[index]
+                    # Preserve JSON null at this index (vs. out-of-bounds, which is undefined)
+                    if item is None:
+                        item = utils.Utils.NULL_VALUE
+                    if isinstance(item, list):
+                        results = item
+                    else:
+                        results.append(item)
+            else:
+                for index, item in enumerate(input):
+                    context = item
+                    env = environment
+                    if isinstance(input, utils.Utils.JList) and input.tuple_stream:
+                        context = item["@"]
+                        env = self.create_frame_from_tuple(environment, item)
+                    res = self.eval(predicate, context, env)
+                    if utils.Utils.is_numeric(res):
+                        res = utils.Utils.create_sequence(res)
+                    if utils.Utils.is_array_of_numbers(res):
+                        for ires in res:
+                            # round it down
+                            ii = int(ires)  # Math.floor(ires);
+                            if ii < 0:
+                                # count in from end of array
+                                ii = len(input) + ii
+                            if ii == index:
+                                results.append(item)
+                    elif Jsonata.boolize(res):
+                        results.append(item)
+            return results
+        finally:
+            if recorder is not None:
+                recorder.filter_end(predicate, input, results)
 
     #
     # Evaluate binary expression against input data
@@ -2083,7 +2096,8 @@ class Jsonata:
     def set_output_convert_nulls(self, output_convert_nulls: bool) -> None:
         self.output_convert_nulls = output_convert_nulls
 
-    def evaluate(self, input: Optional[Any], bindings: Optional[Union[Frame, Mapping[str, Any]]] = None) -> Optional[Any]:
+    def evaluate(self, input: Optional[Any], bindings: Optional[Union[Frame, Mapping[str, Any]]] = None,
+                 recorder: Optional["tracing.TraceRecorder"] = None) -> Optional[Any]:
         # throw if the expression compiled with syntax errors
         if self.errors is not None:
             raise jexception.JException("S0500", 0)
@@ -2099,6 +2113,14 @@ class Jsonata:
                 exec_env.bind(k, v)
         else:
             exec_env = self.environment
+
+        # Optional presence tracing: the recorder observes this same evaluation
+        # through the entry/exit callbacks. It never changes how the result is
+        # computed; an ordinary evaluate() call (recorder is None) is untouched.
+        if recorder is not None:
+            recorder.set_root_data(input)
+            recorder.install(exec_env)
+
         # put the input document into the environment as the root object
         exec_env.bind("$", input)
 
@@ -2135,6 +2157,18 @@ class Jsonata:
                 raise err
         finally:
             utils.Utils.set_max_sequence_length(prev_sequence)
+            if recorder is not None:
+                recorder.reset_thread_state()
+
+    def evaluate_traced(self, input: Optional[Any], recorder: "tracing.TraceRecorder",
+                        bindings: Optional[Union[Frame, Mapping[str, Any]]] = None) -> Optional[Any]:
+        """Evaluate while collecting presence evidence in ``recorder``.
+
+        The returned value is computed by the normal engine path and is
+        identical to :meth:`evaluate`; the recorder is a read-only companion
+        populated from the entry/exit callbacks of this same run.
+        """
+        return self.evaluate(input, bindings, recorder=recorder)
 
     def assign(self, name: str, value: Optional[Any]) -> None:
         self.environment.bind(name, value)

@@ -34,6 +34,38 @@ A very simple start:
 24
 ```
 
+## Presence Tracing
+
+Ordinary JSONata results flatten sequences and drop undefined values, so a
+column can disappear without saying why. `evaluate_traced` runs the unchanged
+expression once and additionally returns a `TraceRecorder` whose companion
+records explain the runtime shape behind every produced value.
+
+```
+>>> from jsonata import TraceRecorder
+>>> sources = [
+...     {"id": "A", "status": "ready"},
+...     {"id": "B", "status": "ready", "attachments": None},
+...     {"id": "C", "status": "ready", "attachments": []},
+...     {"id": "D", "status": "ready", "attachments": [None]},
+...     {"id": "E", "status": "draft"},
+... ]
+>>> expr = jsonata.Jsonata('{"rows": [$[status="ready"].{"key": id, "details": attachments}]}')
+>>> recorder = TraceRecorder()
+>>> result = expr.evaluate_traced(sources, recorder)
+>>> recorder.presence_summary()
+{'key': {'value': 4}, 'details': {'undefined': 1, 'null': 1, 'empty': 1, 'value': 1}}
+```
+
+Each record keeps the real JSON path (`source_path`), the source record
+position (`source_index`), the result-list nesting (`result_path`), the
+predicates the source actually passed, and a value shape that distinguishes an
+explicit JSON `null`, an empty array, and an array that merely contains a
+`null` item. A source that fails a filter (here `E`) is evaluated by the
+predicate but never counted as a missing field, because its field nodes are
+never reached. The value returned by `evaluate_traced` is identical to
+`evaluate`; tracing is opt-in and does not alter normal evaluation.
+
 ## Command Line Interface
 
 The CLI provides the same functionality as the [Dashjoin JSONata CLI](https://github.com/dashjoin/jsonata-cli).
