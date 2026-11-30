@@ -8,11 +8,13 @@ from pipefunc import PipeFunc, Pipeline
 from pipefunc._utils import assert_complete_kwargs, is_installed, is_running_in_ipynb, requires
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable, Mapping
 
     import ipywidgets
 
     from pipefunc._pipefunc import PipeFunc
+    from pipefunc._pipeline._types import OUTPUT_TYPE
+    from pipefunc._variant_planning import VariantPlanResult
 
 
 class VariantPipeline:
@@ -215,6 +217,68 @@ class VariantPipeline:
                 groups = variants.setdefault(variant, set())
                 groups.add(group)
         return variants
+
+    def plan(
+        self,
+        outputs: OUTPUT_TYPE | Iterable[OUTPUT_TYPE] | None = None,
+        *,
+        available_inputs: Iterable[str] | Mapping[str, Any] | None = None,
+        locked: str | Mapping[str | None, str] | None = None,
+    ) -> VariantPlanResult:
+        """Plan feasible variant selections without executing any function.
+
+        This is a dry-run query: it inspects the pipeline graph, the uploaded
+        columns, function defaults, bound inputs, and the locked variant groups
+        to determine which selections can produce ``outputs``. No calibration
+        or calibration-like function is called.
+
+        Parameters
+        ----------
+        outputs
+            The publish output(s) to produce. Only ancestors of these outputs
+            are considered; unrelated side branches are ignored.
+        available_inputs
+            The columns that were actually uploaded. Either an iterable of column
+            names or a mapping whose keys are column names.
+        locked
+            Variant groups that are locked to a specific variant. A string can be
+            used when the variant name is unambiguous across groups. A dictionary
+            maps group names (possibly ``None`` for the default group) to variant
+            names. Groups that are not locked are enumerated.
+
+        Returns
+        -------
+        VariantPlanResult
+            Feasible plans in preference order, all candidates with their
+            per-route column provenance, and minimal unlock suggestions when no
+            feasible plan exists.
+
+        Notes
+        -----
+        Candidate ordering follows the pipeline configuration:
+
+        1. Selections that leave more groups at their current default come first.
+        2. Ties are broken by configured group order and then option order.
+
+        A parameter is treated as an uploaded column only when no function in
+        the pipeline declares that name as an output. An uploaded column that
+        shares a name with an internal output is never used as a substitute for
+        that output.
+
+        See Also
+        --------
+        pipefunc._variant_planning.plan_variants
+            The module-level implementation.
+
+        """
+        from pipefunc._variant_planning import plan_variants
+
+        return plan_variants(
+            self,
+            outputs,
+            available_inputs=available_inputs,
+            locked=locked,
+        )
 
     def with_variant(
         self,

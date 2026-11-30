@@ -150,3 +150,97 @@ This makes `VariantPipeline` ideal for:
 - Experimenting with algorithm variations
 - Managing multiple processing options
 - Creating flexible, configurable pipelines
+
+## Planning feasible variants before running
+
+`VariantPipeline.plan` answers a dry-run question: *with the columns that were
+actually uploaded, the function defaults, and the inputs already locked into the
+pipeline, which variant selections can produce the outputs I want to publish?*
+No pipeline function is called while planning.
+
+The planner distinguishes a column that was uploaded from a value that must be
+produced by a selected function. This matters when an uploaded column shares a
+name with an internal output: for example, uploading a column called
+`normalized` does not let you skip a cleaning variant that is supposed to produce
+`normalized`.
+
+```{code-cell} ipython3
+@pipefunc(output_name="normalized", variant={"cleaning": "standard"})
+def clean_standard(counts, offset=0.0):
+    return counts - offset
+
+@pipefunc(output_name="raw_counts", variant={"cleaning": "legacy"})
+def clean_legacy(counts):
+    return counts
+
+@pipefunc(output_name="scaled", variant={"calibration": "standard"})
+def scale_standard(normalized):
+    return normalized * 2
+
+@pipefunc(output_name="scaled", variant={"calibration": "legacy"})
+def scale_legacy(raw_counts):
+    return raw_counts * 2
+
+@pipefunc(output_name="corrected", variant={"qc": "strict"})
+def qc_strict(scaled, threshold=1.0):
+    return scaled > threshold
+
+@pipefunc(output_name="flags", variant={"qc": "strict"})
+def qc_strict_flags(scaled, threshold=1.0):
+    return scaled < threshold
+
+pipeline = VariantPipeline(
+    [clean_standard, clean_legacy, scale_standard, scale_legacy, qc_strict, qc_strict_flags],
+    default_variant={"cleaning": "standard", "calibration": "standard", "qc": "strict"},
+)
+```
+
+Lock the legacy cleaning route and plan what can still be published with only
+`counts` uploaded:
+
+```{code-cell} ipython3
+result = pipeline.plan(
+    ["corrected", "flags"],
+    available_inputs={"counts"},
+    locked={"cleaning": "legacy"},
+)
+result.feasible
+```
+
+Each feasible plan reports the actual columns it reads, including which function
+produces each intermediate value:
+
+```{code-cell} ipython3
+plan = result.plans[0]
+plan.selection
+```
+
+```{code-cell} ipython3
+[(read.function, read.parameter, read.source, read.column) for read in plan.reads]
+```
+
+When no feasible plan exists, `result.unlock_suggestions` lists the smallest sets
+of locked groups to unlock. Each suggestion contains the preferred routes and
+their missing columns after unlocking:
+
+```{code-cell} ipython3
+result = pipeline.plan(
+    ["corrected", "flags"],
+    available_inputs={"counts"},
+    locked={"cleaning": "legacy", "calibration": "legacy", "qc": "strict"},
+)
+result.feasible
+```
+
+```{code-cell} ipython3
+[
+    (suggestion.unlock, suggestion.missing_columns_by_route)
+    for suggestion in result.unlock_suggestions
+]
+```
+
+Candidate ordering follows the pipeline configuration: selections that keep the
+most groups at their current default come first, then ties are broken by the
+configured group order and option order. Only functions that are ancestors of the
+requested outputs are inspected, so a missing column on an unrelated side branch
+does not make a publishable output infeasible.
