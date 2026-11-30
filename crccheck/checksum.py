@@ -47,6 +47,32 @@ class ChecksumBase(CrccheckBase):
         return cls._mask
 
     @classmethod
+    def calc_window(cls, data, start=0, stop=None, byteorder='big'):
+        """ Calculate the checksum over ``data[start:stop]``.
+
+            Groups start at the first byte of the window, not at the start of
+            ``data``.  A final incomplete group is ignored, as in
+            :meth:`calc`.
+
+            Args:
+                data (bytes, bytearray or list of ints [0-255]): input data.
+                start (int): first byte of the window.
+                stop (int): byte after the window. If None, use the end of ``data``.
+                byteorder ('big' or 'little'): group byte order.
+
+            Returns:
+                int: final checksum value
+        """
+        data = data[start:stop]
+        usable = len(data) - len(data) % cls.bytewidth()
+        return cls.calc(data[:usable], byteorder=byteorder)
+
+    @classmethod
+    def window(cls, data, start=0, stop=None, byteorder='big'):
+        """ Alias for :meth:`calc_window` that returns the checksum value. """
+        return cls.calc_window(data, start, stop, byteorder)
+
+    @classmethod
     def check_result(cls, byteorder='big'):
         """
         Getter for check_result.
@@ -86,6 +112,27 @@ class ChecksumBase(CrccheckBase):
                 n = 0
         self._value = value
         return self
+
+    @classmethod
+    def calc_revision(cls, data, revisions=(), window=None, version='new',
+                      byteorder='big', coordinates='original'):
+        """ Calculate a checksum over a revised archive.
+
+            This is a convenience wrapper around
+            :class:`crccheck.revision.Archive`.  Revision entries and the
+            default query window use original zero-based coordinates.
+        """
+        from crccheck.revision import Archive
+        return Archive(data, revisions).check(
+            cls, window, version=version, byteorder=byteorder,
+            coordinates=coordinates)
+
+    @classmethod
+    def revision(cls, data, revisions=(), window=None, version='new',
+                 byteorder='big', coordinates='original'):
+        """ Alias for :meth:`calc_revision`; returns a CheckReceipt. """
+        return cls.calc_revision(data, revisions, window, version,
+                                 byteorder, coordinates)
 
     @classmethod
     def selftest(cls, data=None, expectedresult=None, byteorder='big'):

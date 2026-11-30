@@ -28,6 +28,21 @@ For the class names simply remove all dashes and slashes from the above names an
 The ``crccheck.checksum`` module implements additive and XOR checksums with 8, 16 and 32 bit:
 ``Checksum8``, ``Checksum16``, ``Checksum32`` and ``ChecksumXor8``, ``ChecksumXor16``, ``ChecksumXor32``
 
+The ``crccheck.revision`` module adds revision-aware checksum queries for
+archived data.  Revision entries use zero-based ``[start, stop)`` coordinates
+into the original stream; the old and new versions remain queryable side by
+side, and a forward-read ``ArchiveLedger`` keeps short queries from rescanning
+the whole window::
+
+    from crccheck.checksum import Checksum32
+    from crccheck.revision import Archive
+
+    archive = Archive(bytes.fromhex("010203040506070809"))
+    archive.insert(4, bytes.fromhex("0a0b"))
+    archive.delete(6, 7)
+    receipt = archive.check(Checksum32, (1, 9), version="new")
+    print(receipt.version, receipt.start, receipt.stop, receipt.skipped, receipt.hex)
+
 Usage example::
 
     from crccheck.crc import Crc32, CrcXmodem

@@ -55,3 +55,40 @@ For this `mmap <https://docs.python.org/3.5/library/mmap.html>`_ is recommended:
 
     with open("somefile.ext", 'rb') as fh, mmap(fh.fileno(), 0, access=ACCESS_READ) as mm:
         crc = Crc32.calc((b[0] for b in mm))
+
+
+
+How to check a revised archive in original coordinates
+======================================================
+The :mod:`crccheck.revision` module keeps the original byte stream and a
+revision table.  Revisions always name zero-based ``[start, stop)`` spans in
+the original stream, even after earlier insertions or deletions have shifted
+the text::
+
+    from crccheck.checksum import Checksum32
+    from crccheck.revision import Archive
+
+    archive = Archive(bytes.fromhex("010203040506070809"))
+    archive.insert(4, bytes.fromhex("0a0b"))  # before original index 4
+    archive.delete(6, 7)                       # original 07, not shifted 05
+
+    old = archive.check(Checksum32, (1, 9), version="old")
+    new = archive.check(Checksum32, (1, 9), version="new")
+    short = archive.check(Checksum32, (2, 9), version="new")
+
+The window numbers are read in the selected version, grouped from that
+window's first byte.  A short window may end with an incomplete four-byte
+group; that tail is skipped and reported in ``receipt.skipped``.  Each
+receipt reports ``version``, ``start``, ``stop``, ``skipped`` and ``value``.
+
+For repeated checks after many revisions, build an
+:class:`~crccheck.revision.ArchiveLedger`.  Its first pass records group
+aggregates for the original stream; later revisions only split or replace the
+pieces they touch, so the shifted tail is not rechecked and a short query does
+not reread the whole window::
+
+    from crccheck.revision import ArchiveLedger
+
+    ledger = ArchiveLedger(original_bytes)
+    ledger.replace(100, 104, new_bytes)
+    receipt = ledger.check(Checksum32, (100, 108), version="new")

@@ -2,6 +2,13 @@
 Changelog
 =========
 
+Unreleased
+==========
+ * Added ``crccheck.revision`` for revision-aware checksums in original
+   coordinates, including the forward-read ``ArchiveLedger``.
+ * Added ``calc_window()`` to the checksum classes so groups start at the
+   first byte of a queried window.
+
 v1.3.0 - 2022-10-13
 ===================
  * Updated unit tests to use correct asserts.

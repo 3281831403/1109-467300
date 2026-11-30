@@ -79,3 +79,9 @@
 
 """
 from crccheck import crc, checksum
+from crccheck.revision import (
+    Archive, ArchiveLedger, ArchivedChecksum, CheckReceipt, ChecksumReceipt,
+    Ledger, Receipt, Revision, RevisionArchive, RevisionError, RevisionLedger,
+    RevisionAwareChecksum, RevisionChecksum, RevisionTable, Window, calc,
+    calc_revision, calc_window, check, revision_calc, revision_checksum,
+)
