@@ -15,9 +15,12 @@ import time
 import weakref
 from contextlib import closing
 from email.utils import parsedate_tz
+from threading import Lock
 from typing import TYPE_CHECKING, Collection, Mapping
+from urllib.parse import urljoin
 
 from requests.structures import CaseInsensitiveDict
+from requests.utils import parse_header_links
 
 from cachecontrol.cache import DictCache, SeparateBodyBaseCache
 from cachecontrol.serialize import Serializer
@@ -48,6 +51,14 @@ def parse_uri(uri: str) -> tuple[str, str, str, str, str]:
     return (groups[1], groups[3], groups[4], groups[6], groups[8])
 
 
+class _CacheLookupRequest:
+    """Minimal request object used to deserialize an entry for inspection."""
+
+    def __init__(self, url: str) -> None:
+        self.url = url
+        self.headers: CaseInsensitiveDict[str] = CaseInsensitiveDict()
+
+
 class CacheController:
     """An interface to see if request should cached or not."""
 
@@ -62,6 +73,199 @@ class CacheController:
         self.cache_etags = cache_etags
         self.serializer = serializer or Serializer()
         self.cacheable_status_codes = status_codes or (200, 203, 300, 301, 308)
+
+        # Streamed responses are only written to the cache once they have been
+        # fully consumed, which can be long after the request was sent. The
+        # bookkeeping below lets us drop such a write if the entry was
+        # invalidated in the meantime, or if a request that started later has
+        # already stored a newer response.
+        self._guard_lock = Lock()
+        self._sequence = 0
+        self._invalidated_at: dict[str, int] = {}
+        self._written_at: dict[str, int] = {}
+        self._redirect_targets: dict[str, str] = {}
+        self._revoked_redirect_targets: dict[str, str] = {}
+
+    def begin_request(self) -> int:
+        """Return a monotonically increasing token for a new request."""
+        with self._guard_lock:
+            self._sequence += 1
+            return self._sequence
+
+    def _claim_write(self, cache_url: str, token: int | None) -> bool:
+        if token is None:
+            return True
+        with self._guard_lock:
+            if token < self._invalidated_at.get(cache_url, 0):
+                return False
+            if token < self._written_at.get(cache_url, 0):
+                return False
+            self._written_at[cache_url] = max(self._written_at.get(cache_url, 0), token)
+            return True
+
+    @classmethod
+    def _same_origin(cls, left: str, right: str) -> bool:
+        left_scheme, left_authority = parse_uri(left)[:2]
+        right_scheme, right_authority = parse_uri(right)[:2]
+        return (left_scheme or "").lower() == (right_scheme or "").lower() and (
+            left_authority or ""
+        ).lower() == (right_authority or "").lower()
+
+    def _related_urls(self, request_url: str, response: HTTPResponse) -> list[str]:
+        """URLs whose cached representations may have been replaced.
+
+        An unsafe request can change more than its own target.  The origin
+        advertises the affected representations through ``Location``,
+        ``Content-Location`` and ``Link``.  Only same-origin URLs are
+        invalidated: another host can legitimately use the same path for a
+        different inventory.
+        """
+        headers: CaseInsensitiveDict[str] = CaseInsensitiveDict(response.headers)
+        candidates = [request_url]
+
+        for header in ("location", "content-location"):
+            value = headers.get(header)
+            if value:
+                candidates.append(urljoin(request_url, value.strip()))
+
+        link_header = headers.get("link")
+        if link_header:
+            try:
+                links = parse_header_links(link_header)
+            except Exception:
+                logger.debug("Ignoring malformed Link header: %s", link_header)
+                links = []
+            for link in links:
+                target = link.get("url")
+                if target:
+                    candidates.append(urljoin(request_url, target))
+
+        related: list[str] = []
+        seen: set[str] = set()
+        for candidate in candidates:
+            if not self._same_origin(request_url, candidate):
+                continue
+            cache_url = self.cache_url(candidate)
+            if cache_url not in seen:
+                seen.add(cache_url)
+                related.append(cache_url)
+        return related
+
+    def _cached_redirect_target(self, cache_url: str) -> str | None:
+        data = self.cache.get(cache_url)
+        if not data:
+            return None
+
+        lookup = _CacheLookupRequest(cache_url)
+        redirect = None
+        try:
+            redirect = self.serializer.loads(lookup, data)
+        except Exception:
+            logger.debug("Could not inspect cached response at %s", cache_url)
+            return None
+
+        if redirect is None:
+            return None
+        try:
+            try:
+                if int(redirect.status) not in PERMANENT_REDIRECT_STATUSES:
+                    return None
+                headers: CaseInsensitiveDict[str] = CaseInsensitiveDict(
+                    redirect.headers
+                )
+                location = headers.get("location")
+                if not location:
+                    return None
+                return self.cache_url(urljoin(cache_url, location))
+            except (AttributeError, TypeError, ValueError):
+                return None
+        finally:
+            redirect.close()
+
+    def record_redirect(
+        self,
+        source_url: str,
+        response: HTTPResponse,
+        token: int | None = None,
+    ) -> None:
+        """Remember where a permanent redirect points.
+
+        This lets us notice when an in-flight redirect chain is about to
+        follow a hop that has since been invalidated.  The relationship is
+        only updated by a response that actually gets stored; a redirect
+        that arrives after the entry was invalidated must not re-authorize
+        its old target, but it still identifies that target as revoked so
+        an older chain does not resume it.
+        """
+        if int(response.status) not in PERMANENT_REDIRECT_STATUSES:
+            return
+        source = self.cache_url(source_url)
+
+        headers: CaseInsensitiveDict[str] = CaseInsensitiveDict(response.headers)
+        location = headers.get("location")
+        if not location:
+            return
+        try:
+            target = self.cache_url(urljoin(source_url, location))
+        except Exception:
+            return
+
+        with self._guard_lock:
+            if target == source:
+                return
+            allowed = True
+            if token is not None:
+                if token < self._invalidated_at.get(source, 0):
+                    allowed = False
+                elif token < self._written_at.get(source, 0):
+                    allowed = False
+            if not allowed:
+                self._revoked_redirect_targets.setdefault(target, source)
+                return
+            # The directory now points at ``target`` again, so that hop is
+            # authoritative once more.  Targets it no longer points at stay
+            # revoked: an old chain must not follow them just because the
+            # directory was re-acquired.
+            if self._revoked_redirect_targets.get(target) == source:
+                del self._revoked_redirect_targets[target]
+            self._redirect_targets[source] = target
+
+    def redirect_source_for(self, url: str) -> str | None:
+        """Return the redirect entry to re-acquire before fetching ``url``.
+
+        If ``url`` is a hop of a redirect entry that has been invalidated,
+        following the stale ``Location`` would fetch a representation the
+        origin no longer points at.  Walk back to the entry point that owns
+        the redirect and let it resolve the current target.
+        """
+        current = self.cache_url(url)
+        with self._guard_lock:
+            chain: list[str] = []
+            source = self._revoked_redirect_targets.get(current)
+            while source is not None and source not in chain:
+                chain.append(source)
+                source = self._revoked_redirect_targets.get(source)
+            if not chain:
+                return None
+            return chain[-1]
+
+    def invalidate(self, request: PreparedRequest, response: HTTPResponse) -> None:
+        """Drop the cached responses affected by a successful unsafe request."""
+        assert request.url is not None
+        event = self.begin_request()
+        for cache_url in self._related_urls(request.url, response):
+            previous_target = self._redirect_targets.get(cache_url)
+            cached_target = self._cached_redirect_target(cache_url)
+
+            self.cache.delete(cache_url)
+            with self._guard_lock:
+                self._invalidated_at[cache_url] = max(
+                    self._invalidated_at.get(cache_url, 0), event
+                )
+                self._redirect_targets.pop(cache_url, None)
+                for target in (previous_target, cached_target):
+                    if target is not None and target != cache_url:
+                        self._revoked_redirect_targets[target] = cache_url
 
     @classmethod
     def _urlnorm(cls, uri: str) -> str:
@@ -309,9 +513,17 @@ class CacheController:
         response: HTTPResponse,
         body: bytes | None = None,
         expires_time: int | None = None,
+        token: int | None = None,
     ) -> None:
-        """Store the data in the cache.
-        """
+        """Store the data in the cache."""
+        if not self._claim_write(cache_url, token):
+            logger.debug(
+                'Discarding stale cache write for "%s" from request %s',
+                cache_url,
+                token,
+            )
+            return
+
         if expires_time is not None and expires_time <= 0:
             # Already stale on arrival
             logger.debug("Purging cached response: expires in the past")
@@ -343,11 +555,17 @@ class CacheController:
         response_or_ref: HTTPResponse | weakref.ReferenceType[HTTPResponse],
         body: bytes | None = None,
         status_codes: Collection[int] | None = None,
+        token: int | None = None,
     ) -> None:
         """
         Algorithm for caching requests.
 
         This assumes a requests Response object.
+
+        ``token`` identifies the request that produced the response.  When
+        given, the entry is not written if it was invalidated after the
+        request was sent, or if a request that started later has already
+        stored its response.
         """
         if isinstance(response_or_ref, weakref.ReferenceType):
             response = response_or_ref()
@@ -432,13 +650,13 @@ class CacheController:
 
             logger.debug(f"etag object cached for {expires_time} seconds")
             logger.debug("Caching due to etag")
-            self._cache_set(cache_url, request, response, body, expires_time)
+            self._cache_set(cache_url, request, response, body, expires_time, token)
 
         # Add to the cache any permanent redirects. We do this before looking
         # that the Date headers.
         elif int(response.status) in PERMANENT_REDIRECT_STATUSES:
             logger.debug("Caching permanent redirect")
-            self._cache_set(cache_url, request, response, b"")
+            self._cache_set(cache_url, request, response, b"", token=token)
 
         # Add to the cache if the response headers demand it. If there
         # is no date header then we can't do anything about expiring
@@ -459,6 +677,7 @@ class CacheController:
                     response,
                     body,
                     expires_time,
+                    token,
                 )
 
             # If the request can expire, it means we should cache it
@@ -486,10 +705,14 @@ class CacheController:
                         response,
                         body,
                         expires_time,
+                        token,
                     )
 
     def update_cached_response(
-        self, request: PreparedRequest, response: HTTPResponse
+        self,
+        request: PreparedRequest,
+        response: HTTPResponse,
+        token: int | None = None,
     ) -> HTTPResponse:
         """On a 304 we will get a new set of headers that we want to
         update our cached value with, assuming we have one.
@@ -515,7 +738,7 @@ class CacheController:
                 }
             )
             cached_response.status = 200
-            self._cache_set(cache_url, request, cached_response)
+            self._cache_set(cache_url, request, cached_response, token=token)
         except BaseException:
             cached_response.close()
             raise

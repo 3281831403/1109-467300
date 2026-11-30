@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import functools
+import logging
 import weakref
 import zlib
 from typing import TYPE_CHECKING, Any, Collection, Mapping
@@ -22,9 +23,16 @@ if TYPE_CHECKING:
     from cachecontrol.heuristics import BaseHeuristic
     from cachecontrol.serialize import Serializer
 
+logger = logging.getLogger(__name__)
+
 
 class CacheControlAdapter(HTTPAdapter):
     invalidating_methods = {"PUT", "PATCH", "DELETE"}
+
+    # Marks a PreparedRequest that was created while following a redirect.
+    # ``PreparedRequest.copy()`` copies headers, so the marker survives into
+    # the next hop and is removed before that hop is sent.
+    _redirect_marker = "X-CacheControl-Redirect-Hop"
 
     def __init__(
         self,
@@ -61,8 +69,32 @@ class CacheControlAdapter(HTTPAdapter):
         Send a request. Use the request information to see if it
         exists in the cache and cache the response if we need to and can.
         """
+        redirect_hop = request.headers.pop(self._redirect_marker, None) is not None
+
         cacheable = cacheable_methods or self.cacheable_methods
         if request.method in cacheable:
+            # Resuming a redirect chain: if the next hop is one that a
+            # redirect entry no longer points at (because that entry was
+            # invalidated after this chain started), following the stale
+            # Location would fetch a superseded representation. Re-acquire
+            # the directory entry and let it resolve the current target.
+            #
+            # If this trip already carries a real body, the application has
+            # moved past the stale hop and its stream must be left alone.
+            if redirect_hop:
+                redirect_source = self.controller.redirect_source_for(request.url or "")
+                if redirect_source is not None:
+                    logger.debug(
+                        "Redirect target %s was revoked; re-acquiring %s",
+                        request.url,
+                        redirect_source,
+                    )
+                    request.url = redirect_source
+                    # Validators from the stale hop do not describe the
+                    # directory entry.
+                    request.headers.pop("If-None-Match", None)
+                    request.headers.pop("If-Modified-Since", None)
+
             try:
                 cached_response = self.controller.cached_request(request)
             except zlib.error:
@@ -73,9 +105,33 @@ class CacheControlAdapter(HTTPAdapter):
             # check for etags and add headers if appropriate
             request.headers.update(self.controller.conditional_headers(request))
 
-        resp = super().send(request, stream, timeout, verify, cert, proxies)
+        # The token marks the point in time this request started.  Streamed
+        # responses are stored only after their body has been consumed, and
+        # the token lets the controller refuse that write if the entry was
+        # invalidated in the meantime, or if a request that started later
+        # already stored a newer response.
+        token = self.controller.begin_request()
+        request._cachecontrol_token = token  # type: ignore[attr-defined]
+
+        resp = self._transport(request, stream, timeout, verify, cert, proxies)
 
         return resp
+
+    def _transport(
+        self,
+        request: PreparedRequest,
+        stream: bool,
+        timeout: None | float | tuple[float, float] | tuple[float, None],
+        verify: bool | str,
+        cert: (None | bytes | str | tuple[bytes | str, bytes | str]),
+        proxies: Mapping[str, str] | None,
+    ) -> Response:
+        """Perform the network request.
+
+        Split out so that the caching logic above can be exercised without a
+        live server.
+        """
+        return super().send(request, stream, timeout, verify, cert, proxies)
 
     def build_response(  # type: ignore[override]
         self,
@@ -97,6 +153,8 @@ class CacheControlAdapter(HTTPAdapter):
             if self.heuristic:
                 response = self.heuristic.apply(response)
 
+            token = getattr(request, "_cachecontrol_token", None)
+
             # apply any expiration heuristics
             if response.status == 304:
                 # We must have sent an ETag request. This could mean
@@ -104,7 +162,7 @@ class CacheControlAdapter(HTTPAdapter):
                 # have an etag. In either case, we want to try and
                 # update the cache if that is the case.
                 cached_response = self.controller.update_cached_response(
-                    request, response
+                    request, response, token=token
                 )
 
                 if cached_response is not response:
@@ -121,14 +179,20 @@ class CacheControlAdapter(HTTPAdapter):
 
             # We always cache the 301 responses
             elif int(response.status) in PERMANENT_REDIRECT_STATUSES:
-                self.controller.cache_response(request, response)
+                self.controller.cache_response(request, response, token=token)
+                self.controller.record_redirect(
+                    request.url or "", response, token=token
+                )
             else:
                 # Wrap the response file with a wrapper that will cache the
                 #   response when the stream has been consumed.
                 response._fp = CallbackFileWrapper(  # type: ignore[assignment]
                     response._fp,  # type: ignore[arg-type]
                     functools.partial(
-                        self.controller.cache_response, request, weakref.ref(response)
+                        self.controller.cache_response,
+                        request,
+                        weakref.ref(response),
+                        token=token,
                     ),
                 )
                 if response.chunked:
@@ -157,12 +221,17 @@ class CacheControlAdapter(HTTPAdapter):
 
         # See if we should invalidate the cache.
         if request.method in self.invalidating_methods and resp.ok:
-            assert request.url is not None
-            cache_url = self.controller.cache_url(request.url)
-            self.cache.delete(cache_url)
+            self.controller.invalidate(request, response)
 
         # Give the request a from_cache attr to let people use it
         resp.from_cache = from_cache  # type: ignore[attr-defined]
+
+        if resp.is_redirect:
+            # If requests follows this redirect, the resulting request is a
+            # copy of ``request``. The marker tells the adapter that the
+            # next hop belongs to this chain, so it can be re-resolved if a
+            # cached redirect entry was invalidated in the meantime.
+            request.headers[self._redirect_marker] = "1"
 
         return resp
 

@@ -10,6 +10,12 @@
 0.15.0
 ======
 
+* Invalidate same-origin cache entries named by ``Content-Location``,
+  ``Location`` and ``Link`` on a successful unsafe request, and re-resolve an
+  in-flight redirect chain when a redirect entry it is following is
+  invalidated.
+* Do not let a streamed response that started before an invalidation overwrite
+  a newer cached entry when its body is eventually consumed.
 * Honor explicit expiration on cached permanent redirects.
 * Parse ``Cache-Control`` directive names case-insensitively.
 * Preserve the case of usernames and passwords in cache keys.
