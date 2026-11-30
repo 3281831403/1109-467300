@@ -34,6 +34,7 @@ Documentation
    libraries
    unittesting
    ticketing
+   dedup
    compat
    api/index
    designexplained

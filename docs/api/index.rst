@@ -11,6 +11,7 @@ provided by Logbook.
    utilities
    queues
    ticketing
+   dedup
    more
    notifiers
    compat
