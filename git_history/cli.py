@@ -7,6 +7,7 @@ import sqlite_utils
 import tempfile
 import textwrap
 from pathlib import Path
+from . import provenance
 from .utils import RESERVED_SET, fix_reserved_columns, jsonify_if_needed
 
 
@@ -634,3 +635,75 @@ class DuplicateIdsException(click.ClickException):
             ),
         )
         super().__init__(message)
+
+
+def _load_sheet(path):
+    with open(path, "r", encoding="utf-8") as fp:
+        return json.load(fp)
+
+
+@cli.command("provenance")
+@click.option(
+    "--repo",
+    default=".",
+    help="Path to Git repo holding the JSON price list history",
+)
+@click.option(
+    "sheets",
+    "--sheet",
+    multiple=True,
+    required=True,
+    help="Verification sheet JSON file; pass more than once to bundle price lists together",
+)
+@click.option(
+    "--output",
+    type=click.Path(file_okay=True, dir_okay=False, allow_dash=True),
+    default="-",
+    help="Where to write the receipt JSON (defaults to stdout)",
+)
+def provenance_command(repo, sheets, output):
+    "Trace every possible origin of queried values and pack an evidence bundle"
+    repository = provenance.open_repo(repo)
+    receipts = []
+    combined_authorization = []
+    for sheet_path in sheets:
+        sheet = _load_sheet(sheet_path)
+        combined_authorization.extend(sheet.get("authorization", []))
+        receipts.append(provenance.build_receipt(repository, sheet))
+
+    if len(receipts) == 1:
+        receipt = receipts[0]
+    else:
+        receipt = provenance.combine_receipts(
+            receipts, authorization=combined_authorization
+        )
+
+    rendered = json.dumps(receipt, indent=2, default=str)
+    if output == "-":
+        click.echo(rendered)
+    else:
+        with open(output, "w", encoding="utf-8") as fp:
+            fp.write(rendered)
+
+
+@cli.command("verify-receipt")
+@click.option("--repo", default=".", help="Path to Git repo to verify against")
+@click.option(
+    "sheets",
+    "--sheet",
+    multiple=True,
+    help="Sheet JSON files carrying the authorization table",
+)
+@click.argument("receipt_file", type=click.Path(exists=True, dir_okay=False))
+def verify_receipt_command(repo, sheets, receipt_file):
+    "Replay a receipt against raw Git objects"
+    repository = provenance.open_repo(repo)
+    authorization = []
+    for sheet_path in sheets:
+        authorization.extend(_load_sheet(sheet_path).get("authorization", []))
+    with open(receipt_file, "r", encoding="utf-8") as fp:
+        receipt = json.load(fp)
+    result = provenance.verify_receipt(repository, receipt, authorization)
+    click.echo(json.dumps(result, indent=2))
+    if not result["ok"]:
+        raise click.ClickException("Receipt verification failed")

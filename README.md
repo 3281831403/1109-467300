@@ -403,6 +403,55 @@ This conversion function expects data that looks like this:
 }
 ```
 
+## Tracing value origins and packing evidence
+
+The `provenance` command answers an audit question for a tracked JSON list:
+at a given commit, which writes could a product's field value have come
+from, and which original artifacts are needed to re-verify them?
+
+A parent edge is only followed when both the product and the queried field
+are in exactly the same state in the parent. A delete followed by a re-add
+of the same value is therefore a new origin, and a missing field, an
+explicit `null` and `0` are treated as distinct states. The same write
+reached through two merge routes is reported once, while merge parent
+edges (`parent_index` 0, 1, ...) are kept distinct in the receipt.
+
+Provide a sheet describing the file, ID columns, queries and an optional
+authorization table (artifact weights; commits without an entry are raw
+Git commits of weight 1):
+
+```json
+{
+    "path": "prices.json",
+    "id": ["id"],
+    "authorization": [
+        {"commit": "abc123", "kind": "sealed-readback", "weight": 4}
+    ],
+    "queries": [
+        {"item": {"id": "P"}, "field": "price", "at": "abc123"}
+    ]
+}
+```
+
+Then run:
+
+    git-history provenance --repo /path/to/repo --sheet sheet.json --output receipt.json
+
+The receipt lists every origin separately from the paths actually packed.
+One complete proof is packed per listed origin; shared commits, including
+an ancestor bridge reused by several prices, are charged once and the
+joint minimum-weight combination is chosen. Pass `--sheet` more than once
+to bundle several price lists together; a commit genuinely reused by two
+sheets still occupies one quota slot.
+
+Replay the receipt against the raw repository objects with:
+
+    git-history verify-receipt --repo /path/to/repo --sheet sheet.json receipt.json
+
+The verifier checks each edge chain, confirms every edge stays within one
+product/field state, confirms each claimed origin has no equal-state
+parent, and recomputes the bundle weight from the authorization table.
+
 ## Development
 
 To contribute to this tool, first checkout the code. You can run the tests using `uv run`:
