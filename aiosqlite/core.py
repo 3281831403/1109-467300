@@ -8,7 +8,9 @@ Core implementation of aiosqlite proxies
 import asyncio
 import logging
 import sqlite3
+import weakref
 from collections.abc import AsyncIterator, Generator, Iterable
+from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 from queue import Empty, Queue, SimpleQueue
@@ -88,6 +90,11 @@ class Connection:
         self._tx: _TxQueue = SimpleQueue()
         self._iter_chunk_size = iter_chunk_size
         self._thread = Thread(target=_connection_worker_thread, args=(self._tx,))
+        self._backup_lock = asyncio.Lock()
+        self._backup_gate = asyncio.Event()
+        self._backup_gate.set()
+        self._cursor_idle = asyncio.Event()
+        self._live_cursors: weakref.WeakSet[Cursor] = weakref.WeakSet()
 
         if loop is not None:
             warn(
@@ -147,8 +154,16 @@ class Connection:
         cursor = self._conn.execute(sql, parameters)
         return cursor.fetchall()
 
-    async def _execute(self, fn, *args, **kwargs):
+    async def _execute(self, fn, *args, _privileged: bool = False, **kwargs):
         """Queue a function with the given arguments for execution."""
+        if not self._running or not self._connection:
+            raise ValueError("Connection closed")
+
+        if not _privileged:
+            # Hold back new operations while a backup is copying into this
+            # database; they will run against the replaced copy afterwards.
+            await self._backup_gate.wait()
+
         if not self._running or not self._connection:
             raise ValueError("Connection closed")
 
@@ -158,6 +173,42 @@ class Connection:
         self._tx.put_nowait((future, function))
 
         return await future
+
+    def _notify_cursor_idle(self) -> None:
+        """Signal that a cursor finished reading its in-flight results."""
+        self._cursor_idle.set()
+
+    async def _execute_barrier(self) -> None:
+        """Wait until all previously queued operations have completed."""
+        if not self._running or not self._connection:
+            raise ValueError("Connection closed")
+
+        future = asyncio.get_event_loop().create_future()
+        self._tx.put_nowait((future, lambda: None))
+        await future
+
+    @asynccontextmanager
+    async def _backup_hold(self) -> AsyncIterator[None]:
+        """
+        Quiesce this connection so that a backup can safely copy into it.
+
+        Operations already queued complete first, cursors with unfinished
+        result streams are allowed to keep reading the old data, and newly
+        submitted operations are held back until the backup completes.
+        """
+        self._backup_gate.clear()
+        try:
+            await self._execute_barrier()
+            while True:
+                self._cursor_idle.clear()
+                if not any(
+                    cursor._active for cursor in list(self._live_cursors)
+                ):
+                    break
+                await self._cursor_idle.wait()
+            yield
+        finally:
+            self._backup_gate.set()
 
     async def _connect(self) -> "Connection":
         """Connect to the actual sqlite database."""
@@ -221,7 +272,7 @@ class Connection:
         if parameters is None:
             parameters = []
         cursor = await self._execute(self._conn.execute, sql, parameters)
-        return Cursor(self, cursor)
+        return Cursor(self, cursor, active=cursor.description is not None)
 
     @contextmanager
     async def execute_insert(
@@ -247,13 +298,13 @@ class Connection:
     ) -> Cursor:
         """Helper to create a cursor and execute the given multiquery."""
         cursor = await self._execute(self._conn.executemany, sql, parameters)
-        return Cursor(self, cursor)
+        return Cursor(self, cursor, active=cursor.description is not None)
 
     @contextmanager
     async def executescript(self, sql_script: str) -> Cursor:
         """Helper to create a cursor and execute a user script."""
         cursor = await self._execute(self._conn.executescript, sql_script)
-        return Cursor(self, cursor)
+        return Cursor(self, cursor, active=cursor.description is not None)
 
     async def interrupt(self) -> None:
         """Interrupt pending queries."""
@@ -413,6 +464,34 @@ class Connection:
 
         await task
 
+    async def _backup_copy(
+        self,
+        target: sqlite3.Connection,
+        pages: int,
+        progress: Optional[Callable[[int, int, int], None]],
+        name: str,
+        sleep: float,
+    ) -> None:
+        """
+        Copy this database into the target connection.
+
+        sqlite retries the copy while the source database is locked, which
+        would block the connection thread forever if this connection's own
+        uncommitted transaction is the blocker. Defer the copy instead, so
+        that a subsequently queued commit gets a chance to run first.
+        """
+
+        def copy() -> bool:
+            if self._conn.in_transaction:
+                return False
+            self._conn.backup(
+                target, pages=pages, progress=progress, name=name, sleep=sleep
+            )
+            return True
+
+        while not await self._execute(copy):
+            await asyncio.sleep(sleep)
+
     async def backup(
         self,
         target: Union["Connection", sqlite3.Connection],
@@ -425,19 +504,23 @@ class Connection:
         """
         Make a backup of the current database to the target database.
 
-        Takes either a standard sqlite3 or aiosqlite Connection object as the target.
+        Takes either a standard sqlite3 or aiosqlite Connection object as the
+        target. When the target is an aiosqlite connection, queries and writes
+        already submitted to it complete first, cursors with unread results
+        keep reading the old data until they are done, and operations
+        submitted after the backup are held back until the target has been
+        replaced with the new copy.
         """
         if isinstance(target, Connection):
-            target = target._conn
-
-        await self._execute(
-            self._conn.backup,
-            target,
-            pages=pages,
-            progress=progress,
-            name=name,
-            sleep=sleep,
-        )
+            # Serialize backups involving the same connections, acquiring the
+            # locks in a stable order so that concurrent backups submitted in
+            # opposite directions cannot deadlock.
+            first, second = sorted((self, target), key=id)
+            async with first._backup_lock, second._backup_lock:
+                async with target._backup_hold():
+                    await self._backup_copy(target._conn, pages, progress, name, sleep)
+        else:
+            await self._backup_copy(target, pages, progress, name, sleep)
 
 
 def connect(

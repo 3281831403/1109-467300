@@ -511,6 +511,126 @@ class SmokeTest(IsolatedAsyncioTestCase):
                 rows = cursor.fetchall()
                 self.assertEqual(rows, [(1, "hello"), (2, "world")])
 
+    async def test_backup_between_live_connections(self):
+        async with (
+            aiosqlite.connect(":memory:") as db1,
+            aiosqlite.connect(":memory:") as db2,
+        ):
+            await db1.execute("create table cargo (i integer, site charvar(250))")
+            await db1.executemany(
+                "insert into cargo values (?, ?)", [(i, "alpha") for i in range(5)]
+            )
+            await db1.commit()
+
+            await db2.execute("create table cargo (i integer, site charvar(250))")
+            await db2.executemany(
+                "insert into cargo values (?, ?)", [(i, "beta") for i in range(5)]
+            )
+            await db2.commit()
+
+            cursor = await db2.execute("select i, site from cargo order by i")
+            rows = await cursor.fetchmany(2)
+            self.assertEqual([row[1] for row in rows], ["beta", "beta"])
+
+            backup_ab = asyncio.ensure_future(db1.backup(db2))
+            backup_ba = asyncio.ensure_future(db2.backup(db1))
+
+            # the in-flight cursor finishes reading the old data
+            rows = await cursor.fetchall()
+            self.assertEqual([row[1] for row in rows], ["beta"] * 3)
+            await cursor.close()
+
+            await backup_ab
+            await backup_ba
+
+            # both backups delivered the new data
+            async with db2.execute("select distinct site from cargo") as result:
+                self.assertEqual(await result.fetchall(), [("alpha",)])
+            async with db1.execute("select distinct site from cargo") as result:
+                self.assertEqual(await result.fetchall(), [("alpha",)])
+
+            # both connections still accept new writes
+            await db1.execute("insert into cargo values (?, ?)", (10, "alpha"))
+            await db1.commit()
+            await db2.execute("insert into cargo values (?, ?)", (11, "alpha"))
+            await db2.commit()
+            async with db1.execute("select count(*) from cargo") as result:
+                self.assertEqual(await result.fetchall(), [(6,)])
+            async with db2.execute("select count(*) from cargo") as result:
+                self.assertEqual(await result.fetchall(), [(6,)])
+
+    async def test_backup_progress_error_aborts_copy(self):
+        class Boom(Exception):
+            pass
+
+        db2_path = Path(self.db.parent) / "test2.db"
+        async with (
+            aiosqlite.connect(self.db) as db1,
+            aiosqlite.connect(db2_path) as db2,
+        ):
+            await db1.execute("create table foo (i integer, k charvar(250))")
+            await db1.executemany(
+                "insert into foo values (?, ?)",
+                [(i, "x" * 100) for i in range(1000)],
+            )
+            await db1.commit()
+
+            await db2.execute("create table foo (i integer, k charvar(250))")
+            await db2.executemany(
+                "insert into foo values (?, ?)", [(1, "hello"), (2, "world")]
+            )
+            await db2.commit()
+
+            calls = []
+
+            def progress(status, remaining, total):
+                calls.append(remaining)
+                if remaining:
+                    raise Boom()
+
+            with self.assertRaises(Boom):
+                await db1.backup(db2, pages=1, progress=progress)
+
+            self.assertTrue(any(remaining for remaining in calls))
+
+            # the failed copy left the target's old data intact
+            async with db2.execute("select * from foo") as cursor:
+                rows = await cursor.fetchall()
+                self.assertEqual(rows, [(1, "hello"), (2, "world")])
+
+    async def test_backup_progress_error_on_completion_keeps_copy(self):
+        class Boom(Exception):
+            pass
+
+        db2_path = Path(self.db.parent) / "test2.db"
+        async with (
+            aiosqlite.connect(self.db) as db1,
+            aiosqlite.connect(db2_path) as db2,
+        ):
+            await db1.execute("create table foo (i integer, k charvar(250))")
+            await db1.executemany(
+                "insert into foo values (?, ?)",
+                [(i, "x" * 100) for i in range(1000)],
+            )
+            await db1.commit()
+
+            await db2.execute("create table foo (i integer, k charvar(250))")
+            await db2.execute("insert into foo values (?, ?)", (1, "hello"))
+            await db2.commit()
+
+            def progress(status, remaining, total):
+                if not remaining:
+                    raise Boom()
+
+            # the final notification fails after the copy has been committed
+            with self.assertRaises(Boom):
+                await db1.backup(db2, pages=1, progress=progress)
+
+            # the target was still replaced with the new copy
+            async with db2.execute("select count(*) from foo") as cursor:
+                rows = await cursor.fetchall()
+                self.assertEqual(rows, [(1000,)])
+
     async def test_emits_warning_when_left_open(self):
         db = await aiosqlite.connect(":memory:")
 

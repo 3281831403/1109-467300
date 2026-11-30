@@ -10,10 +10,20 @@ if TYPE_CHECKING:
 
 
 class Cursor:
-    def __init__(self, conn: "Connection", cursor: sqlite3.Cursor) -> None:
+    def __init__(
+        self, conn: "Connection", cursor: sqlite3.Cursor, active: bool = False
+    ) -> None:
         self.iter_chunk_size = conn._iter_chunk_size
         self._conn = conn
         self._cursor = cursor
+        self._active = active
+        conn._live_cursors.add(self)
+
+    def _deactivate(self) -> None:
+        """Mark any in-flight result stream as finished."""
+        if self._active:
+            self._active = False
+            self._conn._notify_cursor_idle()
 
     def __aiter__(self) -> AsyncIterator[sqlite3.Row]:
         """The cursor proxy is also an async iterator."""
@@ -37,39 +47,61 @@ class Cursor:
         """Execute the given query."""
         if parameters is None:
             parameters = []
+        self._deactivate()
         await self._execute(self._cursor.execute, sql, parameters)
+        self._active = self._cursor.description is not None
         return self
 
     async def executemany(
         self, sql: str, parameters: Iterable[Iterable[Any]]
     ) -> "Cursor":
         """Execute the given multiquery."""
+        self._deactivate()
         await self._execute(self._cursor.executemany, sql, parameters)
+        self._active = self._cursor.description is not None
         return self
 
     async def executescript(self, sql_script: str) -> "Cursor":
         """Execute a user script."""
+        self._deactivate()
         await self._execute(self._cursor.executescript, sql_script)
+        self._active = self._cursor.description is not None
         return self
 
     async def fetchone(self) -> Optional[sqlite3.Row]:
         """Fetch a single row."""
-        return await self._execute(self._cursor.fetchone)
+        row = await self._conn._execute(
+            self._cursor.fetchone, _privileged=self._active
+        )
+        if row is None:
+            self._deactivate()
+        return row
 
     async def fetchmany(self, size: Optional[int] = None) -> Iterable[sqlite3.Row]:
         """Fetch up to `cursor.arraysize` number of rows."""
         args: tuple[int, ...] = ()
         if size is not None:
             args = (size,)
-        return await self._execute(self._cursor.fetchmany, *args)
+        rows = await self._conn._execute(
+            self._cursor.fetchmany, *args, _privileged=self._active
+        )
+        expected = size if size is not None else self._cursor.arraysize
+        if len(rows) < expected:
+            self._deactivate()
+        return rows
 
     async def fetchall(self) -> Iterable[sqlite3.Row]:
         """Fetch all remaining rows."""
-        return await self._execute(self._cursor.fetchall)
+        rows = await self._conn._execute(
+            self._cursor.fetchall, _privileged=self._active
+        )
+        self._deactivate()
+        return rows
 
     async def close(self) -> None:
         """Close the cursor."""
-        await self._execute(self._cursor.close)
+        await self._conn._execute(self._cursor.close, _privileged=True)
+        self._deactivate()
 
     @property
     def rowcount(self) -> int:
