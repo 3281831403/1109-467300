@@ -72,6 +72,105 @@ def deserialize(b: BytesLike) -> bitarray: ...
 def sc_encode(a: bitarray) -> bytes: ...
 def sc_decode(stream: Iterable[int]) -> bitarray: ...
 def sc_stat(stream: Iterable[int]) -> dict: ...
+
+class SCBlock:
+    index: int
+    type: int
+    start: int
+    stop: int
+    offset: int
+    data_offset: int
+    data_size: int
+    count: int
+    page: int
+    truncated: bool
+    nbits: int
+    end: int
+    header_size: int
+    span: tuple[int, int]
+    is_sparse: bool
+
+# SCBlockList subclasses tuple at runtime
+class SCBlockList(tuple):
+    indices: tuple[int, ...]
+    offsets: tuple[int, ...]
+
+class SCWindow(bitarray):
+    def __new__(cls,
+                bits: Any = ...,
+                blocks: Iterable[SCBlock] = ...,
+                start: int = ...,
+                stop: Optional[int] = ...,
+                directory: Optional[SCDirectory] = ...) -> SCWindow: ...
+    def __getitem__(self, key: Any) -> Any: ...
+    blocks: SCBlockList
+    block_indices: tuple[int, ...]
+    start: int
+    stop: int
+    directory: Optional[SCDirectory]
+    def as_tuple(self) -> tuple[bitarray, SCBlockList]: ...
+
+class SCTruncatedError(ValueError):
+    block: Optional[SCBlock]
+    offset: Optional[int]
+    data_offset: Optional[int]
+    expected: Optional[int]
+    available: Optional[int]
+    blob: Optional[bytes]
+    block_index: Optional[int]
+    def recover(self) -> Optional[bytes]: ...
+
+class SCDirectory:
+    def __init__(self, stream: BytesLike,
+                 start: int = ..., end: Optional[int] = ...) -> None: ...
+    start: int
+    limit: Optional[int]
+    end: Optional[int]
+    endian: Optional[str]
+    nbits: int
+    header_size: int
+    complete: bool
+    truncated: bool
+    blocks: SCBlockList
+    def read(self, start: int = ..., stop: Optional[int] = ...,
+             with_blocks: bool = ...) -> SCWindow: ...
+    def blocks_in(self, start: int = ...,
+                  stop: Optional[int] = ...) -> SCBlockList: ...
+    def clear_cache(self) -> None: ...
+
+class SCVolume:
+    def __init__(self, stream: BytesLike,
+                 page_starts: Optional[Iterable[int]] = ...) -> None: ...
+    def directory(self, page: int = ...) -> SCDirectory: ...
+    def scan(self) -> tuple[int, ...]: ...
+    def read(self, page: int, start: int = ...,
+             stop: Optional[int] = ...) -> SCWindow: ...
+
+class SCReader:
+    def __init__(self, stream: BytesLike, start: int = ...,
+                 end: Optional[int] = ...,
+                 page_starts: Optional[Iterable[int]] = ...) -> None: ...
+    is_volume: bool
+    directory: Optional[SCDirectory]
+    volume: Optional[SCVolume]
+    def read(self, *args: Any, with_blocks: bool = ...) -> SCWindow: ...
+    def blocks(self, *args: Any) -> SCBlockList: ...
+    def clear_cache(self) -> None: ...
+
+def sc_read(stream: Any, start: int = ..., stop: Optional[int] = ...,
+            with_blocks: bool = ..., page: int = ...,
+            directory: Optional[SCDirectory] = ...) -> SCWindow: ...
+def sc_blocks(stream: Any, start: int = ..., stop: Optional[int] = ...,
+              page: int = ...,
+              directory: Optional[SCDirectory] = ...) -> SCBlockList: ...
+def sc_directory(stream: BytesLike, start: int = ...,
+                 end: Optional[int] = ...,
+                 page_starts: Optional[Iterable[int]] = ...) -> Any: ...
+def sc_volume(stream: BytesLike,
+              page_starts: Optional[Iterable[int]] = ...) -> SCVolume: ...
+def sc_reader(stream: BytesLike, start: int = ...,
+              end: Optional[int] = ...,
+              page_starts: Optional[Iterable[int]] = ...) -> SCReader: ...
 def rl_encode(a: bitarray) -> bytes: ...
 def rl_decode(stream: Iterable[int],
               endian: Optional[str] = ...) -> bitarray: ...

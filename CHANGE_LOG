@@ -1,6 +1,9 @@
 2026-XX-XX  3.12.5:
 -------------------
-
+  * add `util.sc_read()`, `util.sc_blocks()`, `util.sc_directory()`,
+    `util.sc_volume()` and `util.sc_reader()` for random access into
+    sparse-compressed bitarrays; a window reports the source blocks and
+    truncation raises `util.SCTruncatedError` with recoverable bytes
 
 2026-11-15  3.12.4:
 -------------------

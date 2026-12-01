@@ -36,6 +36,9 @@ from bitarray.util import (
     ba2int, int2ba,
     sc_encode, sc_decode, sc_stat, rl_encode, rl_decode, vl_encode, vl_decode,
     huffman_code, canonical_huffman, canonical_decode,
+    sc_read, sc_blocks, sc_directory, sc_volume, sc_reader,
+    SCDirectory, SCVolume, SCReader, SCWindow, SCBlock, SCBlockList,
+    SCTruncatedError,
 )
 from bitarray._util import uleb128_encode  # type: ignore
 
@@ -2209,6 +2212,281 @@ class SC_Tests(unittest.TestCase, Util, SC_Util):
                 self.assertRaises(NotImplementedError, sc_encode, a)
             else:
                 self.assertEqual(sc_decode(sc_encode(a)), a)
+
+
+class SC_Read_Tests(unittest.TestCase, Util, SC_Util):
+
+    def check_window(self, d, a, start, stop):
+        "A window must match the same bitarray slice, bit for bit."
+        w = d.read(start, stop)
+        self.assertIsInstance(w, SCWindow)
+        self.assertIsInstance(w, bitarray)
+        ref = a[start:stop]
+        lo, hi, _ = slice(start, stop).indices(len(a))
+        self.assertEqual(w, ref)
+        self.assertEqual(len(w), len(ref))
+        self.assertEqual(w.endian, a.endian)
+        self.assertEqual(w.start, lo)
+        self.assertEqual(w.stop, max(lo, hi))
+        for b in w.blocks:
+            self.assertTrue(b.start < w.stop and b.stop > w.start)
+        return w
+
+    def test_sparse_window(self):
+        # First segment (256 bits) is mostly zero, the second is dense.
+        # The page length is not a multiple of 8.
+        a = bitarray(1003, 'little')
+        a[300:700] = 1
+        a[900] = 1
+        blob = sc_encode(a)
+        d = sc_directory(blob)
+        # window starts at the last two bits of the zero segment and ends
+        # inside the dense segment
+        w = d.read(254, 320)
+        self.assertEqual(w, sc_decode(blob)[254:320])
+        # every single bit of a random set of windows equals sc_decode()
+        for start, stop in [
+                (0, 1003), (0, 0), (254, 256), (255, 257), (256, 300),
+                (300, 320), (400, 401), (699, 700), (700, 901),
+                (1000, 1003), (-10, 10), (0, 2000), (1003, 1003)]:
+            self.check_window(d, a, start, stop)
+        # The window reports the blocks it really came from.
+        w = d.read(254, 320)
+        self.assertTrue(w.blocks)
+        self.assertTrue(all(isinstance(b, SCBlock) for b in w.blocks))
+        self.assertEqual(w.blocks.indices, w.block_indices)
+        for b in w.blocks:
+            self.assertTrue(b.start < 320 and b.stop > 254)
+
+    def test_dense_and_padding(self):
+        # little endian page whose length is not a multiple of 8: the pad
+        # bits of the last byte must not appear in a window.
+        a = bitarray(13, 'little')
+        a.setall(1)
+        blob = sc_encode(a)
+        w = sc_read(blob, 0, 13)
+        self.assertEqual(w, a)
+        self.assertEqual(w.endian, 'little')
+        self.assertEqual(len(w), 13)
+        # same logical numbers, big endian page
+        b = bitarray(13, 'big')
+        b[2] = b[12] = 1
+        w = sc_read(sc_encode(b))
+        self.assertEqual(w, b)
+        self.assertEqual(w.endian, 'big')
+
+    def test_page_boundaries(self):
+        a = bitarray(600, 'little')
+        a[400:430] = 1
+        b = bitarray('111000', 'big')
+        batch = sc_encode(a) + sc_encode(b)
+        starts = [0, len(sc_encode(a))]
+        vol = SCVolume(batch, starts)
+        self.assertEqual(vol.read(1), b)
+        # querying the tail of page 0 must not consume page 1
+        self.assertEqual(vol.read(0, 590, 600), a[590:600])
+        self.assertEqual(vol.read(1), b)
+        # a single page directory is bounded by `end`
+        d = SCDirectory(batch, starts[0], starts[1])
+        self.assertEqual(d.read(len(a) - 10, len(a)), a[-10:])
+        self.assertEqual(d.end, starts[1])
+
+    def test_volume_scan(self):
+        bs = [bitarray('1', 'little'),
+              bitarray('10101', 'big'),
+              bitarray(20, 'little')]
+        batch = b''.join(sc_encode(x) for x in bs)
+        vol = SCVolume(batch)
+        self.assertEqual(vol.page_starts, None)
+        starts = vol.scan()
+        self.assertEqual(len(starts), 3)
+        self.assertEqual(starts[0], 0)
+        for i in range(3):
+            self.assertEqual(vol.read(i), bs[i])
+        # explicit page starts give the same result without scanning
+        vol = SCVolume(batch, starts)
+        for i in range(3):
+            self.assertEqual(vol.read(i), bs[i])
+
+    def test_window_caching(self):
+        a = bitarray(2000, 'little')
+        a[500:900] = 1
+        d = SCDirectory(sc_encode(a))
+        w1 = d.read(400, 600)
+        w2 = d.read(500, 700)
+        w3 = d.read(400, 600)
+        self.assertEqual(w1, a[400:600])
+        self.assertEqual(w2, a[500:700])
+        self.assertEqual(w3, w1)
+        self.assertEqual(w3.blocks, w1.blocks)
+        d.clear_cache()
+        self.assertEqual(d.read(400, 600), w1)
+
+    def test_truncated_block(self):
+        # one page with several blocks; truncate inside the second one
+        a = bitarray(256 * 5, 'little')
+        a[3] = 1
+        a[300:600] = 1
+        a[1000] = 1
+        p0 = sc_encode(a)
+        d = SCDirectory(p0)
+        self.assertGreaterEqual(len(d.blocks), 2)
+        first = d.blocks[0]
+        second = d.blocks[1]
+        cut = second.data_offset + max(1, second.data_size // 2)
+        # Keep a following page in the same volume.
+        p1 = sc_encode(bitarray('1101', 'big'))
+        vol = SCVolume(p0[:cut] + p1, [0, cut])
+        # A window in the first block still works and stays cached.
+        before = vol.read(0, first.start, first.stop)
+        self.assertEqual(before, a[first.start:first.stop])
+        # The truncated block reports itself, with recoverable bytes.
+        with self.assertRaises(SCTruncatedError) as ctx:
+            vol.read(0, second.start, second.stop)
+        err = ctx.exception
+        self.assertIsInstance(err, ValueError)
+        self.assertEqual(err.block_index, second.index)
+        self.assertEqual(err.offset, second.offset)
+        self.assertEqual(err.expected, second.data_size)
+        self.assertLess(err.available, err.expected)
+        self.assertTrue(err.recover())
+        self.assertTrue(err.recover().startswith(
+            p0[second.offset:second.offset + 1]))
+        # The other page and the earlier window are unaffected.
+        self.assertEqual(vol.read(1), bitarray('1101', 'big'))
+        self.assertEqual(vol.read(0, first.start, first.stop), before)
+
+    def test_truncated_block_explicit(self):
+        # explicit SC blob, truncated in the middle of a sparse block
+        a = bitarray(256, 'little')
+        a[7] = a[200] = 1
+        p0 = sc_encode(a)
+        blk = SCDirectory(p0).blocks[0]
+        cut = blk.data_offset + 1
+        vol = SCVolume(p0[:cut], [0])
+        self.assertEqual(vol.read(0, 0, 0), bitarray(0, 'little'))
+        with self.assertRaises(SCTruncatedError) as ctx:
+            vol.read(0, 0, 256)
+        err = ctx.exception
+        self.assertEqual(err.blob, p0[blk.offset:cut])
+        self.assertEqual(err.data_offset, blk.data_offset)
+
+    def test_read_functions(self):
+        a = bitarray(600, 'little')
+        a[400:430] = 1
+        a[500] = 1
+        blob = sc_encode(a)
+        self.assertEqual(sc_read(blob, 254, 300), a[254:300])
+        self.assertEqual(sc_read(blob, 254, 300),
+                         sc_read(blob, 254, 300).as_tuple()[0])
+        bits, blocks = sc_read(blob, 400, 410, with_blocks=True)
+        self.assertIs(type(bits), bitarray)
+        self.assertTrue(blocks)
+        self.assertEqual(bits.count(), 10)
+        self.assertEqual(sc_blocks(blob, 254, 300),
+                         sc_read(blob, 254, 300).blocks)
+        self.assertEqual(sc_blocks(blob, 254, 300).indices,
+                         list(sc_read(blob, 254, 300).block_indices))
+        self.assertEqual(sc_blocks(blob, 0, 0), ())
+        r = sc_reader(blob)
+        self.assertEqual(r.read(254, 300), a[254:300])
+        self.assertEqual(r.read(slice(254, 300)), a[254:300])
+        self.assertEqual(r[254:300], a[254:300])
+
+    def test_reader_volume(self):
+        a = bitarray(300, 'little')
+        a[10:20] = 1
+        b = bitarray('10101', 'big')
+        p = sc_encode(a) + sc_encode(b)
+        r = SCReader(p, page_starts=[0, len(sc_encode(a))])
+        self.assertTrue(r.is_volume)
+        self.assertEqual(r.read(0, 10, 20), a[10:20])
+        self.assertEqual(r.read(1), b)
+        self.assertEqual(r.read(1, slice(0, 5)), b)
+        self.assertEqual(r.blocks(1, 0, 5).indices, [0])
+
+    def test_errors(self):
+        a = bitarray(300, 'little')
+        a[10:20] = 1
+        blob = sc_encode(a)
+        # bad stream type
+        self.assertRaises(TypeError, SCDirectory, 3.14)
+        self.assertRaises(TypeError, SCDirectory, None)
+        # negative / invalid start
+        self.assertRaises(ValueError, SCDirectory, blob, -1)
+        self.assertRaises(ValueError, SCDirectory, blob, len(blob) + 1)
+        self.assertRaises(ValueError, SCDirectory, blob, 0, len(blob) + 1)
+        self.assertRaises(ValueError, SCDirectory, blob, 10, 5)
+        # invalid header and block head (same errors as sc_decode)
+        for c in 0x20, 0x21, 0x40, 0x80, 0xc0, 0xf0, 0xff:
+            self.assertRaisesMessage(ValueError,
+                                     "invalid header: 0x%02x" % c,
+                                     SCDirectory, bytes([c]))
+        self.assertRaisesMessage(ValueError, "invalid block head: 0xc1",
+                                 SCDirectory, bytes([0x01, 0x10, 0xc1]))
+        # header overflow
+        self.assertRaisesMessage(
+            OverflowError,
+            "sizeof(Py_ssize_t) = %d: cannot read 9 bytes" % PTRSIZE,
+            SCDirectory, b'\x09' + 9 * b'\x00')
+        # empty stream
+        self.assertRaises(StopIteration, SCDirectory, b'')
+        # bad sparse index in a window
+        blob = bytes.fromhex("01 80 a1 80 00")
+        d = SCDirectory(blob)
+        self.assertRaisesMessage(ValueError, "decode error (n=1): 128 >= 128",
+                                 d.read, 0, 128)
+
+    def test_random_against_decode(self):
+        for n in [0, 1, 7, 8, 9, 255, 256, 257, 511, 512, 1000, 5000]:
+            for endian in ENDIANS:
+                a = urandom_2(n, endian)
+                blob = sc_encode(a)
+                ref = sc_decode(blob)
+                d = SCDirectory(blob)
+                for _ in range(10):
+                    start = randint(-n - 2, n + 2)
+                    stop = randint(-n - 2, n + 2)
+                    self.assertEqual(d.read(start, stop), ref[start:stop])
+
+    def test_random_sparse(self):
+        for n in [600, 1 << 16, (1 << 16) + 3, 1 << 20]:
+            a = random_p(n, 1 / 256, choice(ENDIANS))
+            blob = sc_encode(a)
+            ref = sc_decode(blob)
+            d = SCDirectory(blob)
+            for _ in range(20):
+                start = randrange(n)
+                stop = randrange(start, n + 1)
+                w = d.read(start, stop)
+                self.assertEqual(w, ref[start:stop])
+                for b in w.blocks:
+                    self.assertTrue(b.start < stop and b.stop > start)
+
+    def test_block_metadata(self):
+        a = bitarray(1000, 'little')
+        a[3] = 1
+        a[300:400] = 1
+        blob = sc_encode(a)
+        d = SCDirectory(blob)
+        blocks = d.blocks
+        self.assertGreater(len(blocks), 0)
+        self.assertEqual(blocks[0].page, 0)
+        for i, b in enumerate(blocks):
+            self.assertEqual(b.index, i)
+            self.assertEqual(b, i)
+            self.assertEqual(int(b), i)
+            self.assertEqual(b.offset, b.head_offset)
+            self.assertEqual(b.count, b.index_count)
+            self.assertEqual(b.start, b.bit_start)
+            self.assertEqual(b.stop, b.bit_stop)
+            self.assertEqual(b.data_offset, b.offset + b.header_size)
+            self.assertEqual(b.end, b.data_offset + b.data_size)
+            self.assertEqual(b.span, (b.start, b.stop))
+            self.assertEqual(b.nbits, b.stop - b.start)
+            self.assertEqual(b.asdict()['index'], i)
+            self.assertEqual(b['type'], b.type)
+            self.assertEqual(b.is_sparse, b.type != 0)
 
 # ------------------------   variable length codec   ------------------------
 

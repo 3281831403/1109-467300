@@ -36,6 +36,79 @@ The ``blocks`` entry is a list such that ``blocks[i]`` is the number of
 type ``i`` blocks.  In this example, there is one block of type 3.
 
 
+Reading a window
+----------------
+
+Sometimes a large status page is queried only for a few device numbers.
+Decoding the whole page just to inspect a handful of bits is wasteful.
+The functions ``sc_read()``, ``sc_blocks()``, ``sc_directory()``,
+``sc_volume()``, and ``sc_reader()`` add random access to the existing
+storage format; ``sc_encode()`` output and ``sc_decode()`` behavior are
+unchanged::
+
+    >>> from bitarray.util import sc_directory, sc_read
+    >>> d = sc_directory(blob)          # scan block headers once
+    >>> w = d.read(0xaa - 2, 0xaa + 2)  # decode only overlapping blocks
+    >>> w
+    SCWindow(bitarray('0010'), blocks=(0,))
+    >>> w.block_indices
+    (0,)
+    >>> w == sc_decode(blob)[0xaa - 2:0xaa + 2]
+    True
+
+The returned ``SCWindow`` is a ``bitarray`` subclass.  Its ``blocks``
+attribute holds ``SCBlock`` records (block number, type, logical bit
+span, encoded byte offset, payload size, index count, and page offset),
+so a caller can state exactly which original blocks a window came from.
+Windows are clipped like a bitarray slice: a window ending past the last
+logical bit never includes the padding bits of the final byte.
+
+The directory scan examines block headers and sparse index bytes, but it
+does not materialize the decoded bitarray.  Repeated or overlapping
+windows reuse a small window cache, and within a sparse block the read
+locates the window start with a binary search instead of expanding the
+block prefix.
+
+Volumes
+-------
+
+Several SC pages are often stored back to back in one file.  A
+``SCVolume`` addresses pages by index.  When the page starts are known
+from an earlier complete scan, pass them explicitly so that a later
+truncation of an earlier page does not hide the following pages::
+
+    >>> from bitarray.util import sc_encode, SCVolume
+    >>> p0 = sc_encode(zeros(300, 'little'))
+    >>> p1 = sc_encode(bitarray('10101', 'big'))
+    >>> vol = SCVolume(p0 + p1, [0, len(p0)])
+    >>> vol.read(1)
+    SCWindow(bitarray('10101'), blocks=(0,))
+
+Each page directory is bounded by the next page start.  A scan or a
+window read therefore cannot consume bytes belonging to the following
+page, including when the last segment of a page is queried.
+
+Truncation and recovery
+-----------------------
+
+If the stream ends inside a block payload, reading a window that needs
+that block raises ``SCTruncatedError`` (a ``ValueError`` subclass).  The
+exception reports the original block (``block`` and ``block_index``), the
+expected and available payload sizes, and returns the compressed bytes
+that were found through ``.recover()``:
+
+.. code-block:: python
+
+    try:
+        vol.read(0, start, stop)
+    except SCTruncatedError as exc:
+        print(exc.block_index, exc.expected, exc.available)
+        original = exc.recover()
+
+Other windows whose blocks lie before the damaged block remain readable,
+and so do the directories, cached windows, and pages that follow.
+
+
 How it works
 ------------
 

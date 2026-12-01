@@ -1,7 +1,7 @@
 Reference
 =========
 
-bitarray version: 3.12.4 -- `change log <https://github.com/ilanschnell/bitarray/blob/master/doc/changelog.rst>`__
+bitarray version: 3.12.5 -- `change log <https://github.com/ilanschnell/bitarray/blob/master/doc/changelog.rst>`__
 
 In the following, ``item`` and ``value`` are usually a single bit -
 an integer 0 or 1.
@@ -391,6 +391,89 @@ Functions defined in `bitarray.util` module:
 
 This sub-module was added in version 1.2.
 
+``SCBlock(index, type, start, stop, offset, data_offset, data_size, count, page, ...)``
+   Metadata for one block in a sparse compressed stream.
+
+   The attributes are:
+
+     index        block number within the page (starting at zero)
+     type         block type, 0 through 4 (see sparse_compression.rst)
+     start        first logical bit covered by the block
+     stop         one past the last logical bit covered by the block
+     offset       byte offset of the block header in the stream
+     data_offset  byte offset of the block payload
+     data_size    number of payload bytes in the encoded block
+     count        raw byte count (type 0) or index count (types 1 - 4)
+     page         byte offset of the page containing the block
+     truncated    true when the payload is incomplete
+     available    payload bytes actually present in the stream
+
+   A block compares equal to its integer index, so both of the following work::
+
+       window.blocks == (0, 2)
+       [b.index for b in window.blocks] == [0, 2]
+
+
+``SCDirectory(stream, start=0, end=None)``
+   Scan one sparse compressed (SC) page and record its block directory.
+
+   ``stream`` may be a bytes-like object, a file object, or an iterable of
+   byte values.  ``start`` is the byte offset of the page header, and ``end``
+   optionally gives the byte offset at which the page ends (the start of the
+   next page in a volume).  Supplying ``end`` prevents a truncated or corrupt
+   block from reading into the following page.
+
+   The directory scan reads block headers and, for sparse blocks, the index
+   bytes.  It does not build a decoded bitarray, so memory use is independent
+   of the number of logical bits in the page.  ``read()`` then decodes only the
+   bits requested by a window.
+
+
+``SCReader(stream, start=0, end=None, page_starts=None)``
+   A convenient reader for one page or for a volume of adjacent pages.
+
+   With a single page, use ``reader.read(start, stop)``.  With a volume,
+   use ``reader.read(page, start, stop)``.  In both cases the returned
+   ``SCWindow`` is a bitarray with block provenance.
+
+
+``SCTruncatedError(message, block=None, ...)``
+   Raised when a sparse compressed block is incomplete.
+
+   The exception provides the original block metadata (``block``), the byte
+   range of the block (``offset`` and ``data_offset``), the number of payload
+   bytes expected (``expected``), the number of bytes actually available
+   (``available``), and the compressed bytes that could be recovered (``blob``).
+
+
+``SCVolume(stream, page_starts=None)``
+   A collection of adjacent SC pages in one stream.
+
+   Without ``page_starts``, pages are discovered in order: page 0 starts at
+   byte 0, and each following page starts immediately after the stop byte of
+   the previous page.  When the volume index is already known (for example
+   from an earlier, complete scan), pass ``page_starts`` explicitly.  This
+   keeps every page addressable even if an earlier page later becomes
+   truncated.
+
+   ``read(page, start, stop)`` reads a window from one page.  A failure in one
+   page never removes already-read windows or directories of other pages.
+
+
+``SCWindow(bits=0, blocks=None, start=0, stop=None, directory=None)``
+   A bitarray returned by ``sc_read()``.  In addition to all bitarray behavior,
+   it records where the bits came from:
+
+     blocks        tuple of ``SCBlock`` objects that cover the window
+     block_indices tuple of the corresponding block numbers
+     start         logical bit offset of the window in the page
+     stop          one past the last logical bit of the window
+     directory     the ``SCDirectory`` used to read the window
+
+   Because ``SCWindow`` is a ``bitarray`` subclass, it compares equal to the
+   corresponding slice returned by ``sc_decode()``.
+
+
 ``any_and(a, b, /)`` -> bool
    Efficient implementation of ``any(a & b)``.
 
@@ -643,6 +726,15 @@ This sub-module was added in version 1.2.
    New in version 3.11
 
 
+``sc_blocks(stream, start=0, stop=None, page=0, directory=None)`` -> tuple
+   Return the ``SCBlock`` records that may contain bits in [start, stop).
+   The arguments have the same meaning as for ``sc_read()``.
+
+   See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
+
+   New in version 3.12.5
+
+
 ``sc_decode(stream, /)`` -> bitarray
    Decompress binary stream (an integer iterator, or bytes-like object) of a
    sparse compressed (``sc``) bitarray, and return the decoded  bitarray.
@@ -654,6 +746,15 @@ This sub-module was added in version 1.2.
    New in version 2.7
 
 
+``sc_directory(stream, start=0, end=None, page_starts=None)`` -> SCDirectory or SCVolume
+   Build a block directory for one SC page, or for a volume when
+   ``page_starts`` is supplied.
+
+   See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
+
+   New in version 3.12.5
+
+
 ``sc_encode(bitarray, /)`` -> bytes
    Compress a bitarray using sparse encoding and return its binary
    representation.  This representation is useful for efficiently storing
@@ -662,6 +763,33 @@ This sub-module was added in version 1.2.
    See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__, `Comparison of bitarray codecs <https://github.com/ilanschnell/bitarray/blob/master/doc/codecs.rst>`__
 
    New in version 2.7
+
+
+``sc_read(stream, start=0, stop=None, with_blocks=False, page=0, directory=None)`` -> SCWindow
+   Read the logical bits in [start, stop) from a sparse compressed (SC)
+   stream without decoding the whole bitarray.
+
+   ``stream`` may be an SC blob, an ``SCDirectory``, or an ``SCVolume``.  When a
+   volume is given, ``page`` selects the page.  The returned ``SCWindow`` is a
+   ``bitarray`` containing exactly the requested bits and also identifies the
+   source blocks through its ``blocks`` attribute.  When ``with_blocks`` is true,
+   return the pair ````(bits, blocks)```` instead.
+
+   Out-of-range window ends are clipped like a bitarray slice; padding bits
+   of a little- or big-endian page are never included.
+
+   See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
+
+   New in version 3.12.5
+
+
+``sc_reader(stream, start=0, end=None, page_starts=None)`` -> SCReader
+   Return an ``SCReader`` for one page (the default) or for a volume when
+   ``page_starts`` is supplied.
+
+   See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
+
+   New in version 3.12.5
 
 
 ``sc_stat(stream)`` -> dict
@@ -676,6 +804,14 @@ This sub-module was added in version 1.2.
    See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
 
    New in version 3.11
+
+
+``sc_volume(stream, page_starts=None)`` -> SCVolume
+   Return a ``SCVolume`` for adjacent SC pages in ``stream``.
+
+   See also: `Compression of sparse bitarrays <https://github.com/ilanschnell/bitarray/blob/master/doc/sparse_compression.rst>`__
+
+   New in version 3.12.5
 
 
 ``serialize(bitarray, /)`` -> bytes
