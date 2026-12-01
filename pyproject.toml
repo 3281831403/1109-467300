@@ -41,4 +41,5 @@ packages = [
     "pgn_read",
     "pgn_read.core",
     "pgn_read.samples",
+    "pgn_reconstructor",
 ]
