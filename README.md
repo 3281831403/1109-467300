@@ -521,6 +521,76 @@ c = Fugit.parse('5 * * * * *') # every minute at second 5
 ```
 
 
+## `Fugit::Cron::WindowAudit`
+
+`Fugit::Cron::WindowAudit` checks a collection plan for triggers that its
+approval windows do not cover. Approvals and bans are half-open UTC
+intervals, `[ start, end )`. A trigger is approved when it is in an approval
+interval and in no ban interval. A ban overrides an approval.
+
+```ruby
+plan = {
+  'line-a' => {
+    cron: '30 1 * * * America/New_York',
+    approvals: [ [ '2024-11-03 05:30:00 UTC',
+                   '2024-11-03 05:31:00 UTC' ] ] } }
+
+r = Fugit::Cron::WindowAudit.check(
+  plan, from: '2024-11-03 04:00:00 UTC', to: '2024-11-03 08:00:00 UTC')
+
+r.ok?      # ==> false
+r.failures
+  # ==> [ { line: 'line-a',
+  #         at: 1730615400,
+  #         utc: '2024-11-03T06:30:00Z',
+  #         local: '2024-11-03T01:30:00-05:00',
+  #         local_offset: '-05:00',
+  #         reason: :unapproved, ... } ]
+```
+
+On the day New York falls back from DST, `01:30` happens twice. `match?` is
+true for both UTC seconds, and the audit reports the second one separately,
+with its `-05:00` offset, even though both read `01:30` on the wall clock.
+
+`from` and `to` may also be given in the plan (or as a `Range`), and a global
+`approvals`/`bans` table applies to every line (a hash keyed by line name
+applies per line). A line is a cron string/`Fugit::Cron` or a hash with
+`:cron`, `:approvals` and `:bans`.
+
+Events are found with `Fugit::Cron#match?` as the source of truth. The
+checker does not walk long ranges second by second: it subtracts the approval
+and ban intervals from the requested range and uses `Fugit::Cron#next_time`
+to jump to the first actual match of each uncovered part. A six-year window
+with a per-second line and a few scattered exceptions is checked in
+milliseconds.
+
+The `bin/fugit-cron-audit` command reads a JSON plan and exits with `0` when
+everything is approved, `1` on an unapproved trigger and `2` on errors:
+
+```sh
+bin/fugit-cron-audit plan.json
+bin/fugit-cron-audit --json --from '2024-11-03 04:00 UTC' \
+  --to '2024-11-03 08:00 UTC' plan.json
+```
+
+A JSON plan follows the same shape:
+
+```json
+{
+  "from": "2024-11-03 04:00:00 UTC",
+  "to": "2024-11-03 08:00:00 UTC",
+  "lines": {
+    "line-a": {
+      "cron": "30 1 * * * America/New_York",
+      "approvals": [
+        [ "2024-11-03 05:30:00 UTC", "2024-11-03 05:31:00 UTC" ]
+      ]
+    }
+  }
+}
+```
+
+
 ## `Fugit::Nat`
 
 Fugit understand some kind of "natural" language:

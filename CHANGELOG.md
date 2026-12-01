@@ -5,6 +5,9 @@
 ## fugit 1.14.1 not yet released
 
 * Fix impossible monthdays vs weekdays, gh-139
+* Add Fugit::Cron::WindowAudit, an approval window / ban checker for cron
+  collection plans
+* Add the bin/fugit-cron-audit command
 
 
 ## fugit 1.14.0 released 2026-09-14

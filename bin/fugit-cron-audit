@@ -1,0 +1,68 @@
+#!/usr/bin/env ruby
+
+require 'optparse'
+
+$:.unshift(::File.expand_path('../lib', __dir__))
+
+require 'fugit'
+
+  #
+  # Checks a collection plan against its approval windows and bans.
+  #
+  #   fugit-cron-audit plan.json
+  #   fugit-cron-audit --from '2024-11-03 00:00 UTC' \
+  #     --to '2024-11-04 00:00 UTC' plan.json
+  #
+  # Exits with 0 when every trigger is approved, 1 when an unapproved
+  # trigger is found and 2 on usage or plan errors.
+  #
+
+opts = {}
+
+parser =
+  OptionParser.new do |o|
+
+    o.banner = 'usage: fugit-cron-audit [options] PLAN.json'
+
+    o.on('--from TIME', 'UTC start of the range') { |v| opts[:from] = v }
+    o.on('--to TIME', 'UTC end of the range') { |v| opts[:to] = v }
+    o.on('--json', 'Print the result as JSON') { |v| opts[:json] = v }
+    o.on('-h', '--help') { puts o; exit(0) }
+  end
+
+begin
+  parser.parse!(ARGV)
+rescue OptionParser::ParseError => err
+  warn "fugit-cron-audit: #{err.message}"
+  warn parser
+  exit(2)
+end
+
+path = ARGV.first
+
+unless path
+  warn 'fugit-cron-audit: missing plan file'
+  warn parser
+  exit(2)
+end
+
+begin
+
+  plan = Fugit::Cron::WindowAudit.load(path)
+
+  result = Fugit::Cron::WindowAudit.check(
+    plan, from: opts[:from], to: opts[:to])
+
+  if opts[:json]
+    puts result.to_json
+  else
+    puts result.to_s
+  end
+
+  exit(result.ok? ? 0 : 1)
+
+rescue => err
+
+  warn "fugit-cron-audit: #{err.class}: #{err.message}"
+  exit(2)
+end

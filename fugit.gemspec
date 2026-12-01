@@ -33,9 +33,13 @@ Time tools for flor and the floraison project. Cron parsing and occurrence compu
   s.files = Dir[
     '{README,CHANGELOG,CREDITS,LICENSE}.{md,txt}',
     #'Makefile',
+    'bin/*',
     'lib/**/*.rb', #'spec/**/*.rb', 'test/**/*.rb',
     "#{s.name}.gemspec",
   ]
+
+  s.bindir = 'bin'
+  s.executables = [ 'fugit-cron-audit' ]
 
   #s.add_runtime_dependency 'tzinfo'
     # this dependency appears in 'et-orbi'
