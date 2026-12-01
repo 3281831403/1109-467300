@@ -72,6 +72,40 @@ However as this is mostly for debugging purposes its use should be avoided.
 Instead importing this library for use in Python is recommended.
 
 
+Constrained partitions
+----------------------
+
+Archive merge orders can be expressed as pairwise constraints. Must-link
+devices are fused into one atomic block before optimization, cannot-link
+pairs are checked against the full membership of each community, and every
+level of the dendrogram is already a partition of the original graph nodes:
+
+.. code-block:: python
+
+    from community import constrained_louvain as cl
+
+    dendrogram = cl.constrained_dendrogram(
+        G,
+        must_link=[("A1", "A2"), ("B1", "B2")],
+        cannot_link=[("A2", "B2"), ("C", "B2")],
+        random_state=42,
+    )
+    for level in range(len(dendrogram)):
+        partition = cl.level_partition(dendrogram, level)
+        print(level, partition, cl.level_modularity(dendrogram, G, level))
+
+    # stop condition: no legal single-block move can still improve the result
+    assert cl.legal_improving_moves(
+        G, partition,
+        must_link=[("A1", "A2"), ("B1", "B2")],
+        cannot_link=[("A2", "B2"), ("C", "B2")],
+    ) == []
+
+A cannot-link rule whose endpoints are forced together by the must-link
+components raises :code:`ConstraintConflict`, which reports the concrete
+pairs involved.
+
+
 Documentation
 -------------
 

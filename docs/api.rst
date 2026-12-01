@@ -9,6 +9,9 @@ community API
    :members:
    :imported-members:
 
+.. automodule:: community.constrained_louvain
+   :members:
+
 Indices and tables
 ==================
 

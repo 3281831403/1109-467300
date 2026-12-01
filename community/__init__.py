@@ -14,6 +14,16 @@ from .community_louvain import (
     induced_graph,
     load_binary,
 )
+from .constrained_louvain import (
+    ConstraintConflict,
+    build_constraints,
+    build_representative_graph,
+    constrained_best_partition,
+    constrained_dendrogram,
+    level_partition,
+    level_modularity,
+    legal_improving_moves,
+)
 
 __version__ = "0.16"
 __author__ = """Thomas Aynaud (thomas.aynaud@lip6.fr)"""
