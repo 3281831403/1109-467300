@@ -255,6 +255,210 @@ module SQLite3
       end
     end
 
+    def batch_with_bindings_schema
+      @db.execute_batch(<<-EOSQL)
+        CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, amount INTEGER);
+        CREATE TABLE ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, delta INTEGER, note TEXT);
+      EOSQL
+    end
+
+    def batch_with_bindings_script
+      <<-EOSQL
+        CREATE TRIGGER ledger_trigger AFTER INSERT ON ledger
+        BEGIN
+          INSERT INTO entries (amount) VALUES (NEW.delta);
+          INSERT INTO entries (amount) VALUES (NEW.delta * 10);
+        END;
+        INSERT INTO ledger (delta, note) VALUES (:amount, 'a;b;c') RETURNING id, delta;
+        INSERT INTO ledger (delta) VALUES (:amount);
+      EOSQL
+    end
+
+    def test_execute_batch_with_bindings_returns_each_statement_result
+      batch_with_bindings_schema
+      results = @db.execute_batch_with_bindings(
+        batch_with_bindings_script,
+        [[], { amount: 4 }, { amount: 7 }]
+      )
+
+      assert_equal 3, results.length
+      assert_equal [1, 2, 3], results.map(&:index)
+
+      assert_equal [], results[0].rows
+      assert_equal 0, results[0].changes
+
+      assert_equal [[1, 4]], results[1].rows
+      assert_equal 1, results[1].changes
+
+      assert_equal [], results[2].rows
+      assert_equal 1, results[2].changes
+
+      assert_equal [[4], [40], [7], [70]], @db.execute("SELECT amount FROM entries ORDER BY id")
+      assert_equal [[1, 4, "a;b;c"], [2, 7, nil]], @db.execute("SELECT id, delta, note FROM ledger ORDER BY id")
+    end
+
+    def test_execute_batch_with_bindings_collects_every_returning_row
+      @db.execute("CREATE TABLE things (id INTEGER PRIMARY KEY, amount INTEGER)")
+      script = <<-EOSQL
+        INSERT INTO things (amount) VALUES (:amount), (:amount) RETURNING id, amount;
+        INSERT INTO things (amount) VALUES (:amount);
+      EOSQL
+
+      results = @db.execute_batch_with_bindings(script, [{ amount: 4 }, { amount: 7 }])
+
+      assert_equal [[1, 4], [2, 4]], results[0].rows
+      assert_equal 2, results[0].changes
+      assert_equal [], results[1].rows
+      assert_equal 1, results[1].changes
+      assert_equal [[1, 4], [2, 4], [3, 7]], @db.execute("SELECT id, amount FROM things ORDER BY id")
+    end
+
+    def test_execute_batch_with_bindings_reports_changes_without_returning_rows
+      @db.execute("CREATE TABLE things (id INTEGER PRIMARY KEY, amount INTEGER)")
+      @db.execute("INSERT INTO things (amount) VALUES (1)")
+
+      results = @db.execute_batch_with_bindings(
+        "UPDATE things SET amount = :amount; DELETE FROM things WHERE amount = :amount;",
+        [{ amount: 2 }, { amount: 2 }]
+      )
+
+      assert_equal [[], []], results.map(&:rows)
+      assert_equal [1, 1], results.map(&:changes)
+      assert_empty @db.execute("SELECT * FROM things")
+    end
+
+    def test_execute_batch_with_bindings_missing_entry_identifies_statement_and_rolls_back
+      batch_with_bindings_schema
+
+      error = assert_raises(ArgumentError) do
+        @db.execute_batch_with_bindings(batch_with_bindings_script, [[], { amount: 4 }])
+      end
+      assert_match(/statement 3/, error.message)
+
+      # the savepoint rolled back the trigger and the first insert
+      assert_empty @db.execute("SELECT * FROM entries")
+      assert_empty @db.execute("SELECT * FROM ledger")
+      assert_equal [], @db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+    end
+
+    def test_execute_batch_with_bindings_extra_entry_identifies_statement
+      batch_with_bindings_schema
+
+      error = assert_raises(ArgumentError) do
+        @db.execute_batch_with_bindings(
+          batch_with_bindings_script,
+          [[], { amount: 4 }, { amount: 7 }, { amount: 9 }]
+        )
+      end
+      assert_match(/statement 4/, error.message)
+    end
+
+    def test_execute_batch_with_bindings_rejects_non_array_bindings
+      batch_with_bindings_schema
+
+      error = assert_raises(ArgumentError) do
+        @db.execute_batch_with_bindings(batch_with_bindings_script, { amount: 4 })
+      end
+      assert_match(/must be an Array/, error.message)
+    end
+
+    def test_execute_batch_with_bindings_keeps_outer_transaction_on_failure
+      batch_with_bindings_schema
+
+      @db.transaction
+      @db.execute("INSERT INTO entries (amount) VALUES (1)") # independent record A
+
+      assert_raises(ArgumentError) do
+        @db.execute_batch_with_bindings(batch_with_bindings_script, [[], { amount: 4 }])
+      end
+
+      # record A is still readable, and the batch's own changes were rolled back
+      assert_equal [[1, 1]], @db.execute("SELECT id, amount FROM entries")
+      assert_empty @db.execute("SELECT * FROM ledger")
+      assert_equal [], @db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+      assert @db.transaction_active?
+
+      # the same script succeeds once the missing parameters are supplied
+      results = @db.execute_batch_with_bindings(
+        batch_with_bindings_script,
+        [[], { amount: 4 }, { amount: 7 }]
+      )
+      assert_equal [[1, 4]], results[1].rows
+      assert_equal [[1, 1], [2, 4], [3, 40], [4, 7], [5, 70]],
+        @db.execute("SELECT id, amount FROM entries ORDER BY id")
+
+      @db.rollback
+      assert_empty @db.execute("SELECT * FROM entries")
+      assert_empty @db.execute("SELECT * FROM ledger")
+      refute @db.transaction_active?
+    end
+
+    def test_execute_batch_with_bindings_does_not_start_a_transaction
+      batch_with_bindings_schema
+      refute @db.transaction_active?
+
+      @db.execute_batch_with_bindings(
+        batch_with_bindings_script,
+        [[], { amount: 4 }, { amount: 7 }]
+      )
+
+      refute @db.transaction_active?
+      assert_equal 4, @db.execute("SELECT COUNT(*) FROM entries").first.first
+    end
+
+    def test_execute_batch_with_bindings_nested_calls_use_distinct_savepoints
+      batch_with_bindings_schema
+      script = batch_with_bindings_script
+
+      outer = @db.execute_batch_with_bindings(
+        "SELECT 1; #{script}",
+        [[], [], { amount: 4 }, { amount: 7 }]
+      )
+
+      assert_equal 4, outer.length
+      assert_equal [[1]], outer[0].rows
+    end
+
+    def test_execute_batch_with_bindings_accepts_positional_placeholders
+      @db.execute("CREATE TABLE things (id INTEGER PRIMARY KEY, amount INTEGER)")
+      results = @db.execute_batch_with_bindings(
+        "INSERT INTO things (amount) VALUES (?), (?) RETURNING id; UPDATE things SET amount = ? WHERE id = ?;",
+        [[4, 5], [9, 1]]
+      )
+
+      assert_equal [[1], [2]], results[0].rows
+      assert_equal 2, results[0].changes
+      assert_equal [], results[1].rows
+      assert_equal 1, results[1].changes
+      assert_equal [[1, 9], [2, 5]], @db.execute("SELECT id, amount FROM things ORDER BY id")
+    end
+
+    def test_execute_batch_with_bindings_rolls_back_when_a_statement_fails
+      @db.execute("CREATE TABLE things (id INTEGER PRIMARY KEY, amount INTEGER UNIQUE)")
+      @db.execute("INSERT INTO things (amount) VALUES (1)")
+
+      assert_raises(SQLite3::ConstraintException) do
+        @db.execute_batch_with_bindings(
+          "INSERT INTO things (amount) VALUES (:amount); INSERT INTO things (amount) VALUES (:amount);",
+          [{ amount: 2 }, { amount: 1 }]
+        )
+      end
+
+      # the first insert was rolled back with the failed batch
+      assert_equal [[1, 1]], @db.execute("SELECT id, amount FROM things")
+      refute @db.transaction_active?
+    end
+
+    def test_execute_batch_with_bindings_unknown_named_param_names_statement
+      batch_with_bindings_schema
+
+      error = assert_raises(ArgumentError) do
+        @db.execute_batch_with_bindings(batch_with_bindings_script, [[], { other: 4 }, { amount: 7 }])
+      end
+      assert_match(/statement 2/, error.message)
+      assert_empty @db.execute("SELECT * FROM ledger")
+    end
+
     def test_new
       db = SQLite3::Database.new(":memory:")
       assert_instance_of(SQLite3::Database, db)

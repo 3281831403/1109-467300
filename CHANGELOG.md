@@ -4,6 +4,7 @@
 
 ### Added
 
+- `Database#execute_batch_with_bindings` runs every top-level statement in a SQL script with its own bind parameters and returns a `SQLite3::Database::BatchResult` per statement, including every `RETURNING` row and the number of rows changed by statements that return no rows. Missing or extra binding entries raise `ArgumentError` with the statement position. The batch runs inside a savepoint so a failure rolls back its own changes without disturbing an outer transaction; `execute_batch` is unchanged.
 - Experimental Ractor support. On Ruby 3.4 and later, when SQLite is compiled thread-safe, the extension declares itself Ractor-safe, and each Ractor can open and use its own connections. `SQLite3.ractor_safe?` reports whether the extension made the declaration. See [RACTOR.md](RACTOR.md) for the limits on sharing connections between Ractors and on fork safety. We welcome bug reports, but we recommend caution before using Ractor support in production applications. #749 @rubys @sandlerr @tenderlove @flavorjones
 
 ### Changed

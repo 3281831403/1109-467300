@@ -89,6 +89,26 @@ module SQLite3
 
     include Pragmas
 
+    # The outcome of running one top-level SQL statement through
+    # Database#execute_batch_with_bindings.
+    #
+    # +index+ is the 1-based position of the statement in the script, counting
+    # only the top-level statements (semicolons inside trigger bodies or SQL
+    # string literals do not start a new statement).
+    #
+    # +rows+ holds every row the statement returned, for example the rows of a
+    # query or a RETURNING clause. It is an empty array when the statement has
+    # no result rows.
+    #
+    # +changes+ is the number of rows this statement actually modified. A
+    # statement that returns no rows, such as an INSERT without RETURNING, can
+    # still report changes here.
+    BatchResult = Struct.new(:index, :rows, :changes) do
+      def initialize(index, rows, changes)
+        super(index, rows.freeze, changes)
+      end
+    end
+
     class << self
       # Without block works exactly as new.
       # With block, like new closes the database at the end, but unlike new
@@ -312,6 +332,137 @@ module SQLite3
       end
 
       result
+    end
+
+    # Executes each top-level SQL statement in +sql+ in turn, binding the
+    # entry of +bindings_by_statement+ with the same index to that statement.
+    # Unlike #execute_batch, every statement gets its own bind parameters and
+    # its own result in the returned array.
+    #
+    # +bindings_by_statement+ is an array whose first element binds the first
+    # top-level statement, the second element binds the second statement, and
+    # so on. Each element is passed to Statement#bind_params, so it may be an
+    # Array of positional values, a Hash of named values (for example
+    # <tt>{ amount: 4 }</tt>), or an empty Array for a statement without
+    # placeholders. Semicolons inside trigger bodies or SQL string literals do
+    # not split statements, so they do not consume an entry.
+    #
+    # The number of entries must match the number of top-level statements.
+    # Missing or extra entries raise an ArgumentError that identifies the
+    # statement position where the mismatch was detected. Any earlier
+    # statements are undone by the savepoint described below.
+    #
+    # Returns an Array of BatchResult, one per statement, in statement order.
+    # BatchResult#rows contains all of the rows returned by that statement,
+    # including every row of a RETURNING clause, and BatchResult#changes
+    # reports how many rows the statement modified even when it returns no
+    # rows.
+    #
+    # No transaction is started or ended by this method. When the caller has
+    # already opened a transaction, the statements run inside it, and an
+    # exception leaves that outer transaction untouched for the caller to
+    # commit or roll back. The batch is wrapped in a savepoint, so a failure
+    # rolls back every statement that ran before it and the caller never has
+    # to deal with a half-applied batch; the savepoint is released once all
+    # statements have succeeded.
+    #
+    # See also #execute_batch, which keeps its original calling convention.
+    def execute_batch_with_bindings(sql, bindings_by_statement)
+      unless bindings_by_statement.is_a?(Array)
+        raise ArgumentError, "bindings_by_statement must be an Array, got #{bindings_by_statement.class}"
+      end
+
+      savepoint = next_batch_savepoint_name
+      execute("SAVEPOINT #{savepoint}")
+
+      begin
+        results = run_batch_statements(sql, bindings_by_statement)
+        execute("RELEASE SAVEPOINT #{savepoint}")
+        results
+      rescue
+        execute("ROLLBACK TO SAVEPOINT #{savepoint}")
+        execute("RELEASE SAVEPOINT #{savepoint}")
+        raise
+      end
+    end
+
+    private def run_batch_statements(sql, bindings_by_statement)
+      remaining_sql = sql.strip
+      results = []
+      index = 0
+
+      until remaining_sql.empty?
+        changes_before = total_changes
+        prepare(remaining_sql) do |stmt|
+          unless stmt.closed?
+            index += 1
+            bind_vars = batch_binding_entry(index, bindings_by_statement)
+            results << run_batch_statement(stmt, index, bind_vars, changes_before)
+          end
+          remaining_sql = stmt.remainder.strip
+        end
+      end
+
+      ensure_batch_bindings_count!(bindings_by_statement, results.length)
+      results
+    end
+
+    private def run_batch_statement(stmt, index, bind_vars, changes_before)
+      validate_batch_binding_entry!(index, bind_vars)
+      bind_batch_params!(stmt, index, bind_vars)
+      rows = collect_batch_rows(stmt)
+
+      changed = total_changes - changes_before
+      # sqlite3_changes excludes trigger side effects but keeps a stale value
+      # after DDL; trust it only when this statement changed something.
+      direct_changes = changed.zero? ? 0 : changes
+      BatchResult.new(index, rows, direct_changes)
+    end
+
+    private def collect_batch_rows(stmt)
+      rows = []
+      loop do
+        row = stmt.step
+        break if stmt.done?
+        rows << row
+      end
+      rows
+    end
+
+    private def bind_batch_params!(stmt, index, bind_vars)
+      stmt.bind_params(bind_vars)
+    rescue SQLite3::Exception => e
+      raise ArgumentError, "could not bind statement #{index}: #{e.message}"
+    end
+
+    private def batch_binding_entry(index, bindings_by_statement)
+      unless index <= bindings_by_statement.length
+        raise ArgumentError,
+          "missing bind parameters for statement #{index}: " \
+          "only #{bindings_by_statement.length} binding " \
+          "#{bindings_by_statement.length == 1 ? "entry" : "entries"} given"
+      end
+      bindings_by_statement[index - 1]
+    end
+
+    private def ensure_batch_bindings_count!(bindings_by_statement, statement_count)
+      return unless bindings_by_statement.length > statement_count
+
+      raise ArgumentError,
+        "#{bindings_by_statement.length} binding entries were provided for #{statement_count} statement(s); " \
+        "extra entry at statement #{statement_count + 1}"
+    end
+
+    private def validate_batch_binding_entry!(index, bind_vars)
+      return if bind_vars.is_a?(Array) || bind_vars.is_a?(Hash)
+
+      raise ArgumentError,
+        "bind parameters for statement #{index} must be an Array or Hash, got #{bind_vars.class}"
+    end
+
+    private def next_batch_savepoint_name
+      @batch_savepoint_serial = @batch_savepoint_serial.to_i + 1
+      "sqlite3_batch_#{object_id}_#{@batch_savepoint_serial}"
     end
 
     # Executes all SQL statements in the given string. By contrast, the other
