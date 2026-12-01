@@ -34,6 +34,7 @@ This package exports the following modules and subpackages:
 
     core - the main USB implementation
     legacy - the compatibility layer with 0.x version
+    streaming - frame oriented reads reassembled over a shared buffer
     backend - the support for backend implementations.
     control - USB standard control requests.
     libloader - helper module for backend library loading.
@@ -62,7 +63,8 @@ def _get_extended_version_info(version):
 extended_version_info = _get_extended_version_info(__version__)
 version_info = extended_version_info[:3]
 
-__all__ = ['legacy', 'control', 'core', 'backend', 'util', 'libloader']
+__all__ = ['legacy', 'control', 'core', 'backend', 'util', 'libloader',
+           'streaming']
 
 def _setup_log():
     from usb import _debug

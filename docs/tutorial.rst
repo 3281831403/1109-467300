@@ -47,6 +47,7 @@ Content Description
 core    The main USB module.
 util    Utility functions.
 control Standard control requests.
+streaming Frame oriented reads reassembled over endpoint buffers.
 legacy  The 0.x compatibility layer.
 backend A subpackage containing the builtin backends.
 ======= ===========
@@ -491,6 +492,50 @@ the array times the ``array.itemsize`` value.
 As in ``ctrl_transfer``, the ``timeout`` parameter is optional. When the
 ``timeout`` is omitted, it is used the ``Device.default_timeout`` property
 as the operation timeout.
+
+Reassembling framed records
+---------------------------
+
+Raw ``read`` calls return whatever bytes the device sent in a transfer, and a
+single read is not guaranteed to end on a record boundary.  When an instrument
+publishes framed protocols over several endpoints -- for example short power
+samples on one endpoint and longer calibration frames on another -- the
+``usb.streaming`` module reassembles complete records on top of the regular
+``read`` API.  One fixed size buffer serves the whole reader and is reused for
+every endpoint and every round; received bytes are copied into per endpoint
+state before the next read::
+
+    import usb.streaming
+
+    specs = (
+        # endpoint, fixed header length, (length offset, length width),
+        # maximum body length
+        usb.streaming.EndpointSpec(0x81, 8, (6, 2), max_body_length=64),
+        usb.streaming.EndpointSpec(0x82, 3, (1, 1), max_body_length=16),
+    )
+    reader = usb.streaming.StreamReader(dev, specs, buffer_size=12)
+
+    records, errors = reader.poll_all(timeout=100)
+    for record in records:
+        handle(record.endpoint, record.header, record.body)
+
+``StreamReader`` never asks the underlying device for more bytes than
+``buffer_size``, and each endpoint keeps its own buffer and its own pending
+bytes.  Bytes that belong to an incomplete frame are retained until the next
+round, but they are copied out of the reusable buffer, so rewriting that
+array never corrupts a record that was already delivered or a frame that is
+still being assembled.  Records returned to the caller own their bytes and
+may be released immediately or kept across further rounds.
+
+Endpoint state is independent: if a header declares a body longer than the
+configured maximum, :class:`usb.streaming.FrameTooLongError` is raised for
+that endpoint (with the endpoint address and the raw header value attached),
+the endpoint is parked out of sync and the other endpoints keep being
+serviced.  Use ``reset(endpoint)`` to drop every byte of one endpoint or
+``discard_pending(endpoint)`` to resume after the frame boundary is recovered.
+A read whose transferred byte count cannot be trusted -- reported through a
+custom reader with ``confirmed=False`` -- never advances or clears the pending
+bytes.  The plain ``Device.read`` interface keeps working unchanged.
 
 Control yourself
 ----------------
