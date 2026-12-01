@@ -24,8 +24,64 @@ module Kiba
       @control.post_processes << {block: block}
     end
 
-    [:source, :transform, :destination].each do |m|
+    def rejection_destination(klass, *initialization_params)
+      definition = {klass: klass, args: initialization_params}
+      @control.rejection_destinations << definition
+      definition
+    end
+
+    alias_method :returned_destination, :rejection_destination
+    alias_method :returns_to, :rejection_destination
+
+    def acceptance(options = nil, &block)
+      configuration = (@control.acceptance ||= Kiba::Acceptance::Configuration.new)
+      configuration.apply(options) if options.is_a?(Hash)
+
+      if block
+        AcceptanceContext.new(configuration, @control).instance_exec(&block)
+      end
+
+      configuration
+    end
+
+    alias_method :accept, :acceptance
+    alias_method :whole_order, :acceptance
+    alias_method :acceptance_mode, :acceptance
+
+    def config(context, context_config)
+      (@control.config[context] ||= {}).merge!(context_config)
+    end
+
+    [:source, :transform, :destination, :rejection_destination].each do |m|
       ruby2_keywords(m) if respond_to?(:ruby2_keywords, true)
+    end
+  end
+
+  # DSL scope for an `acceptance do ... end` block.
+  class AcceptanceContext
+    def initialize(configuration, control)
+      @configuration = configuration
+      @control = control
+    end
+
+    def on_rejection(&block)
+      @configuration.on_rejection(&block)
+    end
+
+    alias_method :on_reject, :on_rejection
+    alias_method :rejection, :on_rejection
+
+    def rejections_to(klass, *initialization_params)
+      definition = {klass: klass, args: initialization_params}
+      @control.rejection_destinations << definition
+      definition
+    end
+
+    alias_method :returned_to, :rejections_to
+    alias_method :returns_to, :rejections_to
+
+    def enabled(value = true)
+      @configuration.enabled = value
     end
   end
 end

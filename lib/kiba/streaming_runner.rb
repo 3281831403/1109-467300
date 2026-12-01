@@ -8,6 +8,10 @@ module Kiba
     end
 
     def run(control)
+      if acceptance?(control)
+        return Kiba::Acceptance::Runner.run(control)
+      end
+
       run_pre_processes(control)
       process_rows(
         to_instances(control.sources),
@@ -16,6 +20,10 @@ module Kiba
       )
       close_destinations(destinations)
       run_post_processes(control)
+    end
+
+    def acceptance?(control)
+      Kiba::Acceptance::Configuration.for(control).enabled?
     end
 
     def run_pre_processes(control)
