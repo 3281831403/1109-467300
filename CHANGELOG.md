@@ -1,3 +1,8 @@
+## 1.2.0 (2026-12-02)
+
+- Added weighted pairwise covariance with mergeable summaries
+- Added `cov_matrix` for data frames and groups
+
 ## 1.1.0 (2026-08-15)
 
 - Added support for integer vectors to `[]` method

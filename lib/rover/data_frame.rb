@@ -374,6 +374,62 @@ module Rover
       end
     end
 
+    # Weighted pairwise sample covariance between two columns.
+    def cov(x, y = nil, weights = nil, **options)
+      cov_summary(x, y, weights, **options).covariance
+    end
+    alias_method :covariance, :cov
+    alias_method :weighted_covariance, :cov
+
+    # Mergeable summary for a pair of columns.
+    def cov_summary(x, y, weights = nil, **options)
+      check_column(x)
+      return PairwiseCovariance.new if y.nil?
+
+      check_column(y)
+      weights = cov_weight_vector(weights, options)
+
+      self[x].cov_summary(self[y], weights, **options)
+    end
+    alias_method :covariance_summary, :cov_summary
+    alias_method :pairwise_covariance, :cov_summary
+    alias_method :weighted_cov_summary, :cov_summary
+
+    # Summaries for every column pair.
+    #
+    # Missing readings are removed independently for each pair.
+    def cov_matrix(weights = nil, columns: nil, **options)
+      columns ||= keys.select { |k| self[k].numeric? }
+      columns = columns.map(&:to_s)
+      columns -= [weights.to_s] if weights.is_a?(String) || weights.is_a?(Symbol)
+
+      columns.each do |column|
+        check_column(column)
+        raise ArgumentError, "Column must be numeric: #{column}" unless self[column].numeric?
+      end
+
+      weights = cov_weight_vector(weights, options)
+
+      rows = {}
+      columns.each do |x|
+        rows[x] = {}
+        columns.each do |y|
+          rows[x][y] = self[x].cov_summary(self[y], weights, **options)
+        end
+      end
+      rows
+    end
+    alias_method :covariance_matrix, :cov_matrix
+    alias_method :covariance_summaries, :cov_matrix
+
+    # Merge a collection of per-group summaries into one summary.
+    def self.merge_cov_summaries(summaries)
+      PairwiseCovariance.combine(summaries)
+    end
+    class << self
+      alias_method :combine_cov_summaries, :merge_cov_summaries
+    end
+
     def deep_dup
       df = DataFrame.new
       @vectors.each do |k, v|
@@ -612,6 +668,20 @@ module Rover
       unless include?(key)
         raise KeyError.new("Missing column: #{key}", receiver: self, key: key)
       end
+    end
+
+    def cov_weight_vector(weights, options)
+      if weights.nil?
+        weights = options.delete(:weights) if options.key?(:weights)
+        weights = options.delete(:weight) if weights.nil? && options.key?(:weight)
+      end
+
+      if weights.is_a?(String) || weights.is_a?(Symbol)
+        check_column(weights)
+        weights = self[weights]
+      end
+
+      weights
     end
 
     def join_type(a, b)

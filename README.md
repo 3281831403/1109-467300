@@ -255,6 +255,44 @@ df[:a].std
 df[:a].var
 ```
 
+Weighted pairwise covariance
+
+```ruby
+df[:a].cov(df[:b])
+df[:a].cov(df[:b], df[:weight])
+df[:a].cov(df[:b], df[:weight], x_scale: 2, x_offset: 100)
+```
+
+A missing value only drops that row from pairs that include it. `cov` returns `nil` when fewer than two pairs remain or when the denominator is zero.
+
+Mergeable summaries
+
+```ruby
+summary = df.cov_summary(:a, :b, :weight)
+summary.covariance
+```
+
+Summaries can be serialized as hashes and combined without the original readings.
+
+```ruby
+merged = Rover::PairwiseCovariance.combine(summary_a, summary_b)
+merged = Rover::PairwiseCovariance.combine([summary_a.to_h, summary_b.to_h])
+```
+
+Per-group summaries can also be combined.
+
+```ruby
+df.group(:station).cov_summary(:a, :b, :weight)
+df.group(:station).merged_cov_summary(:a, :b, :weight)
+```
+
+Pairwise covariance matrix
+
+```ruby
+df.cov_matrix(columns: [:a, :b, :c])
+df.group(:station).cov_matrix
+```
+
 Count occurrences
 
 ```ruby

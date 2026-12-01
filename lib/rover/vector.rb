@@ -315,6 +315,41 @@ module Rover
       @data.cast_to(Numo::DFloat).var
     end
 
+    # Weighted pairwise sample covariance with another vector.
+    #
+    # Row calibration is applied before pairing:
+    #
+    #   x.cov(y, weights, x_scale: 2, x_offset: 100)
+    #
+    # Returns nil when there are fewer than two pairs with positive weight or
+    # when the weighted sample covariance denominator is zero.
+    def cov(other, weights = nil, **options)
+      cov_summary(other, weights, **options).covariance
+    end
+    alias_method :covariance, :cov
+    alias_method :weighted_covariance, :cov
+
+    # The mergeable sufficient statistics behind cov.
+    def cov_summary(other, weights = nil, **options)
+      return PairwiseCovariance.new if other.nil?
+
+      options = options.transform_keys(&:to_sym)
+
+      if weights.nil?
+        weights = options.delete(:weights) if options.key?(:weights)
+        weights = options.delete(:weight) if weights.nil? && options.key?(:weight)
+      end
+
+      unless weights.nil? || weights.is_a?(Vector) || weights.respond_to?(:to_a)
+        raise ArgumentError, "Weights must be a vector or array"
+      end
+
+      PairwiseCovariance.from_vectors(self, other, weights: weights, **options)
+    end
+    alias_method :covariance_summary, :cov_summary
+    alias_method :pairwise_covariance, :cov_summary
+    alias_method :weighted_cov_summary, :cov_summary
+
     def all?(...)
       to_a.all?(...)
     end
