@@ -60,6 +60,14 @@ module Creek
       @style_types ||= Creek::Styles.new(self).style_types
     end
 
+    ##
+    # Audits which cached formula values of this (approved) workbook are
+    # still trustworthy against a revised workbook. The two workbooks
+    # must share the same row and column layout.
+    def cache_audit(revised_book)
+      Creek::CacheAudit.audit(self, revised_book)
+    end
+
     def close
       @files.close
     end

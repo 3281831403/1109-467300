@@ -10,6 +10,11 @@ require 'creek/styles'
 require 'creek/drawing'
 require 'creek/sheet'
 require 'creek/shared_strings'
+require 'creek/formula/parser'
+require 'creek/formula/translator'
+require 'creek/cache_audit/finding'
+require 'creek/cache_audit/snapshot'
+require 'creek/cache_audit'
 
 module Creek
   # Your code goes here...

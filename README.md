@@ -108,6 +108,43 @@ creek = Creek::Book.new file.path, with_headers: true
 ```
 
 
+## Auditing cached formula values
+
+Workbooks store a cached result next to every formula. When a revised
+workbook only changes detail cells, those cached totals can stay at their
+old values. `cache_audit` compares an approved workbook with a revised one
+(same row and column layout) and says which approved caches are still valid
+warehouse values and which must be refreshed by the spreadsheet provider.
+It reads the worksheet XML directly, so no spreadsheet application runs.
+
+Only numeric constants, arithmetic and single-cell references are checked;
+references may cross sheets and honour absolute (`$A$1`), mixed (`A$1`)
+and relative (`A1`) coordinates, including shared formulas. Anything out
+of scope, a missing cache, a missing reference or a circular reference is
+reported with a reason instead of being guessed.
+
+```ruby
+approved = Creek::Book.new 'approved.xlsx'
+revised  = Creek::Book.new 'revised.xlsx'
+audit    = approved.cache_audit(revised)
+
+audit.valid_findings # caches that can keep being used
+audit.stale_findings # caches that must be refreshed
+audit.error_findings # cells that could not be judged
+
+finding = audit.verdict('Summary', 'C1')
+finding.status        # :valid, :stale or :error
+finding.evidence      # ['Summary!C1', 'Detail!B3', 'Detail!A3']
+finding.reason_codes  # e.g. [:missing_cache] for error findings
+finding.reasons       # human-readable reason messages
+```
+
+A stale finding carries the `evidence` chain from the audited cell down to
+the changed leaf cell. A missing cached value is an error
+(`:missing_cache`) and is therefore distinct from a stale cache whose
+dependency changed. The existing row-based readers keep working unchanged.
+
+
 ## Contributing
 
 Contributions are welcomed. You can fork a repository, add your code changes to the forked branch, ensure all existing unit tests pass, create new unit tests which cover your new changes and finally create a pull request.
