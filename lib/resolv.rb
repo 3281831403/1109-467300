@@ -1548,6 +1548,15 @@ class Resolv
       attr_accessor :id, :qr, :opcode, :aa, :tc, :rd, :ra, :rcode
       attr_reader :question, :answer, :authority, :additional
 
+      # Byte-level name provenance for this message, populated only when
+      # Message.decode is called with tracing enabled (<tt>trace: true</tt>).
+      # The normal decoded fields are unaffected when this is nil.
+      attr_accessor :name_trace
+
+      alias_method :trace, :name_trace
+      alias_method :provenance, :name_trace
+      alias_method :evidence, :name_trace
+
       def ==(other)
         return @id == other.id &&
                @qr == other.qr &&
@@ -1733,9 +1742,24 @@ class Resolv
         end
       end
 
-      def Message.decode(m)
+      # Decodes the raw wire message +m+ into a Message.
+      #
+      # The optional offline re-lookup is opt-in: pass <tt>trace: true</tt>
+      # (or a positional +true+, or the +provenance+/+evidence+/+track+
+      # keyword) to record the byte ranges behind every decoded name. The
+      # resulting Message::NameTrace is attached as #name_trace and supports
+      # both directions: a field path yields the name's real label ranges, and
+      # a label range reverse-lists the fields that actually reference it.
+      # Without the option decoding follows the original path exactly.
+      def Message.decode(m, trace = false, **options)
+        opts = trace.is_a?(Hash) ? trace : options
+        record_trace = trace == true ||
+                        opts[:trace] || opts[:provenance] ||
+                        opts[:evidence] || opts[:track]
         o = Message.new(0)
-        MessageDecoder.new(m) {|msg|
+        name_trace = record_trace ? NameTrace.new(m) : nil
+        o.name_trace = name_trace
+        MessageDecoder.new(m, name_trace) {|msg|
           id, flag, qdcount, ancount, nscount, arcount =
             msg.get_unpack('nnnnnn')
           o.id = id
@@ -1748,32 +1772,54 @@ class Resolv
           o.aa = (flag >> 10) & 1
           o.rd = (flag >> 8) & 1
           o.ra = (flag >> 7) & 1
-          (1..qdcount).each {
-            name, typeclass = msg.get_question
+          (0...qdcount).each {
+            |i|
+            name, typeclass = msg.with_context([:question, i, :name]) {
+              msg.get_question
+            }
             o.add_question(name, typeclass)
           }
-          (1..ancount).each {
-            name, ttl, data = msg.get_rr
-            o.add_answer(name, ttl, data)
-          }
-          (1..nscount).each {
-            name, ttl, data = msg.get_rr
-            o.add_authority(name, ttl, data)
-          }
-          (1..arcount).each {
-            name, ttl, data = msg.get_rr
-            o.add_additional(name, ttl, data)
+          [
+            [:answer, ancount, :add_answer],
+            [:authority, nscount, :add_authority],
+            [:additional, arcount, :add_additional],
+          ].each {
+            |section, count, adder|
+            (0...count).each {
+              |i|
+              name, ttl, data = msg.with_context([section, i]) {
+                msg.get_rr
+              }
+              o.public_send(adder, name, ttl, data)
+            }
           }
         }
         return o
       end
 
       class MessageDecoder # :nodoc:
-        def initialize(data)
+        def initialize(data, trace = nil)
           @data = data
           @index = 0
           @limit = data.bytesize
+          # When a NameTrace is supplied, every get_name records its real
+          # label and pointer ranges; nil keeps the original decode path.
+          @trace = trace
+          @context = []
           yield self
+        end
+
+        # Runs +block+ with +segments+ appended to the field path attached to
+        # names decoded inside it. The path locates a name within the message
+        # (section, RR index and rdata field, e.g. [:answer, 0, :rdata, :mname]).
+        def with_context(segments)
+          segments = segments.is_a?(Array) ? segments : [segments]
+          segments.each {|segment| @context.push(segment) }
+          begin
+            yield
+          ensure
+            segments.each { @context.pop }
+          end
         end
 
         def inspect
@@ -1847,11 +1893,19 @@ class Resolv
           end
         end
 
-        def get_name
-          return Name.new(self.get_labels)
+        def get_name(field = nil)
+          path = @context.dup
+          if field
+            path.concat(field.is_a?(Array) ? field : [field])
+          end
+          occurrence = @trace ? @trace.begin_occurrence(path, @index) : nil
+          labels = self.get_labels(occurrence)
+          name = Name.new(labels)
+          @trace.finish_occurrence(occurrence, name, @index) if occurrence
+          return name
         end
 
-        def get_labels
+        def get_labels(occurrence = nil)
           prev_index = @index
           save_index = nil
           d = []
@@ -1861,11 +1915,17 @@ class Resolv
           # A pointer chain decodes to few or no labels, so the 255-octet cap
           # never bounds its work; cap the pointers followed per name too.
           pointers = 0
+          # Labels read after a compression redirect live at other offsets and
+          # are evidence of a referenced range rather than inline bytes.
+          compressed = false
+          via_pointer = nil
           while true
             raise DecodeError.new("limit exceeded") if @limit <= @index
+            byte_offset = @index
             case @data.getbyte(@index)
             when 0
               @index += 1
+              occurrence&.record_root(byte_offset)
               if save_index
                 @index = save_index
               end
@@ -1873,7 +1933,10 @@ class Resolv
             when 192..255
               pointers += 1
               raise DecodeError.new("too many compression pointers") if pointers > 128
-              idx = self.get_unpack('n')[0] & 0x3fff
+              pointer_offset = @index
+              packed, = self.get_unpack('n')
+              idx = packed & 0x3fff
+              occurrence&.record_pointer(pointer_offset, idx, packed)
               if prev_index <= idx
                 raise DecodeError.new("non-backward name pointer")
               end
@@ -1882,9 +1945,15 @@ class Resolv
                 save_index = @index
               end
               @index = idx
+              compressed = true
+              via_pointer = pointer_offset
             else
               l = self.get_label
               d << l
+              occurrence&.record_label(
+                byte_offset, l,
+                source: compressed ? :compressed : :literal,
+                via_pointer: via_pointer)
               size += 1 + l.string.bytesize
               raise DecodeError.new("name label data exceed 255 octets") if size > 255
             end
@@ -1907,18 +1976,304 @@ class Resolv
         end
 
         def get_rr
-          name = self.get_name
+          name = self.get_name(:owner)
           type, klass, ttl = self.get_unpack('nnN')
           typeclass = Resource.get_class(type, klass)
           res = self.get_length16 do
             begin
-              typeclass.decode_rdata self
+              self.with_context(:rdata) { typeclass.decode_rdata self }
             rescue => e
               raise DecodeError, e.message, e.backtrace
             end
           end
           res.instance_variable_set :@ttl, ttl
           return name, ttl, res
+        end
+      end
+
+      ##
+      # Offline byte-level re-lookup index for the names decoded from one
+      # message. Build it through Message.decode(bytes, trace: true) and read
+      # it from Message#name_trace. It records every name field in the order
+      # the parser reaches it, the real encoded label ranges in the original
+      # bytes, and the compression pointers traversed (with the pointers' own
+      # offsets and targets). It never inspects opaque RDATA: an unknown
+      # resource body that merely contains pointer-like bytes stays ordinary
+      # data and produces no occurrence.
+
+      class NameTrace # :nodoc:
+
+        ##
+        # A half-open byte range [start, end) in the original message bytes.
+
+        class ByteRange
+          attr_reader :start, :end
+
+          def initialize(start, end_offset)
+            @start = start
+            @end = end_offset
+          end
+
+          def length
+            @end - @start
+          end
+
+          def include?(offset)
+            @start <= offset && offset < @end
+          end
+
+          def to_a
+            [@start, @end]
+          end
+
+          def ==(other)
+            ByteRange === other && @start == other.start && @end == other.end
+          end
+          alias eql? ==
+
+          def hash
+            [@start, @end].hash
+          end
+
+          def inspect
+            "#<#{self.class} #{@start}...#{@end}>"
+          end
+        end
+
+        ##
+        # One encoded label at its physical location in the message. +offset+
+        # is the position of the length octet and +length+ covers the length
+        # octet plus the label content. +source+ is :literal when the label
+        # bytes were read inline at the name field and :compressed when the
+        # decoder reached them through a compression pointer; +via_pointer+ is
+        # the offset of that pointer's first byte.
+
+        class LabelEvidence
+          attr_reader :text, :offset, :length, :source, :via_pointer
+
+          def initialize(text:, offset:, length:, source:, via_pointer: nil)
+            @text = text
+            @offset = offset
+            @length = length
+            @source = source
+            @via_pointer = via_pointer
+          end
+
+          def range
+            ByteRange.new(@offset, @offset + @length)
+          end
+
+          def literal?
+            @source == :literal
+          end
+
+          def compressed?
+            @source == :compressed
+          end
+
+          def inspect
+            "#<#{self.class} #{@text.inspect} at #{@offset}...#{@offset + @length} #{@source}>"
+          end
+        end
+
+        ##
+        # A compression pointer traversed while decoding a name. +offset+ is
+        # the pointer's own first byte in the message, +target+ is the offset
+        # it redirects to, and +value+ is the full packed 16-bit pointer value.
+
+        class PointerEvidence
+          attr_reader :offset, :target, :value
+
+          def initialize(offset:, target:, value:)
+            @offset = offset
+            @target = target
+            @value = value
+          end
+
+          def range
+            ByteRange.new(@offset, @offset + 2)
+          end
+
+          def inspect
+            "#<#{self.class} #{format('0x%04x', @value)} at #{@offset} -> #{@target}>"
+          end
+        end
+
+        ##
+        # One decoded name at one message field. +path+ is the field location
+        # in actual occurrence order, e.g. [:question, 0, :name],
+        # [:answer, 1, :owner] or [:authority, 0, :rdata, :mname]. +name+ is
+        # the native decoded Resolv::DNS::Name and stays usable for values.
+
+        class Occurrence
+          attr_reader :id, :path, :name, :labels, :pointers,
+                      :start_offset, :end_offset, :root_offset
+
+          def initialize(id:, path:, start_offset:)
+            @id = id
+            @path = path.dup.freeze
+            @start_offset = start_offset
+            @labels = []
+            @pointers = []
+            @root_offset = nil
+            @name = nil
+            @end_offset = nil
+          end
+
+          def finish!(name, end_offset) # :nodoc:
+            @name = name
+            @end_offset = end_offset
+          end
+
+          def record_label(offset, label, source:, via_pointer:) # :nodoc:
+            @labels << LabelEvidence.new(
+              text: label.to_s,
+              offset: offset,
+              length: 1 + label.string.bytesize,
+              source: source,
+              via_pointer: via_pointer)
+          end
+
+          def record_pointer(offset, target, value) # :nodoc:
+            @pointers << PointerEvidence.new(
+              offset: offset, target: target, value: value)
+          end
+
+          def record_root(offset) # :nodoc:
+            @root_offset = offset
+          end
+
+          # :question, :answer, :authority or :additional.
+          def section
+            @path[0]
+          end
+
+          # Zero-based RR/question index within the section.
+          def index
+            @path[1] if @path.length > 2 && @path[1].is_a?(Integer)
+          end
+
+          # The leaf field name (:name, :owner, :mname, :rname, ...).
+          def field
+            @path[-1]
+          end
+
+          def label_ranges
+            @labels.map(&:range)
+          end
+
+          def pointer_ranges
+            @pointers.map(&:range)
+          end
+
+          # The raw offset the parser resumes reading at after this name
+          # (the first byte of the following field), including restoration
+          # after compression-pointer chains.
+          def next_offset
+            @end_offset
+          end
+
+          def inspect
+            "#<#{self.class} ##{@id} #{@path.inspect} #{@name.inspect}>"
+          end
+        end
+
+        def initialize(data)
+          @data = data
+          @occurrences = []
+          # Label range key ([start, end]) -> occurrence ids referencing it.
+          @range_owners = Hash.new {|hash, key| hash[key] = [] }
+          # Every octet inside a label span maps to that label's range key.
+          @offset_ranges = {}
+        end
+
+        attr_reader :data, :occurrences
+
+        def begin_occurrence(path, start_offset) # :nodoc:
+          Occurrence.new(id: @occurrences.size, path: path, start_offset: start_offset)
+        end
+
+        def finish_occurrence(occurrence, name, end_offset) # :nodoc:
+          occurrence.finish!(name, end_offset)
+          @occurrences << occurrence
+          occurrence.labels.each do |label|
+            range = label.range
+            key = [range.start, range.end]
+            @range_owners[key] << occurrence.id
+            (range.start...range.end).each do |offset|
+              @offset_ranges[offset] = key
+            end
+          end
+          occurrence
+        end
+
+        ##
+        # Returns the occurrence recorded at the exact field +path+, for
+        # example trace.occurrence([:answer, 0, :owner]). Returns nil when no
+        # name was decoded at that field.
+
+        def occurrence(path)
+          path = path.to_a
+          @occurrences.find {|occurrence| occurrence.path == path }
+        end
+
+        alias_method :find_by_path, :occurrence
+
+        ##
+        # Finds the first occurrence matching +section+, +index+ and/or
+        # +field+, e.g. trace.find(section: :authority, index: 0, field: :mname).
+
+        def find(section: nil, index: nil, field: nil)
+          @occurrences.find do |occurrence|
+            (section.nil? || occurrence.section == section) &&
+              (index.nil? || occurrence.index == index) &&
+              (field.nil? || occurrence.field == field)
+          end
+        end
+
+        ##
+        # Reverse lookup: the actual name fields that reference the label
+        # range +range+. +range+ may be a [start, end] pair, a ByteRange, a
+        # Ruby Range, or a single offset (any octet inside an encoded label
+        # resolves to that label's full range). Compression chains count: a
+        # name reached through a pointer references the label ranges the chain
+        # lands on. Results are returned in message field occurrence order.
+        # Opaque RDATA bytes are never indexed, so pointer-like bytes inside
+        # an unknown resource body never show up here.
+
+        def referencing(range)
+          key = normalize_range_key(range)
+          ids = @range_owners[key] || []
+          ids.map {|id| @occurrences[id] }
+        end
+
+        alias_method :references, :referencing
+        alias_method :reverse_lookup, :referencing
+        alias_method :find_references, :referencing
+
+        ##
+        # Every recorded label range, in message occurrence order.
+
+        def label_ranges
+          @occurrences.flat_map(&:label_ranges)
+        end
+
+        private
+
+        def normalize_range_key(range)
+          case range
+          when ByteRange
+            [range.start, range.end]
+          when Array
+            start_offset, end_offset = range
+            [start_offset, end_offset]
+          when ::Range
+            [range.begin, range.end]
+          when Integer
+            @offset_ranges[range] || [range, range + 1]
+          else
+            raise ArgumentError, "cannot interpret label range: #{range.inspect}"
+          end
         end
       end
     end
@@ -2442,7 +2797,7 @@ class Resolv
         end
 
         def self.decode_rdata(msg) # :nodoc:
-          return self.new(msg.get_name)
+          return self.new(msg.get_name(:name))
         end
       end
 
@@ -2530,8 +2885,8 @@ class Resolv
         end
 
         def self.decode_rdata(msg) # :nodoc:
-          mname = msg.get_name
-          rname = msg.get_name
+          mname = msg.get_name(:mname)
+          rname = msg.get_name(:rname)
           serial, refresh, retry_, expire, minimum = msg.get_unpack('NNNNN')
           return self.new(
             mname, rname, serial, refresh, retry_, expire, minimum)
