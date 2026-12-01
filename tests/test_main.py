@@ -9,7 +9,9 @@ from io import BytesIO
 import pickle
 import pytest
 from numpy.testing import assert_array_equal
-from slicerator import Slicerator, Pipeline, pipeline, index_attr, propagate_attr
+from slicerator import (Slicerator, Pipeline, pipeline, index_attr,
+                        propagate_attr, SegmentedSlicerator, WindowPipeline,
+                        BatchResult)
 
 path, _ = os.path.split(os.path.abspath(__file__))
 path = os.path.join(path, 'data')
@@ -551,3 +553,275 @@ def test_pipeline_propagate_attrs():
         pass
     else:
         raise AssertionError("attr2 should not exist")
+
+
+# ---------------------------------------------------------------------------
+# Segmented, windowed lazy processing
+# ---------------------------------------------------------------------------
+
+FRAMES = [
+    {'frame': i, 'signal': 10 * i + 1, 'gain': float(i + 1), 'offset': 0.5}
+    for i in range(10)
+]
+
+
+class Recording(object):
+    """A deliberately instrumented lazy frame store."""
+
+    def __init__(self, frames=None, segments=None):
+        if frames is None:
+            frames = FRAMES
+        self._frames = frames
+        self.segments = segments
+        self.reads = []
+
+    def __len__(self):
+        return len(self._frames)
+
+    def __getitem__(self, i):
+        self.reads.append(i)
+        return dict(self._frames[i])
+
+
+def _calibrate(window):
+    """Stage one: uses the frame on either side of the centre frame."""
+    prev, cur, nxt = window
+    scale = (prev['gain'] + cur['gain'] + nxt['gain']) / 3.0
+    return {'frame': cur['frame'], 'signal': cur['signal'],
+            'gain': cur['gain'], 'scaled': cur['signal'] / scale}
+
+
+def _smooth(window):
+    """Stage two: operates only on the calibrated values of its neighbours."""
+    prev, cur, nxt = window
+    mean = (prev['scaled'] + cur['scaled'] + nxt['scaled']) / 3.0
+    return {'frame': cur['frame'], 'value': round(mean, 10),
+            'left': prev['frame'], 'right': nxt['frame']}
+
+
+def _build_two_stages(recording):
+    calibrate = pipeline(window=1)(_calibrate)
+    smooth = pipeline(window=1)(_smooth)
+    return smooth(calibrate(recording))
+
+
+def test_segment_metadata_is_lazy():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    assert segmented.segments == ((0, 5), (5, 10))
+    assert segmented.positions == tuple(range(10))
+    # Building views and the window pipeline must not touch the recording.
+    first = pipeline(window=1)(_calibrate)
+    second = pipeline(window=1)(_smooth)
+    two = second(first(segmented))
+    assert rec.reads == []
+    # Neighbour arithmetic is index metadata only.
+    assert segmented.neighbors(4, 1, 1) == (3, 4, 4)
+    assert segmented.neighbors(5, 1, 1) == (5, 5, 6)
+    assert rec.reads == []
+    assert list(two.positions) == list(range(10))
+    assert rec.reads == []
+
+
+def test_full_volume_reference():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    whole = two[:]
+    expected = list(whole)
+    assert len(expected) == 10
+    # Evaluating the whole volume reads each source frame once, not once per
+    # overlapping window.
+    assert sort_frames(rec.reads) == list(range(10))
+
+    rec.reads[:] = []
+    # Every individual access matches the corresponding position in the
+    # fully evaluated volume, including the frames on each segment edge.
+    for i in (0, 4, 5, 9):
+        assert two[i] == expected[i]
+
+
+def test_batch_out_of_order_and_duplicates():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    whole = list(two)
+
+    rec.reads[:] = []
+    result = two[[8, 2, 8]]
+    assert isinstance(result, BatchResult)
+    assert result.positions == (8, 2, 8)
+    assert result[0] == whole[8]
+    assert result[1] == whole[2]
+    assert result[2] == whole[8]
+    assert result[0] == result[2]
+
+    # The overlapping windows of the two 8s must not reread source frames.
+    assert len(result.reads) == len(set(result.reads))
+    # Stage two for frame 2 expands to stage one at 1, 2, 3, which in turn
+    # needs 0..4; the two 8s share 6..9.
+    assert sort_frames(result.reads) == [0, 1, 2, 3, 4, 6, 7, 8, 9]
+
+
+def sort_frames(values):
+    return sorted(values)
+
+
+def test_batch_across_segment_boundary_does_not_mix_edges():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    whole = list(two)
+
+    rec.reads[:] = []
+    result = two[[4, 5]]
+    assert result.positions == (4, 5)
+    assert result[0] == whole[4]
+    assert result[1] == whole[5]
+
+    # Frame 4 clamps its right edge to itself; frame 5 clamps its left edge
+    # to itself.  Neither window reaches into the other segment.
+    assert result[0]['right'] == 4
+    assert result[0]['left'] == 3
+    assert result[1]['left'] == 5
+    assert result[1]['right'] == 6
+    # Stage two at 4 needs stage one at 3, 4, 5 (source 2..6) and
+    # stage two at 5 needs stage one at 5, 5, 6 (source 5..7).
+    assert sort_frames(result.reads) == [2, 3, 4, 5, 6, 7]
+
+
+def test_slice_then_batch_keeps_original_segments():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    whole = list(two)
+
+    tail = two[4:]
+    assert tail.segments == ((0, 5), (5, 10))
+    assert tail.positions == (4, 5, 6, 7, 8, 9)
+    sliced = tail[[1, 2]]
+    assert sliced.positions == (5, 6)
+    assert sliced[0] == whole[5]
+    assert sliced[1] == whole[6]
+    # A new slice must not replace the recording's segments with its own
+    # extent: frame 5 still clamps to the [5, 10) segment, not to 4.
+    assert tail.neighbors(5) == (5, 5, 6)
+
+
+def test_second_stage_sees_only_calibrated_frames():
+    calls = []
+
+    def stage_one(window):
+        calls.append(('one', [f['frame'] for f in window]))
+        cur = window[1]
+        return {'frame': cur['frame'], 'signal': cur['signal'] * 2}
+
+    def stage_two(window):
+        calls.append(('two', [f['frame'] for f in window]))
+        frames = [f['frame'] for f in window]
+        assert all(set(f) == {'frame', 'signal'} for f in window)
+        return {'frame': window[1]['frame'],
+                'signals': [f['signal'] for f in window],
+                'frames': frames}
+
+    one = pipeline(window=1)(stage_one)
+    two = pipeline(window=1)(stage_two)
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    result = two(one(segmented))[[4, 5]]
+
+    assert result[0]['frames'] == [3, 4, 4]
+    assert result[1]['frames'] == [5, 5, 6]
+    assert result[0]['signals'] == [62, 82, 82]
+    assert result[1]['signals'] == [102, 102, 122]
+    # Stage two is never fed the richer frame dict from the recording.
+    stage_two_calls = [c for c in calls if c[0] == 'two']
+    assert stage_two_calls == [('two', [3, 4, 4]), ('two', [5, 5, 6])]
+
+
+def test_asymmetric_window_and_splat_call_style():
+    segmented = SegmentedSlicerator(Recording(), boundaries=[0, 5, 10])
+
+    @pipeline(before=2, after=0)
+    def previous_two(prev2, prev1, cur):
+        return (prev2['frame'], prev1['frame'], cur['frame'])
+
+    left = previous_two(segmented)
+    assert left[0] == (0, 0, 0)
+    # Frame 6 asks for frames 4 and 5, but 4 is before its segment start, so
+    # the nearest in-segment frame (5) is repeated instead.
+    assert left[6] == (5, 5, 6)
+    assert left.neighbors(5) == (5, 5, 5)
+
+
+def test_scalar_pipeline_still_elementwise():
+    rec = Recording()
+    view = Slicerator(rec)
+    doubled = pipeline(lambda frame: frame['signal'] * 2)(view)
+    assert doubled[3] == FRAMES[3]['signal'] * 2
+    assert list(doubled[:3]) == [FRAMES[i]['signal'] * 2 for i in range(3)]
+    assert isinstance(doubled, Pipeline)
+    assert not isinstance(doubled, WindowPipeline)
+
+
+def test_window_requires_segments_for_plain_ancestor():
+    cal = pipeline(window=1)(_calibrate)
+    # Without a reader length there is no way to know the last segment edge.
+    with pytest.raises(ValueError):
+        cal(Slicerator((i for i in range(3))))
+
+
+def test_batch_result_follows_request_order_for_generator():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    cal = pipeline(window=1)(_calibrate)
+    p = cal(segmented)
+    result = p.batch(i for i in [8, 2, 8])
+    assert result.positions == (8, 2, 8)
+    assert result[0] == result[2]
+
+
+def test_batch_equals_full_volume_at_requested_positions():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    full = list(two)
+    for request in ([9, 0, 4, 5], [5, 4], [0, 9], [3, 3, 3]):
+        batch = two[request]
+        assert list(batch) == [full[i] for i in request]
+        assert batch.positions == tuple(request)
+
+
+def test_window_pipeline_metadata_and_iteration_reads():
+    rec = Recording()
+    segmented = SegmentedSlicerator(rec, boundaries=[0, 5, 10])
+    two = _build_two_stages(segmented)
+    assert two.window == (1, 1)
+    assert isinstance(two, WindowPipeline)
+    rec.reads[:] = []
+    values = list(two)
+    assert len(values) == 10
+    # A full pass reads each original frame once even though windows overlap.
+    assert sorted(rec.reads) == list(range(10))
+    assert two.last_reads == tuple(sorted(rec.reads))
+
+
+def test_empty_and_invalid_segments_rejected():
+    rec = Recording()
+    with pytest.raises(ValueError):
+        SegmentedSlicerator(rec, segments=[(4, 7), (5, 9)])
+    with pytest.raises(ValueError):
+        SegmentedSlicerator(rec, segments=[(0, 11)])
+    with pytest.raises(ValueError):
+        SegmentedSlicerator(rec, segments=[(3, 2)])
+    with pytest.raises(ValueError):
+        SegmentedSlicerator(rec, segments=[(0, 5)], boundaries=[0, 5, 10])
+
+
+def test_window_must_be_non_negative():
+    cal = pipeline(window=1)(_calibrate)
+    with pytest.raises(ValueError):
+        pipeline(window=-1)(_calibrate)
+    with pytest.raises(ValueError):
+        pipeline(before=1, window=1)(_calibrate)
+    assert cal
