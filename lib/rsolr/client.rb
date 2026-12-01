@@ -139,6 +139,35 @@ class RSolr::Client
     update opts.merge(:data => builder.add(doc, add_attributes))
   end
 
+  # Plans and sends a batch of atomic update work orders for one or more
+  # documents.
+  #
+  # Each order is a hash of +field => { verb => value }+ pairs and may name
+  # the receiving point with +:update_path+ (defaults to #update_path). The
+  # orders are cut into the fewest possible segments, one JSON update per
+  # segment, using only +set+/+inc+ on scalar fields and +set+/+add+/+remove+
+  # on ordered array fields. A segment never reads the current ledger and
+  # only mentions the fields its orders change, so every other stored value
+  # is preserved.
+  #
+  # Returns the RSolr::AtomicUpdateBatch; its +manifest+ records which
+  # original actions were merged together and where each order was split.
+  # Any extra +opts+ (e.g. +:params+, +:headers+) are merged into every
+  # outgoing update.
+  def atomic_update_batch orders, id_field: :id, **opts
+    batch = RSolr::AtomicUpdateBatch.new(id_field: id_field)
+    RSolr::Array.wrap(orders).each { |order| batch.add_order(order) }
+
+    batch.deliveries.each do |delivery|
+      update opts.merge(
+        path: delivery[:path] || update_path,
+        data: ::JSON.generate(delivery[:message])
+      )
+    end
+
+    batch
+  end
+
   # send "commit" xml with opts
   #
   # http://wiki.apache.org/solr/UpdateXmlMessages#A.22commit.22_and_.22optimize.22

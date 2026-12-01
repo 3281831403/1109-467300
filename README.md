@@ -281,6 +281,41 @@ Delete by array of queries
 solr.delete_by_query ['price:1.00', 'price:10.00']
 ```
 
+### Batching atomic updates
+
+When several approvals touch the same part between two runs, feed the work
+orders to `#atomic_update_batch`. Each order is a hash of
+`field => { verb => value }` pairs and may name the receiving point with
+`:update_path` (otherwise the connection's `update_path` is used):
+
+```ruby
+orders = [
+  { id: 'part-1', update_path: 'update/alpha',
+    quantity: { inc: 2 }, tags: { remove: 'a' } },
+  { id: 'part-1', update_path: 'update/alpha', quantity: { set: 7 } },
+  { id: 'part-1', update_path: 'update/beta',
+    tags: { add: 'a' }, quantity: { inc: -1 } }
+]
+
+batch = solr.atomic_update_batch(orders, params: { commitWithin: 1000 })
+```
+
+The batch is cut into the fewest possible JSON messages, one per segment.
+Segments are split whenever a field needs another verb or the receiving
+point changes; adjacent `inc`, `add`, or `remove` operations on the same
+field are folded together (a `set` always starts a new segment). One message
+may change several fields, but a field carries a single verb per message.
+Only the agreed verbs are emitted: `set`/`inc` for scalar fields and
+`set`/`add`/`remove` for ordered array fields.
+
+The current document is never read and a message only names the fields it
+changes, so every other stored value is preserved against any allowed
+starting ledger. The returned batch's `manifest` records which original
+actions were merged and at which segment each order had to split. For tests
+without a Solr instance, `RSolr::LedgerDouble` applies the same verbs to an
+in-memory ledger and logs each delivery's signed status and exact JSON, with
+`#checkpoint` snapshots between deliveries.
+
 ### Commit / Optimize
 
 ```ruby

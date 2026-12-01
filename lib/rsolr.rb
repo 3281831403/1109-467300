@@ -2,6 +2,7 @@ module RSolr
   require 'rsolr/version'
 
   autoload :Char, 'rsolr/char'
+  autoload :AtomicUpdateBatch, 'rsolr/atomic_update_batch'
   autoload :Client, 'rsolr/client'
   autoload :Document, 'rsolr/document'
   autoload :Error, 'rsolr/error'
@@ -9,6 +10,7 @@ module RSolr
   autoload :Generator, 'rsolr/generator'
   autoload :HashWithResponse, 'rsolr/response'
   autoload :JSON, 'rsolr/json'
+  autoload :LedgerDouble, 'rsolr/ledger_double'
   autoload :Response, 'rsolr/response'
   autoload :Uri, 'rsolr/uri'
   autoload :Xml, 'rsolr/xml'
