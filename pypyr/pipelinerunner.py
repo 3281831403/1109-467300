@@ -11,6 +11,7 @@ from os import PathLike
 
 from pypyr.context import Context
 from pypyr.pipeline import Pipeline
+from pypyr.trace import close_trace, env_enabled, start_trace
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,8 @@ def run(
     success_group: str | None = None,
     failure_group: str | None = None,
     loader: str | None = None,
-    py_dir: str | bytes | PathLike | None = None
+    py_dir: str | bytes | PathLike | None = None,
+    trace: bool | None = None
 ) -> Context:
     """Run a pipeline. pypyr's entrypoint.
 
@@ -94,6 +96,13 @@ def run(
         loader (str): optional. Absolute name of pipeline loader module.
             If not specified will use pypyr.loaders.file.
         py_dir (Path-like): Custom python modules resolve from this dir.
+        trace (bool): optional. Defaults to None. When True, record the
+            ordered validation trace (校验经过) for this run and attach the
+            RunTrace to the returned context as ``runTrace``. When None, the
+            ``PYPYR_TRACE`` environment variable can switch tracing on.
+            Tracing is also activated per pipeline by a top-level
+            ``trace: true`` yaml key. Existing ``runErrors`` behavior is
+            unaffected.
 
     Returns:
         pypyr.context.Context(): The pypyr context as it is after the pipeline
@@ -113,7 +122,16 @@ def run(
 
     context = Context(args) if args else Context()
 
-    pipeline.run(context)
+    trace_session = None
+    if trace is True or (trace is None and env_enabled()):
+        trace_session = start_trace(name=pipeline_name)
+        context['runTrace'] = trace_session
+
+    try:
+        pipeline.run(context)
+    finally:
+        if trace_session is not None:
+            close_trace(trace_session)
 
     logger.debug("pypyr done")
 

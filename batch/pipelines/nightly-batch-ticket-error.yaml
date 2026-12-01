@@ -1,0 +1,44 @@
+# 变体批次：补件票步骤自己报错。
+#
+# 只有一个 foreach 条目（流水号 P7，格式错误）。子流程 write-ticket 组里的
+# 写票步骤自身抛出 SupplementTicketWriteError；pypyr 的 failure-group
+# 运行器会记录并吞掉处理组错误，随后仍抛出引发票的原始格式错误。
+# trace 必须把写票步骤错误记在源错误之下（parent_error_id 关联），
+# 不能换掉原退件原因。父 call 层同样 swallow 并继续，批次正常收尾出报告。
+trace: true
+
+steps:
+  - name: pypyr.steps.default
+    description: 变体批次输出目录默认值
+    in:
+      defaults:
+        reportDir: batch/out-ticket-error
+        ticketDir: batch/out-ticket-error/tickets
+
+  - name: pypyr.steps.call
+    description: 单张源文件校验轮次（ticket 步骤报错变体）
+    foreach:
+      - serial: P7
+        source: incoming/P7-ticket-fails.dat
+        case: format
+    swallow: true
+    in:
+      call:
+        groups:
+          - process-receipt
+
+process-receipt:
+  - name: pypyr.steps.pype
+    description: 调用 ticket 写票步骤会报错的子 pype
+    in:
+      pype:
+        name: validate-receipt-ticket-fail
+        useParentContext: false
+        args:
+          receipt: '{i}'
+          ticketDir: '{ticketDir}'
+        failure: write-ticket
+
+on_success:
+  - name: batch.intake.report
+    description: 汇总校验经过并写通知

@@ -10,6 +10,9 @@ from pypyr.errors import (ContextError,
                           KeyNotInContextError,
                           Stop)
 from pypyr.pipeline import Pipeline
+from pypyr.trace import (DECISION_SWALLOW,
+                          PYPE_CALL,
+                          get_active_trace)
 
 PypeArgs = namedtuple('PypeArgs', ['pipeline_name',
                                    'args',
@@ -111,6 +114,17 @@ def run_step(context):
 
     pype_args = get_arguments(context)
 
+    trace = get_active_trace()
+    if trace is not None:
+        trace.record(PYPE_CALL,
+                     step='pypyr.steps.pype',
+                     pipeline=pype_args.pipeline_name,
+                     use_parent_context=pype_args.use_parent_context,
+                     raise_error=pype_args.raise_error,
+                     groups=pype_args.step_groups,
+                     failure_group=pype_args.failure_group,
+                     success_group=pype_args.success_group)
+
     try:
         pipeline, args = Pipeline.new_pipe_and_args(
             name=pype_args.pipeline_name,
@@ -163,6 +177,15 @@ def run_step(context):
         else:
             logger.debug("raiseError is False. Swallowing error in %s.",
                          pype_args.pipeline_name)
+            if trace is not None:
+                trace.record_decision(
+                    step='pypyr.steps.pype',
+                    action=DECISION_SWALLOW,
+                    swallowed=True,
+                    exception=ex_info,
+                    level='pype',
+                    detail=(f"pype raiseError=False for "
+                            f"{pype_args.pipeline_name}"))
 
     logger.debug("done")
 

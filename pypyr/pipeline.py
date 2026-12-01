@@ -12,6 +12,7 @@ instances.
 from __future__ import annotations
 import copy
 import logging
+from collections.abc import Mapping
 from os import PathLike
 from pathlib import Path
 
@@ -22,6 +23,9 @@ from pypyr.context import Context
 from pypyr.errors import Stop, StopPipeline, StopStepGroup
 import pypyr.moduleloader
 from pypyr.stepsrunner import StepsRunner
+from pypyr.trace import (close_trace,
+                          get_active_trace,
+                          start_trace)
 
 logger = logging.getLogger(__name__)
 
@@ -330,10 +334,53 @@ class Pipeline():
         self.pipeline_definition = loader_instance.get_pipeline(name=self.name,
                                                                 parent=parent)
 
-        # add current pipeline's info to the callstack & remove when pipeline
-        # done.
-        with context.pipeline_scope(self):
-            self._run_pipeline(context)
+        # The trace ledger is opt-in: an active session (API/runner/env) is
+        # reused for child calls, otherwise a top-level `trace: true` pipeline
+        # key starts a session for this run. The ledger is a side-channel, so
+        # a child with its own independent Context still reports into the
+        # same trace and stays correlated by call id/parent call id.
+        trace = get_active_trace()
+        started_trace = None
+        if trace is None and self._trace_enabled_in_definition():
+            started_trace = start_trace(name=self.name)
+            trace = started_trace
+            context['runTrace'] = trace
+
+        call_id = None
+        if trace is not None:
+            call_id = trace.begin_call(self.name, context=context)
+
+        try:
+            # add current pipeline's info to the callstack & remove when
+            # pipeline done.
+            with context.pipeline_scope(self):
+                self._run_pipeline(context)
+        except Stop as stop_exc:
+            if trace is not None and call_id is not None:
+                trace.end_call(call_id, status='stopped', error=stop_exc)
+            raise
+        except Exception as exc:
+            if trace is not None and call_id is not None:
+                trace.end_call(call_id, status='error', error=exc)
+            raise
+        else:
+            if trace is not None and call_id is not None:
+                trace.end_call(call_id, status='ok')
+        finally:
+            if started_trace is not None:
+                close_trace(started_trace)
+
+    def _trace_enabled_in_definition(self):
+        """Return True if this pipeline yaml opts into the trace ledger.
+
+        A top-level ``trace: true`` key enables tracing. A mapping form
+        ``trace: {enabled: true}`` is also accepted; ``enabled: false``
+        explicitly disables it.
+        """
+        trace_config = self.pipeline_definition.pipeline.get('trace')
+        if isinstance(trace_config, Mapping):
+            return bool(trace_config.get('enabled', True))
+        return bool(trace_config)
 
     def _run_pipeline(self, context):
         """Execute the internal implementation of the logic to run a pipeline.

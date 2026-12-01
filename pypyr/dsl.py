@@ -1,6 +1,7 @@
 """pypyr pipeline yaml definition classes - domain specific language."""
 import json
 import logging
+from contextlib import nullcontext
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.nodes import ScalarNode
@@ -15,6 +16,9 @@ from pypyr.errors import (Call,
                           LoopMaxExhaustedError,
                           PipelineDefinitionError,
                           Stop)
+from pypyr.trace import (DECISION_PROPAGATE,
+                         DECISION_SWALLOW,
+                         get_active_trace)
 from pypyr.utils import poll
 
 # use pypyr logger to ensure loglevel is set correctly
@@ -367,6 +371,7 @@ class Step:
         retry_definition = step.get('retry', None)
         if retry_definition:
             self.retry_decorator = RetryDecorator(retry_definition)
+            self.retry_decorator.step_name = self.name
 
         # run: optional value, true by default. Allow substitution.
         self.run_me = step.get('run', True)
@@ -417,11 +422,26 @@ class Step:
 
         run_errors.append(failure)
 
+        trace = get_active_trace()
+        if trace is not None:
+            trace.record_error(
+                step=self.name,
+                exception=exception,
+                swallowed=swallowed,
+                line=self.line_no,
+                col=self.line_col,
+                on_error=failure['customError'])
+
     def foreach_loop(self, context):
         """Run step once for each item in foreach_items.
 
         On each iteration, the invoked step can use context['i'] to get the
         current iterator value.
+
+        The trace ledger records each iteration as a distinct occurrence with
+        its 1-based position and the raw item/serial, so notifications can
+        point back at the actual foreach position even when business serials
+        repeat.
 
         Args:
             context: (pypyr.context.Context) The pypyr context. This arg will
@@ -435,6 +455,7 @@ class Step:
 
         iteration_count = 0
 
+        trace = get_active_trace()
         for i in foreach:
             logger.info("foreach: running step %s", i)
             iteration_count = iteration_count + 1
@@ -442,9 +463,20 @@ class Step:
             context['i'] = i
             self.for_counter = i
 
-            # conditional operators apply to each iteration, so might be an
-            # iteration run, skips or swallows.
-            self.run_conditional_decorators(context)
+            if trace is not None:
+                occurrence_scope = trace.occurrence_scope(
+                    step=self.name,
+                    index=iteration_count,
+                    item=i,
+                    line=self.line_no,
+                    col=self.line_col)
+            else:
+                occurrence_scope = nullcontext()
+
+            with occurrence_scope:
+                # conditional operators apply to each iteration, so might be
+                # an iteration run, skips or swallows.
+                self.run_conditional_decorators(context)
             logger.debug("foreach: done step %s", i)
 
         logger.info("foreach decorator looped %s times.", iteration_count)
@@ -477,7 +509,8 @@ class Step:
                 steps_runner.run_step_groups(
                     groups=call.groups,
                     success_group=call.success_group,
-                    failure_group=call.failure_group)
+                    failure_group=call.failure_group,
+                    role='call')
             except Exception as ex_info:
                 # don't want to log error twice - would've been logged already
                 # in called step-group.
@@ -566,6 +599,12 @@ class Step:
                                                     out_type=bool)
 
             if not skip_me:
+                trace = get_active_trace()
+                if trace is not None:
+                    trace.record('step-start',
+                                 step=self.name,
+                                 line=self.line_no,
+                                 col=self.line_col)
                 try:
                     if self.retry_decorator:
                         self.retry_decorator.retry_loop(context,
@@ -589,6 +628,18 @@ class Step:
                             exception=exc_info,
                             swallowed=swallow_me
                         )
+
+                    if trace is not None and exc_info is not None:
+                        trace.record_decision(
+                            step=self.name,
+                            action=(DECISION_SWALLOW if swallow_me
+                                    else DECISION_PROPAGATE),
+                            swallowed=swallow_me,
+                            exception=exc_info,
+                            level='step',
+                            line=self.line_no,
+                            col=self.line_col)
+
                     if swallow_me:
                         logger.error(
                             "%s Ignoring error because swallow "
@@ -609,6 +660,13 @@ class Step:
                             )
 
                         raise exc_info
+                else:
+                    if trace is not None:
+                        trace.record('step-end',
+                                     step=self.name,
+                                     line=self.line_no,
+                                     col=self.line_col,
+                                     status='ok')
             else:
                 logger.info(
                     "%s not running because skip is True.", self.name)
@@ -807,6 +865,8 @@ class RetryDecorator:
                                           "(i.e a map) type.")
 
         self.retry_counter = None
+        self.step_name = None
+        self._trace_had_failure = False
 
         logger.debug("done")
 
@@ -838,20 +898,37 @@ class RetryDecorator:
         self.retry_counter = counter
 
         logger.info("retry: running step with counter %s", counter)
+        trace = get_active_trace()
         try:
             step_method(context)
             result = True
+            if trace is not None and self._trace_had_failure:
+                trace.record_retry_success(
+                    step=self.step_name or self.__class__.__name__,
+                    attempt=counter)
+                self._trace_had_failure = False
         except (ControlOfFlowInstruction, Stop):
             # Control-of-Flow/Stop are instructions to go somewhere
             # else, not errors per se.
             raise
         except Exception as ex_info:
+            actual_error = (
+                ex_info.__cause__
+                if isinstance(ex_info, HandledError)
+                and ex_info.__cause__ is not None
+                else ex_info)
             if max:
                 if counter == max:
                     logger.debug("retry: max %s retries exhausted. "
                                  "raising error.", counter)
                     # arguably shouldn't be using errs for control of flow.
                     # but would lose the err info if not, so lesser of 2 evils.
+                    if trace is not None:
+                        trace.record_retry_attempt(
+                            step=self.step_name or 'step',
+                            attempt=counter,
+                            exception=actual_error,
+                            will_retry=False)
                     raise
 
             if isinstance(ex_info, HandledError):
@@ -865,6 +942,12 @@ class RetryDecorator:
                     if error_name in formatted_stop_list:
                         logger.error("%s in stopOn. Raising error "
                                      "and exiting retry.", error_name)
+                        if trace is not None:
+                            trace.record_retry_attempt(
+                                step=self.step_name or 'step',
+                                attempt=counter,
+                                exception=actual_error,
+                                will_retry=False)
                         raise
                     else:
                         logger.debug("%s not in stopOn. Continue.", error_name)
@@ -875,11 +958,24 @@ class RetryDecorator:
                     if error_name not in formatted_retry_list:
                         logger.error("%s not in retryOn. Raising "
                                      "error and exiting retry.", error_name)
+                        if trace is not None:
+                            trace.record_retry_attempt(
+                                step=self.step_name or 'step',
+                                attempt=counter,
+                                exception=actual_error,
+                                will_retry=False)
                         raise
                     else:
                         logger.debug("%s in retryOn. Retry again.", error_name)
 
             result = False
+            self._trace_had_failure = True
+            if trace is not None:
+                trace.record_retry_attempt(
+                    step=self.step_name or 'step',
+                    attempt=counter,
+                    exception=actual_error,
+                    will_retry=True)
             logger.error("retry: ignoring error because retryCounter < max.\n"
                          "%s: %s", type(ex_info).__name__, ex_info)
 
@@ -904,6 +1000,7 @@ class RetryDecorator:
 
         context['retryCounter'] = 0
         self.retry_counter = 0
+        self._trace_had_failure = False
 
         sleep = context.get_formatted_value(self.sleep)
         backoff_name = context.get_formatted_value(

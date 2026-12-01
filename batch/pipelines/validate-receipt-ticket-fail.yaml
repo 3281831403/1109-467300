@@ -1,0 +1,16 @@
+# Child validation pype variant whose custom failure-group ticket step itself
+# errors. The trace must record that handler error nested under the source
+# error that triggered the ticket, and the original rejection reason must
+# remain the propagated error.
+steps:
+  - name: batch.intake.validate_receipt
+    description: 校验当前源文件（格式错误情形）
+    retry:
+      max: 2
+      sleep: 0
+      retryOn:
+        - batch.intake.errors.RetryableReceiptError
+
+write-ticket:
+  - name: batch.intake.write_ticket_fails
+    description: 补件票步骤自己报错（用于错误嵌套验证）

@@ -1,0 +1,25 @@
+# Child validation pype shared by every parent foreach source file.
+#
+# The parent invokes this same pipeline once per foreach occurrence with an
+# independent child context and `receipt` = the formatted foreach item.
+#
+# - case: format  -> ReceiptFormatError is NOT in retryOn, so the retry
+#   decorator exits immediately; the pipeline runs the custom `write-ticket`
+#   failure group (writes the 补件票) and then re-raises the original error.
+# - case: transient -> RetryableReceiptError on attempt 1 matches retryOn,
+#   the step really retries, and attempt 2 validates the file successfully.
+steps:
+  - name: batch.intake.validate_receipt
+    description: 校验当前源文件（同一张校验组）
+    retry:
+      max: 2
+      sleep: 0
+      retryOn:
+        - batch.intake.errors.RetryableReceiptError
+
+# Child custom failure group: writes the supplement ticket. It runs because
+# the validation step raised; the runner re-raises the original source error
+# after this group completes (unless a Stop instruction intervenes).
+write-ticket:
+  - name: batch.intake.write_ticket
+    description: 子自定义 failure 组：写补件票

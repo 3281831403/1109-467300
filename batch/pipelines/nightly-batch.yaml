@@ -1,0 +1,60 @@
+# 夜间批次收件 YAML（GSB1109-PERSONAL-41870）。
+#
+# 父流程 foreach 两个条目，两条的流水号都写 P7（流水号偶尔重复）。
+# 通知与 trace 不靠流水号区分，而靠 foreach 的 1-based 实际发生位置
+# （occurrence index + yaml 位置）点回具体那一张源文件。
+#
+# 第 1 张（foreach #1, P7, case=format）：
+#   子 pype validate-receipt 的校验组退回格式错误；子自定义 failure 组
+#   write-ticket 写补件票，随后抛出原错误；错误沿 pype -> 父 call 层传播，
+#   父 call 步骤以 swallow: true 明确决定继续这一轮（下一张）。
+# 第 2 张（foreach #2, P7, case=transient）：
+#   同一个子 pype，首次为可重试临时错误并真实重试，第二次拿到有效文件，
+#   子流程自行结束；有一次失败尝试 + 一次成功尝试，不算已退件。
+trace: true
+
+steps:
+  - name: pypyr.steps.default
+    description: 输出目录默认值（调用方 dict_in 可覆盖）
+    in:
+      defaults:
+        reportDir: batch/out
+        ticketDir: batch/out/tickets
+
+  - name: pypyr.steps.call
+    description: 逐张源文件走同一个校验组（foreach 实际发生位置）
+    foreach:
+      - serial: P7
+        source: incoming/P7-first.dat
+        case: format
+      - serial: P7
+        source: incoming/P7-second.dat
+        case: transient
+    # 父 call 那一层的继续决定：子流程已写票并把原错误传播上来，
+    # 这里明确吞掉本张错误，继续 foreach 的下一个实际位置。
+    swallow: true
+    in:
+      call:
+        groups:
+          - process-receipt
+
+# 父 call 实际调用的本地组：里面是调用子流程的同一个 pype 步骤。
+process-receipt:
+  - name: pypyr.steps.pype
+    description: 调用同一个子 pype 校验流程（独立 context）
+    in:
+      pype:
+        name: validate-receipt
+        useParentContext: false
+        args:
+          receipt: '{i}'
+          ticketDir: '{ticketDir}'
+        out:
+          validatedReceipt: validatedFile
+        failure: write-ticket
+
+# 整批 foreach 因父 call 层吞错而正常走完，on_success 产出本批校验经过
+# （validation-trace.json）与入库通知（notification.txt）。
+on_success:
+  - name: batch.intake.report
+    description: 汇总这一批的校验经过并写通知

@@ -98,4 +98,10 @@ shippable/
 # ephemeral test output files
 tests/testfiles/out
 
+# GSB1109 batch scenario generated artifacts
+batch/out/
+batch/out-ticket-error/
+.tmp-verify/
+.pytest-tmp/
+
 .vscode/

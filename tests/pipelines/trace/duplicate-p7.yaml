@@ -1,0 +1,13 @@
+# Scalar foreach entries that are both literally the business serial P7.
+# The trace/notification must tell the two actual foreach positions apart by
+# their 1-based index and occurrence id, not by the repeated serial.
+trace: true
+
+steps:
+  - name: pypyr.steps.echo
+    description: 两个条目流水号都写 P7
+    foreach:
+      - P7
+      - P7
+    in:
+      echoMe: '收件位置 {i}'
