@@ -423,6 +423,86 @@ Left join
 df.left_join(other_df)
 ```
 
+## Errata Reconciliation (合卷勘误核回原分片)
+
+When several value sheets (值单/样窗) are merged into one consolidated volume
+(合卷), a sample line records a reading minus a baseline cell, and the same
+original cell can be selected by multiple windows. `Rover::Errata` checks a
+work order's seals, absolute targets and exact inter-cell differences together
+against the original shards, solves the constraint graph with exact
+(`Integer`/`Rational`/float-`to_r`) arithmetic, verifies every target is
+exactly representable in the cell's declared type (`uint64`, signed integers,
+`float64`, ...), and only then writes the validated plan back through the real
+shard frames. A rejected or under-anchored order never mutates a shard.
+
+```ruby
+require "rover-df"
+
+# Original shards keep their declared types and real cells.
+uint = Rover::DataFrame.new(
+  {a: [2**63], b: [2**63 + 1]},
+  types: {a: :uint64, b: :uint64}
+)
+float = Rover::DataFrame.new({c: [2**63]}, types: {c: :float64})
+
+a = ["u64", "a", 0]
+b = ["u64", "b", 0]
+c = ["f64", "c", 0]
+
+volume = Rover::Errata::ConsolidatedVolume.new(
+  shards: {"u64" => uint, "f64" => float},
+  windows: [
+    {id: "W1", entries: [{id: "l1", reading: b, baseline: a, delta: 1}]},
+    {id: "W2", entries: [{id: "l1", reading: c, baseline: b, delta: -1}]}
+  ]
+)
+
+order = Rover::Errata::WorkOrder.new(sealed: [a]).tap do |wo|
+  wo.set_difference(b, a, 3, window: "W1", entry: "l1") # W1 corrected to B-A=3
+  wo.set_difference(c, b, -1, window: "W2", entry: "l1") # W2 still signed -1
+end
+
+result = volume.reconcile(order)
+result.status        # => :rejected
+result.issues.first.code        # => :unrepresentable_value
+result.issues.first.windows     # => ["W2"]
+result.issues.first.cells.map(&:to_s) # => ["f64:c[0]"]
+# Math needs C = 2**63 + 2, but float64 cannot hold that exactly (it reopens
+# as 2**63), so the whole volume is returned and no shard is touched.
+
+# Approve W2 at -3 instead:
+order2 = Rover::Errata::WorkOrder.new(sealed: [a]).tap do |wo|
+  wo.set_difference(b, a, 3, window: "W1", entry: "l1")
+  wo.set_difference(c, b, -3, window: "W2", entry: "l1")
+end
+result = volume.apply_errata(order2)
+result.accepted?                       # => true
+uint[:b][0]                            # => 9223372036854775811 (uint64)
+float[:c][0].to_r                      # => (9223372036854775808/1)
+volume.recompute_window("W1")          # => {"l1" => 3}
+volume.recompute_window("W2")          # => {"l1" => -3}
+```
+
+Key behavior:
+
+- Cell identity is the `(shard, column, row)` triple: one original cell
+  selected by many windows is one writable reading; different cells with the
+  same displayed value stay separate.
+- All corrections in one work order are solved as one graph; contradictory
+  constraints, missing columns/shards, original nulls, NaN/non-finite readings
+  and type range/exactness failures are collected as traceable `Issue`s with
+  window ids, cell refs and reasons, and nothing is written.
+- A connected segment with no seal/absolute anchor and multiple legal original
+  values is returned as `status: :pending` with `PendingSegment` details
+  instead of guessing.
+- `volume.archive` returns a sparse manifest preserving each cell's declared
+  type and every selection's provenance (window, line, role, merge order); it
+  never embeds a full copy of the shard tables. `volume.to_data_frame` gives
+  the merged selection as a Rover frame in merge order.
+- A hash-only call is available: `Rover::Errata.reconcile(shards: ..., windows: ..., order: ..., apply: true)`.
+- Runnable acceptance coverage: `test/gsb1109_acceptance.rb` (plain Ruby, no
+  extra gems) and `test/errata_reconcile_test.rb` (minitest).
+
 ## Encoding
 
 One-hot encoding
