@@ -15,6 +15,7 @@ module Async
 			@count = 0
 			@limit = limit
 			@waiting = List.new
+			@observers = nil
 			
 			@parent = parent
 		end
@@ -45,6 +46,42 @@ module Async
 					node.resume
 				end
 			end
+
+			changed
+		end
+
+		# Whether the semaphore has capacity for another acquisition and no tasks are already waiting for it.
+		#
+		# This is used by combined acquisition to avoid taking capacity ahead of tasks which are already queued on this semaphore.
+		def reservable?
+			@count < @limit and @waiting.empty?
+		end
+
+		# Try to acquire the semaphore without blocking.
+		#
+		# @returns [Boolean] Whether the semaphore was acquired.
+		def try_acquire
+			return false unless reservable?
+
+			@count += 1
+
+			return true
+		end
+
+		# Add an object which will be notified when this semaphore's capacity changes.
+		#
+		# @parameter observer [Interface(:semaphore_changed)] The observer to add.
+		# @private
+		def add_observer(observer)
+			(@observers ||= []) << observer
+		end
+
+		# Remove a previously added observer.
+		#
+		# @parameter observer [Interface(:semaphore_changed)] The observer to remove.
+		# @private
+		def remove_observer(observer)
+			@observers&.delete(observer)
 		end
 		
 		# Is the semaphore currently acquired?
@@ -97,9 +134,15 @@ module Async
 			while (@limit - @count) > 0 and node = @waiting.first
 				node.resume
 			end
+
+			changed
 		end
-		
+
 		private
+
+		def changed
+			@observers&.each(&:semaphore_changed)
+		end
 		
 		class FiberNode < List::Node
 			def initialize(fiber)
@@ -119,8 +162,13 @@ module Async
 		def wait
 			return unless blocking?
 			
-			@waiting.stack(FiberNode.new(Fiber.current)) do
-				Fiber.scheduler.transfer while blocking?
+			begin
+				@waiting.stack(FiberNode.new(Fiber.current)) do
+					Fiber.scheduler.transfer while blocking?
+				end
+			ensure
+				# A waiting task can leave without changing the count, e.g. because it was cancelled. Notify observers so they can re-evaluate the available capacity.
+				changed
 			end
 		end
 	end
