@@ -1,0 +1,46 @@
+{
+  "format": "net-imap-attachment-batch/1",
+  "mailbox": "INBOX",
+  "uidvalidity": 17,
+  "uid": 42,
+  "part": "2",
+  "anchors": [
+    {
+      "raw_offset": 0,
+      "decoded_offset": 0
+    },
+    {
+      "raw_offset": 6,
+      "decoded_offset": 3
+    }
+  ],
+  "packets": [
+    {
+      "id": "body-quj",
+      "raw_response": "* 1 FETCH (UID 42 BODY[2]<0> {3}\r\nQUJ)\r\n"
+    },
+    {
+      "id": "body-d-fold",
+      "raw_response": "* 2 FETCH (UID 42 BODY[2]<3> {3}\r\nD\r\n)\r\n"
+    },
+    {
+      "id": "binary-cde",
+      "raw_response": "* 3 FETCH (UID 42 BINARY.SIZE[2] 6 BINARY[2]<2> {3}\r\nCDE)\r\n"
+    },
+    {
+      "id": "binary-xde-conflict",
+      "raw_response": "* 4 FETCH (UID 42 BINARY[2]<2> {3}\r\nXDE)\r\n"
+    },
+    {
+      "id": "foreign-revg",
+      "raw_response": "* 1 FETCH (UID 42 BODY[2]<6> {4}\r\nREVG)\r\n",
+      "uidvalidity": 73,
+      "anchors": [
+        {
+          "raw_offset": 6,
+          "decoded_offset": 3
+        }
+      ]
+    }
+  ]
+}

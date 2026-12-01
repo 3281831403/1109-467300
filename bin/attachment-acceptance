@@ -1,0 +1,13 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Single-attachment acceptance entry point for stored Net::IMAP FETCH
+# packets.  Runs the documented offline scenario by default; use
+# `ingest BATCH.json` to reconcile a stored attachment batch.
+#
+#   bin/attachment-acceptance demo
+#   bin/attachment-acceptance ingest path/to/batch.json --format text
+
+require_relative "../lib/net/imap"
+
+exit Net::IMAP::AttachmentAcceptance::CLI.new.run(ARGV)

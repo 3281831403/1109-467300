@@ -1,0 +1,44 @@
+== 单附件验收覆盖记录 (net-imap-attachment-acceptance/1) ==
+来源 Source: INBOX / UIDVALIDITY=17 / UID=42 / part=2
+Base64 四字符起点 anchors: raw@0 -> decoded@0, raw@6 -> decoded@3
+BINARY.SIZE 长度提示: 6 (binary-cde BINARY.SIZE[2]) —— 仅元数据，不算已读字节
+回包 packets: body-quj, body-d-fold, binary-cde, binary-xde-conflict
+按解码偏移 coverage (decoded offset):
+  [ 0] OK      A (0x41)  <= BODY-base64/QUJD via body-quj+body-d-fold (4 raw chars)
+  [ 1] OK      B (0x42)  <= BODY-base64/QUJD via body-quj+body-d-fold (4 raw chars)
+  [ 2] CONFLICT C(0x43)={BINARY binary-cde BINARY[2]<2>[0] dec@2 byte=C excerpt="CDE" | BODY-base64/QUJD via body-quj+body-d-fold (4 raw chars)  VS  X(0x58)={BINARY binary-xde-conflict BINARY[2]<2>[0] dec@2 byte=X excerpt="XDE"
+  [ 3] OK      D (0x44)  <= BINARY binary-cde BINARY[2]<2>[1] dec@3 byte=D excerpt="CDE" + BINARY binary-xde-conflict BINARY[2]<2>[1] dec@3 byte=D excerpt="XDE"
+  [ 4] OK      E (0x45)  <= BINARY binary-cde BINARY[2]<2>[2] dec@4 byte=E excerpt="CDE" + BINARY binary-xde-conflict BINARY[2]<2>[2] dec@4 byte=E excerpt="XDE"
+  [ 5] MISSING (无证据，不补零)
+
+明确冲突 CONFLICTS (可定位两份回包原位置):
+  @decoded_offset 2:
+    值 C (0x43):
+      - binary-cde BINARY[2]<2> literal[0] (FETCH seq=3) segment_offset=2 decoded_offset=2 byte=67(C) excerpt="CDE"
+      - BODY 量子 QUJD (anchor raw@0 -> decoded@0)
+          body-quj BODY[2]<0> literal[0] (FETCH seq=1) segment_offset=0 raw_offset=0 byte=81(Q) excerpt="QUJ"
+          body-quj BODY[2]<0> literal[1] (FETCH seq=1) segment_offset=0 raw_offset=1 byte=85(U) excerpt="QUJ"
+          body-quj BODY[2]<0> literal[2] (FETCH seq=1) segment_offset=0 raw_offset=2 byte=74(J) excerpt="QUJ"
+          body-d-fold BODY[2]<3> literal[0] (FETCH seq=2) segment_offset=3 raw_offset=3 byte=68(D) excerpt="D\r\n"
+    值 X (0x58):
+      - binary-xde-conflict BINARY[2]<2> literal[0] (FETCH seq=4) segment_offset=2 decoded_offset=2 byte=88(X) excerpt="XDE"
+
+确已能入仓的片段 storable fragments (无证据字节不补零，冲突/缺失切段):
+  [0..1] len=2 data="AB" sha256=38164fbd17603d73… kinds=body-base64 packets=body-d-fold,body-quj
+  [3..4] len=2 data="DE" sha256=6814ef46f686990c… kinds=binary packets=binary-cde,binary-xde-conflict
+仍缺证据 missing offsets: 5
+== 单附件验收覆盖记录 (net-imap-attachment-acceptance/1) ==
+来源 Source: INBOX / UIDVALIDITY=73 / UID=42 / part=2
+Base64 四字符起点 anchors: raw@6 -> decoded@3
+回包 packets: foreign-revg
+按解码偏移 coverage (decoded offset):
+  [ 0] MISSING (无证据，不补零)
+  [ 1] MISSING (无证据，不补零)
+  [ 2] MISSING (无证据，不补零)
+  [ 3] OK      D (0x44)  <= BODY-base64/REVG via foreign-revg (4 raw chars)
+  [ 4] OK      E (0x45)  <= BODY-base64/REVG via foreign-revg (4 raw chars)
+  [ 5] OK      F (0x46)  <= BODY-base64/REVG via foreign-revg (4 raw chars)
+
+确已能入仓的片段 storable fragments (无证据字节不补零，冲突/缺失切段):
+  [3..5] len=3 data="DEF" sha256=967c5a5b7e2fbbe3… kinds=body-base64 packets=foreign-revg
+仍缺证据 missing offsets: 0, 1, 2

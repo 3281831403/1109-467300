@@ -1,0 +1,1071 @@
+{
+  "format": "net-imap-attachment-acceptance/1",
+  "scopes": [
+    {
+      "format": "net-imap-attachment-acceptance/1",
+      "source": {
+        "mailbox": "INBOX",
+        "uidvalidity": 17,
+        "uid": 42,
+        "part": "2"
+      },
+      "scope_key": [
+        "INBOX",
+        "17",
+        "42",
+        "2"
+      ],
+      "anchors": [
+        {
+          "raw_offset": 0,
+          "decoded_offset": 0,
+          "group": null
+        },
+        {
+          "raw_offset": 6,
+          "decoded_offset": 3,
+          "group": null
+        }
+      ],
+      "binary_size_hint": {
+        "value": 6,
+        "packet_id": "binary-cde",
+        "attribute": "BINARY.SIZE[2]",
+        "response_seq": 3,
+        "proves_byte_coverage": false
+      },
+      "packet_count": 4,
+      "packets": [
+        {
+          "id": "body-quj",
+          "response_seq": 1,
+          "kinds": [
+            "body"
+          ],
+          "attributes": [
+            "BODY[2]<0>"
+          ]
+        },
+        {
+          "id": "body-d-fold",
+          "response_seq": 2,
+          "kinds": [
+            "body"
+          ],
+          "attributes": [
+            "BODY[2]<3>"
+          ]
+        },
+        {
+          "id": "binary-cde",
+          "response_seq": 3,
+          "kinds": [
+            "binary_size",
+            "binary"
+          ],
+          "attributes": [
+            "BINARY.SIZE[2]",
+            "BINARY[2]<2>"
+          ]
+        },
+        {
+          "id": "binary-xde-conflict",
+          "response_seq": 4,
+          "kinds": [
+            "binary"
+          ],
+          "attributes": [
+            "BINARY[2]<2>"
+          ]
+        }
+      ],
+      "offsets": [
+        {
+          "offset": 0,
+          "status": "verified",
+          "value": 65,
+          "char": "A",
+          "evidence": [
+            {
+              "value": 65,
+              "char": "A",
+              "sources": [
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 0,
+                  "raw_offset": 0,
+                  "decoded_offset": null,
+                  "byte": 81,
+                  "char": "Q",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 1,
+                  "raw_offset": 1,
+                  "decoded_offset": null,
+                  "byte": 85,
+                  "char": "U",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 2,
+                  "raw_offset": 2,
+                  "decoded_offset": null,
+                  "byte": 74,
+                  "char": "J",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-d-fold",
+                  "response_seq": 2,
+                  "attribute": "BODY[2]<3>",
+                  "kind": "body",
+                  "segment_offset": 3,
+                  "index": 0,
+                  "raw_offset": 3,
+                  "decoded_offset": null,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "D\r\n"
+                }
+              ],
+              "derivation": {
+                "type": "base64_quantum",
+                "group": "QUJD",
+                "anchor_raw_offset": 0,
+                "anchor_decoded_offset": 0
+              }
+            }
+          ]
+        },
+        {
+          "offset": 1,
+          "status": "verified",
+          "value": 66,
+          "char": "B",
+          "evidence": [
+            {
+              "value": 66,
+              "char": "B",
+              "sources": [
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 0,
+                  "raw_offset": 0,
+                  "decoded_offset": null,
+                  "byte": 81,
+                  "char": "Q",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 1,
+                  "raw_offset": 1,
+                  "decoded_offset": null,
+                  "byte": 85,
+                  "char": "U",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 2,
+                  "raw_offset": 2,
+                  "decoded_offset": null,
+                  "byte": 74,
+                  "char": "J",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-d-fold",
+                  "response_seq": 2,
+                  "attribute": "BODY[2]<3>",
+                  "kind": "body",
+                  "segment_offset": 3,
+                  "index": 0,
+                  "raw_offset": 3,
+                  "decoded_offset": null,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "D\r\n"
+                }
+              ],
+              "derivation": {
+                "type": "base64_quantum",
+                "group": "QUJD",
+                "anchor_raw_offset": 0,
+                "anchor_decoded_offset": 0
+              }
+            }
+          ]
+        },
+        {
+          "offset": 2,
+          "status": "conflict",
+          "candidates": [
+            {
+              "value": 67,
+              "char": "C",
+              "evidence": [
+                {
+                  "value": 67,
+                  "char": "C",
+                  "sources": [
+                    {
+                      "packet_id": "binary-cde",
+                      "response_seq": 3,
+                      "attribute": "BINARY[2]<2>",
+                      "kind": "binary",
+                      "segment_offset": 2,
+                      "index": 0,
+                      "raw_offset": null,
+                      "decoded_offset": 2,
+                      "byte": 67,
+                      "char": "C",
+                      "excerpt": "CDE"
+                    }
+                  ]
+                },
+                {
+                  "value": 67,
+                  "char": "C",
+                  "sources": [
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 0,
+                      "raw_offset": 0,
+                      "decoded_offset": null,
+                      "byte": 81,
+                      "char": "Q",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 1,
+                      "raw_offset": 1,
+                      "decoded_offset": null,
+                      "byte": 85,
+                      "char": "U",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 2,
+                      "raw_offset": 2,
+                      "decoded_offset": null,
+                      "byte": 74,
+                      "char": "J",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-d-fold",
+                      "response_seq": 2,
+                      "attribute": "BODY[2]<3>",
+                      "kind": "body",
+                      "segment_offset": 3,
+                      "index": 0,
+                      "raw_offset": 3,
+                      "decoded_offset": null,
+                      "byte": 68,
+                      "char": "D",
+                      "excerpt": "D\r\n"
+                    }
+                  ],
+                  "derivation": {
+                    "type": "base64_quantum",
+                    "group": "QUJD",
+                    "anchor_raw_offset": 0,
+                    "anchor_decoded_offset": 0
+                  }
+                }
+              ],
+              "locations": [
+                {
+                  "packet_id": "binary-cde",
+                  "response_seq": 3,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 0,
+                  "raw_offset": null,
+                  "decoded_offset": 2,
+                  "byte": 67,
+                  "char": "C",
+                  "excerpt": "CDE"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 0,
+                  "raw_offset": 0,
+                  "decoded_offset": null,
+                  "byte": 81,
+                  "char": "Q",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 1,
+                  "raw_offset": 1,
+                  "decoded_offset": null,
+                  "byte": 85,
+                  "char": "U",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 2,
+                  "raw_offset": 2,
+                  "decoded_offset": null,
+                  "byte": 74,
+                  "char": "J",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-d-fold",
+                  "response_seq": 2,
+                  "attribute": "BODY[2]<3>",
+                  "kind": "body",
+                  "segment_offset": 3,
+                  "index": 0,
+                  "raw_offset": 3,
+                  "decoded_offset": null,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "D\r\n"
+                }
+              ]
+            },
+            {
+              "value": 88,
+              "char": "X",
+              "evidence": [
+                {
+                  "value": 88,
+                  "char": "X",
+                  "sources": [
+                    {
+                      "packet_id": "binary-xde-conflict",
+                      "response_seq": 4,
+                      "attribute": "BINARY[2]<2>",
+                      "kind": "binary",
+                      "segment_offset": 2,
+                      "index": 0,
+                      "raw_offset": null,
+                      "decoded_offset": 2,
+                      "byte": 88,
+                      "char": "X",
+                      "excerpt": "XDE"
+                    }
+                  ]
+                }
+              ],
+              "locations": [
+                {
+                  "packet_id": "binary-xde-conflict",
+                  "response_seq": 4,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 0,
+                  "raw_offset": null,
+                  "decoded_offset": 2,
+                  "byte": 88,
+                  "char": "X",
+                  "excerpt": "XDE"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "offset": 3,
+          "status": "verified",
+          "value": 68,
+          "char": "D",
+          "evidence": [
+            {
+              "value": 68,
+              "char": "D",
+              "sources": [
+                {
+                  "packet_id": "binary-cde",
+                  "response_seq": 3,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 1,
+                  "raw_offset": null,
+                  "decoded_offset": 3,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "CDE"
+                }
+              ]
+            },
+            {
+              "value": 68,
+              "char": "D",
+              "sources": [
+                {
+                  "packet_id": "binary-xde-conflict",
+                  "response_seq": 4,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 1,
+                  "raw_offset": null,
+                  "decoded_offset": 3,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "XDE"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "status": "verified",
+          "value": 69,
+          "char": "E",
+          "evidence": [
+            {
+              "value": 69,
+              "char": "E",
+              "sources": [
+                {
+                  "packet_id": "binary-cde",
+                  "response_seq": 3,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 2,
+                  "raw_offset": null,
+                  "decoded_offset": 4,
+                  "byte": 69,
+                  "char": "E",
+                  "excerpt": "CDE"
+                }
+              ]
+            },
+            {
+              "value": 69,
+              "char": "E",
+              "sources": [
+                {
+                  "packet_id": "binary-xde-conflict",
+                  "response_seq": 4,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 2,
+                  "raw_offset": null,
+                  "decoded_offset": 4,
+                  "byte": 69,
+                  "char": "E",
+                  "excerpt": "XDE"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "status": "missing"
+        }
+      ],
+      "conflicts": [
+        {
+          "offset": 2,
+          "candidates": [
+            {
+              "value": 67,
+              "char": "C",
+              "evidence": [
+                {
+                  "value": 67,
+                  "char": "C",
+                  "sources": [
+                    {
+                      "packet_id": "binary-cde",
+                      "response_seq": 3,
+                      "attribute": "BINARY[2]<2>",
+                      "kind": "binary",
+                      "segment_offset": 2,
+                      "index": 0,
+                      "raw_offset": null,
+                      "decoded_offset": 2,
+                      "byte": 67,
+                      "char": "C",
+                      "excerpt": "CDE"
+                    }
+                  ]
+                },
+                {
+                  "value": 67,
+                  "char": "C",
+                  "sources": [
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 0,
+                      "raw_offset": 0,
+                      "decoded_offset": null,
+                      "byte": 81,
+                      "char": "Q",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 1,
+                      "raw_offset": 1,
+                      "decoded_offset": null,
+                      "byte": 85,
+                      "char": "U",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-quj",
+                      "response_seq": 1,
+                      "attribute": "BODY[2]<0>",
+                      "kind": "body",
+                      "segment_offset": 0,
+                      "index": 2,
+                      "raw_offset": 2,
+                      "decoded_offset": null,
+                      "byte": 74,
+                      "char": "J",
+                      "excerpt": "QUJ"
+                    },
+                    {
+                      "packet_id": "body-d-fold",
+                      "response_seq": 2,
+                      "attribute": "BODY[2]<3>",
+                      "kind": "body",
+                      "segment_offset": 3,
+                      "index": 0,
+                      "raw_offset": 3,
+                      "decoded_offset": null,
+                      "byte": 68,
+                      "char": "D",
+                      "excerpt": "D\r\n"
+                    }
+                  ],
+                  "derivation": {
+                    "type": "base64_quantum",
+                    "group": "QUJD",
+                    "anchor_raw_offset": 0,
+                    "anchor_decoded_offset": 0
+                  }
+                }
+              ],
+              "locations": [
+                {
+                  "packet_id": "binary-cde",
+                  "response_seq": 3,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 0,
+                  "raw_offset": null,
+                  "decoded_offset": 2,
+                  "byte": 67,
+                  "char": "C",
+                  "excerpt": "CDE"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 0,
+                  "raw_offset": 0,
+                  "decoded_offset": null,
+                  "byte": 81,
+                  "char": "Q",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 1,
+                  "raw_offset": 1,
+                  "decoded_offset": null,
+                  "byte": 85,
+                  "char": "U",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-quj",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<0>",
+                  "kind": "body",
+                  "segment_offset": 0,
+                  "index": 2,
+                  "raw_offset": 2,
+                  "decoded_offset": null,
+                  "byte": 74,
+                  "char": "J",
+                  "excerpt": "QUJ"
+                },
+                {
+                  "packet_id": "body-d-fold",
+                  "response_seq": 2,
+                  "attribute": "BODY[2]<3>",
+                  "kind": "body",
+                  "segment_offset": 3,
+                  "index": 0,
+                  "raw_offset": 3,
+                  "decoded_offset": null,
+                  "byte": 68,
+                  "char": "D",
+                  "excerpt": "D\r\n"
+                }
+              ]
+            },
+            {
+              "value": 88,
+              "char": "X",
+              "evidence": [
+                {
+                  "value": 88,
+                  "char": "X",
+                  "sources": [
+                    {
+                      "packet_id": "binary-xde-conflict",
+                      "response_seq": 4,
+                      "attribute": "BINARY[2]<2>",
+                      "kind": "binary",
+                      "segment_offset": 2,
+                      "index": 0,
+                      "raw_offset": null,
+                      "decoded_offset": 2,
+                      "byte": 88,
+                      "char": "X",
+                      "excerpt": "XDE"
+                    }
+                  ]
+                }
+              ],
+              "locations": [
+                {
+                  "packet_id": "binary-xde-conflict",
+                  "response_seq": 4,
+                  "attribute": "BINARY[2]<2>",
+                  "kind": "binary",
+                  "segment_offset": 2,
+                  "index": 0,
+                  "raw_offset": null,
+                  "decoded_offset": 2,
+                  "byte": 88,
+                  "char": "X",
+                  "excerpt": "XDE"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "start_offset": 0,
+          "end_offset": 1,
+          "length": 2,
+          "data": "AB",
+          "data_hex": "4142",
+          "sha256": "38164fbd17603d73f696b8b4d72664d735bb6a7c88577687fd2ae33fd6964153",
+          "evidence_kinds": [
+            "body-base64"
+          ],
+          "packet_ids": [
+            "body-d-fold",
+            "body-quj"
+          ]
+        },
+        {
+          "start_offset": 3,
+          "end_offset": 4,
+          "length": 2,
+          "data": "DE",
+          "data_hex": "4445",
+          "sha256": "6814ef46f686990cf4e946f966167b0507e1d642c44e51f61bffb0bba2d4672b",
+          "evidence_kinds": [
+            "binary"
+          ],
+          "packet_ids": [
+            "binary-cde",
+            "binary-xde-conflict"
+          ]
+        }
+      ],
+      "verified_offsets": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "conflict_offsets": [
+        2
+      ],
+      "missing_offsets": [
+        5
+      ],
+      "warnings": []
+    },
+    {
+      "format": "net-imap-attachment-acceptance/1",
+      "source": {
+        "mailbox": "INBOX",
+        "uidvalidity": 73,
+        "uid": 42,
+        "part": "2"
+      },
+      "scope_key": [
+        "INBOX",
+        "73",
+        "42",
+        "2"
+      ],
+      "anchors": [
+        {
+          "raw_offset": 6,
+          "decoded_offset": 3,
+          "group": null
+        }
+      ],
+      "binary_size_hint": null,
+      "packet_count": 1,
+      "packets": [
+        {
+          "id": "foreign-revg",
+          "response_seq": 1,
+          "kinds": [
+            "body"
+          ],
+          "attributes": [
+            "BODY[2]<6>"
+          ]
+        }
+      ],
+      "offsets": [
+        {
+          "offset": 0,
+          "status": "missing"
+        },
+        {
+          "offset": 1,
+          "status": "missing"
+        },
+        {
+          "offset": 2,
+          "status": "missing"
+        },
+        {
+          "offset": 3,
+          "status": "verified",
+          "value": 68,
+          "char": "D",
+          "evidence": [
+            {
+              "value": 68,
+              "char": "D",
+              "sources": [
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 0,
+                  "raw_offset": 6,
+                  "decoded_offset": null,
+                  "byte": 82,
+                  "char": "R",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 1,
+                  "raw_offset": 7,
+                  "decoded_offset": null,
+                  "byte": 69,
+                  "char": "E",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 2,
+                  "raw_offset": 8,
+                  "decoded_offset": null,
+                  "byte": 86,
+                  "char": "V",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 3,
+                  "raw_offset": 9,
+                  "decoded_offset": null,
+                  "byte": 71,
+                  "char": "G",
+                  "excerpt": "REVG"
+                }
+              ],
+              "derivation": {
+                "type": "base64_quantum",
+                "group": "REVG",
+                "anchor_raw_offset": 6,
+                "anchor_decoded_offset": 3
+              }
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "status": "verified",
+          "value": 69,
+          "char": "E",
+          "evidence": [
+            {
+              "value": 69,
+              "char": "E",
+              "sources": [
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 0,
+                  "raw_offset": 6,
+                  "decoded_offset": null,
+                  "byte": 82,
+                  "char": "R",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 1,
+                  "raw_offset": 7,
+                  "decoded_offset": null,
+                  "byte": 69,
+                  "char": "E",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 2,
+                  "raw_offset": 8,
+                  "decoded_offset": null,
+                  "byte": 86,
+                  "char": "V",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 3,
+                  "raw_offset": 9,
+                  "decoded_offset": null,
+                  "byte": 71,
+                  "char": "G",
+                  "excerpt": "REVG"
+                }
+              ],
+              "derivation": {
+                "type": "base64_quantum",
+                "group": "REVG",
+                "anchor_raw_offset": 6,
+                "anchor_decoded_offset": 3
+              }
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "status": "verified",
+          "value": 70,
+          "char": "F",
+          "evidence": [
+            {
+              "value": 70,
+              "char": "F",
+              "sources": [
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 0,
+                  "raw_offset": 6,
+                  "decoded_offset": null,
+                  "byte": 82,
+                  "char": "R",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 1,
+                  "raw_offset": 7,
+                  "decoded_offset": null,
+                  "byte": 69,
+                  "char": "E",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 2,
+                  "raw_offset": 8,
+                  "decoded_offset": null,
+                  "byte": 86,
+                  "char": "V",
+                  "excerpt": "REVG"
+                },
+                {
+                  "packet_id": "foreign-revg",
+                  "response_seq": 1,
+                  "attribute": "BODY[2]<6>",
+                  "kind": "body",
+                  "segment_offset": 6,
+                  "index": 3,
+                  "raw_offset": 9,
+                  "decoded_offset": null,
+                  "byte": 71,
+                  "char": "G",
+                  "excerpt": "REVG"
+                }
+              ],
+              "derivation": {
+                "type": "base64_quantum",
+                "group": "REVG",
+                "anchor_raw_offset": 6,
+                "anchor_decoded_offset": 3
+              }
+            }
+          ]
+        }
+      ],
+      "conflicts": [],
+      "fragments": [
+        {
+          "start_offset": 3,
+          "end_offset": 5,
+          "length": 3,
+          "data": "DEF",
+          "data_hex": "444546",
+          "sha256": "967c5a5b7e2fbbe3080a0c5cefea7c279570b16ae8465525538bc3b115267a45",
+          "evidence_kinds": [
+            "body-base64"
+          ],
+          "packet_ids": [
+            "foreign-revg"
+          ]
+        }
+      ],
+      "verified_offsets": [
+        3,
+        4,
+        5
+      ],
+      "conflict_offsets": [],
+      "missing_offsets": [
+        0,
+        1,
+        2
+      ],
+      "warnings": []
+    }
+  ]
+}
