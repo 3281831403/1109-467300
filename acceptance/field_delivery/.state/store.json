@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "stamps": {
+    "out/复核单.txt": {
+      "task": "out/复核单.txt",
+      "output": "out/复核单.txt",
+      "input_fingerprint": "sha256:cdf7940edb8bb533d99ae805121acc7a9a3f8ec00c25f555793b9c354c8f555f",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "备注"
+          ],
+          "fingerprint": "sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c",
+          "row_count": 10
+        }
+      ],
+      "output_digest": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db",
+      "recorded_at": "2026-12-01T20:13:08Z",
+      "rake_version": "13.4.2"
+    },
+    "out/清点汇总.csv": {
+      "task": "out/清点汇总.csv",
+      "output": "out/清点汇总.csv",
+      "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+          "row_count": 10
+        }
+      ],
+      "output_digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+      "recorded_at": "2026-12-01T20:13:08Z",
+      "rake_version": "13.4.2"
+    },
+    "out/原单核对页.md": {
+      "task": "out/原单核对页.md",
+      "output": "out/原单核对页.md",
+      "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+          "row_count": 10
+        }
+      ],
+      "output_digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+      "recorded_at": "2026-12-01T20:13:08Z",
+      "rake_version": "13.4.2"
+    }
+  },
+  "sets": {
+    "inventory": {
+      "set": "inventory",
+      "input": {
+        "path": "data/现场.csv",
+        "columns": [
+          "票号",
+          "箱数"
+        ],
+        "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+      },
+      "members": [
+        {
+          "role": "summary",
+          "path": "out/清点汇总.csv",
+          "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+          "bytes": 136
+        },
+        {
+          "role": "checkpage",
+          "path": "out/原单核对页.md",
+          "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+          "bytes": 1116
+        }
+      ],
+      "registered_at": "2026-12-01T20:13:08Z",
+      "run_id": null,
+      "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465"
+    }
+  },
+  "receipts": [
+    {
+      "set": "inventory",
+      "input": {
+        "path": "data/现场.csv",
+        "columns": [
+          "票号",
+          "箱数"
+        ],
+        "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8"
+      },
+      "members": [
+        {
+          "role": "summary",
+          "path": "out/清点汇总.csv",
+          "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+          "bytes": 136
+        },
+        {
+          "role": "checkpage",
+          "path": "out/原单核对页.md",
+          "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+          "bytes": 1116
+        }
+      ],
+      "registered_at": "2026-12-01T20:13:07Z",
+      "run_id": null,
+      "credential": "credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63"
+    },
+    {
+      "set": "inventory",
+      "input": {
+        "path": "data/现场.csv",
+        "columns": [
+          "票号",
+          "箱数"
+        ],
+        "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+      },
+      "members": [
+        {
+          "role": "summary",
+          "path": "out/清点汇总.csv",
+          "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+          "bytes": 136
+        },
+        {
+          "role": "checkpage",
+          "path": "out/原单核对页.md",
+          "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+          "bytes": 1116
+        }
+      ],
+      "registered_at": "2026-12-01T20:13:08Z",
+      "run_id": null,
+      "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465"
+    }
+  ],
+  "runs": [
+    {
+      "task": "out/复核单.txt",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "备注"
+          ],
+          "fingerprint": "sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:4045a77eaf67be0749f2a434826936cb8beb2e368e4174b66065c14ad7388dbc",
+      "outputs": [
+        "out/复核单.txt"
+      ],
+      "output_digests": {
+        "out/复核单.txt": "sha256:e798876dea3ed31e284b11eac8e15d63ef56358472099d96e660d878efdf11b9"
+      },
+      "at": "2026-12-01T20:13:07Z"
+    },
+    {
+      "task": "out/清点汇总.csv",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:bfbb43f3d4aecb1c219b9318e93284ca00ef7fdb633fb8d36793e60d88fca775",
+      "outputs": [
+        "out/清点汇总.csv"
+      ],
+      "output_digests": {
+        "out/清点汇总.csv": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc"
+      },
+      "at": "2026-12-01T20:13:07Z"
+    },
+    {
+      "task": "out/原单核对页.md",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:bfbb43f3d4aecb1c219b9318e93284ca00ef7fdb633fb8d36793e60d88fca775",
+      "outputs": [
+        "out/原单核对页.md"
+      ],
+      "output_digests": {
+        "out/原单核对页.md": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6"
+      },
+      "at": "2026-12-01T20:13:07Z"
+    },
+    {
+      "task": "inventory",
+      "kind": "delivery_set",
+      "status": "ok",
+      "set": "inventory",
+      "input": {
+        "path": "data/现场.csv",
+        "columns": [
+          "票号",
+          "箱数"
+        ],
+        "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8"
+      },
+      "members": [
+        {
+          "role": "summary",
+          "path": "out/清点汇总.csv",
+          "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+          "bytes": 136
+        },
+        {
+          "role": "checkpage",
+          "path": "out/原单核对页.md",
+          "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+          "bytes": 1116
+        }
+      ],
+      "credential": "credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63",
+      "at": "2026-12-01T20:13:07Z"
+    },
+    {
+      "task": "out/复核单.txt",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "备注"
+          ],
+          "fingerprint": "sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:cdf7940edb8bb533d99ae805121acc7a9a3f8ec00c25f555793b9c354c8f555f",
+      "outputs": [
+        "out/复核单.txt"
+      ],
+      "output_digests": {
+        "out/复核单.txt": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db"
+      },
+      "at": "2026-12-01T20:13:08Z"
+    },
+    {
+      "task": "out/清点汇总.csv",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+      "outputs": [
+        "out/清点汇总.csv"
+      ],
+      "output_digests": {
+        "out/清点汇总.csv": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082"
+      },
+      "at": "2026-12-01T20:13:08Z"
+    },
+    {
+      "task": "out/原单核对页.md",
+      "kind": "content_file",
+      "status": "ok",
+      "inputs": [
+        {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+          "row_count": 10
+        }
+      ],
+      "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+      "outputs": [
+        "out/原单核对页.md"
+      ],
+      "output_digests": {
+        "out/原单核对页.md": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678"
+      },
+      "at": "2026-12-01T20:13:08Z"
+    },
+    {
+      "task": "inventory",
+      "kind": "delivery_set",
+      "status": "ok",
+      "set": "inventory",
+      "input": {
+        "path": "data/现场.csv",
+        "columns": [
+          "票号",
+          "箱数"
+        ],
+        "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+      },
+      "members": [
+        {
+          "role": "summary",
+          "path": "out/清点汇总.csv",
+          "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+          "bytes": 136
+        },
+        {
+          "role": "checkpage",
+          "path": "out/原单核对页.md",
+          "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+          "bytes": 1116
+        }
+      ],
+      "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465",
+      "at": "2026-12-01T20:13:08Z"
+    }
+  ]
+}

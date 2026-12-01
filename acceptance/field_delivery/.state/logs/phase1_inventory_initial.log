@@ -1,0 +1,27 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile inventory
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {}
+EXIT: 0
+
+--- STDOUT ---
+[清点-汇总] 实际使用输入列：票号、箱数
+[清点-汇总] 来源：data/现场.csv（原行序保留，重复行逐行保留，数据行 10）
+[清点-汇总] 列投影指纹：sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8
+[清点-汇总] 已写出 out/清点汇总.csv（10 笔，箱数合计 77）
+[清点-核对页] 实际使用输入列：票号、箱数
+[清点-核对页] 来源：data/现场.csv（原行序保留，重复行逐行保留，数据行 10）
+[清点-核对页] 列投影指纹：sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8
+[清点-核对页] 已写出 out/原单核对页.md（重复票号 2 组）
+[清点组] 两件出件均已由各自内容判定完成，开始核对并登记整份出件凭据
+
+--- STDERR ---
+** Invoke inventory (first_time)
+** Invoke out/清点汇总.csv (first_time)
+** Invoke data/现场.csv (first_time, not_needed)
+** Execute out/清点汇总.csv
+** Invoke out/原单核对页.md (first_time)
+** Invoke data/现场.csv (not_needed)
+** Execute out/原单核对页.md
+** Execute inventory
+** Signed delivery set inventory credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63
+

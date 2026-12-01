@@ -1,0 +1,14 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile review
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {}
+EXIT: 0
+
+--- STDOUT ---
+[复核] 入口 review 完成
+
+--- STDERR ---
+** Invoke review (first_time)
+** Invoke out/复核单.txt (first_time, not_needed)
+** Invoke data/现场.csv (first_time, not_needed)
+** Execute review
+

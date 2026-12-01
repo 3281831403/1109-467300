@@ -1,0 +1,1054 @@
+{
+  "task": "GSB1109-PERSONAL-59328",
+  "generated_at": "2026-12-01T20:13:08Z",
+  "environment": {
+    "ruby": "4.0.7",
+    "ruby_executable": "/Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby",
+    "rake_version": "13.4.2",
+    "repo_root": "/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace",
+    "git_head": "64f1ccdde132e0ba76e5a8d28dbdf682ad3c5bff",
+    "sample_dir": "/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery"
+  },
+  "columns_contract": {
+    "shared_source": "data/现场.csv",
+    "review": [
+      "票号",
+      "备注"
+    ],
+    "inventory": [
+      "票号",
+      "箱数"
+    ]
+  },
+  "fingerprints": {
+    "inventory_v1": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+    "review_v1": "sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915",
+    "review_after_remark_fix": "sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c",
+    "inventory_after_remark_fix": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+    "inventory_after_duplicate_swap": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+  },
+  "checks": [
+    {
+      "name": "初始复核退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "初始清点退出码为 0",
+      "passed": true,
+      "detail": "Invoke data/现场.csv (first_time, not_needed)\n** Execute out/清点汇总.csv\n** Invoke out/原单核对页.md (first_time)\n** Invoke data/现场.csv (not_needed)\n** Execute out/原单核对页.md\n** Execute inventory\n** Signed delivery set inventory credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63\n"
+    },
+    {
+      "name": "初始复核单已生成",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "初始汇总已生成",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "初始核对页已生成",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "初始复核读取列记录为 票号、备注",
+      "passed": true,
+      "detail": "[\"票号、备注\"]"
+    },
+    {
+      "name": "初始清点读取列记录为 票号、箱数",
+      "passed": true,
+      "detail": "[\"票号、箱数\", \"票号、箱数\"]"
+    },
+    {
+      "name": "初始整组凭据恰好 1 份",
+      "passed": true,
+      "detail": "receipts=1"
+    },
+    {
+      "name": "初始凭据对当前输入与两件有效",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "初始凭据成员为 summary+checkpage",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "备注单元格确实被修改",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "CSV mtime 已恢复为旧时间",
+      "passed": true,
+      "detail": "2026-12-01 17:00:00 +0800"
+    },
+    {
+      "name": "备注改动不影响清点列指纹",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "备注改动影响复核列指纹",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "备注更正后复核退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "复核工单实际重做了复核单",
+      "passed": true,
+      "detail": "[\"out/复核单.txt\", \"review\"]"
+    },
+    {
+      "name": "新复核单包含更正后备注",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "新复核单不再包含旧备注",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "备注更正后清点入口退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "清点三件均未实际执行（保持原交付）",
+      "passed": true,
+      "detail": "executed=[]"
+    },
+    {
+      "name": "清点组判定 not_needed",
+      "passed": true,
+      "detail": "[\"inventory\", \"out/清点汇总.csv\", \"data/现场.csv\", \"out/原单核对页.md\"]"
+    },
+    {
+      "name": "汇总判定 not_needed",
+      "passed": true,
+      "detail": "[\"inventory\", \"out/清点汇总.csv\", \"data/现场.csv\", \"out/原单核对页.md\"]"
+    },
+    {
+      "name": "核对页判定 not_needed",
+      "passed": true,
+      "detail": "[\"inventory\", \"out/清点汇总.csv\", \"data/现场.csv\", \"out/原单核对页.md\"]"
+    },
+    {
+      "name": "汇总内容与初始交付逐字节一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "核对页内容与初始交付逐字节一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "复核单内容已变化",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "整组凭据仍为初始 1 份且有效",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "复核第二次入口不再重建复核单",
+      "passed": true,
+      "detail": "[\"out/复核单.txt\", \"data/现场.csv\"]"
+    },
+    {
+      "name": "恰好找到两笔 Q-003 重复票号",
+      "passed": true,
+      "detail": "2"
+    },
+    {
+      "name": "交换前两笔箱数为 4 与 9",
+      "passed": true,
+      "detail": "4/9"
+    },
+    {
+      "name": "交换后清点列指纹发生变化",
+      "passed": true,
+      "detail": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8 -> sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+    },
+    {
+      "name": "投影中 Q-003 次序变为 9 在前、4 在后",
+      "passed": true,
+      "detail": "[[\"Q-003\", \"9\"], [\"Q-003\", \"4\"]]"
+    },
+    {
+      "name": "复核列指纹不受箱数交换影响（备注未再变）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "故障运行退出码非 0",
+      "passed": true,
+      "detail": "exit=1"
+    },
+    {
+      "name": "日志包含注入故障信息",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "Rake 报告 aborted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "汇总 action 已实际执行（汇总已换好）",
+      "passed": true,
+      "detail": "[\"out/清点汇总.csv\", \"out/原单核对页.md\"]"
+    },
+    {
+      "name": "核对页 action 已进入但失败",
+      "passed": true,
+      "detail": "[\"out/清点汇总.csv\", \"out/原单核对页.md\"]"
+    },
+    {
+      "name": "失败运行日志记录了清点实际使用列",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "汇总已是交换后的新单（3,Q-003,9 与 4,Q-003,4）",
+      "passed": true,
+      "detail": "[\"3,Q-003,9\\n\", \"4,Q-003,4\\n\"]"
+    },
+    {
+      "name": "核对页仍是交换前旧件（含 | 3 | Q-003 | 4 |）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "失败后整组凭据仍只有初始 1 份（无本次成功凭据）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "登记中的整组凭据仍指向旧输入指纹",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "当前新输入与两件状态不满足整组凭据",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "汇总内容戳已更新为新指纹",
+      "passed": true,
+      "detail": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b vs sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+    },
+    {
+      "name": "核对页内容戳仍停在旧指纹（失败未登记）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复运行退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "汇总已正确无需重做（not_needed）",
+      "passed": true,
+      "detail": "[\"out/清点汇总.csv\", \"data/现场.csv\"] exec=[\"out/原单核对页.md\", \"inventory\"]"
+    },
+    {
+      "name": "核对页本次实际重做",
+      "passed": true,
+      "detail": "[\"out/原单核对页.md\", \"inventory\"]"
+    },
+    {
+      "name": "清点组本次执行并登记",
+      "passed": true,
+      "detail": "[\"out/原单核对页.md\", \"inventory\"]"
+    },
+    {
+      "name": "日志出现整组签收 trace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复后汇总为新单",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复后核对页为新次序（| 3 | Q-003 | 9 | 与 9 → 4）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "整组凭据变为 2 份",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "最新凭据绑定本次新输入指纹",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "最新凭据两件摘要与磁盘一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "整组凭据对当前同一份输入与两件有效",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "CSV 已被 touch 成新 mtime（内容指纹不变）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "touch 后清点入口退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "纯 mtime 变化不触发清点任何执行",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "纯 mtime 变化后整组凭据仍为 2 份",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "两件内容摘要与恢复后一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mtime 对照首次构建退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "普通 mtime 产物已生成",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mtime 对照 touch 后退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "普通修改时间任务在源文件变新后重建产物",
+      "passed": true,
+      "detail": "[\"mtime_demo/output.txt\", \"mtime_demo\"]"
+    },
+    {
+      "name": "mtime 对照日志含重建说明",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "rake -T 退出码为 0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "任务列表包含 review/inventory/mtime_demo",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "all_passed": true,
+  "steps": [
+    {
+      "id": "phase1_review_initial",
+      "args": [
+        "review"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase1_review_initial.log"
+    },
+    {
+      "id": "phase1_inventory_initial",
+      "args": [
+        "inventory"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase1_inventory_initial.log"
+    },
+    {
+      "id": "phase2_review_remark",
+      "args": [
+        "review"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase2_review_remark.log"
+    },
+    {
+      "id": "phase2_inventory_remark",
+      "args": [
+        "inventory"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase2_inventory_remark.log"
+    },
+    {
+      "id": "phase2_review_remark_again",
+      "args": [
+        "review"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase2_review_remark_again.log"
+    },
+    {
+      "id": "phase3_inventory_fail",
+      "args": [
+        "inventory"
+      ],
+      "env": {
+        "GSB_CHECKPAGE_FAIL": "1"
+      },
+      "exit": 1,
+      "log": ".state/logs/phase3_inventory_fail.log"
+    },
+    {
+      "id": "phase3_inventory_recover",
+      "args": [
+        "inventory"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase3_inventory_recover.log"
+    },
+    {
+      "id": "phase4_inventory_touch",
+      "args": [
+        "inventory"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase4_inventory_touch.log"
+    },
+    {
+      "id": "phase4_mtime_first",
+      "args": [
+        "mtime_demo"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase4_mtime_first.log"
+    },
+    {
+      "id": "phase4_mtime_touch",
+      "args": [
+        "mtime_demo"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/phase4_mtime_touch.log"
+    },
+    {
+      "id": "tasks_list",
+      "args": [
+        "-T"
+      ],
+      "env": {},
+      "exit": 0,
+      "log": ".state/logs/tasks_list.log"
+    }
+  ],
+  "trace_summary": {
+    "phase1_review_initial": {
+      "executed": [
+        "out/复核单.txt",
+        "review"
+      ],
+      "not_needed": [
+        "data/现场.csv"
+      ],
+      "columns_logged": [
+        "票号、备注"
+      ]
+    },
+    "phase1_inventory_initial": {
+      "executed": [
+        "out/清点汇总.csv",
+        "out/原单核对页.md",
+        "inventory"
+      ],
+      "not_needed": [
+        "data/现场.csv"
+      ],
+      "columns_logged": [
+        "票号、箱数",
+        "票号、箱数"
+      ]
+    },
+    "phase2_review_remark": {
+      "executed": [
+        "out/复核单.txt",
+        "review"
+      ],
+      "not_needed": [
+        "data/现场.csv"
+      ],
+      "columns_logged": [
+        "票号、备注"
+      ]
+    },
+    "phase2_inventory_remark": {
+      "executed": [],
+      "not_needed": [
+        "inventory",
+        "out/清点汇总.csv",
+        "data/现场.csv",
+        "out/原单核对页.md"
+      ],
+      "columns_logged": []
+    },
+    "phase2_review_remark_again": {
+      "executed": [
+        "review"
+      ],
+      "not_needed": [
+        "out/复核单.txt",
+        "data/现场.csv"
+      ],
+      "columns_logged": []
+    },
+    "phase3_inventory_fail": {
+      "executed": [
+        "out/清点汇总.csv",
+        "out/原单核对页.md"
+      ],
+      "not_needed": [
+        "data/现场.csv"
+      ],
+      "columns_logged": [
+        "票号、箱数",
+        "票号、箱数"
+      ]
+    },
+    "phase3_inventory_recover": {
+      "executed": [
+        "out/原单核对页.md",
+        "inventory"
+      ],
+      "not_needed": [
+        "out/清点汇总.csv",
+        "data/现场.csv"
+      ],
+      "columns_logged": [
+        "票号、箱数"
+      ]
+    },
+    "phase4_inventory_touch": {
+      "executed": [],
+      "not_needed": [
+        "inventory",
+        "out/清点汇总.csv",
+        "data/现场.csv",
+        "out/原单核对页.md"
+      ],
+      "columns_logged": []
+    },
+    "phase4_mtime_first": {
+      "executed": [
+        "mtime_demo/output.txt",
+        "mtime_demo"
+      ],
+      "not_needed": [
+        "mtime_demo/source.txt"
+      ],
+      "columns_logged": []
+    },
+    "phase4_mtime_touch": {
+      "executed": [
+        "mtime_demo/output.txt",
+        "mtime_demo"
+      ],
+      "not_needed": [
+        "mtime_demo/source.txt"
+      ],
+      "columns_logged": []
+    },
+    "tasks_list": {
+      "executed": [],
+      "not_needed": [],
+      "columns_logged": []
+    }
+  },
+  "artifacts": {
+    "phase1_initial": {
+      "summary": {
+        "path": "out/清点汇总.csv",
+        "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+        "content": "行序,票号,箱数\n1,Q-001,12\n2,Q-002,7\n3,Q-003,4\n4,Q-003,9\n5,Q-004,15\n6,Q-005,3\n7,Q-006,8\n8,Q-002,2\n9,Q-007,6\n10,Q-008,11\n合计,,77\n"
+      },
+      "checkpage": {
+        "path": "out/原单核对页.md",
+        "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+        "content": "# 原单核对页（清点工单）\n\n- 来源：`data/现场.csv`，与《清点汇总》`out/清点汇总.csv` 同一份输入\n- 本件实际取用列：`票号`、`箱数`\n- 列投影指纹：`sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8`\n- 原表数据行：10（按实际行序；重复票号逐行保留）\n- 生成时间(UTC)：2026-12-01T20:13:07Z\n\n## 逐行核对\n\n| 原表行序 | 票号 | 箱数 | 重复票号标注 |\n|---:|---|---:|---|\n| 1 | Q-001 | 12 |  |\n| 2 | Q-002 | 7 | 重复票号（第 1 笔 / 共 2 笔） |\n| 3 | Q-003 | 4 | 重复票号（第 1 笔 / 共 2 笔） |\n| 4 | Q-003 | 9 | 重复票号（第 2 笔 / 共 2 笔） |\n| 5 | Q-004 | 15 |  |\n| 6 | Q-005 | 3 |  |\n| 7 | Q-006 | 8 |  |\n| 8 | Q-002 | 2 | 重复票号（第 2 笔 / 共 2 笔） |\n| 9 | Q-007 | 6 |  |\n| 10 | Q-008 | 11 |  |\n\n## 重复票号次序核对\n\n| 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n|---|---|---|---:|\n| Q-002 | 2、8 | 7 → 2 | 9 |\n| Q-003 | 3、4 | 4 → 9 | 13 |\n\n## 勾稽\n\n- 逐行箱数合计：77\n- 汇总件合计：77\n- 勾稽结果：一致\n"
+      },
+      "review": {
+        "path": "out/复核单.txt",
+        "digest": "sha256:e798876dea3ed31e284b11eac8e15d63ef56358472099d96e660d878efdf11b9",
+        "content": "复核单（票号 + 备注）\n来源文件：data/现场.csv（两个工单共用的同一份现场表）\n本单实际取用列：票号、备注\n行序规则：保留原表实际顺序，重复票号逐行列出\n列投影指纹：sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915\n生成时间(UTC)：2026-12-01T20:13:07Z\n----------------------------------------------------------------\n 1. 票号=Q-001 | 备注=外包装完好\n 2. 票号=Q-002 | 备注=易碎件轻放\n 3. 票号=Q-003 | 备注=重复票第一笔\n 4. 票号=Q-003 | 备注=重复票第二笔\n 5. 票号=Q-004 | 备注=整托出库\n 6. 票号=Q-005 | 备注=备注待核\n 7. 票号=Q-006 | 备注=正常清点\n 8. 票号=Q-002 | 备注=同票补录\n 9. 票号=Q-007 | 备注=正常\n10. 票号=Q-008 | 备注=待更正备注\n"
+      },
+      "csv": {
+        "path": "data/现场.csv",
+        "digest": "sha256:aa29c4ece781ecb736279304a7eb738daecf22bf0b6cc68ab4ef4ce01b88f9b5",
+        "content": "票号,箱数,备注,库区,清点员\nQ-001,12,外包装完好,A区,阿明\nQ-002,7,易碎件轻放,A区,阿明\nQ-003,4,重复票第一笔,B区,小兰\nQ-003,9,重复票第二笔,B区,小兰\nQ-004,15,整托出库,C区,阿强\nQ-005,3,备注待核,C区,阿强\nQ-006,8,正常清点,B区,小兰\nQ-002,2,同票补录,A区,阿明\nQ-007,6,正常,C区,阿强\nQ-008,11,待更正备注,A区,阿明\n"
+      }
+    },
+    "phase2_remark": {
+      "summary": {
+        "path": "out/清点汇总.csv",
+        "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+        "content": "行序,票号,箱数\n1,Q-001,12\n2,Q-002,7\n3,Q-003,4\n4,Q-003,9\n5,Q-004,15\n6,Q-005,3\n7,Q-006,8\n8,Q-002,2\n9,Q-007,6\n10,Q-008,11\n合计,,77\n"
+      },
+      "checkpage": {
+        "path": "out/原单核对页.md",
+        "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+        "content": "# 原单核对页（清点工单）\n\n- 来源：`data/现场.csv`，与《清点汇总》`out/清点汇总.csv` 同一份输入\n- 本件实际取用列：`票号`、`箱数`\n- 列投影指纹：`sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8`\n- 原表数据行：10（按实际行序；重复票号逐行保留）\n- 生成时间(UTC)：2026-12-01T20:13:07Z\n\n## 逐行核对\n\n| 原表行序 | 票号 | 箱数 | 重复票号标注 |\n|---:|---|---:|---|\n| 1 | Q-001 | 12 |  |\n| 2 | Q-002 | 7 | 重复票号（第 1 笔 / 共 2 笔） |\n| 3 | Q-003 | 4 | 重复票号（第 1 笔 / 共 2 笔） |\n| 4 | Q-003 | 9 | 重复票号（第 2 笔 / 共 2 笔） |\n| 5 | Q-004 | 15 |  |\n| 6 | Q-005 | 3 |  |\n| 7 | Q-006 | 8 |  |\n| 8 | Q-002 | 2 | 重复票号（第 2 笔 / 共 2 笔） |\n| 9 | Q-007 | 6 |  |\n| 10 | Q-008 | 11 |  |\n\n## 重复票号次序核对\n\n| 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n|---|---|---|---:|\n| Q-002 | 2、8 | 7 → 2 | 9 |\n| Q-003 | 3、4 | 4 → 9 | 13 |\n\n## 勾稽\n\n- 逐行箱数合计：77\n- 汇总件合计：77\n- 勾稽结果：一致\n"
+      },
+      "review": {
+        "path": "out/复核单.txt",
+        "digest": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db",
+        "content": "复核单（票号 + 备注）\n来源文件：data/现场.csv（两个工单共用的同一份现场表）\n本单实际取用列：票号、备注\n行序规则：保留原表实际顺序，重复票号逐行列出\n列投影指纹：sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c\n生成时间(UTC)：2026-12-01T20:13:08Z\n----------------------------------------------------------------\n 1. 票号=Q-001 | 备注=外包装完好\n 2. 票号=Q-002 | 备注=易碎件轻放\n 3. 票号=Q-003 | 备注=重复票第一笔\n 4. 票号=Q-003 | 备注=重复票第二笔\n 5. 票号=Q-004 | 备注=整托出库\n 6. 票号=Q-005 | 备注=备注待核\n 7. 票号=Q-006 | 备注=正常清点\n 8. 票号=Q-002 | 备注=同票补录\n 9. 票号=Q-007 | 备注=正常\n10. 票号=Q-008 | 备注=备注已更正（复核确认）\n"
+      },
+      "csv": {
+        "path": "data/现场.csv",
+        "digest": "sha256:02c029ce244411a2df0d2baa19afbf0923e0d67f7b4101e8e67549655f7214b4",
+        "content": "票号,箱数,备注,库区,清点员\nQ-001,12,外包装完好,A区,阿明\nQ-002,7,易碎件轻放,A区,阿明\nQ-003,4,重复票第一笔,B区,小兰\nQ-003,9,重复票第二笔,B区,小兰\nQ-004,15,整托出库,C区,阿强\nQ-005,3,备注待核,C区,阿强\nQ-006,8,正常清点,B区,小兰\nQ-002,2,同票补录,A区,阿明\nQ-007,6,正常,C区,阿强\nQ-008,11,备注已更正（复核确认）,A区,阿明\n"
+      }
+    },
+    "phase3_fail": {
+      "summary": {
+        "path": "out/清点汇总.csv",
+        "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+        "content": "行序,票号,箱数\n1,Q-001,12\n2,Q-002,7\n3,Q-003,9\n4,Q-003,4\n5,Q-004,15\n6,Q-005,3\n7,Q-006,8\n8,Q-002,2\n9,Q-007,6\n10,Q-008,11\n合计,,77\n"
+      },
+      "checkpage": {
+        "path": "out/原单核对页.md",
+        "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+        "content": "# 原单核对页（清点工单）\n\n- 来源：`data/现场.csv`，与《清点汇总》`out/清点汇总.csv` 同一份输入\n- 本件实际取用列：`票号`、`箱数`\n- 列投影指纹：`sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8`\n- 原表数据行：10（按实际行序；重复票号逐行保留）\n- 生成时间(UTC)：2026-12-01T20:13:07Z\n\n## 逐行核对\n\n| 原表行序 | 票号 | 箱数 | 重复票号标注 |\n|---:|---|---:|---|\n| 1 | Q-001 | 12 |  |\n| 2 | Q-002 | 7 | 重复票号（第 1 笔 / 共 2 笔） |\n| 3 | Q-003 | 4 | 重复票号（第 1 笔 / 共 2 笔） |\n| 4 | Q-003 | 9 | 重复票号（第 2 笔 / 共 2 笔） |\n| 5 | Q-004 | 15 |  |\n| 6 | Q-005 | 3 |  |\n| 7 | Q-006 | 8 |  |\n| 8 | Q-002 | 2 | 重复票号（第 2 笔 / 共 2 笔） |\n| 9 | Q-007 | 6 |  |\n| 10 | Q-008 | 11 |  |\n\n## 重复票号次序核对\n\n| 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n|---|---|---|---:|\n| Q-002 | 2、8 | 7 → 2 | 9 |\n| Q-003 | 3、4 | 4 → 9 | 13 |\n\n## 勾稽\n\n- 逐行箱数合计：77\n- 汇总件合计：77\n- 勾稽结果：一致\n"
+      },
+      "review": {
+        "path": "out/复核单.txt",
+        "digest": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db",
+        "content": "复核单（票号 + 备注）\n来源文件：data/现场.csv（两个工单共用的同一份现场表）\n本单实际取用列：票号、备注\n行序规则：保留原表实际顺序，重复票号逐行列出\n列投影指纹：sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c\n生成时间(UTC)：2026-12-01T20:13:08Z\n----------------------------------------------------------------\n 1. 票号=Q-001 | 备注=外包装完好\n 2. 票号=Q-002 | 备注=易碎件轻放\n 3. 票号=Q-003 | 备注=重复票第一笔\n 4. 票号=Q-003 | 备注=重复票第二笔\n 5. 票号=Q-004 | 备注=整托出库\n 6. 票号=Q-005 | 备注=备注待核\n 7. 票号=Q-006 | 备注=正常清点\n 8. 票号=Q-002 | 备注=同票补录\n 9. 票号=Q-007 | 备注=正常\n10. 票号=Q-008 | 备注=备注已更正（复核确认）\n"
+      },
+      "csv": {
+        "path": "data/现场.csv",
+        "digest": "sha256:438ed6291da78b3c104a2515fc85d51032c5f470224bb1a21afbd7e84c28fff8",
+        "content": "票号,箱数,备注,库区,清点员\nQ-001,12,外包装完好,A区,阿明\nQ-002,7,易碎件轻放,A区,阿明\nQ-003,9,重复票第一笔,B区,小兰\nQ-003,4,重复票第二笔,B区,小兰\nQ-004,15,整托出库,C区,阿强\nQ-005,3,备注待核,C区,阿强\nQ-006,8,正常清点,B区,小兰\nQ-002,2,同票补录,A区,阿明\nQ-007,6,正常,C区,阿强\nQ-008,11,备注已更正（复核确认）,A区,阿明\n"
+      }
+    },
+    "phase3_recovered": {
+      "summary": {
+        "path": "out/清点汇总.csv",
+        "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+        "content": "行序,票号,箱数\n1,Q-001,12\n2,Q-002,7\n3,Q-003,9\n4,Q-003,4\n5,Q-004,15\n6,Q-005,3\n7,Q-006,8\n8,Q-002,2\n9,Q-007,6\n10,Q-008,11\n合计,,77\n"
+      },
+      "checkpage": {
+        "path": "out/原单核对页.md",
+        "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+        "content": "# 原单核对页（清点工单）\n\n- 来源：`data/现场.csv`，与《清点汇总》`out/清点汇总.csv` 同一份输入\n- 本件实际取用列：`票号`、`箱数`\n- 列投影指纹：`sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b`\n- 原表数据行：10（按实际行序；重复票号逐行保留）\n- 生成时间(UTC)：2026-12-01T20:13:08Z\n\n## 逐行核对\n\n| 原表行序 | 票号 | 箱数 | 重复票号标注 |\n|---:|---|---:|---|\n| 1 | Q-001 | 12 |  |\n| 2 | Q-002 | 7 | 重复票号（第 1 笔 / 共 2 笔） |\n| 3 | Q-003 | 9 | 重复票号（第 1 笔 / 共 2 笔） |\n| 4 | Q-003 | 4 | 重复票号（第 2 笔 / 共 2 笔） |\n| 5 | Q-004 | 15 |  |\n| 6 | Q-005 | 3 |  |\n| 7 | Q-006 | 8 |  |\n| 8 | Q-002 | 2 | 重复票号（第 2 笔 / 共 2 笔） |\n| 9 | Q-007 | 6 |  |\n| 10 | Q-008 | 11 |  |\n\n## 重复票号次序核对\n\n| 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n|---|---|---|---:|\n| Q-002 | 2、8 | 7 → 2 | 9 |\n| Q-003 | 3、4 | 9 → 4 | 13 |\n\n## 勾稽\n\n- 逐行箱数合计：77\n- 汇总件合计：77\n- 勾稽结果：一致\n"
+      },
+      "review": {
+        "path": "out/复核单.txt",
+        "digest": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db",
+        "content": "复核单（票号 + 备注）\n来源文件：data/现场.csv（两个工单共用的同一份现场表）\n本单实际取用列：票号、备注\n行序规则：保留原表实际顺序，重复票号逐行列出\n列投影指纹：sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c\n生成时间(UTC)：2026-12-01T20:13:08Z\n----------------------------------------------------------------\n 1. 票号=Q-001 | 备注=外包装完好\n 2. 票号=Q-002 | 备注=易碎件轻放\n 3. 票号=Q-003 | 备注=重复票第一笔\n 4. 票号=Q-003 | 备注=重复票第二笔\n 5. 票号=Q-004 | 备注=整托出库\n 6. 票号=Q-005 | 备注=备注待核\n 7. 票号=Q-006 | 备注=正常清点\n 8. 票号=Q-002 | 备注=同票补录\n 9. 票号=Q-007 | 备注=正常\n10. 票号=Q-008 | 备注=备注已更正（复核确认）\n"
+      },
+      "csv": {
+        "path": "data/现场.csv",
+        "digest": "sha256:438ed6291da78b3c104a2515fc85d51032c5f470224bb1a21afbd7e84c28fff8",
+        "content": "票号,箱数,备注,库区,清点员\nQ-001,12,外包装完好,A区,阿明\nQ-002,7,易碎件轻放,A区,阿明\nQ-003,9,重复票第一笔,B区,小兰\nQ-003,4,重复票第二笔,B区,小兰\nQ-004,15,整托出库,C区,阿强\nQ-005,3,备注待核,C区,阿强\nQ-006,8,正常清点,B区,小兰\nQ-002,2,同票补录,A区,阿明\nQ-007,6,正常,C区,阿强\nQ-008,11,备注已更正（复核确认）,A区,阿明\n"
+      }
+    }
+  },
+  "store_snapshot": {
+    "version": 1,
+    "stamps": {
+      "out/复核单.txt": {
+        "task": "out/复核单.txt",
+        "output": "out/复核单.txt",
+        "input_fingerprint": "sha256:cdf7940edb8bb533d99ae805121acc7a9a3f8ec00c25f555793b9c354c8f555f",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "备注"
+            ],
+            "fingerprint": "sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c",
+            "row_count": 10
+          }
+        ],
+        "output_digest": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db",
+        "recorded_at": "2026-12-01T20:13:08Z",
+        "rake_version": "13.4.2"
+      },
+      "out/清点汇总.csv": {
+        "task": "out/清点汇总.csv",
+        "output": "out/清点汇总.csv",
+        "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+            "row_count": 10
+          }
+        ],
+        "output_digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+        "recorded_at": "2026-12-01T20:13:08Z",
+        "rake_version": "13.4.2"
+      },
+      "out/原单核对页.md": {
+        "task": "out/原单核对页.md",
+        "output": "out/原单核对页.md",
+        "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+            "row_count": 10
+          }
+        ],
+        "output_digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+        "recorded_at": "2026-12-01T20:13:08Z",
+        "rake_version": "13.4.2"
+      }
+    },
+    "sets": {
+      "inventory": {
+        "set": "inventory",
+        "input": {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+        },
+        "members": [
+          {
+            "role": "summary",
+            "path": "out/清点汇总.csv",
+            "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+            "bytes": 136
+          },
+          {
+            "role": "checkpage",
+            "path": "out/原单核对页.md",
+            "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+            "bytes": 1116
+          }
+        ],
+        "registered_at": "2026-12-01T20:13:08Z",
+        "run_id": null,
+        "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465"
+      }
+    },
+    "receipts": [
+      {
+        "set": "inventory",
+        "input": {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8"
+        },
+        "members": [
+          {
+            "role": "summary",
+            "path": "out/清点汇总.csv",
+            "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+            "bytes": 136
+          },
+          {
+            "role": "checkpage",
+            "path": "out/原单核对页.md",
+            "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+            "bytes": 1116
+          }
+        ],
+        "registered_at": "2026-12-01T20:13:07Z",
+        "run_id": null,
+        "credential": "credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63"
+      },
+      {
+        "set": "inventory",
+        "input": {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+        },
+        "members": [
+          {
+            "role": "summary",
+            "path": "out/清点汇总.csv",
+            "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+            "bytes": 136
+          },
+          {
+            "role": "checkpage",
+            "path": "out/原单核对页.md",
+            "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+            "bytes": 1116
+          }
+        ],
+        "registered_at": "2026-12-01T20:13:08Z",
+        "run_id": null,
+        "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465"
+      }
+    ],
+    "runs": [
+      {
+        "task": "out/复核单.txt",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "备注"
+            ],
+            "fingerprint": "sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:4045a77eaf67be0749f2a434826936cb8beb2e368e4174b66065c14ad7388dbc",
+        "outputs": [
+          "out/复核单.txt"
+        ],
+        "output_digests": {
+          "out/复核单.txt": "sha256:e798876dea3ed31e284b11eac8e15d63ef56358472099d96e660d878efdf11b9"
+        },
+        "at": "2026-12-01T20:13:07Z"
+      },
+      {
+        "task": "out/清点汇总.csv",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:bfbb43f3d4aecb1c219b9318e93284ca00ef7fdb633fb8d36793e60d88fca775",
+        "outputs": [
+          "out/清点汇总.csv"
+        ],
+        "output_digests": {
+          "out/清点汇总.csv": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc"
+        },
+        "at": "2026-12-01T20:13:07Z"
+      },
+      {
+        "task": "out/原单核对页.md",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:bfbb43f3d4aecb1c219b9318e93284ca00ef7fdb633fb8d36793e60d88fca775",
+        "outputs": [
+          "out/原单核对页.md"
+        ],
+        "output_digests": {
+          "out/原单核对页.md": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6"
+        },
+        "at": "2026-12-01T20:13:07Z"
+      },
+      {
+        "task": "inventory",
+        "kind": "delivery_set",
+        "status": "ok",
+        "set": "inventory",
+        "input": {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8"
+        },
+        "members": [
+          {
+            "role": "summary",
+            "path": "out/清点汇总.csv",
+            "digest": "sha256:b231d48b12f4980e0e4197457ccaf165dbef0a474cdec03d3da5dacebcce20dc",
+            "bytes": 136
+          },
+          {
+            "role": "checkpage",
+            "path": "out/原单核对页.md",
+            "digest": "sha256:f4bab5ed568a5af2c48f852fb4b5fad0870c7f544a64732947b836d8bf2463f6",
+            "bytes": 1116
+          }
+        ],
+        "credential": "credential:sha256:51e4314772b1af8f7770994086c48531a1c4fa7e789cd31563b8843e8a741a63",
+        "at": "2026-12-01T20:13:07Z"
+      },
+      {
+        "task": "out/复核单.txt",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "备注"
+            ],
+            "fingerprint": "sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:cdf7940edb8bb533d99ae805121acc7a9a3f8ec00c25f555793b9c354c8f555f",
+        "outputs": [
+          "out/复核单.txt"
+        ],
+        "output_digests": {
+          "out/复核单.txt": "sha256:e3d595e789205cce30a15b2d07d9cb27a481dfa66b9f32db3aa99ca28f72f0db"
+        },
+        "at": "2026-12-01T20:13:08Z"
+      },
+      {
+        "task": "out/清点汇总.csv",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+        "outputs": [
+          "out/清点汇总.csv"
+        ],
+        "output_digests": {
+          "out/清点汇总.csv": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082"
+        },
+        "at": "2026-12-01T20:13:08Z"
+      },
+      {
+        "task": "out/原单核对页.md",
+        "kind": "content_file",
+        "status": "ok",
+        "inputs": [
+          {
+            "path": "data/现场.csv",
+            "columns": [
+              "票号",
+              "箱数"
+            ],
+            "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b",
+            "row_count": 10
+          }
+        ],
+        "input_fingerprint": "sha256:93daeba86ab383b9db2630d5a80a42cf6772c77afec686ac60c2d997bb04bc11",
+        "outputs": [
+          "out/原单核对页.md"
+        ],
+        "output_digests": {
+          "out/原单核对页.md": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678"
+        },
+        "at": "2026-12-01T20:13:08Z"
+      },
+      {
+        "task": "inventory",
+        "kind": "delivery_set",
+        "status": "ok",
+        "set": "inventory",
+        "input": {
+          "path": "data/现场.csv",
+          "columns": [
+            "票号",
+            "箱数"
+          ],
+          "fingerprint": "sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b"
+        },
+        "members": [
+          {
+            "role": "summary",
+            "path": "out/清点汇总.csv",
+            "digest": "sha256:8775bef9c661aef197014a6a8c227f3888e7d318d706f7bb7141ac4d005d5082",
+            "bytes": 136
+          },
+          {
+            "role": "checkpage",
+            "path": "out/原单核对页.md",
+            "digest": "sha256:c8ede0a983b9adc7fad8fd90b3ea52683bc8a824c177a8e2e8859ec68d42a678",
+            "bytes": 1116
+          }
+        ],
+        "credential": "credential:sha256:effe61fd725a4b10a1c9126d20524949d4a20be8e912896653f1b11b03a34465",
+        "at": "2026-12-01T20:13:08Z"
+      }
+    ]
+  },
+  "diffs": {
+    "summary_phase1_to_final": "--- /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/.state/snapshots/phase1_initial/清点汇总.csv\t2026-12-02 04:13:07\n+++ /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/out/清点汇总.csv\t2026-12-02 04:13:08\n@@ -1,8 +1,8 @@\n 行序,票号,箱数\n 1,Q-001,12\n 2,Q-002,7\n-3,Q-003,4\n-4,Q-003,9\n+3,Q-003,9\n+4,Q-003,4\n 5,Q-004,15\n 6,Q-005,3\n 7,Q-006,8\n",
+    "checkpage_phase1_to_final": "--- /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/.state/snapshots/phase1_initial/原单核对页.md\t2026-12-02 04:13:07\n+++ /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/out/原单核对页.md\t2026-12-02 04:13:08\n@@ -2,9 +2,9 @@\n \n - 来源：`data/现场.csv`，与《清点汇总》`out/清点汇总.csv` 同一份输入\n - 本件实际取用列：`票号`、`箱数`\n-- 列投影指纹：`sha256:297d5cea94b04ad0eed625d2fd5e3f28c4d44c3281b77eeee4dd3b681931a5e8`\n+- 列投影指纹：`sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b`\n - 原表数据行：10（按实际行序；重复票号逐行保留）\n-- 生成时间(UTC)：2026-12-01T20:13:07Z\n+- 生成时间(UTC)：2026-12-01T20:13:08Z\n \n ## 逐行核对\n \n@@ -12,8 +12,8 @@\n |---:|---|---:|---|\n | 1 | Q-001 | 12 |  |\n | 2 | Q-002 | 7 | 重复票号（第 1 笔 / 共 2 笔） |\n-| 3 | Q-003 | 4 | 重复票号（第 1 笔 / 共 2 笔） |\n-| 4 | Q-003 | 9 | 重复票号（第 2 笔 / 共 2 笔） |\n+| 3 | Q-003 | 9 | 重复票号（第 1 笔 / 共 2 笔） |\n+| 4 | Q-003 | 4 | 重复票号（第 2 笔 / 共 2 笔） |\n | 5 | Q-004 | 15 |  |\n | 6 | Q-005 | 3 |  |\n | 7 | Q-006 | 8 |  |\n@@ -26,7 +26,7 @@\n | 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n |---|---|---|---:|\n | Q-002 | 2、8 | 7 → 2 | 9 |\n-| Q-003 | 3、4 | 4 → 9 | 13 |\n+| Q-003 | 3、4 | 9 → 4 | 13 |\n \n ## 勾稽\n \n",
+    "review_phase1_to_phase2": "--- /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/.state/snapshots/phase1_initial/复核单.txt\t2026-12-02 04:13:07\n+++ /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/out/复核单.txt\t2026-12-02 04:13:08\n@@ -2,8 +2,8 @@\n 来源文件：data/现场.csv（两个工单共用的同一份现场表）\n 本单实际取用列：票号、备注\n 行序规则：保留原表实际顺序，重复票号逐行列出\n-列投影指纹：sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915\n-生成时间(UTC)：2026-12-01T20:13:07Z\n+列投影指纹：sha256:17107348ded9c0f107194ed10642b7076bb313832c5f9f576cb7827bada2533c\n+生成时间(UTC)：2026-12-01T20:13:08Z\n ----------------------------------------------------------------\n  1. 票号=Q-001 | 备注=外包装完好\n  2. 票号=Q-002 | 备注=易碎件轻放\n@@ -14,4 +14,4 @@\n  7. 票号=Q-006 | 备注=正常清点\n  8. 票号=Q-002 | 备注=同票补录\n  9. 票号=Q-007 | 备注=正常\n-10. 票号=Q-008 | 备注=待更正备注\n+10. 票号=Q-008 | 备注=备注已更正（复核确认）\n"
+  },
+  "rake_version_output": "rake, version 13.4.2"
+}

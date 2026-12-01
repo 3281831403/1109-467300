@@ -1,0 +1,16 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile mtime_demo
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {}
+EXIT: 0
+
+--- STDOUT ---
+[mtime 对照] 普通 FileTask 按 mtime 重建 mtime_demo/output.txt
+[mtime 对照] 入口 mtime_demo 完成
+
+--- STDERR ---
+** Invoke mtime_demo (first_time)
+** Invoke mtime_demo/output.txt (first_time)
+** Invoke mtime_demo/source.txt (first_time, not_needed)
+** Execute mtime_demo/output.txt
+** Execute mtime_demo
+

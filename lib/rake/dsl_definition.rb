@@ -77,6 +77,35 @@ module Rake
       Rake::FileTask.define_task(*args, &block)
     end
 
+    # Declare a file task with optional content based up-to-date
+    # determination.  The block is the normal build action; configure the
+    # watched named columns on the returned task afterwards:
+    #
+    #   sheet = content_file "out/sheet.csv" => ["data/field.csv"] do |t|
+    #     File.write(t.name, build_sheet)
+    #   end
+    #   sheet.watch_columns("data/field.csv", %w[票号 箱数])
+    #
+    # When no column contract is declared the task behaves like a regular
+    # {file} task (mtime based).
+    def content_file(*args, &block) # :doc:
+      Rake::ContentFileTask.define_task(*args, &block)
+    end
+
+    # Declare a task that signs off a whole set of deliverable artifacts
+    # against one shared input projection.  Configure the shared columns
+    # and member outputs on the returned task:
+    #
+    #   group = delivery_set "inventory" => ["out/summary.csv", "out/check.md"] do
+    #     puts "building the group"
+    #   end
+    #   group.watches("data/field.csv", columns: %w[票号 箱数])
+    #   group.member("summary", "out/summary.csv")
+    #   group.member("checkpage", "out/check.md")
+    def delivery_set(*args, &block) # :doc:
+      Rake::DeliverySetTask.define_task(*args, &block)
+    end
+
     # Declare a file creation task.
     # (Mainly used for the directory command).
     def file_create(*args, &block)

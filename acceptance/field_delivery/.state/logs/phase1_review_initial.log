@@ -1,0 +1,19 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile review
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {}
+EXIT: 0
+
+--- STDOUT ---
+[复核] 实际使用输入列：票号、备注
+[复核] 来源：data/现场.csv（原行序保留，重复行逐行保留，数据行 10）
+[复核] 列投影指纹：sha256:da30a044559985f90b324d758b7ab2919e8c2d138686274f0ff664ed3949a915
+[复核] 已写出 out/复核单.txt（10 行）
+[复核] 入口 review 完成
+
+--- STDERR ---
+** Invoke review (first_time)
+** Invoke out/复核单.txt (first_time)
+** Invoke data/现场.csv (first_time, not_needed)
+** Execute out/复核单.txt
+** Execute review
+

@@ -1,0 +1,16 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile -T
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {}
+EXIT: 0
+
+--- STDOUT ---
+rake inventory              # 清点工单入口：汇总 + 原单核对页两件按同一份输入整组签收
+rake mtime_demo             # mtime 对照入口
+rake mtime_demo/output.txt  # 对照：普通 FileTask 仅按修改时间复制 mtime_demo/source.txt
+rake out/原单核对页.md           # 清点·原单核对页：按「票号、箱数」逐行核对并标注重复票号
+rake out/复核单.txt            # 复核工单：按「票号、备注」内容判定，生成复核单
+rake out/清点汇总.csv           # 清点·汇总：按「票号、箱数」原行序生成清点汇总 CSV
+rake review                 # 复核工单入口（等价于构建 out/复核单.txt）
+
+--- STDERR ---
+

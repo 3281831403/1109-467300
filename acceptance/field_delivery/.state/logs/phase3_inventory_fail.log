@@ -1,0 +1,52 @@
+COMMAND: /Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby -I/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake --trace -f Rakefile inventory
+CWD: /Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery
+EXTRA_ENV: {"GSB_CHECKPAGE_FAIL" => "1"}
+EXIT: 1
+
+--- STDOUT ---
+[清点-汇总] 实际使用输入列：票号、箱数
+[清点-汇总] 来源：data/现场.csv（原行序保留，重复行逐行保留，数据行 10）
+[清点-汇总] 列投影指纹：sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b
+[清点-汇总] 已写出 out/清点汇总.csv（10 笔，箱数合计 77）
+[清点-核对页] 实际使用输入列：票号、箱数
+[清点-核对页] 来源：data/现场.csv（原行序保留，重复行逐行保留，数据行 10）
+[清点-核对页] 列投影指纹：sha256:1cf5325779abb2fc6fcd79c314ee615c1fb04ba50ca172ea4b887abcb9069c4b
+[清点-核对页] 收到故障注入 GSB_CHECKPAGE_FAIL=1，核对页写入前中止
+
+--- STDERR ---
+** Invoke inventory (first_time)
+** Invoke out/清点汇总.csv (first_time)
+** Invoke data/现场.csv (first_time, not_needed)
+** Execute out/清点汇总.csv
+** Invoke out/原单核对页.md (first_time)
+** Invoke data/现场.csv (not_needed)
+** Execute out/原单核对页.md
+rake aborted!
+GSB 注入故障：原单核对页生成失败（汇总若已完成，整组凭据不予登记）
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/acceptance/field_delivery/Rakefile:116:in 'block in <top (required)>'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:281:in 'block in Rake::Task#execute'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:281:in 'Array#each'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:281:in 'Rake::Task#execute'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/content_file_task.rb:102:in 'Rake::ContentFileTask#execute'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:219:in 'block in Rake::Task#invoke_with_call_chain'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:199:in 'Monitor#synchronize'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:199:in 'Rake::Task#invoke_with_call_chain'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:243:in 'block in Rake::Task#invoke_prerequisites'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:241:in 'Array#each'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:241:in 'Rake::Task#invoke_prerequisites'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:218:in 'block in Rake::Task#invoke_with_call_chain'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:199:in 'Monitor#synchronize'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:199:in 'Rake::Task#invoke_with_call_chain'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/task.rb:188:in 'Rake::Task#invoke'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:183:in 'Rake::Application#invoke_task'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:139:in 'block (2 levels) in Rake::Application#top_level'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:139:in 'Array#each'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:139:in 'block in Rake::Application#top_level'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:148:in 'Rake::Application#run_with_threads'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:133:in 'Rake::Application#top_level'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:84:in 'block in Rake::Application#run'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:209:in 'Rake::Application#standard_exception_handling'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/lib/rake/application.rb:81:in 'Rake::Application#run'
+/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59328/workspace/exe/rake:27:in '<main>'
+Tasks: TOP => inventory => out/原单核对页.md
+

@@ -1,0 +1,198 @@
+# frozen_string_literal: true
+#
+# GSB1109-PERSONAL-59328 现场 CSV 双 Rake 工单小样
+#
+# 同一份现场表 data/现场.csv 被两个工单共用：
+#   * review    复核工单：只读取具名列「票号」「备注」，出 out/复核单.txt
+#   * inventory 清点工单：只读取具名列「票号」「箱数」，整组出两件——
+#               out/清点汇总.csv（汇总）与 out/原单核对页.md（原单核对页），
+#               两件按同一份列投影指纹登记整份出件凭据（.state/store.json）
+#   * mtime_demo 普通 FileTask：仍只按修改时间判定，与上面的内容判定并排存在
+#
+# 内容判定保留原表实际行序与重复票号的每一次出现；未声明的列变化、
+# 单纯 touch 文件时间都不会触发对应工单重做。
+
+REPO_LIB = File.expand_path("../../../lib", __dir__)
+$LOAD_PATH.unshift(REPO_LIB) unless $LOAD_PATH.include?(REPO_LIB)
+
+require "rake"
+
+# 允许从仓库根或任意目录用 `rake -f acceptance/field_delivery/Rakefile`
+# 调用：统一切到本小样目录，保证 data/ out/ .state/ 相对路径与任务名稳定。
+Dir.chdir(__dir__)
+
+DATA_CSV = "data/现场.csv"
+OUT_DIR = "out"
+STATE_DIR = ".state"
+STORE_PATH = File.join(STATE_DIR, "store.json")
+
+SUMMARY_PATH = File.join(OUT_DIR, "清点汇总.csv")
+CHECKPAGE_PATH = File.join(OUT_DIR, "原单核对页.md")
+REVIEW_PATH = File.join(OUT_DIR, "复核单.txt")
+
+MT_SOURCE = "mtime_demo/source.txt"
+MT_OUTPUT = "mtime_demo/output.txt"
+
+INVENTORY_COLUMNS = %w[票号 箱数].freeze
+REVIEW_COLUMNS = %w[票号 备注].freeze
+
+FileUtils.mkdir_p([OUT_DIR, STATE_DIR, "mtime_demo"])
+
+CONTENT_STORE = Rake::ContentStore.new(File.expand_path(STORE_PATH, __dir__))
+Rake::ContentStore.default = CONTENT_STORE
+
+def projection_for(columns)
+  Rake::ContentFingerprint.for_columns(DATA_CSV, columns)
+end
+
+def log_usage(work_order, columns, projection)
+  puts "[#{work_order}] 实际使用输入列：#{columns.join("、")}"
+  puts "[#{work_order}] 来源：#{DATA_CSV}（原行序保留，重复行逐行保留，数据行 #{projection.row_count}）"
+  puts "[#{work_order}] 列投影指纹：#{projection.digest}"
+end
+
+# ---------------------------------------------------------------------------
+# 复核工单：票号 + 备注
+# ---------------------------------------------------------------------------
+
+desc "复核工单：按「票号、备注」内容判定，生成复核单"
+review_task = content_file REVIEW_PATH => [DATA_CSV] do |task|
+  projection = projection_for(REVIEW_COLUMNS)
+  log_usage("复核", REVIEW_COLUMNS, projection)
+
+  lines = []
+  lines << "复核单（票号 + 备注）"
+  lines << "来源文件：#{DATA_CSV}（两个工单共用的同一份现场表）"
+  lines << "本单实际取用列：#{REVIEW_COLUMNS.join("、")}"
+  lines << "行序规则：保留原表实际顺序，重复票号逐行列出"
+  lines << "列投影指纹：#{projection.digest}"
+  lines << "生成时间(UTC)：#{Time.now.utc.iso8601}"
+  lines << ("-" * 64)
+  projection.rows.each_with_index do |row, index|
+    lines << format("%<seq>2d. 票号=%<ticket>s | 备注=%<remark>s",
+                    seq: index + 1, ticket: row[0], remark: row[1])
+  end
+
+  File.write(task.name, lines.join("\n") + "\n")
+  puts "[复核] 已写出 #{task.name}（#{projection.row_count} 行）"
+end
+review_task.watch_columns(DATA_CSV, REVIEW_COLUMNS)
+review_task.content_store = CONTENT_STORE
+
+desc "复核工单入口（等价于构建 #{REVIEW_PATH}）"
+task :review => [REVIEW_PATH] do
+  puts "[复核] 入口 review 完成"
+end
+
+# ---------------------------------------------------------------------------
+# 清点工单：票号 + 箱数；整组两件出件凭据
+# ---------------------------------------------------------------------------
+
+desc "清点·汇总：按「票号、箱数」原行序生成清点汇总 CSV"
+summary_task = content_file SUMMARY_PATH => [DATA_CSV] do |task|
+  projection = projection_for(INVENTORY_COLUMNS)
+  log_usage("清点-汇总", INVENTORY_COLUMNS, projection)
+
+  total = projection.rows.sum { |row| row[1].to_i }
+  csv = +"行序,票号,箱数\n"
+  projection.rows.each_with_index do |row, index|
+    csv << "#{index + 1},#{row[0]},#{row[1]}\n"
+  end
+  csv << "合计,,#{total}\n"
+
+  File.write(task.name, csv)
+  puts "[清点-汇总] 已写出 #{task.name}（#{projection.row_count} 笔，箱数合计 #{total}）"
+end
+summary_task.watch_columns(DATA_CSV, INVENTORY_COLUMNS)
+summary_task.content_store = CONTENT_STORE
+
+desc "清点·原单核对页：按「票号、箱数」逐行核对并标注重复票号"
+checkpage_task = content_file CHECKPAGE_PATH => [DATA_CSV] do |task|
+  projection = projection_for(INVENTORY_COLUMNS)
+  log_usage("清点-核对页", INVENTORY_COLUMNS, projection)
+
+  if ENV["GSB_CHECKPAGE_FAIL"] == "1"
+    puts "[清点-核对页] 收到故障注入 GSB_CHECKPAGE_FAIL=1，核对页写入前中止"
+    raise "GSB 注入故障：原单核对页生成失败（汇总若已完成，整组凭据不予登记）"
+  end
+
+  ticket_positions = Hash.new { |hash, key| hash[key] = [] }
+  projection.rows.each_with_index do |row, index|
+    ticket_positions[row[0]] << [index + 1, row[1].to_i]
+  end
+  duplicate_tickets = ticket_positions.select { |_ticket, occurrences| occurrences.size > 1 }
+  occurrence_seen = Hash.new(0)
+
+  total = projection.rows.sum { |row| row[1].to_i }
+  summary_total = File.exist?(SUMMARY_PATH) ? File.read(SUMMARY_PATH).split("\n").last.split(",").last.to_i : nil
+
+  md = +""
+  md << "# 原单核对页（清点工单）\n\n"
+  md << "- 来源：`#{DATA_CSV}`，与《清点汇总》`#{SUMMARY_PATH}` 同一份输入\n"
+  md << "- 本件实际取用列：`#{INVENTORY_COLUMNS.join("`、`")}`\n"
+  md << "- 列投影指纹：`#{projection.digest}`\n"
+  md << "- 原表数据行：#{projection.row_count}（按实际行序；重复票号逐行保留）\n"
+  md << "- 生成时间(UTC)：#{Time.now.utc.iso8601}\n\n"
+  md << "## 逐行核对\n\n"
+  md << "| 原表行序 | 票号 | 箱数 | 重复票号标注 |\n"
+  md << "|---:|---|---:|---|\n"
+  projection.rows.each_with_index do |row, index|
+    positions = ticket_positions[row[0]]
+    occurrence_seen[row[0]] += 1
+    mark = if positions.size > 1
+             "重复票号（第 #{occurrence_seen[row[0]]} 笔 / 共 #{positions.size} 笔）"
+           else
+             ""
+           end
+    md << "| #{index + 1} | #{row[0]} | #{row[1]} | #{mark} |\n"
+  end
+  md << "\n## 重复票号次序核对\n\n"
+  md << "| 票号 | 出现行序 | 各笔箱数（按原序） | 箱数合计 |\n"
+  md << "|---|---|---|---:|\n"
+  if duplicate_tickets.empty?
+    md << "| （无重复票号） | | | |\n"
+  else
+    duplicate_tickets.each do |ticket, occurrences|
+      orders = occurrences.map { |position, _boxes| position }.join("、")
+      boxes = occurrences.map { |_position, boxes| boxes }.join(" → ")
+      subtotal = occurrences.sum { |_position, boxes| boxes }
+      md << "| #{ticket} | #{orders} | #{boxes} | #{subtotal} |\n"
+    end
+  end
+  md << "\n## 勾稽\n\n"
+  md << "- 逐行箱数合计：#{total}\n"
+  md << "- 汇总件合计：#{summary_total.nil? ? "（汇总尚未生成）" : summary_total}\n"
+  md << "- 勾稽结果：#{summary_total == total ? "一致" : "不一致"}\n"
+
+  File.write(task.name, md)
+  puts "[清点-核对页] 已写出 #{task.name}（重复票号 #{duplicate_tickets.size} 组）"
+end
+checkpage_task.watch_columns(DATA_CSV, INVENTORY_COLUMNS)
+checkpage_task.content_store = CONTENT_STORE
+
+desc "清点工单入口：汇总 + 原单核对页两件按同一份输入整组签收"
+inventory_group = delivery_set "inventory" => [SUMMARY_PATH, CHECKPAGE_PATH] do |_task|
+  puts "[清点组] 两件出件均已由各自内容判定完成，开始核对并登记整份出件凭据"
+end
+inventory_group.watches(DATA_CSV, columns: INVENTORY_COLUMNS)
+inventory_group.member("summary", SUMMARY_PATH)
+inventory_group.member("checkpage", CHECKPAGE_PATH)
+inventory_group.content_store = CONTENT_STORE
+
+# ---------------------------------------------------------------------------
+# 并排对照：普通修改时间 FileTask（不使用任何内容判定）
+# ---------------------------------------------------------------------------
+
+desc "对照：普通 FileTask 仅按修改时间复制 mtime_demo/source.txt"
+file MT_OUTPUT => [MT_SOURCE] do |task|
+  FileUtils.mkdir_p(File.dirname(task.name))
+  File.write(task.name, File.read(MT_SOURCE))
+  puts "[mtime 对照] 普通 FileTask 按 mtime 重建 #{task.name}"
+end
+
+desc "mtime 对照入口"
+task :mtime_demo => [MT_OUTPUT] do
+  puts "[mtime 对照] 入口 mtime_demo 完成"
+end
+
+task default: :inventory
