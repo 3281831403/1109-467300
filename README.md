@@ -107,6 +107,25 @@ By default, Creek will map cell names with letter and number(A1, B3 and etc). To
 creek = Creek::Book.new file.path, with_headers: true
 ```
 
+## Dependent dropdown correction review (MoveTable)
+
+The repository additionally ships a read-only reviewer for workbooks whose list
+validations depend on other cells in the same row (e.g. `INDIRECT($G6)`), including
+direct lists, static ranges, workbook/sheet-scoped defined names and name chains,
+anchor-shifted multi-fragment `sqref` rules, lazy name-cycle detection and
+minimum-cost joint correction planning.
+
+See [`MOVE_TABLE.md`](MOVE_TABLE.md) for the full semantics, draft JSON schema and
+the worked `F6=PlantAlpha` / `G6=LineRed` scenario. Quick run:
+
+```bash
+bundle exec bin/move_table_review \
+  --xlsx spec/fixtures/move_table/transfer_batch.xlsx \
+  --draft spec/fixtures/move_table/draft_batch.json \
+  --json reports/correction_order.json \
+  --markdown reports/更正单.md
+```
+
 
 ## Contributing
 

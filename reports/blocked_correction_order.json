@@ -1,0 +1,740 @@
+{
+  "tool": "creek-move-table-review",
+  "question": "GSB1109-PERSONAL-41889",
+  "generated_at": "2026-12-01T18:24:04Z",
+  "status": "no_legal_combination",
+  "spec_title": "移库表联动无解诊断样例（缺少 PlantBeta 协同候选）",
+  "xlsx": "spec/fixtures/move_table/transfer_batch.xlsx",
+  "draft": "spec/fixtures/move_table/draft_blocked.json",
+  "sheet": "移库表",
+  "summary": {
+    "combinations_evaluated": 4,
+    "acceptable_combinations": 0,
+    "total_cost": null,
+    "changed_cells": null,
+    "checked_cell_count": 8
+  },
+  "mandatory": [],
+  "chosen": null,
+  "checks": [
+    {
+      "sheet": "移库表",
+      "cell": "移库表!F6",
+      "rule_sqref": "F6",
+      "rule_formula1": "INDIRECT($G6)",
+      "anchor": "移库表!F6",
+      "effective_formula": "INDIRECT($G6)",
+      "assigned_value": "PlantAlpha",
+      "list_values": [
+        "PlantBeta"
+      ],
+      "verdict": "fail",
+      "failure_reason": "值 \"PlantAlpha\" 不在拟稿名单 [\"PlantBeta\"] 内",
+      "error": null,
+      "consulted_cells": [
+        {
+          "cell": "移库表!G6",
+          "value": "LineBlue",
+          "via": "INDIRECT($G6)"
+        }
+      ],
+      "consulted_names": [
+        {
+          "name": "LineBlue",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$B$3"
+        }
+      ],
+      "consulted_ranges": [
+        {
+          "sheet": "Lists",
+          "range": "B3:B3",
+          "locations": [
+            "Lists!B3"
+          ],
+          "values": [
+            "PlantBeta"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "cell_read",
+          "via": "INDIRECT($G6)",
+          "sheet": "移库表",
+          "cell": "G6",
+          "qualified_cell": "移库表!G6",
+          "value": "LineBlue"
+        },
+        {
+          "kind": "name_lookup",
+          "name": "LineBlue",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$B$3"
+        },
+        {
+          "kind": "range_read",
+          "via_name": "LineBlue",
+          "expression": "Lists!$B$3",
+          "sheet": "Lists",
+          "range": "B3:B3",
+          "locations": [
+            "Lists!B3"
+          ],
+          "values": [
+            "PlantBeta"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "移库表",
+      "cell": "移库表!G20",
+      "rule_sqref": "G6 G20",
+      "rule_formula1": "INDIRECT(F6)",
+      "anchor": "移库表!G6",
+      "effective_formula": "INDIRECT(F20)",
+      "assigned_value": "LineRed",
+      "list_values": [
+        "LineRed"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [
+        {
+          "cell": "移库表!F20",
+          "value": "PlantAlpha",
+          "via": "INDIRECT(F20)"
+        }
+      ],
+      "consulted_names": [
+        {
+          "name": "PlantAlpha",
+          "scope": "表内(移库表)",
+          "scope_sheet": "移库表",
+          "refers_to": "名单副本!$A$1"
+        }
+      ],
+      "consulted_ranges": [
+        {
+          "sheet": "名单副本",
+          "range": "A1:A1",
+          "locations": [
+            "名单副本!A1"
+          ],
+          "values": [
+            "LineRed"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "cell_read",
+          "via": "INDIRECT(F20)",
+          "sheet": "移库表",
+          "cell": "F20",
+          "qualified_cell": "移库表!F20",
+          "value": "PlantAlpha"
+        },
+        {
+          "kind": "name_lookup",
+          "name": "PlantAlpha",
+          "scope": "表内(移库表)",
+          "scope_sheet": "移库表",
+          "refers_to": "名单副本!$A$1"
+        },
+        {
+          "kind": "range_read",
+          "via_name": "PlantAlpha",
+          "expression": "名单副本!$A$1",
+          "sheet": "名单副本",
+          "range": "A1:A1",
+          "locations": [
+            "名单副本!A1"
+          ],
+          "values": [
+            "LineRed"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "移库表",
+      "cell": "移库表!G6",
+      "rule_sqref": "G6 G20",
+      "rule_formula1": "INDIRECT(F6)",
+      "anchor": "移库表!G6",
+      "effective_formula": "INDIRECT(F6)",
+      "assigned_value": "LineBlue",
+      "list_values": [
+        "LineRed"
+      ],
+      "verdict": "fail",
+      "failure_reason": "值 \"LineBlue\" 不在拟稿名单 [\"LineRed\"] 内",
+      "error": null,
+      "consulted_cells": [
+        {
+          "cell": "移库表!F6",
+          "value": "PlantAlpha",
+          "via": "INDIRECT(F6)"
+        }
+      ],
+      "consulted_names": [
+        {
+          "name": "PlantAlpha",
+          "scope": "表内(移库表)",
+          "scope_sheet": "移库表",
+          "refers_to": "名单副本!$A$1"
+        }
+      ],
+      "consulted_ranges": [
+        {
+          "sheet": "名单副本",
+          "range": "A1:A1",
+          "locations": [
+            "名单副本!A1"
+          ],
+          "values": [
+            "LineRed"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "cell_read",
+          "via": "INDIRECT(F6)",
+          "sheet": "移库表",
+          "cell": "F6",
+          "qualified_cell": "移库表!F6",
+          "value": "PlantAlpha"
+        },
+        {
+          "kind": "name_lookup",
+          "name": "PlantAlpha",
+          "scope": "表内(移库表)",
+          "scope_sheet": "移库表",
+          "refers_to": "名单副本!$A$1"
+        },
+        {
+          "kind": "range_read",
+          "via_name": "PlantAlpha",
+          "expression": "名单副本!$A$1",
+          "sheet": "名单副本",
+          "range": "A1:A1",
+          "locations": [
+            "名单副本!A1"
+          ],
+          "values": [
+            "LineRed"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "规则样例",
+      "cell": "规则样例!B3",
+      "rule_sqref": "B3",
+      "rule_formula1": "\"是,否\"",
+      "anchor": "规则样例!B3",
+      "effective_formula": "\"是,否\"",
+      "assigned_value": "是",
+      "list_values": [
+        "是",
+        "否"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [],
+      "consulted_names": [],
+      "consulted_ranges": [],
+      "trace": [
+        {
+          "kind": "direct",
+          "expression": "\"是,否\"",
+          "values": [
+            "是",
+            "否"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "规则样例",
+      "cell": "规则样例!B4",
+      "rule_sqref": "B4",
+      "rule_formula1": "Lists!$D$2:$D$3",
+      "anchor": "规则样例!B4",
+      "effective_formula": "Lists!$D$2:$D$3",
+      "assigned_value": "OptionX",
+      "list_values": [
+        "OptionX",
+        "OptionY"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [],
+      "consulted_names": [],
+      "consulted_ranges": [
+        {
+          "sheet": "Lists",
+          "range": "D2:D3",
+          "locations": [
+            "Lists!D2",
+            "Lists!D3"
+          ],
+          "values": [
+            "OptionX",
+            "OptionY"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "range_read",
+          "via_name": null,
+          "expression": "Lists!$D$2:$D$3",
+          "sheet": "Lists",
+          "range": "D2:D3",
+          "locations": [
+            "Lists!D2",
+            "Lists!D3"
+          ],
+          "values": [
+            "OptionX",
+            "OptionY"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "规则样例",
+      "cell": "规则样例!B5",
+      "rule_sqref": "B5",
+      "rule_formula1": "PlantAlpha",
+      "anchor": "规则样例!B5",
+      "effective_formula": "PlantAlpha",
+      "assigned_value": "LineRed",
+      "list_values": [
+        "LineRed",
+        "LineBlue",
+        "LineStale"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [],
+      "consulted_names": [
+        {
+          "name": "PlantAlpha",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$A$2:$A$4"
+        }
+      ],
+      "consulted_ranges": [
+        {
+          "sheet": "Lists",
+          "range": "A2:A4",
+          "locations": [
+            "Lists!A2",
+            "Lists!A3",
+            "Lists!A4"
+          ],
+          "values": [
+            "LineRed",
+            "LineBlue",
+            "LineStale"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "name_lookup",
+          "name": "PlantAlpha",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$A$2:$A$4"
+        },
+        {
+          "kind": "range_read",
+          "via_name": "PlantAlpha",
+          "expression": "Lists!$A$2:$A$4",
+          "sheet": "Lists",
+          "range": "A2:A4",
+          "locations": [
+            "Lists!A2",
+            "Lists!A3",
+            "Lists!A4"
+          ],
+          "values": [
+            "LineRed",
+            "LineBlue",
+            "LineStale"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "规则样例",
+      "cell": "规则样例!B6",
+      "rule_sqref": "B6",
+      "rule_formula1": "INDIRECT(C6)",
+      "anchor": "规则样例!B6",
+      "effective_formula": "INDIRECT(C6)",
+      "assigned_value": "PlantAlpha",
+      "list_values": [
+        "PlantAlpha"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [
+        {
+          "cell": "规则样例!C6",
+          "value": "RedAlias",
+          "via": "INDIRECT(C6)"
+        }
+      ],
+      "consulted_names": [
+        {
+          "name": "RedAlias",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "LineRed"
+        },
+        {
+          "name": "LineRed",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$B$2"
+        }
+      ],
+      "consulted_ranges": [
+        {
+          "sheet": "Lists",
+          "range": "B2:B2",
+          "locations": [
+            "Lists!B2"
+          ],
+          "values": [
+            "PlantAlpha"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "cell_read",
+          "via": "INDIRECT(C6)",
+          "sheet": "规则样例",
+          "cell": "C6",
+          "qualified_cell": "规则样例!C6",
+          "value": "RedAlias"
+        },
+        {
+          "kind": "name_lookup",
+          "name": "RedAlias",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "LineRed"
+        },
+        {
+          "kind": "name_lookup",
+          "name": "LineRed",
+          "scope": "全局",
+          "scope_sheet": null,
+          "refers_to": "Lists!$B$2"
+        },
+        {
+          "kind": "range_read",
+          "via_name": "LineRed",
+          "expression": "Lists!$B$2",
+          "sheet": "Lists",
+          "range": "B2:B2",
+          "locations": [
+            "Lists!B2"
+          ],
+          "values": [
+            "PlantAlpha"
+          ]
+        }
+      ]
+    },
+    {
+      "sheet": "规则样例",
+      "cell": "规则样例!B7",
+      "rule_sqref": "B7",
+      "rule_formula1": "$D$7:$D$8",
+      "anchor": "规则样例!B7",
+      "effective_formula": "$D$7:$D$8",
+      "assigned_value": "LocalOne",
+      "list_values": [
+        "LocalOne",
+        "LocalTwo"
+      ],
+      "verdict": "pass",
+      "failure_reason": null,
+      "error": null,
+      "consulted_cells": [],
+      "consulted_names": [],
+      "consulted_ranges": [
+        {
+          "sheet": "规则样例",
+          "range": "D7:D8",
+          "locations": [
+            "规则样例!D7",
+            "规则样例!D8"
+          ],
+          "values": [
+            "LocalOne",
+            "LocalTwo"
+          ]
+        }
+      ],
+      "trace": [
+        {
+          "kind": "range_read",
+          "via_name": null,
+          "expression": "$D$7:$D$8",
+          "sheet": "规则样例",
+          "range": "D7:D8",
+          "locations": [
+            "规则样例!D7",
+            "规则样例!D8"
+          ],
+          "values": [
+            "LocalOne",
+            "LocalTwo"
+          ]
+        }
+      ]
+    }
+  ],
+  "combinations": [
+    {
+      "assignment": {
+        "移库表!F6": "PlantAlpha",
+        "移库表!G6": "LineRed"
+      },
+      "cost": 0,
+      "changed_cells": 0,
+      "mandatory_satisfied": false,
+      "must_change_satisfied": true,
+      "feasible": true,
+      "acceptable": false,
+      "failures": []
+    },
+    {
+      "assignment": {
+        "移库表!F6": "PlantAlpha",
+        "移库表!G6": "LineBlue"
+      },
+      "cost": 3,
+      "changed_cells": 1,
+      "mandatory_satisfied": true,
+      "must_change_satisfied": true,
+      "feasible": false,
+      "acceptable": false,
+      "failures": [
+        {
+          "cell": "移库表!F6",
+          "reason": "值 \"PlantAlpha\" 不在拟稿名单 [\"PlantBeta\"] 内",
+          "list_values": [
+            "PlantBeta"
+          ]
+        },
+        {
+          "cell": "移库表!G6",
+          "reason": "值 \"LineBlue\" 不在拟稿名单 [\"LineRed\"] 内",
+          "list_values": [
+            "LineRed"
+          ]
+        }
+      ]
+    },
+    {
+      "assignment": {
+        "移库表!F6": "PlantCyc",
+        "移库表!G6": "LineRed"
+      },
+      "cost": 1,
+      "changed_cells": 1,
+      "mandatory_satisfied": false,
+      "must_change_satisfied": true,
+      "feasible": false,
+      "acceptable": false,
+      "failures": [
+        {
+          "cell": "移库表!F6",
+          "reason": "值 \"PlantCyc\" 不在拟稿名单 [\"PlantAlpha\"] 内",
+          "list_values": [
+            "PlantAlpha"
+          ]
+        },
+        {
+          "cell": "移库表!G6",
+          "reason": "名字解析回到自身形成循环: PlantCyc -> CycA -> CycB -> PlantCyc",
+          "cycle_chain": [
+            "PlantCyc",
+            "CycA",
+            "CycB",
+            "PlantCyc"
+          ]
+        }
+      ]
+    },
+    {
+      "assignment": {
+        "移库表!F6": "PlantCyc",
+        "移库表!G6": "LineBlue"
+      },
+      "cost": 4,
+      "changed_cells": 2,
+      "mandatory_satisfied": true,
+      "must_change_satisfied": true,
+      "feasible": false,
+      "acceptable": false,
+      "failures": [
+        {
+          "cell": "移库表!F6",
+          "reason": "值 \"PlantCyc\" 不在拟稿名单 [\"PlantBeta\"] 内",
+          "list_values": [
+            "PlantBeta"
+          ]
+        },
+        {
+          "cell": "移库表!G6",
+          "reason": "名字解析回到自身形成循环: PlantCyc -> CycA -> CycB -> PlantCyc",
+          "cycle_chain": [
+            "PlantCyc",
+            "CycA",
+            "CycB",
+            "PlantCyc"
+          ]
+        }
+      ]
+    }
+  ],
+  "blocked": {
+    "reason": "no_jointly_legal_combination",
+    "diagnostic_combo": {
+      "assignment": {
+        "移库表!F6": "PlantAlpha",
+        "移库表!G6": "LineBlue"
+      },
+      "cost": 3,
+      "changed_cells": 1,
+      "mandatory_satisfied": true,
+      "must_change_satisfied": true,
+      "feasible": false,
+      "acceptable": false,
+      "failures": [
+        {
+          "cell": "移库表!F6",
+          "reason": "值 \"PlantAlpha\" 不在拟稿名单 [\"PlantBeta\"] 内",
+          "list_values": [
+            "PlantBeta"
+          ]
+        },
+        {
+          "cell": "移库表!G6",
+          "reason": "值 \"LineBlue\" 不在拟稿名单 [\"LineRed\"] 内",
+          "list_values": [
+            "LineRed"
+          ]
+        }
+      ]
+    },
+    "stuck_cells": [
+      "移库表!F6",
+      "移库表!G6"
+    ],
+    "lists": [
+      {
+        "cell": "移库表!F6",
+        "assigned_value": "PlantAlpha",
+        "effective_formula": "INDIRECT($G6)",
+        "list_values": [
+          "PlantBeta"
+        ],
+        "error": null,
+        "consulted_cells": [
+          {
+            "cell": "移库表!G6",
+            "value": "LineBlue",
+            "via": "INDIRECT($G6)"
+          }
+        ],
+        "consulted_names": [
+          {
+            "name": "LineBlue",
+            "scope": "全局",
+            "scope_sheet": null,
+            "refers_to": "Lists!$B$3"
+          }
+        ],
+        "consulted_ranges": [
+          {
+            "sheet": "Lists",
+            "range": "B3:B3",
+            "locations": [
+              "Lists!B3"
+            ],
+            "values": [
+              "PlantBeta"
+            ]
+          }
+        ]
+      },
+      {
+        "cell": "移库表!G6",
+        "assigned_value": "LineBlue",
+        "effective_formula": "INDIRECT(F6)",
+        "list_values": [
+          "LineRed"
+        ],
+        "error": null,
+        "consulted_cells": [
+          {
+            "cell": "移库表!F6",
+            "value": "PlantAlpha",
+            "via": "INDIRECT(F6)"
+          }
+        ],
+        "consulted_names": [
+          {
+            "name": "PlantAlpha",
+            "scope": "表内(移库表)",
+            "scope_sheet": "移库表",
+            "refers_to": "名单副本!$A$1"
+          }
+        ],
+        "consulted_ranges": [
+          {
+            "sheet": "名单副本",
+            "range": "A1:A1",
+            "locations": [
+              "名单副本!A1"
+            ],
+            "values": [
+              "LineRed"
+            ]
+          }
+        ]
+      }
+    ],
+    "mandatory_results": [
+      {
+        "cell": "移库表!G6",
+        "required": "LineBlue",
+        "actual": "LineBlue",
+        "satisfied": true,
+        "note": "强制 G6=LineBlue，但 F6 没有可与 LineBlue 配对的 PlantBeta 候选"
+      }
+    ]
+  }
+}

@@ -10,6 +10,7 @@ require 'creek/styles'
 require 'creek/drawing'
 require 'creek/sheet'
 require 'creek/shared_strings'
+require 'creek/move_table'
 
 module Creek
   # Your code goes here...

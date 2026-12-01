@@ -1,0 +1,27 @@
+{
+  "title": "移库表 F6/G6 班别-线路联动同批更正（GSB1109-PERSONAL-41889 主场景）",
+  "xlsx": "spec/fixtures/move_table/transfer_batch.xlsx",
+  "sheet": "移库表",
+  "check": "all_validations",
+  "variables": {
+    "F6": {
+      "original": "PlantAlpha",
+      "candidates": [
+        { "value": "PlantAlpha", "cost": 0, "label": "维持原班别（按现有名单自洽）" },
+        { "value": "PlantBeta", "cost": 5, "label": "协同改为 PlantBeta（与 G6=LineBlue 成对通过）" },
+        { "value": "PlantCyc", "cost": 1, "label": "便宜候选：解析名字时才碰到回指循环" }
+      ]
+    },
+    "G6": {
+      "original": "LineRed",
+      "candidates": [
+        { "value": "LineRed", "cost": 0, "label": "维持原线路" },
+        { "value": "LineBlue", "cost": 3, "label": "必须达到的变更：G6 改为 LineBlue" }
+      ]
+    }
+  },
+  "must": [
+    { "cell": "G6", "value": "LineBlue", "note": "此次必须把 G6 改成 LineBlue" }
+  ],
+  "overrides": {}
+}

@@ -1,0 +1,26 @@
+{
+  "title": "移库表联动无解诊断样例（缺少 PlantBeta 协同候选）",
+  "xlsx": "spec/fixtures/move_table/transfer_batch.xlsx",
+  "sheet": "移库表",
+  "check": "all_validations",
+  "variables": {
+    "F6": {
+      "original": "PlantAlpha",
+      "candidates": [
+        { "value": "PlantAlpha", "cost": 0, "label": "维持原班别" },
+        { "value": "PlantCyc", "cost": 1, "label": "便宜候选：名字回指循环" }
+      ]
+    },
+    "G6": {
+      "original": "LineRed",
+      "candidates": [
+        { "value": "LineRed", "cost": 0, "label": "维持原线路" },
+        { "value": "LineBlue", "cost": 3, "label": "必须改为 LineBlue" }
+      ]
+    }
+  },
+  "must": [
+    { "cell": "G6", "value": "LineBlue", "note": "强制 G6=LineBlue，但 F6 没有可与 LineBlue 配对的 PlantBeta 候选" }
+  ],
+  "overrides": {}
+}

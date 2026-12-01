@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path('../lib', __dir__)) unless $LOAD_PATH.include?(File.expand_path('../lib', __dir__))
+
+require_relative '../lib/creek/move_table/cli'
+
+exit Creek::MoveTable::CLI.run(ARGV)
