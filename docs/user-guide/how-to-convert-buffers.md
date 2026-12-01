@@ -189,3 +189,36 @@ reconstituted = ak.from_buffers(
 )
 reconstituted
 ```
+
+Patching one archived value
+---------------------------
+
+An archived array can be updated without re-encoding it.  {func}`ak.patch_buffers` takes the original `(form, length, container)` and a mapping of logical paths to new values.  A path is a tuple of field names and integer positions; for example, `("faults", 0, 2)` selects the third item of the first list in field `"faults"`.
+
+```{code-cell} ipython3
+archived = ak.Array(
+    {"faults": [[1, 2, 3], [4, 5, 6]], "spares": [[1, 2, 3], [4, 5, 6]]}
+)[["faults", "spares"]]
+form, length, container = ak.to_buffers(archived)
+```
+
+The patch keeps the Form.  When a selector can isolate the edited value, only that selector entry is rewritten and the new value is appended to the leaf buffer; otherwise the leaf buffer is copied with only the edited element changed.  Other positions that alias the same buffer keep their original values, and a `protect` path that must not change is checked before the patch is returned.
+
+```{code-cell} ipython3
+patch = ak.patch_buffers(
+    form,
+    length,
+    container,
+    {("faults", 0, 2): 99},
+    protect=[("spares", 0, 2)],
+)
+patch.retained_nbytes, patch.appended_nbytes, patch.index_nbytes
+```
+
+`patch.retained` records the original byte ranges that are still referenced per buffer, `patch.appended` holds any appended values, and `patch.indexes` lists rewritten selector entries.  A buffer that had to be copied appears in `patch.replaced` with the exact byte ranges that changed.  Receivers that already know the Form can use the patch directly as a container:
+
+```{code-cell} ipython3
+ak.from_buffers(form, length, patch)
+```
+
+The original container and the original Form are unchanged; both the old and new arrays remain readable from their respective buffers.

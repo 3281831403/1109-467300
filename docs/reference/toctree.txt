@@ -77,6 +77,9 @@
 
     generated/ak.from_buffers
     generated/ak.to_buffers
+    generated/ak.patch_buffers
+    generated/ak.to_buffer_patch
+    generated/ak.from_buffer_patch
     generated/ak.to_packed
     generated/ak.copy
 

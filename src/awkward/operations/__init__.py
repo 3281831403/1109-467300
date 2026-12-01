@@ -75,6 +75,7 @@ from awkward.operations.ak_num import *
 from awkward.operations.ak_ones_like import *
 from awkward.operations.ak_pad_none import *
 from awkward.operations.ak_parameters import *
+from awkward.operations.ak_patch_buffers import *
 from awkward.operations.ak_prod import *
 from awkward.operations.ak_ptp import *
 from awkward.operations.ak_ravel import *

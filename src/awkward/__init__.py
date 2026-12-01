@@ -17,6 +17,7 @@ from awkward import forms
 
 # internal
 from awkward import _do
+from awkward import _buffer_patch
 from awkward import _slicing
 from awkward import _broadcasting
 from awkward import _reducers
