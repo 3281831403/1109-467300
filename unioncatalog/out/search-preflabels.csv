@@ -1,0 +1,13 @@
+﻿同屏,机构,概念URI,新偏好词,检索键,已查旧名(altLabel/hiddenLabel),状态
+archive,档案馆,http://example.org/archive#equipment,設備,设备,,保留
+archive,档案馆,http://example.org/archive#pump,泵,泵,,保留
+archive,档案馆,http://example.org/archive#warehousepump,設備泵,设备泵,,保留
+main,液压馆,http://example.org/hydraulic#equipment,液压设备,液压设备,,保留
+main,液压馆,http://example.org/hydraulic#pump,泵,泵,PUMP；ＰＵＭＰ,保留
+main,液压馆,http://example.org/hydraulic#valve,阀(A),阀(a),阀（Ａ）,保留
+main,液压馆,http://example.org/hydraulic#warehouse,液压仓储,液压仓储,,保留
+main,液压馆,http://example.org/hydraulic#warehousepump,仓储泵,仓储泵,,保留
+main,安全馆,http://example.org/safety#equipment,设备,设备,,保留
+main,安全馆,http://example.org/safety#pump,设备泵,设备泵,幫浦；泵,改名
+main,安全馆,http://example.org/safety#valve,设备閥（Ａ）,设备阀(a),閥；閥（Ａ）,改名
+main,安全馆,http://example.org/safety#warehouse,仓储,仓储,,保留

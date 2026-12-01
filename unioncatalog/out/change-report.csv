@@ -1,0 +1,3 @@
+﻿同屏,机构,概念URI,原正词,新偏好词,新增字符数,限定上位URI,限定词,馆内溯源路径,理由或无法解除的碰撞
+main,安全馆,http://example.org/safety#pump,泵,设备泵,2,http://example.org/safety#equipment,设备,泵 <- 设备,同屏检索键“泵”撞名；钉死项不可改，本概念取本词表真实上位“设备”加限定；原正词降为 altLabel 继续可检索
+main,安全馆,http://example.org/safety#valve,閥（Ａ）,设备閥（Ａ）,2,http://example.org/safety#equipment,设备,閥（Ａ） <- 设备,同屏检索键“阀(a)”撞名；对侧概念馆内无可追上位路径、无法避让，本概念取本词表真实上位“设备”加限定；原正词降为 altLabel 继续可检索

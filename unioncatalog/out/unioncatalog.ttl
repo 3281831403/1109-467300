@@ -1,0 +1,104 @@
+@prefix arc: <http://example.org/archive#> .
+@prefix hyd: <http://example.org/hydraulic#> .
+@prefix saf: <http://example.org/safety#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix uc: <http://example.org/unioncatalog#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+arc:pump a skos:Concept ;
+    skos:broader arc:equipment ;
+    skos:inScheme arc:scheme ;
+    skos:prefLabel "泵"@zh .
+
+arc:warehousepump a skos:Concept ;
+    skos:broader arc:equipment ;
+    skos:inScheme arc:scheme ;
+    skos:prefLabel "設備泵"@zh .
+
+hyd:pump a skos:Concept ;
+    uc:frozen true ;
+    skos:altLabel "PUMP"@zh ;
+    skos:broader hyd:equipment ;
+    skos:hiddenLabel "ＰＵＭＰ"@zh ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "泵"@zh .
+
+hyd:valve a skos:Concept ;
+    skos:hiddenLabel "阀（Ａ）"@zh ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "阀(A)"@zh ;
+    skos:topConceptOf hyd:scheme .
+
+hyd:warehousepump a skos:Concept ;
+    skos:broader hyd:warehouse ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "仓储泵"@zh .
+
+saf:valve a skos:Concept ;
+    uc:changeNote "原正词“閥（Ａ）”降为 altLabel 继续可检索；限定词“设备”取自本词表上位路径，新增 2 字"@zh ;
+    uc:disambiguatedBy saf:equipment ;
+    uc:qualifierPath "閥（Ａ） <- 设备"@zh ;
+    skos:altLabel "閥"@zh,
+        "閥（Ａ）"@zh ;
+    skos:broader saf:equipment ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "设备閥（Ａ）"@zh .
+
+hyd:equipment a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:narrower hyd:pump ;
+    skos:prefLabel "液压设备"@zh ;
+    skos:topConceptOf hyd:scheme .
+
+hyd:warehouse a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:narrower hyd:warehousepump ;
+    skos:prefLabel "液压仓储"@zh ;
+    skos:topConceptOf hyd:scheme .
+
+saf:pump a skos:Concept ;
+    uc:changeNote "原正词“泵”降为 altLabel 继续可检索；限定词“设备”取自本词表上位路径，新增 2 字"@zh ;
+    uc:disambiguatedBy saf:equipment ;
+    uc:qualifierPath "泵 <- 设备"@zh ;
+    skos:altLabel "幫浦"@zh,
+        "泵"@zh ;
+    skos:broader saf:equipment,
+        saf:warehouse ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "设备泵"@zh .
+
+saf:warehouse a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:narrower saf:pump ;
+    skos:prefLabel "仓储"@zh ;
+    skos:topConceptOf saf:scheme .
+
+arc:equipment a skos:Concept ;
+    skos:inScheme arc:scheme ;
+    skos:narrower arc:pump,
+        arc:warehousepump ;
+    skos:prefLabel "設備"@zh ;
+    skos:topConceptOf arc:scheme .
+
+arc:scheme a skos:ConceptScheme ;
+    skos:hasTopConcept arc:equipment ;
+    skos:prefLabel "档案馆主题词表"@zh .
+
+saf:equipment a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:narrower saf:pump,
+        saf:valve ;
+    skos:prefLabel "设备"@zh ;
+    skos:topConceptOf saf:scheme .
+
+saf:scheme a skos:ConceptScheme ;
+    skos:hasTopConcept saf:equipment,
+        saf:warehouse ;
+    skos:prefLabel "安全馆主题词表"@zh .
+
+hyd:scheme a skos:ConceptScheme ;
+    skos:hasTopConcept hyd:equipment,
+        hyd:valve,
+        hyd:warehouse ;
+    skos:prefLabel "液压馆主题词表"@zh .
+

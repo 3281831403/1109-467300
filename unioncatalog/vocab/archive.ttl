@@ -1,0 +1,19 @@
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix arc: <http://example.org/archive#> .
+
+arc:scheme a skos:ConceptScheme ;
+    skos:prefLabel "档案馆主题词表"@zh .
+
+arc:equipment a skos:Concept ;
+    skos:inScheme arc:scheme ;
+    skos:prefLabel "設備"@zh .
+
+arc:pump a skos:Concept ;
+    skos:inScheme arc:scheme ;
+    skos:prefLabel "泵"@zh ;
+    skos:broader arc:equipment .
+
+arc:warehousepump a skos:Concept ;
+    skos:inScheme arc:scheme ;
+    skos:prefLabel "設備泵"@zh ;
+    skos:broader arc:equipment .

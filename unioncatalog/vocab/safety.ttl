@@ -1,0 +1,26 @@
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix saf: <http://example.org/safety#> .
+
+saf:scheme a skos:ConceptScheme ;
+    skos:prefLabel "安全馆主题词表"@zh .
+
+saf:equipment a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "设备"@zh .
+
+saf:warehouse a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "仓储"@zh .
+
+saf:pump a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "泵"@zh ;
+    skos:altLabel "幫浦"@zh ;
+    skos:broader saf:warehouse ,
+                  saf:equipment .
+
+saf:valve a skos:Concept ;
+    skos:inScheme saf:scheme ;
+    skos:prefLabel "閥（Ａ）"@zh ;
+    skos:altLabel "閥"@zh ;
+    skos:broader saf:equipment .

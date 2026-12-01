@@ -1,0 +1,33 @@
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix hyd: <http://example.org/hydraulic#> .
+@prefix uc: <http://example.org/unioncatalog#> .
+
+hyd:scheme a skos:ConceptScheme ;
+    skos:prefLabel "液压馆主题词表"@zh .
+
+hyd:equipment a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "液压设备"@zh .
+
+hyd:warehouse a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "液压仓储"@zh ;
+    skos:altLabel "液压仓储"@zh .
+
+hyd:pump a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "泵"@zh ;
+    skos:altLabel "PUMP"@zh ;
+    skos:hiddenLabel "ＰＵＭＰ"@zh ;
+    skos:broader hyd:equipment ;
+    uc:frozen true .
+
+hyd:warehousepump a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "仓储泵"@zh ;
+    skos:broader hyd:warehouse .
+
+hyd:valve a skos:Concept ;
+    skos:inScheme hyd:scheme ;
+    skos:prefLabel "阀(A)"@zh ;
+    skos:hiddenLabel "阀（Ａ）"@zh .
