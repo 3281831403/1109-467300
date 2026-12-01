@@ -1,0 +1,36 @@
+# Acceptance scenario 2: a custom step might rewrite `kind`.
+#
+# The preview cannot execute the custom mutator, so everything past it is
+# undecidable. Reads proven reachable before the mutator still get listed,
+# with their conditions attached.
+steps:
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: header/{batch}.txt
+        key: header
+
+  - name: arb.custom.kind_mutator
+    description: custom step that may change kind - not run during preview
+
+  - name: pypyr.steps.switch
+    in:
+      switch:
+        - case: !py kind == 'local'
+          call: local_tail
+        - case: !py kind == 'remote'
+          call: remote_tail
+
+local_tail:
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: local-tail/{batch}.csv
+        key: local_tail
+
+remote_tail:
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: remote-tail/{batch}.json
+        key: remote_tail

@@ -1,0 +1,62 @@
+# Acceptance scenario 3: dozens of line flags, checked more than once.
+#
+# route_north is read in two places, then overwritten by an approved fixed
+# assignment. The same-named condition is evaluated against its effective
+# value at each position, so the post-assignment north read is unreachable.
+#
+# Flag relationships supplied out-of-band by the dispatcher:
+#   platform_a / platform_b must open together
+#   route_north / route_south are mutually exclusive
+steps:
+  - name: pypyr.steps.call
+    in:
+      call: local
+
+local:
+  - name: pypyr.steps.fileread
+    run: !py route_north
+    in:
+      fileRead:
+        path: routes/north-{batch}.csv
+        key: north_before
+
+  - name: pypyr.steps.fileread
+    run: !py route_south
+    in:
+      fileRead:
+        path: routes/south-{batch}.csv
+        key: south_before
+
+  # approved fixed assignment flips the flag for every path from here on
+  - name: pypyr.steps.set
+    in:
+      set:
+        route_north: False
+
+  - name: pypyr.steps.fileread
+    run: !py not route_north
+    in:
+      fileRead:
+        path: routes/after-assignment-{batch}.csv
+        key: after
+
+  - name: pypyr.steps.fileread
+    run: !py route_north
+    in:
+      fileRead:
+        path: routes/north-again-{batch}.csv
+        key: north_again_dead
+
+  - name: pypyr.steps.fileread
+    run: !py platform_a
+    in:
+      fileRead:
+        path: routes/platform-a-{batch}.json
+        key: platform_a
+
+  - name: pypyr.steps.fileread
+    run: !py platform_b
+    in:
+      fileRead:
+        path: routes/platform-b-{batch}.json
+        key: platform_b

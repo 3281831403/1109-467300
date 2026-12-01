@@ -1,0 +1,82 @@
+# Acceptance scenario 1: intake desk preview.
+#
+# main picks local or remote from `kind`. The first switch case is exactly
+# kind=local; the second case accepts kind in (local, remote) but can only
+# ever fire for remote because the first case has no fall-through.
+#
+# local calls the stamp (验章) group then reads invoice/{batch}.csv.
+# remote jumps to the backfill (补录) group before the stamp group runs.
+# The stamp group contains a read guarded by kind=remote that is therefore
+# unreachable: stamp is only ever entered on the local path.
+steps:
+  - name: pypyr.steps.switch
+    in:
+      switch:
+        - case: !py kind == 'local'
+          call: local
+        - case: !py kind in ['local', 'remote']
+          call: remote
+
+local:
+  - name: pypyr.steps.call
+    in:
+      call: stamp
+
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: invoice/{batch}.csv
+        key: invoice_payload
+
+remote:
+  # jump happens before the stamp group: nothing below the jump runs here.
+  - name: pypyr.steps.jump
+    in:
+      jump: backfill
+
+  - name: pypyr.steps.call
+    in:
+      call: stamp
+
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: remote/never-from-remote-group.csv
+        key: dead_payload
+
+stamp:
+  - name: pypyr.steps.echo
+    in:
+      echoMe: verifying stamp
+
+  - name: pypyr.steps.fileread
+    run: !py kind == 'remote'
+    in:
+      fileRead:
+        path: remote-stamp.json
+        key: remote_stamp
+
+backfill:
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: backfill/{batch}.json
+        key: backfill_payload
+
+  - name: pypyr.steps.jump
+    in:
+      jump: post_backfill
+
+  # physically after a jump: real group execution never reaches this read.
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: backfill/never-opened-after-jump.json
+        key: dead_backfill
+
+post_backfill:
+  - name: pypyr.steps.fileread
+    in:
+      fileRead:
+        path: post-backfill/{batch}.log
+        key: post_backfill_log
