@@ -28,6 +28,7 @@ provide dicts that map from attribute names to attribute values.
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import sys
+from copy import deepcopy
 from csv import DictReader
 
 import pygrametl
@@ -48,6 +49,7 @@ except ImportError:
 
 __all__ = [
     "BackgroundSource",
+    "CrosstabState",
     "CSVSource",
     "CrossTabbingSource",
     "DynamicForEachSource",
@@ -58,6 +60,7 @@ __all__ = [
     "MergeJoiningSource",
     "PandasSource",
     "ProcessSource",
+    "RevisioningCrossTabbingSource",
     "RoundRobinSource",
     "SQLSource",
     "SQLTransformingSource",
@@ -662,6 +665,384 @@ class CrossTabbingSource(object):
             for col in self.__allcolumns:
                 res[col] = self.__aggregator.finish((row, col), self.__nonevalue)
             yield res
+
+
+class RevisioningCrossTabbingSource(object):
+    """A crosstab source for versioned records delivered by ordered endpoints.
+
+    Unlike :class:`CrossTabbingSource`, this source understands that the same
+    incident can be delivered more than once and that a later, complete
+    revision can change the row/column domain or revoke the record. It keeps
+    only the highest revision number seen for each incident, counts an exact
+    duplicate (same incident and revision) only once, and never lets a late,
+    older revision overwrite a newer one.
+
+    Each underlying source represents one registration endpoint whose rows are
+    in reception order. The endpoint order and the in-endpoint position of
+    every received record are tracked so that a report can be reopened at a
+    previous cutoff and so that a resumed run can re-read the cutoff position
+    without double counting.
+    """
+
+    def __init__(
+        self,
+        sources,
+        rowvaluesatt,
+        colvaluesatt,
+        values,
+        idatt,
+        revisionatt,
+        revokedatt=None,
+        rowdomain=None,
+        coldomain=None,
+        nonevalue=0,
+        sortrows=False,
+        sortcolumns=False,
+        state=None,
+    ):
+        """Arguments:
+
+        - sources: the ordered registration endpoints. A single source may be
+          given directly (e.g. a list of row dicts) and is treated as the only
+          endpoint. A sequence of sources is treated as one endpoint per
+          source, iterated in the given order. Each endpoint must yield its
+          rows in reception order.
+        - rowvaluesatt: the name of the attribute that holds the values that
+          appear as rows in the result
+        - colvaluesatt: the name of the attribute that holds the values that
+          appear as columns in the result
+        - values: the name of the attribute that holds the values to aggregate
+        - idatt: the name of the attribute holding the incident number shared
+          by all revisions of the same incident
+        - revisionatt: the name of the attribute holding the monotonically
+          increasing revision number. A revision is a complete record and may
+          change the row value, the column value or revoke the incident
+        - revokedatt: optional name of an attribute whose true value marks a
+          revision as a revocation. A revoked incident contributes nothing but
+          is still remembered at its reception position. Default: None
+        - rowdomain/coldomain: optional fixed sequences of row respectively
+          column values. A value in the domain is always emitted, even when no
+          record contributes to it (the cell then holds ``nonevalue``). When
+          None, the domains are inferred from the contributing records.
+        - nonevalue: the value to return for a cell that has no contributing
+          record. Default: 0
+        - sortrows/sortcolumns: booleans deciding if the rows/columns should be
+          sorted. Default: False
+        - state: an optional :class:`CrosstabState` holding progress from a
+          previous run. Records already present in the state are not counted
+          again; the state is extended in place so progress can be saved and
+          resumed.
+        """
+        self.__sources = _normalise_sources(sources)
+        self.__rowvaluesatt = rowvaluesatt
+        self.__colvaluesatt = colvaluesatt
+        self.__values = values
+        self.__idatt = idatt
+        self.__revisionatt = revisionatt
+        self.__revokedatt = revokedatt
+        self.__nonevalue = nonevalue
+        self.__sortrows = sortrows
+        self.__sortcolumns = sortcolumns
+        self.__rowdomain = None if rowdomain is None else list(rowdomain)
+        self.__coldomain = None if coldomain is None else list(coldomain)
+        self.__state = state if state is not None else CrosstabState()
+
+    def getstate(self):
+        """Return the :class:`CrosstabState` holding all received records."""
+        return self.__state
+
+    def sources(self):
+        """Return the distinct reception positions in first-seen order."""
+        return self.__state.sources()
+
+    def conflicts(self):
+        """Return conflicting re-deliveries recorded for the current version."""
+        return self.__state.conflicts()
+
+    def latest(self, incident):
+        """Return the complete record of the latest revision of an incident."""
+        return self.__state.latest(incident)
+
+    def reopen(self, cutoff=None):
+        """Reopen an earlier report as a fresh :class:`CrosstabState`.
+
+        With ``cutoff`` None, a snapshot of the current state is returned.
+        Otherwise ``cutoff`` is a sequence whose element at index ``i`` is the
+        last in-endpoint position (inclusive, zero based) accepted for endpoint
+        ``i``; a None element excludes that endpoint. The returned state
+        replays only the records received at or before those positions,
+        rebuilding every historical revision from its own complete record.
+        """
+        return self.__state.reopen(cutoff)
+
+    def crosstab(self):
+        """Consume the endpoints and return the crosstab as row dicts."""
+        self.__consume()
+        return self.__state.tabulate(
+            rowvaluesatt=self.__rowvaluesatt,
+            colvaluesatt=self.__colvaluesatt,
+            nonevalue=self.__nonevalue,
+            sortrows=self.__sortrows,
+            sortcolumns=self.__sortcolumns,
+            rowdomain=self.__rowdomain,
+            coldomain=self.__coldomain,
+        )
+
+    def row_subtotals(self):
+        """Return ``{row value: subtotal}`` across all columns."""
+        rows, columns, totals = self.__aggregate()
+        return {
+            row: sum(totals.get((row, col), 0) for col in columns) for row in rows
+        }
+
+    def column_subtotals(self):
+        """Return ``{column value: subtotal}`` across all rows."""
+        rows, columns, totals = self.__aggregate()
+        return {
+            col: sum(totals.get((row, col), 0) for row in rows) for col in columns
+        }
+
+    def grand_total(self):
+        """Return the grand total of every contributing cell."""
+        _, _, totals = self.__aggregate()
+        return sum(totals.values())
+
+    def __aggregate(self):
+        self.__consume()
+        return self.__state.aggregate(self.__rowdomain, self.__coldomain)
+
+    def __consume(self):
+        state = self.__state
+        for endpointindex, source in enumerate(self.__sources):
+            for position, data in enumerate(source):
+                state.accept(
+                    incident=data[self.__idatt],
+                    revision=data[self.__revisionatt],
+                    location=(endpointindex, position),
+                    row=data[self.__rowvaluesatt],
+                    col=data[self.__colvaluesatt],
+                    value=data[self.__values],
+                    revoked=bool(data[self.__revokedatt])
+                    if self.__revokedatt is not None
+                    else False,
+                    record=data,
+                )
+
+    def __iter__(self):
+        return iter(self.crosstab())
+
+
+class CrosstabState(object):
+    """Serializable progress for :class:`RevisioningCrossTabbingSource`.
+
+    The state stores the complete record of every distinct
+    ``(incident, revision)`` received, the highest revision per incident, and
+    every distinct reception position ``(endpoint index, in-endpoint
+    position)`` in first-seen order. The ordered positions double as the
+    provenance ("revision sources") of the current version.
+    """
+
+    def __init__(self):
+        # (incident, revision) -> {"row", "col", "value", "revoked",
+        #                          "record", "location"}
+        self._revisions = {}
+        # incident -> highest accepted revision number
+        self._latest = {}
+        # distinct reception positions in first-seen order
+        self._log = []
+        self._locations = set()
+        # reception position -> (incident, revision)
+        self._revision_at_location = {}
+        # conflicting re-deliveries, in reception order
+        self._conflicts = []
+
+    def accept(self, incident, revision, location, row, col, value, revoked, record):
+        """Absorb one received record and return what happened.
+
+        The return value is one of:
+
+        - ``"applied"``: a new highest revision that updates the crosstab
+        - ``"stale"``: an older revision received after a newer one; stored but
+          not used
+        - ``"duplicate"``: an already received, identical incident/revision, or
+          a re-read of an already consumed position; counted only once
+        - ``"conflict"``: an incident/revision already received with different
+          content; the previously published result is left untouched
+        """
+        if location in self._locations:
+            # Re-reading the same position (breakpoint resume) must never be
+            # counted again.
+            return "duplicate"
+
+        self._locations.add(location)
+        self._log.append(location)
+        self._revision_at_location[location] = (incident, revision)
+
+        key = (incident, revision)
+        if key in self._revisions:
+            existing = self._revisions[key]
+            if record == existing["record"]:
+                return "duplicate"
+            self._conflicts.append(
+                {
+                    "incident": incident,
+                    "revision": revision,
+                    "location": location,
+                    "existing_location": existing["location"],
+                    "record": deepcopy(record),
+                    "existing_record": deepcopy(existing["record"]),
+                }
+            )
+            return "conflict"
+
+        self._revisions[key] = {
+            "row": row,
+            "col": col,
+            "value": value,
+            "revoked": revoked,
+            "record": deepcopy(record),
+            "location": location,
+        }
+
+        current = self._latest.get(incident)
+        if current is None or revision > current:
+            self._latest[incident] = revision
+            return "applied"
+        return "stale"
+
+    def sources(self):
+        """Return the distinct reception positions in first-seen order."""
+        return list(self._log)
+
+    def copy(self):
+        """Return an independent deep copy, e.g. to fork a new report version."""
+        clone = CrosstabState()
+        clone.__setstate__(deepcopy(self.__getstate__()))
+        return clone
+
+    def conflicts(self):
+        """Return a copy of the recorded conflicting re-deliveries."""
+        return deepcopy(self._conflicts)
+
+    def received_revisions(self):
+        """Return ``(incident, revision)`` for every distinct record received."""
+        return list(self._revisions.keys())
+
+    def latest(self, incident):
+        """Return the complete record of the latest revision, or None."""
+        revision = self._latest.get(incident)
+        if revision is None:
+            return None
+        return deepcopy(self._revisions[(incident, revision)]["record"])
+
+    def reopen(self, cutoff=None):
+        """Replay this state into a new one, stopping at a position cutoff."""
+        replayed = CrosstabState()
+        for endpointindex, position in self._log:
+            if cutoff is not None:
+                limit = (
+                    cutoff[endpointindex]
+                    if endpointindex < len(cutoff)
+                    else None
+                )
+                if limit is None or position > limit:
+                    continue
+            incident, revision = self._revision_at_location[(endpointindex, position)]
+            entry = self._revisions[(incident, revision)]
+            replayed.accept(
+                incident=incident,
+                revision=revision,
+                location=(endpointindex, position),
+                row=entry["row"],
+                col=entry["col"],
+                value=entry["value"],
+                revoked=entry["revoked"],
+                record=entry["record"],
+            )
+        return replayed
+
+    def aggregate(self, rowdomain=None, coldomain=None):
+        """Return ``(rows, columns, totals)`` from the latest revisions.
+
+        ``totals`` maps ``(row value, column value)`` to the summed value of
+        the non-revoked latest revisions. Revoked incidents and empty cells are
+        absent from ``totals`` so that subtotals only count real contributions.
+        """
+        totals = {}
+        observed_rows = set()
+        observed_columns = set()
+        for incident, revision in self._latest.items():
+            entry = self._revisions[(incident, revision)]
+            if entry["revoked"]:
+                continue
+            row = entry["row"]
+            col = entry["col"]
+            observed_rows.add(row)
+            observed_columns.add(col)
+            cell = (row, col)
+            totals[cell] = totals.get(cell, 0) + entry["value"]
+
+        rows = list(rowdomain) if rowdomain is not None else list(observed_rows)
+        columns = (
+            list(coldomain) if coldomain is not None else list(observed_columns)
+        )
+        return rows, columns, totals
+
+    def tabulate(
+        self,
+        rowvaluesatt,
+        colvaluesatt,
+        nonevalue=0,
+        sortrows=False,
+        sortcolumns=False,
+        rowdomain=None,
+        coldomain=None,
+    ):
+        """Build crosstab row dicts from the latest revision of each incident."""
+        rows, columns, totals = self.aggregate(rowdomain, coldomain)
+        if sortrows:
+            rows = sorted(rows)
+        if sortcolumns:
+            columns = sorted(columns)
+
+        result = []
+        for row in rows:
+            res = {rowvaluesatt: row}
+            for col in columns:
+                res[col] = totals.get((row, col), nonevalue)
+            result.append(res)
+        return result
+
+    def __getstate__(self):
+        return {
+            "revisions": self._revisions,
+            "latest": self._latest,
+            "log": self._log,
+            "locations": list(self._locations),
+            "revision_at_location": self._revision_at_location,
+            "conflicts": self._conflicts,
+        }
+
+    def __setstate__(self, data):
+        self._revisions = data["revisions"]
+        self._latest = data["latest"]
+        self._log = data["log"]
+        self._locations = set(data["locations"])
+        self._revision_at_location = data["revision_at_location"]
+        self._conflicts = data["conflicts"]
+
+
+def _normalise_sources(sources):
+    """Wrap a single source into a one-element list of endpoints."""
+    if isinstance(sources, (str, bytes, dict)):
+        return [sources]
+    if isinstance(sources, (list, tuple)):
+        # A list of row dicts is a single source, not a list of endpoints.
+        if sources and isinstance(sources[0], dict):
+            return [sources]
+        return list(sources)
+    # Generators, CSVSource instances and other iterables are single sources.
+    return [sources]
 
 
 class FilteringSource(object):

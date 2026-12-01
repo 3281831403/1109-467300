@@ -360,6 +360,62 @@ In the above example, a crosstab is made from a table containing sales data in
 order to view the average price of products across different locations.
 :class:`.TransformingSource` is used to parse and convert the price from DKK to EUR.
 
+RevisioningCrossTabbingSource
+-----------------------------
+:class:`.RevisioningCrossTabbingSource` extends crosstabbing to records that
+carry an incident number and a monotonically increasing revision number. Each
+revision is a complete record and may move the incident to another row/column
+or revoke it. The source keeps only the highest revision of each incident,
+counts an identical re-delivery (same incident and revision) only once, and
+never lets a late, older revision overwrite a newer one.
+
+The inputs are ordered registration endpoints. Every distinct reception
+position ``(endpoint index, in-endpoint position)`` is retained in reception
+order and exposed through :meth:`~.RevisioningCrossTabbingSource.sources`,
+making the provenance of a version inspectable. The progress lives in a
+serializable :class:`.CrosstabState` so a run can be saved and resumed while
+re-reading the cutoff position without double counting, and an already
+published report can be reopened at a per-endpoint position cutoff.
+
+.. code-block:: python
+
+    from pygrametl.datasources import RevisioningCrossTabbingSource
+
+    # Each endpoint yields rows in reception order.
+    endpoint_a = [
+        {'incident': 'A', 'revision': 1, 'area': 'north', 'type': 'slip',
+         'count': 3, 'revoked': False},
+        {'incident': 'A', 'revision': 3, 'area': 'south', 'type': 'hit',
+         'count': 4, 'revoked': False},
+    ]
+    endpoint_b = [
+        {'incident': 'B', 'revision': 1, 'area': 'south', 'type': 'hit',
+         'count': 2, 'revoked': False},
+    ]
+
+    crosstab = RevisioningCrossTabbingSource(
+        [endpoint_a, endpoint_b],
+        rowvaluesatt='area', colvaluesatt='type', values='count',
+        idatt='incident', revisionatt='revision', revokedatt='revoked',
+        rowdomain=('north', 'south', 'west'),
+        coldomain=('slip', 'hit'), sortrows=True, sortcolumns=True)
+
+    for row in crosstab:
+        print(row)
+    print(crosstab.row_subtotals(), crosstab.column_subtotals())
+    print(crosstab.sources())  # reception positions behind this version
+
+    # Reopen the first version using the per-endpoint position cutoffs.
+    first = crosstab.reopen(cutoff=[0, 0])
+    print(first.tabulate('area', 'type', rowdomain=('north', 'south', 'west'),
+                         coldomain=('slip', 'hit'), sortrows=True,
+                         sortcolumns=True))
+
+If the same incident/revision is later received again with different content,
+the previously published result is retained and the conflict is reported by
+:meth:`~.RevisioningCrossTabbingSource.conflicts` together with the two real
+reception positions instead of silently overwriting the published numbers.
+
 DynamicForEachSource
 --------------------
 :class:`.DynamicForEachSource` is a data source that for each data source

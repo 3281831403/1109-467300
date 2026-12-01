@@ -4,6 +4,14 @@ Unreleased
   ``UnpivotingSource`` a new class that adds support for reshaping
   wide rows into long rows. (Thanks to Huu Hung Nguyen)
 
+  ``RevisioningCrossTabbingSource`` and the serializable ``CrosstabState``
+  for producing crosstabs from versioned records delivered by ordered
+  registration endpoints. Complete revisions can change the row/column
+  domain or revoke an incident; identical re-deliveries are counted once,
+  late older revisions never overwrite newer ones, progress can be saved
+  and resumed, and an earlier report can be reopened at a per-endpoint
+  reception-position cutoff.
+
 **Fixed**
   A ``cachesize`` of 0 could lead to an ``AttributeError`` in
   ``SlowlyChangingDimension`` (GitHub issue #98).

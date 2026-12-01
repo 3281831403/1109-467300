@@ -22,13 +22,17 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+import pickle
 import sqlite3
 import unittest
 
 import pygrametl
 import pygrametl.drawntabletesting as dtt
 from pygrametl.datasources import (
+    CrossTabbingSource,
+    CrosstabState,
     MappingSource,
+    RevisioningCrossTabbingSource,
     SQLSource,
     SQLTransformingSource,
     UnpivotingSource,
@@ -322,3 +326,236 @@ class UnpivotingSourceTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             UnpivotingSource([], keyatts=("id",), unpivotatts=("id",))
+
+
+class RevisioningCrossTabbingSourceTest(unittest.TestCase):
+    ROW_DOMAIN = ["北区", "南区", "西区"]
+    COL_DOMAIN = ["滑落", "碰撞"]
+
+    def _record(self, incident, revision, area, atype, count, revoked=False):
+        return {
+            "incident": incident,
+            "revision": revision,
+            "area": area,
+            "type": atype,
+            "count": count,
+            "revoked": revoked,
+        }
+
+    def setUp(self):
+        # 甲端 (endpoint 0)
+        self.jia = [
+            self._record("A", 1, "北区", "滑落", 3),       # position 0
+            self._record("C", 1, "西区", "碰撞", 0),       # position 1
+            self._record("A", 3, "南区", "碰撞", 4),       # position 2
+        ]
+        # 乙端 (endpoint 1)
+        self.yi = [
+            self._record("B", 1, "南区", "碰撞", 2),       # position 0
+            self._record("A", 2, "北区", "滑落", 5),       # position 1 (stale)
+            self._record("A", 3, "南区", "碰撞", 4),       # position 2 (duplicate)
+            self._record("B", 2, "南区", "碰撞", 2, True),  # position 3 (revoke)
+            self._record("B", 1, "南区", "碰撞", 2),       # position 4 (stale)
+        ]
+
+    def _make(self, sources, state=None):
+        return RevisioningCrossTabbingSource(
+            sources,
+            rowvaluesatt="area",
+            colvaluesatt="type",
+            values="count",
+            idatt="incident",
+            revisionatt="revision",
+            revokedatt="revoked",
+            rowdomain=self.ROW_DOMAIN,
+            coldomain=self.COL_DOMAIN,
+            sortrows=True,
+            sortcolumns=True,
+            state=state,
+        )
+
+    def _expected(self, north_slip, north_hit, south_slip, south_hit, west_hit):
+        return [
+            {"area": "北区", "滑落": north_slip, "碰撞": north_hit},
+            {"area": "南区", "滑落": south_slip, "碰撞": south_hit},
+            {"area": "西区", "滑落": 0, "碰撞": west_hit},
+        ]
+
+    def test_version1_uses_first_two_jia_and_first_yi(self):
+        source = self._make([self.jia[:2], self.yi[:1]])
+
+        self.assertEqual(
+            source.crosstab(), self._expected(3, 0, 0, 2, 0)
+        )
+        self.assertEqual(source.row_subtotals(), {"北区": 3, "南区": 2, "西区": 0})
+        self.assertEqual(source.column_subtotals(), {"滑落": 3, "碰撞": 2})
+        self.assertEqual(source.grand_total(), 5)
+        self.assertEqual(source.sources(), [(0, 0), (0, 1), (1, 0)])
+        self.assertEqual(source.latest("A")["revision"], 1)
+
+    def test_version2_applies_revision_and_ignores_stale_and_duplicate(self):
+        source = self._make([self.jia[:3], self.yi[:3]])
+
+        # A moved to 南区/碰撞 (4) and B stays at 南区/碰撞 (2) -> 6.
+        self.assertEqual(source.crosstab(), self._expected(0, 0, 0, 6, 0))
+        self.assertEqual(source.column_subtotals(), {"滑落": 0, "碰撞": 6})
+        # The identical re-send of A/3 occupies another position but the value
+        # is only counted once; the stale A/2 is received but not applied.
+        self.assertEqual(
+            source.sources(),
+            [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)],
+        )
+        self.assertIn(("A", 2), source.getstate().received_revisions())
+        self.assertEqual(source.latest("A")["revision"], 3)
+        self.assertEqual(source.latest("A")["count"], 4)
+
+    def test_reopen_reproduces_the_original_version_one(self):
+        published = self._make([self.jia[:3], self.yi[:3]])
+        published.crosstab()
+
+        reopened_state = published.reopen([1, 0])
+        reopened_table = reopened_state.tabulate(
+            "area",
+            "type",
+            rowdomain=self.ROW_DOMAIN,
+            coldomain=self.COL_DOMAIN,
+            sortrows=True,
+            sortcolumns=True,
+        )
+        self.assertEqual(reopened_table, self._expected(3, 0, 0, 2, 0))
+        self.assertEqual(reopened_state.sources(), [(0, 0), (0, 1), (1, 0)])
+        self.assertEqual(reopened_state.latest("A")["revision"], 1)
+        self.assertEqual(reopened_state.latest("B")["revision"], 1)
+
+        # A cutoff of None is a full snapshot of the current version.
+        snapshot = published.reopen()
+        self.assertEqual(
+            snapshot.tabulate(
+                "area",
+                "type",
+                rowdomain=self.ROW_DOMAIN,
+                coldomain=self.COL_DOMAIN,
+                sortrows=True,
+                sortcolumns=True,
+            ),
+            self._expected(0, 0, 0, 6, 0),
+        )
+
+    def test_version3_revocation_and_stale_resend(self):
+        previous = self._make([self.jia[:3], self.yi[:3]])
+        previous.crosstab()
+        source = self._make(
+            [self.jia[:3], self.yi[:5]], state=previous.getstate().copy()
+        )
+
+        # B is revoked by revision 2; the later re-send of B/1 must not restore it.
+        self.assertEqual(source.crosstab(), self._expected(0, 0, 0, 4, 0))
+        self.assertEqual(source.column_subtotals(), {"滑落": 0, "碰撞": 4})
+        self.assertTrue(source.latest("B")["revoked"])
+        self.assertEqual(source.latest("B")["revision"], 2)
+        self.assertEqual(
+            source.sources()[-2:],
+            [(1, 3), (1, 4)],
+        )
+
+    def test_resume_from_saved_state_matches_continuous_run(self):
+        # Interrupt version 2 after 乙端's 2nd record and save progress.
+        interrupted = self._make([self.jia[:3], self.yi[:2]])
+        interrupted.crosstab()
+        saved = pickle.dumps(interrupted.getstate())
+
+        # Resume: the saved positions are re-read but not counted again.
+        resumed = self._make(
+            [self.jia[:3], self.yi[:3]], state=pickle.loads(saved)
+        )
+        continuous = self._make([self.jia[:3], self.yi[:3]])
+
+        self.assertEqual(resumed.crosstab(), continuous.crosstab())
+        self.assertEqual(resumed.sources(), continuous.sources())
+        self.assertEqual(resumed.row_subtotals(), continuous.row_subtotals())
+        self.assertEqual(resumed.column_subtotals(), continuous.column_subtotals())
+        self.assertEqual(
+            resumed.getstate().received_revisions(),
+            continuous.getstate().received_revisions(),
+        )
+        # Re-reading 乙端 positions 0 and 1 added no extra positions.
+        self.assertEqual(len(resumed.sources()), 6)
+
+    def test_conflicting_redelivery_keeps_published_result_and_locations(self):
+        version_three = self._make([self.jia[:3], self.yi[:5]])
+        version_three.crosstab()
+
+        # A 6th 乙端 record re-delivers A/3 but reports 7 instead of 4.
+        yi_six = self.yi + [self._record("A", 3, "南区", "碰撞", 7)]
+        source = self._make(
+            [self.jia[:3], yi_six], state=version_three.getstate().copy()
+        )
+
+        # The previously published result is retained and 7 is not emitted.
+        self.assertEqual(source.crosstab(), self._expected(0, 0, 0, 4, 0))
+        conflicts = source.conflicts()
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]["incident"], "A")
+        self.assertEqual(conflicts[0]["revision"], 3)
+        self.assertEqual(conflicts[0]["existing_location"], (0, 2))
+        self.assertEqual(conflicts[0]["location"], (1, 5))
+        for row in source.crosstab():
+            self.assertNotIn(7, row.values())
+
+    def test_fixed_domain_keeps_empty_and_confirmed_zero_cells(self):
+        source = self._make([self.jia[:3], self.yi[:3]])
+        table = {row["area"]: row for row in source.crosstab()}
+
+        # 北区/碰撞 has no source and 西区/碰撞 is a confirmed zero; both stay 0.
+        self.assertEqual(table["北区"]["碰撞"], 0)
+        self.assertEqual(table["北区"]["滑落"], 0)
+        self.assertEqual(table["西区"]["碰撞"], 0)
+        self.assertEqual(set(table), set(self.ROW_DOMAIN))
+
+    def test_single_plain_input_source_still_supported(self):
+        rows = [
+            self._record("X", 1, "北区", "滑落", 1),
+            self._record("Y", 1, "南区", "碰撞", 2),
+        ]
+        source = RevisioningCrossTabbingSource(
+            rows,
+            rowvaluesatt="area",
+            colvaluesatt="type",
+            values="count",
+            idatt="incident",
+            revisionatt="revision",
+            sortrows=True,
+            sortcolumns=True,
+        )
+        self.assertEqual(
+            list(source),
+            [
+                {"area": "北区", "滑落": 1, "碰撞": 0},
+                {"area": "南区", "滑落": 0, "碰撞": 2},
+            ],
+        )
+
+    def test_standard_crosstab_source_remains_available(self):
+        rows = [
+            {"area": "北区", "type": "滑落", "count": 3},
+            {"area": "北区", "type": "滑落", "count": 2},
+            {"area": "南区", "type": "碰撞", "count": 4},
+        ]
+        source = CrossTabbingSource(
+            rows,
+            rowvaluesatt="area",
+            colvaluesatt="type",
+            values="count",
+            sortrows=True,
+        )
+        table = {row["area"]: row for row in source}
+        self.assertEqual(table["北区"]["滑落"], 5)
+        self.assertEqual(table["南区"]["碰撞"], 4)
+
+    def test_state_is_pickleable(self):
+        source = self._make([self.jia[:3], self.yi[:3]])
+        source.crosstab()
+        restored = pickle.loads(pickle.dumps(source.getstate()))
+        self.assertIsInstance(restored, CrosstabState)
+        self.assertEqual(restored.sources(), source.sources())
+        self.assertEqual(restored.latest("A")["revision"], 3)
