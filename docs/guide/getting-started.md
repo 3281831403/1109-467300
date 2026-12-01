@@ -249,4 +249,14 @@ await my_task.kicker().with_labels(timeout=0.3).kiq()
 We use [run_in_executor](https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor) method to run sync functions. Timeouts will raise a TimeoutError, but
 synchronous function may not stop from execution. This is a constraint of python.
 
+Dependency resources borrowed for a sync task (for example a connection
+yielded by a generator dependency) remain exclusively owned by that task
+for the whole lifetime of its worker-thread call. Even after the timeout
+result has been returned and published, the dependency context is not
+closed while the thread is still running; it is closed exactly once after
+the call returns or raises. During worker shutdown the receiver waits for
+these outliving dependency teardowns to finish before the worker stops
+its connection pools, so a later task can never reuse a connection that
+is still in use.
+
 :::

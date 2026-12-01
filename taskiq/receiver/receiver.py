@@ -137,6 +137,10 @@ class Receiver:
             )
         self.sem_prefetch = asyncio.Semaphore(delivery_capacity)
         self.is_process_pool = isinstance(executor, ProcessPoolExecutor)
+        # Background tasks that finish dependency teardown for sync calls
+        # whose worker thread outlived the result (typically a timeout).
+        # Each entry owns exactly one dependency context close.
+        self._lingering_dependency_closures: set[asyncio.Task[None]] = set()
 
     async def callback(  # noqa: C901, PLR0912
         self,
@@ -277,6 +281,9 @@ class Receiver:
         returned = None
         found_exception: BaseException | None = None
         signature = None
+        # Handle to the underlying executor call for a sync task. It stays
+        # None for async tasks and for submissions without a tracked pool.
+        sync_pool_future: Any = None
         if message.task_name not in self.known_tasks:
             self._prepare_task(message.task_name, target)
         if self.validate_params:
@@ -321,33 +328,20 @@ class Receiver:
             # We update kwargs with kwargs from network.
             kwargs.update(message.kwargs)
             is_coroutine = True
+            # The asyncio wrapper awaited below can be cancelled by a
+            # timeout while the worker thread keeps running; sync_pool_future
+            # is the pool future that reflects the real function lifetime.
             # If the function is a coroutine, we await it.
             if check_coroutine_func(target):
                 target_future = target(*message.args, **kwargs)
             else:
                 is_coroutine = False
-                if self.is_process_pool:
-                    # For ProcessPoolExecutor, we can't use ctx.run because it contains
-                    # a reference to contextvars.Context which cannot be pickled.
-                    # Instead, we call the target function directly in the executor.
-                    # Each worker process starts with its own context, so we don't need
-                    # to preserve the parent context.
-                    target_future = loop.run_in_executor(
-                        self.executor,
-                        _execute_sync_task_in_executor,
-                        target,
-                        tuple(message.args),
-                        kwargs,
-                    )
-                else:
-                    # For ThreadPoolExecutor, we can use ctx.run with functools.partial
-                    ctx = contextvars.copy_context()
-                    func = functools.partial(target, *message.args, **kwargs)
-                    target_future = loop.run_in_executor(
-                        self.executor,
-                        ctx.run,
-                        func,
-                    )
+                target_future, sync_pool_future = self._submit_sync_task(
+                    loop=loop,
+                    target=target,
+                    message=message,
+                    kwargs=kwargs,
+                )
             timeout = message.labels.get("timeout")
             if timeout is not None:
                 if not is_coroutine:
@@ -377,14 +371,27 @@ class Receiver:
         # Stop the timer.
         execution_time = time() - start_time
         if dep_ctx:
-            args = (None, None, None)
-            if found_exception and self.propagate_exceptions:
-                args = (  # type: ignore
-                    type(found_exception),
-                    found_exception,
-                    found_exception.__traceback__,
-                )
-            await dep_ctx.close(*args)
+            if self._sync_call_still_running(sync_pool_future):
+                # The result has already been decided (a timeout is the
+                # common case), but the synchronous function is still
+                # executing inside its worker thread and may still be
+                # using borrowed dependencies (e.g. a database
+                # connection). Closing the context now would return the
+                # borrow to a pool while the call is live, letting a later
+                # task reuse the same resource. Keep the exclusive borrow
+                # until the thread actually finishes, then close the
+                # context exactly once in the background. The result
+                # assembled below stays the one already published.
+                self._defer_dependency_close(dep_ctx, sync_pool_future)
+            else:
+                args = (None, None, None)
+                if found_exception and self.propagate_exceptions:
+                    args = (  # type: ignore
+                        type(found_exception),
+                        found_exception,
+                        found_exception.__traceback__,
+                    )
+                await dep_ctx.close(*args)
 
         # Assemble result.
         result: TaskiqResult[Any] = TaskiqResult(
@@ -408,6 +415,125 @@ class Receiver:
                     )
 
         return result
+
+    def _submit_sync_task(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        target: Callable[..., Any],
+        message: TaskiqMessage,
+        kwargs: dict[str, Any],
+    ) -> tuple[asyncio.Future[Any], Any]:
+        """
+        Submit a synchronous task to the executor.
+
+        Returns the awaitable bound to the running loop and the underlying
+        ``concurrent.futures.Future`` when the Receiver owns the executor.
+        The asyncio wrapper may be cancelled by a timeout while the worker
+        thread keeps running, so the pool future is the handle that reflects
+        the real lifetime of the function.
+
+        :param loop: current event loop.
+        :param target: function to execute.
+        :param message: received task message.
+        :param kwargs: resolved keyword arguments.
+        :return: asyncio awaitable and optional pool future.
+        """
+        if self.executor is None:
+            # Without an explicit executor the loop's default thread pool is
+            # used; there is no pool-future handle to track the thread.
+            return (
+                loop.run_in_executor(
+                    None,
+                    _execute_sync_task_in_executor,
+                    target,
+                    tuple(message.args),
+                    kwargs,
+                ),
+                None,
+            )
+        if self.is_process_pool:
+            # For ProcessPoolExecutor, we can't use ctx.run because it contains
+            # a reference to contextvars.Context which cannot be pickled.
+            # Instead, we call the target function directly in the executor.
+            # Each worker process starts with its own context, so we don't need
+            # to preserve the parent context.
+            pool_future = self.executor.submit(
+                _execute_sync_task_in_executor,
+                target,
+                tuple(message.args),
+                kwargs,
+            )
+        else:
+            # For ThreadPoolExecutor, we can use ctx.run with functools.partial
+            ctx = contextvars.copy_context()
+            func = functools.partial(target, *message.args, **kwargs)
+            pool_future = self.executor.submit(ctx.run, func)
+        return asyncio.wrap_future(pool_future), pool_future
+
+    @staticmethod
+    def _sync_call_still_running(pool_future: Any) -> bool:
+        """Return whether the submitted sync call has not finished yet."""
+        return pool_future is not None and not pool_future.done()
+
+    def _defer_dependency_close(
+        self,
+        dep_ctx: Any,
+        pool_future: Any,
+    ) -> None:
+        """
+        Close a dependency context after an outliving sync call completes.
+
+        The closure runs in a tracked background task so the timeout result
+        can be returned and published without waiting for the stuck thread.
+        """
+        closure = asyncio.create_task(
+            self._close_dependencies_after_sync_work(dep_ctx, pool_future),
+        )
+        self._lingering_dependency_closures.add(closure)
+        closure.add_done_callback(self._lingering_dependency_closures.discard)
+
+    async def _close_dependencies_after_sync_work(
+        self,
+        dep_ctx: Any,
+        pool_future: Any,
+    ) -> None:
+        """Wait for the real sync call to finish, then tear down dependencies."""
+        close_args: tuple[Any, ...] = (None, None, None)
+        try:
+            await asyncio.wrap_future(pool_future)
+        except BaseException as exc:
+            # The late worker completion may carry a driver error. It must not
+            # replace the already published timeout result, but dependency
+            # teardown gets the real outcome so borrows can react to failure.
+            logger.debug(
+                "Outliving synchronous task finished with an error "
+                "before its dependency context was closed.",
+                exc_info=exc,
+            )
+            if self.propagate_exceptions:
+                close_args = (type(exc), exc, exc.__traceback__)
+        try:
+            await dep_ctx.close(*close_args)
+        except BaseException:
+            logger.exception(
+                "Error while closing dependencies of a synchronous task "
+                "whose execution outlived its timeout.",
+            )
+
+    async def _wait_for_lingering_dependency_closures(self) -> None:
+        """
+        Wait for deferred dependency teardowns to finish.
+
+        Used during worker shutdown so resources still borrowed by sync calls
+        that outlived their timeout are released before the worker stops its
+        connection pools.
+        """
+        if not self._lingering_dependency_closures:
+            return
+        await asyncio.wait(
+            set(self._lingering_dependency_closures),
+            timeout=self.wait_tasks_timeout,
+        )
 
     async def listen(self, finish_event: asyncio.Event) -> None:  # pragma: no cover
         """
@@ -433,6 +559,7 @@ class Receiver:
             finally:
                 with anyio.CancelScope(shield=True):
                     await self._discard_queued_messages(queue)
+                    await self._wait_for_lingering_dependency_closures()
         except BaseException:
             if self._listen_error is not None:
                 error = self._listen_error
@@ -669,6 +796,10 @@ class Receiver:
                         )
                         await asyncio.wait(tasks, timeout=self.wait_tasks_timeout)
                         logger.info("No more tasks to wait for. Shutting down.")
+                    # Sync calls that outlived their timeout still own their
+                    # dependency borrows; finish their deferred teardowns so
+                    # connection pools are not stopped while in use.
+                    await self._wait_for_lingering_dependency_closures()
                     break
                 execution_semaphore = self.sem
                 owns_execution_slot = execution_semaphore is not None
