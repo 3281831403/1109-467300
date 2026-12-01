@@ -1,0 +1,88 @@
+{
+  "monday": {
+    "old_signed": {
+      "fst": 20,
+      "jit": {
+        "0900": 8,
+        "1200": 8
+      }
+    },
+    "evidence_assignment": {
+      "Q": "0900",
+      "P": "1200"
+    },
+    "candidate_explanations": [
+      {
+        "assignment": {
+          "Q": "0900",
+          "P": "0900"
+        },
+        "loads": {
+          "0900": 11
+        },
+        "feasible": false
+      },
+      {
+        "assignment": {
+          "Q": "0900",
+          "P": "1200"
+        },
+        "loads": {
+          "0900": 5,
+          "1200": 6
+        },
+        "feasible": true
+      }
+    ],
+    "new_base": {
+      "remaining": {
+        "0900": 3,
+        "1200": 2
+      },
+      "pending": 4,
+      "overages": []
+    },
+    "new_stress_12_to_4": {
+      "remaining": {
+        "0900": 3,
+        "1200": -2
+      },
+      "pending_derived": 8,
+      "overages": [
+        {
+          "slot": "1200",
+          "over": 2
+        }
+      ]
+    }
+  },
+  "tuesday_untouched": {
+    "old": {
+      "fst": 12,
+      "jit": {
+        "0900": 4,
+        "1200": 8
+      }
+    },
+    "new": {
+      "0900": 4,
+      "1200": 8
+    }
+  },
+  "stupidedi": {
+    "gem_root": "/Users/guo/Documents/GSB/1109/batches/personal-next6-20261202/control/questions/GSB1109-PERSONAL-59339/workspace",
+    "ss862_definition": "lib/stupidedi/transaction_sets/004010/standards/SS862.rb",
+    "fst_segment_def": "lib/stupidedi/versions/004010/segment_defs/FST.rb",
+    "jit_segment_def": "lib/stupidedi/versions/004010/segment_defs/JIT.rb",
+    "fst_schema_position": 80,
+    "jit_schema_position": 110,
+    "fst01": "E380 Quantity",
+    "fst04": "E373 Date",
+    "jit01": "E380 Quantity",
+    "jit02": "E337 Time",
+    "parsed_daily_totals": {
+      "old_monday_fst01": "20",
+      "new_monday_fst01": "15"
+    }
+  }
+}

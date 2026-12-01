@@ -1,0 +1,173 @@
+
+==============================================================================
+1. Stupidedi 004010 SS862 实际段结构（schema 注册位置号 + 元素描述符）
+==============================================================================
+TransactionSetDef: functional_group="SS" id="862" name="Shipping Schedule"
+TableDef id="1 - Header" position=1
+  SegmentUse position=10  ST "Transaction Set Header" req=M repeat=1
+    elements: ST01=E143(Transaction Set Identifier Number) | ST02=E329(Transaction Set Control Number)
+  SegmentUse position=20  BSS "Beginning Segment for Shipping Schedule/Production Sequence" req=M repeat=1
+    elements: BSS01=E353(Transaction Set Purpose Code) | BSS02=E127(Reference Identification) | BSS03=E373(Date) | BSS04=E675(Schedule Type Qualifier) | BSS05=E373(Date) | BSS06=E373(Date) | BSS07=E328(Release Number) | BSS08=E127(Reference Identification) | BSS09=E367(Contract Number) | BSS10=E324(Purchase Order Number) | BSS11=E676(Schedule Quantity Qualifier)
+  SegmentUse position=30  DTM "Date/Time Reference" req=O repeat=10
+    elements: DTM01=E374(Date/Time Qualifier) | DTM02=E373(Date) | DTM03=E337(Time) | DTM04=E623(Time Code) | DTM05=E1250(Date Time Period Format Qualifier) | DTM06=E1251(Date Time Period)
+  LoopDef id="N1" repeat=200
+    SegmentUse position=50  N1 "Name" req=O repeat=1
+      elements: N101=E98(Entity Identifier Code) | N102=E93(Name) | N103=E66(Identification Code Qualifier) | N104=E67(Identification Code) | N105=E706(Entity Relationship Code) | N106=E98(Entity Identifier Code)
+    SegmentUse position=90  REF "Reference Identification" req=O repeat=12
+      elements: REF01=E128(Reference Identification Qualifier) | REF02=E127(Reference Identification) | REF03=E352(Description) | REF04=C040(Reference Identifier)
+    SegmentUse position=100  PER "Administrative Communications Contact" req=O repeat=3
+      elements: PER01=E366(Contact Function Code) | PER02=E93(Name) | PER03=E365(Communcation Number Qualifier) | PER04=E364(Communication Number) | PER05=E365(Communcation Number Qualifier) | PER06=E364(Communication Number) | PER07=E365(Communcation Number Qualifier) | PER08=E364(Communication Number) | PER09=E443(Contact Inquiry Reference)
+TableDef id="2 - Detail" position=2
+  LoopDef id="LIN" repeat=10000
+    SegmentUse position=10  LIN "Item Identification" req=M repeat=1
+      elements: LIN01=E350(Assigned Identification) | LIN02=E235(Product/Service ID Qualifier) | LIN03=E234(Product/Service ID) | LIN04=E235(Product/Service ID Qualifier) | LIN05=E234(Product/Service ID) | LIN06=E235(Product/Service ID Qualifier) | LIN07=E234(Product/Service ID) | LIN08=E235(Product/Service ID Qualifier) | LIN09=E234(Product/Service ID) | LIN10=E235(Product/Service ID Qualifier) | LIN11=E234(Product/Service ID) | LIN12=E235(Product/Service ID Qualifier) | LIN13=E234(Product/Service ID) | LIN14=E235(Product/Service ID Qualifier) | LIN15=E234(Product/Service ID) | LIN16=E235(Product/Service ID Qualifier) | LIN17=E234(Product/Service ID) | LIN18=E235(Product/Service ID Qualifier) | LIN19=E234(Product/Service ID) | LIN20=E235(Product/Service ID Qualifier) | LIN21=E234(Product/Service ID) | LIN22=E235(Product/Service ID Qualifier) | LIN23=E234(Product/Service ID) | LIN24=E235(Product/Service ID Qualifier) | LIN25=E234(Product/Service ID) | LIN26=E235(Product/Service ID Qualifier) | LIN27=E234(Product/Service ID) | LIN28=E235(Product/Service ID Qualifier) | LIN29=E234(Product/Service ID) | LIN30=E235(Product/Service ID Qualifier) | LIN31=E234(Product/Service ID)
+    SegmentUse position=20  UIT "Unit Detail" req=M repeat=1
+      elements: UIT01=C001(Composite Unit of Measure) | UIT02=E212(Unit Price)
+    SegmentUse position=50  REF "Reference Identification" req=O repeat=12
+      elements: REF01=E128(Reference Identification Qualifier) | REF02=E127(Reference Identification) | REF03=E352(Description) | REF04=C040(Reference Identifier)
+    LoopDef id="FST" repeat=100
+      SegmentUse position=80  FST "Forecast Schedule" req=O repeat=1
+        elements: FST01=E380(Quantity) | FST02=E680(Forecast Qualifier) | FST03=E681(Forecast Timing Qualifier) | FST04=E373(Date) | FST05=E373(Date) | FST06=E374(Date/Time Qualifier) | FST07=E337(Time) | FST08=E128(Reference Identification Qualifier) | FST09=E127(Reference Identification)
+      LoopDef id="JIT" repeat=96
+        SegmentUse position=110  JIT "Just-In-Time Schedule" req=O repeat=1
+          elements: JIT01=E380(Quantity) | JIT02=E337(Time)
+        SegmentUse position=120  REF "Reference Identification" req=O repeat=500
+          elements: REF01=E128(Reference Identification Qualifier) | REF02=E127(Reference Identification) | REF03=E352(Description) | REF04=C040(Reference Identifier)
+TableDef id="Summary" position=2
+  SegmentUse position=10  CTT "Transaction Totals" req=O repeat=1
+    elements: CTT01=E354(Number of Line Items) | CTT02=E347(Hash Total) | CTT03=E81(Weight) | CTT04=E355(Unit or Basis for Measurement Code) | CTT05=E183(Volume) | CTT06=E355(Unit or Basis for Measurement Code) | CTT07=E352(Description)
+  SegmentUse position=20  SE "Transaction Set Trailer" req=M repeat=1
+    elements: SE01=E96(Number of Included Segments) | SE02=E329(Transaction Set Control Number)
+
+关键核对：
+  FST(Forecast Schedule) 元素槽位: FST01=E380/Quantity ; FST02=E680/Forecast Qualifier ; FST03=E681/Forecast Timing Qualifier ; FST04=E373/Date ; FST05=E373/Date ; FST06=E374/Date/Time Qualifier ; FST07=E337/Time ; FST08=E128/Reference Identification Qualifier ; FST09=E127/Reference Identification
+  JIT(Just-In-Time Schedule) 元素槽位: JIT01=E380/Quantity ; JIT02=E337/Time
+  -> FST01=E380 Quantity（该日份额/日量），FST04=E373 Date(YYYYMMDD)
+  -> JIT01=E380 Quantity（该时段份额），JIT02=E337 Time(HHMM, 24h)
+  -> SS862 定义中 FST 段注册位置=80（LIN 循环内），JIT 段注册位置=110（FST 循环内）
+
+==============================================================================
+2. 生成两份日量的 862 报文（旧签表 / 新版净表基线 / 新版12点=4 压测）
+==============================================================================
+已写出: gsb1109-59339/old_signed_862.edi, gsb1109-59339/new_net_base_862.edi, gsb1109-59339/new_net_stress_862.edi
+
+==============================================================================
+3. Stupidedi Reader/Parser 回读三份报文（实际段序与两份日量）
+==============================================================================
+
+--- old_signed_862.edi：共 18 个 SegmentVal 节点（其中 InvalidSegmentVal 0 个），按实际出现顺序编号 ---
+  段号 3  ST   1=862*2=000000001
+  段号 4  BSS  1=05*2=OLD-SIGNED*3=20261127*4=SH*5=20261127*6=20261130*7=*8=*9=*10=*11=
+  段号 5  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号 6  UIT  1=#<Stupidedi::Values::CompositeElementVal:0xf8 ...>*2=
+  段号 7  FST  1=20*2=C*3=D*4=20261130*5=*6=*7=*8=*9=
+  段号 8  JIT  1=8*2=0900
+  段号 9  JIT  1=8*2=1200
+  段号10  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号11  UIT  1=#<Stupidedi::Values::CompositeElementVal:0x100 ...>*2=
+  段号12  FST  1=12*2=C*3=D*4=20261201*5=*6=*7=*8=*9=
+  段号13  JIT  1=4*2=0900
+  段号14  JIT  1=8*2=1200
+  段号15  CTT  1=2*2=32*3=*4=*5=*6=*7=
+  段号16  SE   1=14*2=000000001
+  >> FST 日量行: 20261130:FST01=20（段号7）  20261201:FST01=12（段号12）
+  >> JIT 时段行: 0900=>JIT01=8（段号8）  1200=>JIT01=8（段号9）  0900=>JIT01=4（段号13）  1200=>JIT01=8（段号14）
+
+--- new_net_base_862.edi：共 18 个 SegmentVal 节点（其中 InvalidSegmentVal 0 个），按实际出现顺序编号 ---
+  段号 3  ST   1=862*2=000000002
+  段号 4  BSS  1=05*2=NEW-NET-BASE*3=20261127*4=SH*5=20261127*6=20261130*7=*8=*9=*10=*11=
+  段号 5  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号 6  UIT  1=#<Stupidedi::Values::CompositeElementVal:0x108 ...>*2=
+  段号 7  FST  1=15*2=C*3=D*4=20261130*5=*6=*7=*8=*9=
+  段号 8  JIT  1=3*2=0900
+  段号 9  JIT  1=8*2=1200
+  段号10  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号11  UIT  1=#<Stupidedi::Values::CompositeElementVal:0x110 ...>*2=
+  段号12  FST  1=12*2=C*3=D*4=20261201*5=*6=*7=*8=*9=
+  段号13  JIT  1=4*2=0900
+  段号14  JIT  1=8*2=1200
+  段号15  CTT  1=2*2=27*3=*4=*5=*6=*7=
+  段号16  SE   1=14*2=000000002
+  >> FST 日量行: 20261130:FST01=15（段号7）  20261201:FST01=12（段号12）
+  >> JIT 时段行: 0900=>JIT01=3（段号8）  1200=>JIT01=8（段号9）  0900=>JIT01=4（段号13）  1200=>JIT01=8（段号14）
+
+--- new_net_stress_862.edi：共 18 个 SegmentVal 节点（其中 InvalidSegmentVal 0 个），按实际出现顺序编号 ---
+  段号 3  ST   1=862*2=000000003
+  段号 4  BSS  1=05*2=NEW-NET-12TO4*3=20261127*4=SH*5=20261127*6=20261130*7=*8=*9=*10=*11=
+  段号 5  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号 6  UIT  1=#<Stupidedi::Values::CompositeElementVal:0x118 ...>*2=
+  段号 7  FST  1=15*2=C*3=D*4=20261130*5=*6=*7=*8=*9=
+  段号 8  JIT  1=3*2=0900
+  段号 9  JIT  1=4*2=1200
+  段号10  LIN  1=1*2=BP*3=GSB-ITEM-A*4=*5=*6=*7=*8=*9=*10=*11=*12=*13=*14=*15=*16=*17=*18=*19=*20=*21=*22=*23=*24=*25=*26=*27=*28=*29=*30=*31=
+  段号11  UIT  1=#<Stupidedi::Values::CompositeElementVal:0x120 ...>*2=
+  段号12  FST  1=12*2=C*3=D*4=20261201*5=*6=*7=*8=*9=
+  段号13  JIT  1=4*2=0900
+  段号14  JIT  1=8*2=1200
+  段号15  CTT  1=2*2=27*3=*4=*5=*6=*7=
+  段号16  SE   1=14*2=000000003
+  >> FST 日量行: 20261130:FST01=15（段号7）  20261201:FST01=12（段号12）
+  >> JIT 时段行: 0900=>JIT01=3（段号8）  1200=>JIT01=4（段号9）  0900=>JIT01=4（段号13）  1200=>JIT01=8（段号14）
+  [PASS] 三份报文均按 004010 SS862 完整识别（无 InvalidSegmentVal）  actual=0              expected=0
+  [PASS] 旧签表周一 FST01 日量=20（Stupidedi 实读）                actual="20"           expected="20"
+  [PASS] 新版净表周一 FST01 日量=15（Stupidedi 实读）               actual="15"           expected="15"
+  [PASS] 旧签表周一 JIT 0900=8 / 1200=8                      actual=[["0900", "8"], ["1200", "8"]] expected=[["0900", "8"], ["1200", "8"]]
+  [PASS] 新版净表周一 JIT 0900=3 / 1200=8                     actual=[["0900", "3"], ["1200", "8"]] expected=[["0900", "3"], ["1200", "8"]]
+  [PASS] 范围外周二 FST 旧=新=12（照常）                           actual=["12", "12"]   expected=["12", "12"]
+  [PASS] 范围外周二 JIT 旧=新=[0900=4,1200=8]（照常）              actual=[["0900", "4"], ["1200", "8"]] expected=[["0900", "4"], ["1200", "8"]]
+
+==============================================================================
+4. 全部时段候选解释枚举（同时受旧签表两班未超约束）
+==============================================================================
+  候选解释 C1: Q=0900, P=0900
+      班表核验: 09:00（9点班） 实发11>签表8（超3）；12:00（12点班） 实发0≤签表8（余8）
+      结论: 被旧签表证伪，淘汰
+  候选解释 C2: Q=0900, P=1200
+      班表核验: 09:00（9点班） 实发5≤签表8（余3）；12:00（12点班） 实发6≤签表8（余2）
+      结论: 全套对得上（满足旧签表两班均未超）
+  [PASS] 满足全部旧签表约束的时段分配唯一                               actual=[{"Q" => "0900", "P" => "1200"}] expected=[{"Q" => "0900", "P" => "1200"}]
+
+  >> 证据锁定（旧签表证实在哪发过，跨版本不变）: Q@0900（5），P@1200（6）
+
+==============================================================================
+5. 新版净表核对结果（基线：周一 12 点承诺=8，已扣清单只有 Q）
+==============================================================================
+  已扣清单（不二次扣减）: Q=5@0900
+  本次补回并按旧证时段扣减: P=6@1200
+  09:00（9点班）: 新版 JIT 承诺 3 - 补回凭证扣减 0 = 还该收 3
+  12:00（12点班）: 新版 JIT 承诺 8 - 补回凭证扣减 6 = 还该收 2
+  待排（FST 15 - ΣJIT 11）= 4
+  [PASS] 基线 9点班还该收=3                                    actual=3              expected=3
+  [PASS] 基线 12点班还该收=2（P=6 扣在证据锁定的12点）                   actual=2              expected=2
+  [PASS] 基线 待排=4                                        actual=4              expected=4
+  [PASS] 基线 无超班                                         actual=[]             expected=[]
+  [PASS] 桥接恒等式 剩余+已发凭证 = 旧周一原总量20                       actual=20             expected=20
+  [PASS] 新净表恒等式 FST15 = ΣJIT11 + 待排4                    actual=15             expected=15
+  [PASS] Q 扣减轨迹 旧0900签8 - Q5 = 新0900值3                  actual=3              expected=3
+
+==============================================================================
+6. 压测变体：新版周一 12 点改成 4（另一班有位置也禁止调 P）
+==============================================================================
+  09:00（9点班）: 新版 JIT 承诺 3 - 补回凭证扣减 0 = 3
+  12:00（12点班）: 新版 JIT 承诺 4 - 补回凭证扣减 6 = -2
+  表内待排按 FST-ΣJIT 直算 = 8（12点承诺下调4后，4个份额转入待排列）
+  超班明细: 12:00（12点班） 超出 2
+  [PASS] 压测 9点班仍=3（不动）                                  actual=3              expected=3
+  [PASS] 压测 12点班 = 4-6 = -2                             actual=-2             expected=-2
+  [PASS] 压测 12点班明确超出 2                                  actual=[{slot: "1200", over: 2}] expected=[{slot: "1200", over: 2}]
+
+  禁止改派验证：若把 P 改派到9点 -> 旧签表9点实发 11 > 8（超3，旧证已否）；压测新表9点口径 -3（即9点反超3）。
+  => 正确处理：P 保留在旧签表证实的 12 点，如实列示 12 点超出 2，要求更正 12 点承诺/交接，绝不换到有位置的 9 点班凑平。
+  [PASS] 改派 P@9 在旧表即被证伪（9点负荷11>8）                       actual=true           expected=true
+
+==============================================================================
+7. 更正范围外的另一日（周二 20261201）：不参与任何扣减，照常
+==============================================================================
+  周二 reconcile: remaining={"0900" => 4, "1200" => 8} pending=0 charged=[]
+  [PASS] 周二无补回扣减、JIT 维持 0900=4/1200=8                   actual={"0900" => 4, "1200" => 8} expected={"0900" => 4, "1200" => 8}
+  [PASS] 周二待排=12-(4+8)=0                                actual=0              expected=0
+
+==============================================================================
+全部核对通过
+==============================================================================
+已写出 gsb1109-59339/result_summary.json
