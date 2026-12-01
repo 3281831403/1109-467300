@@ -1,6 +1,12 @@
 module HTTPX
   module Plugins
     module PushPromise
+      interface _PushPromiseOptions
+        def push_promise_headers: () -> Array[String]
+      end
+
+      def self.extra_options: (Options) -> (Options & _PushPromiseOptions)
+
       module ResponseMethods
         @__pushed: bool?
 
@@ -9,12 +15,23 @@ module HTTPX
       end
 
       module InstanceMethods
-        @promise_headers: Hash[::HTTP2::Stream, Request]?
+        @promised_requests: Hash[::HTTP2::Stream, Request]?
+        @promise_request_orders: Hash[Request, Integer]?
+        @promise_order_counter: Integer?
         private
 
-        def promise_headers: () -> Hash[::HTTP2::Stream, Request]
+        def promised_requests: () -> Hash[::HTTP2::Stream, Request]
+        def promise_request_orders: () -> Hash[Request, Integer]
+        def promise_order_counter: () -> Integer
+        def on_promise: (Connection::HTTP2, ::HTTP2::Stream) -> void
         def __on_promise_request: (Connection::HTTP2, ::HTTP2::Stream, headers_input) -> void
         def __on_promise_response: (Connection::HTTP2, ::HTTP2::Stream, headers_input) -> void
+        def __on_promise_close: (Connection::HTTP2, ::HTTP2::Stream, Symbol | nil) -> void
+        def __find_pending_request: (Connection::HTTP2, Headers) -> Request?
+        def __promise_matches_request?: (Request, Headers, String) -> boolish
+        def __index_pending_orders: (Connection::HTTP2) -> void
+        def __header_presence: (Headers, String) -> Symbol | String
+        def __requeue_pending_request: (Connection::HTTP2, Request) -> void
       end
     end
 
