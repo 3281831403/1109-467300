@@ -30,6 +30,23 @@ Data trace
 .. autoclass:: segyio.trace.RefTrace()
     :special-members: __getitem__, __setitem__, __len__, __contains__, __iter__
 
+Borrowed read-only traces
+-------------------------
+.. autoclass:: segyio.borrow.BorrowedTrace()
+    :special-members: __getitem__, __len__, __contains__, __iter__
+
+.. autoclass:: segyio.borrow.TraceBorrowWorkspace()
+    :members: borrow, try_borrow, request, release, free, busy, waiters
+
+.. autoclass:: segyio.borrow.BorrowRequest()
+    :members: wait, cancel, done, cancelled, exception
+
+.. autoexception:: segyio.borrow.TraceBusyError
+
+.. autoexception:: segyio.borrow.TraceBorrowTimeout
+
+.. autoexception:: segyio.borrow.TraceBorrowCancelled
+
 Trace header and attributes
 ---------------------------
 .. autoclass:: segyio.trace.Header()

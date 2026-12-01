@@ -93,6 +93,29 @@ from . import su
 from .open import open, open_with, open_from_memory
 from .create import create, create_with
 from .segy import SegyFile, spec
+from .borrow import (
+    BorrowedTrace,
+    TraceBorrowWorkspace,
+    BorrowRequest,
+    TraceBusyError,
+    BusyError,
+    BorrowBusyError,
+    TraceWorkspaceBusyError,
+    WorkspaceBusyError,
+    NoFreeTraceSlot,
+    NoFreeSlot,
+    SlotBusyError,
+    TraceBorrowTimeout,
+    BorrowTimeout,
+    BorrowTimedOut,
+    TraceBorrowTimedOut,
+    TraceBorrowCancelled,
+    BorrowCancelled,
+    BorrowCancelledError,
+    CancelledBorrow,
+    CancelledBorrowError,
+    BorrowCancellation,
+)
 from .tools import dt, sample_indexes, create_text_header, native
 from .tools import collect, cube
 

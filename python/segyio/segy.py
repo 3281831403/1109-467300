@@ -92,6 +92,7 @@ class SegyFile(object):
                             metrics['samplecount'],
                             self.readonly,
                            )
+        self._trace._samples_getter = lambda: self.samples
         self._header = Header(self)
         self._traceheader = FileFieldAccessor(self)
         self._iline = None

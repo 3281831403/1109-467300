@@ -15,6 +15,8 @@ import numpy as np
 from .line import HeaderLine
 from .field import Field, HeaderFieldAccessor
 from .utils import castarray
+from .borrow import BorrowedTrace, TraceBorrowWorkspace, _BorrowAccessor
+from .borrow import TraceBusyError, TraceBorrowTimeout, TraceBorrowCancelled
 
 class Sequence(Sequence):
 
@@ -108,6 +110,100 @@ class Trace(Sequence):
         self.dtype = dtype
         self.shape = samples
         self.readonly = readonly
+        self._borrow = None
+        self._samples_getter = None
+
+    @property
+    def borrow(self):
+        """
+        Explicit read-only borrowing with a fixed two-trace workspace
+
+        Returns a callable accessor. Calling it with a trace number borrows
+        that trace into one of two fixed buffers and returns a read-only
+        :class:`numpy.ndarray` view of the buffer.  Views sliced from the
+        returned array remain valid, and keep the buffer reserved, after the
+        full array has been returned.
+
+        The regular ``trace[i]`` interface is unchanged; it still allocates a
+        fresh array on every read.
+
+        Examples
+        --------
+        Borrow a trace, hand a slice to another consumer, then return the
+        full array:
+
+        >>> with f.trace.borrow(10) as tr:
+        ...     consumer.put(tr[::2])
+        ...     consumer.put(tr[::-1])
+
+        Borrow again. A busy workspace is reported explicitly; pass
+        ``wait=True`` or a timeout to wait for a slot:
+
+        >>> try:
+        ...     tr = f.trace.borrow(0)
+        ... except segyio.TraceBusyError:
+        ...     pass
+        >>> tr = f.trace.borrow(0, wait=True)
+        >>> tr = f.trace.borrow(0, timeout=1.0)
+
+        Create a cancellable request:
+
+        >>> request = f.trace.borrow.request(0)
+        >>> request.cancel()
+
+        Notes
+        -----
+        .. versionadded:: 2.0
+        """
+        if self._borrow is None:
+            self._borrow = TraceBorrowWorkspace(
+                self.segyfd,
+                self.dtype,
+                self.shape,
+                len(self),
+                samples=self._sample_labels,
+                capacity=2,
+            )
+        return _BorrowAccessor(self._borrow)
+
+    # Common alternative spellings for the same explicit borrowing entry.
+    borrow_trace = borrow
+    borrowed = borrow
+    acquire = borrow
+    lease = borrow
+
+    @property
+    def borrow_workspace(self):
+        """The fixed two-slot workspace used by :attr:`borrow`."""
+        # Touch the property to make sure the workspace exists.
+        self.borrow
+        return self._borrow
+
+    def _sample_labels(self):
+        # Trace does not own the sample axis. The workspace asks for it lazily
+        # so that files and tests that mutate f.samples keep seeing the current
+        # labels.
+        getter = self._samples_getter
+        if getter is not None:
+            return getter()
+        return getattr(self, "_samples", None)
+
+    @property
+    def samples(self):
+        """Sample labels associated with borrowed traces
+
+        Returns index labels when no sample axis has been attached. Otherwise
+        the labels follow ``SegyFile.samples``.
+        """
+        labels = self._sample_labels()
+        if labels is None:
+            return np.arange(self.shape)
+        return labels
+
+    @samples.setter
+    def samples(self, labels):
+        self._samples = labels
+        self._samples_getter = None
 
     def __getitem__(self, i):
         """trace[i] or trace[i, j]
@@ -170,6 +266,10 @@ class Trace(Sequence):
 
         Read only an interval in a trace:
         >>> trace[0, 5:10]
+
+        See also
+        --------
+        Trace.borrow : read-only traces backed by a fixed two-slot workspace
         """
 
         try:

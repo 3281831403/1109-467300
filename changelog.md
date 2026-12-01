@@ -5,6 +5,11 @@
 * Use ASCII-safe defaults for created text headers (#667)
 * Remove confusing line from default created text header (#667)
 * Better guard against malformed custom layouts
+* Added `f.trace.borrow[i]`, an explicit read-only trace borrowing interface
+  backed by a fixed two-trace workspace. Borrowed arrays, their zero-copy
+  slices and reversed views stay valid after the full array is returned;
+  independent copies do not keep a slot reserved. Waiting requests can be
+  cancelled, and a busy workspace raises `segyio.TraceBusyError` by default.
 
 # 1.9.15
 * Distribution of wheels for Python 3.15.

@@ -229,6 +229,28 @@ are available:
     >>> f.trace[:45:3]
     ```
 
+    For distributing trace data to other consumers without copying, use the
+    explicit borrow interface. It has a fixed workspace of two read-only trace
+    buffers. Returned arrays and any zero-copy slices (including reversed ones)
+    keep their buffer reserved; independent copies do not:
+
+    ```python
+    >>> tr = f.trace.borrow[10]
+    >>> consumer.put(tr[::2])         # zero-copy slice, keeps the slot busy
+    >>> tr.release()                  # full array is returned
+    >>> tr[::2]                       # still valid, slot still reserved
+    >>> f.trace.borrow.capacity
+    2
+    >>> try:
+    ...     other = f.trace.borrow[11]
+    ... except segyio.TraceBusyError:
+    ...     pass                      # busy is explicit
+    >>> f.trace.borrow(11, wait=True) # or wait for a slot
+    >>> request = f.trace.borrow.request(11)
+    >>> request.wait(timeout=1.0)
+    >>> request.cancel()              # only affects requests still waiting
+    ```
+
 * `header`
 
     With addressing behaviour similar to `trace`, accessing items yield header
