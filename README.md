@@ -251,6 +251,54 @@ xlsx.font(1,1).bold?
 xlsx.formula('A', 2)
 ```
 
+#### Hyperlink range audit
+
+A single `<hyperlink ref="A1:C3">` declaration applies to every cell in its
+range, including blank cells, and later declarations override earlier ones.
+`Roo::Excelx#hyperlink(row, col)` keeps the historical single-cell behavior:
+it returns the target of the last declaration in this sheet whose `r:id`
+resolves in the sheet's own relationship file.
+
+For auditing provenance and actual coverage, use `Roo::Excelx#hyperlink_audit`:
+
+```ruby
+audit = xlsx.hyperlink_audit('Sheet1')
+
+audit.declarations.each do |declaration|
+  # declaration.index   # 1-based original position in <hyperlinks>
+  # declaration.ref     # raw range, e.g. "A1:C3"
+  # declaration.rid     # relationship id, e.g. "rId1"
+  # declaration.target  # resolved URL/path, or nil when the rel is missing
+  # declaration.resolved?
+end
+
+# Net cells each declaration actually governs inside the window
+# (later resolvable declarations override earlier ones).
+window = audit.window('A1:D3')
+window.counts            # => {1 => 3, 2 => 4, 3 => 4, 4 => 0}
+window.coverage.first.covered   # => 3
+window.coverage.first.claimed   # => 9 (raw geometric overlap)
+
+# What actually links a cell and every declaration passing through it.
+audit.at('B2')                 # => effective HyperlinkDeclaration (#3)
+audit.declarations_at('B2')    # => [#1, #2, #3, ...] in document order
+audit.trace('B2')              # => {effective:, declarations:, coordinate:}
+
+# Expired relationships are listed at their original position and never
+# count as coverage; r:id values are never looked up in another worksheet.
+audit.broken_declarations
+```
+
+Coverage counts use rectangle geometry and coordinate compression, so a range
+spanning thousands of columns and rows is counted without expanding every
+coordinate into a Hash. A runnable scenario report and a CLI are included:
+
+```bash
+bundle exec ruby examples/hyperlink_audit_report.rb
+bundle exec ruby bin/roo-hyperlink-audit book.xlsx --sheet Sheet1 --window A1:D3
+bundle exec ruby bin/roo-hyperlink-audit book.xlsx --cell B2 --json
+```
+
 ### OpenOffice / LibreOffice Support
 
 Roo::OpenOffice has support for encrypted OpenOffice spreadsheets.

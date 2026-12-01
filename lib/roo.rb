@@ -11,6 +11,7 @@ module Roo
   autoload :LibreOffice,  'roo/libre_office'
   autoload :Excelx,       'roo/excelx'
   autoload :CSV,          'roo/csv'
+  autoload :HyperlinkAudit, 'roo/hyperlink_audit'
 
   TEMP_PREFIX = 'roo_'
 

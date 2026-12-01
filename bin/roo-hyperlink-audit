@@ -1,0 +1,88 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Command-line entry point for the Roo range-hyperlink audit.
+#
+#   bin/roo-hyperlink-audit BOOK.xlsx [--sheet NAME] [--window A1:D3]
+#                                    [--cell B2] [--json]
+#
+# With no --window/--cell it prints every declaration and the unresolved
+# relationships for the sheet. Run under the project bundle so nokogiri and
+# rubyzip are available:
+#
+#   BUNDLE_GEMFILE=.gsb/Gemfile bundle exec ruby bin/roo-hyperlink-audit test/files/hyperlink-audit.xlsx
+require 'optparse'
+require 'pathname'
+
+ROOT = Pathname.new(__dir__).join('..').expand_path
+$LOAD_PATH.unshift(ROOT.join('lib').to_s)
+
+require 'roo'
+
+options = { sheet: nil, window: nil, cell: nil, json: false }
+
+parser = OptionParser.new do |opts|
+  opts.banner = 'Usage: roo-hyperlink-audit BOOK.xlsx [options]'
+  opts.on('--sheet NAME', 'Worksheet name or index (default: first sheet)') do |value|
+    options[:sheet] = value.match?(/\A\d+\z/) ? value.to_i : value
+  end
+  opts.on('--window REF', 'Audit window, e.g. A1:D3') { |value| options[:window] = value }
+  opts.on('--cell REF', 'Show effective declaration and all passers for one cell, e.g. B2') do |value|
+    options[:cell] = value
+  end
+  opts.on('--json', 'Emit JSON instead of the text report') { options[:json] = true }
+  opts.on('-h', '--help', 'Show this help') { puts opts; exit 0 }
+end
+
+parser.parse!(ARGV)
+path = ARGV.first
+if path.nil? || !File.file?(path)
+  warn parser.banner
+  warn "error: workbook file not found: #{path.inspect}" unless path.nil?
+  exit 2
+end
+
+book = Roo::Excelx.new(path)
+audit = book.hyperlink_audit(options[:sheet])
+
+if options[:json]
+  payload = audit.report(options[:window])
+  if options[:cell]
+    trace = audit.trace(options[:cell])
+    payload[:cell_trace] = {
+      coordinate: trace[:coordinate],
+      effective: trace[:effective]&.to_h,
+      declarations: trace[:declarations].map(&:to_h)
+    }
+  end
+  require 'json'
+  puts JSON.pretty_generate(payload)
+else
+  puts "Workbook: #{path}"
+  puts "Sheets: #{book.sheets.inspect}"
+  if options[:cell]
+    trace = audit.trace(options[:cell])
+    effective = trace[:effective]
+    puts "Cell #{trace[:coordinate]} effective declaration: " \
+         "#{effective ? "##{effective.index} #{effective.ref} -> #{effective.target}" : 'none'}"
+    puts 'Declarations passing through:'
+    trace[:declarations].each do |declaration|
+      status = declaration.resolved? ? 'valid' : 'UNRESOLVED'
+      puts "  ##{declaration.index} #{declaration.ref} rId=#{declaration.rid} #{status} -> #{declaration.target.inspect}"
+    end
+  elsif options[:window]
+    puts audit.window(options[:window]).to_text
+  else
+    audit.declarations.each do |declaration|
+      status = declaration.resolved? ? 'resolved' : 'UNRESOLVED'
+      puts "##{declaration.index} #{declaration.ref.ljust(10)} rId=#{declaration.rid.to_s.ljust(6)} " \
+           "#{status.ljust(10)} -> #{declaration.target.inspect}"
+    end
+    unless audit.broken_declarations.empty?
+      puts "\nUnresolved relationships (original position, not coverage):"
+      audit.broken_declarations.each do |declaration|
+        puts "  ##{declaration.index} #{declaration.ref} rId=#{declaration.rid.inspect} in sheet #{audit.sheet_name.inspect}"
+      end
+    end
+  end
+end

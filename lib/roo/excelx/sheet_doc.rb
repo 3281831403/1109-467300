@@ -29,6 +29,17 @@ module Roo
         end
       end
 
+      # Returns every <hyperlink> declaration in document order as a
+      # HyperlinkDeclaration, including declarations whose r:id no longer
+      # resolves in this sheet's own relationship file.
+      def hyperlink_declarations(relationships)
+        @hyperlink_declarations ||= if @options[:no_hyperlinks]
+          []
+        else
+          extract_hyperlink_declarations(relationships)
+        end
+      end
+
       # Get the dimensions for the sheet.
       # This is the upper bound of cells that might
       # be parsed. (the document may be sparse so cell count is only upper bound)
@@ -185,6 +196,24 @@ module Roo
               hash[coord] = target_link
             end
           end
+        end
+      end
+
+      def extract_hyperlink_declarations(relationships)
+        hyperlink_elements = doc.xpath('/worksheet/hyperlinks/hyperlink')
+        hyperlink_elements.each_with_index.map do |hyperlink_element, index|
+          rid = hyperlink_element['id']
+          relationship = rid ? relationships[rid] : nil
+
+          Excelx::HyperlinkDeclaration.new(
+            index: index + 1,
+            ref: hyperlink_element['ref'],
+            rid: rid,
+            location: hyperlink_element['location'],
+            display: hyperlink_element['display'],
+            relationship: relationship,
+            resolve_error: relationship ? nil : 'relationship_not_found'
+          )
         end
       end
 

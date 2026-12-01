@@ -23,6 +23,10 @@ module Roo
     require 'roo/excelx/comments'
     require 'roo/excelx/sheet_doc'
     require 'roo/excelx/coordinate'
+    require 'roo/excelx/cell_range'
+    require 'roo/excelx/hyperlink_declaration'
+    require 'roo/excelx/hyperlink_window'
+    require 'roo/excelx/hyperlink_audit'
     require 'roo/excelx/format'
     require 'roo/excelx/images'
 
@@ -272,6 +276,26 @@ module Roo
     def hyperlink(row, col, sheet = nil)
       key = normalize(row, col)
       sheet_for(sheet).hyperlinks[key]
+    end
+
+    # Returns the HyperlinkAudit for a sheet, which keeps every range
+    # declaration with its original position, resolves relationships only
+    # within that sheet and reports effective coverage per window.
+    def hyperlink_audit(sheet = nil)
+      sheet_for(sheet).hyperlink_audit
+    end
+
+    # Returns the raw HyperlinkDeclaration records for a sheet in document
+    # order, including declarations whose relationship is missing.
+    def hyperlink_declarations(sheet = nil)
+      sheet_for(sheet).hyperlink_declarations
+    end
+
+    alias audit_hyperlinks hyperlink_audit
+
+    # Plain-data audit report for a sheet, optionally including one window.
+    def hyperlink_audit_report(window_reference = nil, sheet = nil)
+      hyperlink_audit(sheet).report(window_reference)
     end
 
     # returns the comment at (row/col)

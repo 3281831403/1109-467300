@@ -6,7 +6,7 @@ module Roo
 
       delegate [:styles, :workbook, :shared_strings, :rels_files, :sheet_files, :comments_files, :image_rels] => :@shared
 
-      attr_reader :images
+      attr_reader :images, :name
 
       def initialize(name, shared, sheet_index, options = {})
         @name = name
@@ -86,6 +86,14 @@ module Roo
 
       def hyperlinks
         @hyperlinks ||= @sheet.hyperlinks(@rels)
+      end
+
+      def hyperlink_declarations
+        @hyperlink_declarations ||= @sheet.hyperlink_declarations(@rels)
+      end
+
+      def hyperlink_audit
+        @hyperlink_audit ||= HyperlinkAudit.new(hyperlink_declarations, sheet_name: @name)
       end
 
       def comments
