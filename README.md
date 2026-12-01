@@ -514,6 +514,92 @@ For example:
     EDTF.parse('2004/..', strict: true)        #-> #<EDTF::Interval 2004/..>
 
 
+Almanac settlement
+------------------
+`EDTF::Almanac` settles the activation days recorded in EDTF almanac entries
+against a set of counting windows.  It answers one question: can the submitted
+counts all come from one almanac assignment?
+
+Read the records the way the books were written:
+
+* a concrete date (`2026-04-02`) happened on that day;
+* a bracketed set (`[2026-04-01,2026-04-04]`) is a *choice*: exactly one of
+  its days happened;
+* a braced list (`{2026-04-02,2026-04-03}`) is *inclusive*: every listed day
+  happened;
+* a real EDTF interval (`2026-04-01/2026-04-05`) is one *choice* over the
+  range as read, so it can replace a small bracketed list; a bracketed range
+  member (`[2026-04-01..2026-04-05]`) is the same kind of choice;
+* a braced range (`{2026-04-01..2026-04-05}`) makes every day of the range
+  happen.
+
+Two bracketed records with the same order number are copies of one original
+and must choose the same day.  The two records' choices are intersected, so a
+copy that allows only `1` or `4` narrows a `{1,4,5}` original to `{1,4}`.
+Different originals may fall on the same day; a window counts *distinct* days
+on which anything happened, not records.
+
+Windows are closed at both ends and are for counting only.  A choice is never
+forced inside a window: it may fall outside every window, on a fixed day, or
+on a day another order already uses, and then adds nothing to any count.  A
+window is a date or a closed range; a set cannot be a window.
+
+    almanac = EDTF::Almanac::Settlement.new(
+      records: [
+        { order: 'A-17', edtf: '{2026-04-02,2026-04-03}' },
+        { order: 'B-04', edtf: '[2026-04-01,2026-04-04,2026-04-05]' },
+        { order: 'B-04', edtf: '[2026-04-01,2026-04-04]' }
+      ],
+      windows: [
+        { name: 'first',  edtf: '2026-04-01/2026-04-03', expected: 3 },
+        { name: 'second', edtf: '2026-04-03/2026-04-05', expected: 2 }
+      ]
+    )
+
+    result = almanac.settle
+    result.consistent?    #-> false
+
+Either window alone is satisfiable: the first needs `2026-04-01` from order
+`B-04`, the second needs `2026-04-04`.  The same order cannot be in both, so
+the pair `3, 2` is rejected with an explanation naming the candidates, the
+windows and the counts that pin each other down.  Changing the second window
+to `1` makes the pair consistent; `B-04` then chooses `2026-04-01`.
+
+`settle` returns an object with `#consistent?`, `#solution` or `#explanation`,
+and `#to_h`/`#to_json`/`#to_s`.  A successful report lists the chosen day of
+every order, each window's expected count and the distinct days that make it
+up, with the orders that can be found on a repeated day.  `settle!` raises
+`EDTF::Almanac::Inconsistent` instead of returning a failure.
+
+Ranges are never expanded into one entry per day.  A closed range such as
+`1000-01-01/9999-12-31` stays a pair of interval bounds throughout the
+solver and in the report.
+
+The first version accepts concrete dates, sets of concrete dates, and closed
+ranges whose ends share one precision, all at day precision.  Open sets and
+qualified (uncertain, approximate, unspecified) dates are rejected.
+
+The same settlement is available from the command line:
+
+    $ edtf-settle almanac.json
+    $ edtf-settle almanac.json --expect 3,1 --json
+
+The JSON document has the same shape as the example above (`count` is accepted
+as another name for `expected`):
+
+    {
+      "records": [
+        { "order": "B-04", "edtf": "[2026-04-01,2026-04-04]", "source": "book 2" }
+      ],
+      "windows": [
+        { "name": "first", "edtf": "2026-04-01/2026-04-03", "expected": 3 }
+      ]
+    }
+
+The command exits `0` for a consistent settlement, `1` for an inconsistent
+one, and `2` for invalid input.
+
+
 Rails and ActiveSupport
 -----------------------
 EDTF-Ruby does not depend on ActiveSupport,

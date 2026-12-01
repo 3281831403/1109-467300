@@ -18,6 +18,9 @@ Gem::Specification.new do |s|
   s.required_ruby_version = '>= 3.3'
   s.add_dependency('racc', '~> 1.7')
 
+  s.bindir = 'exe'
+  s.executables = %w[edtf-settle]
+
   s.rdoc_options = %w{
     --line-numbers
     --title EDTF-Ruby
@@ -26,5 +29,6 @@ Gem::Specification.new do |s|
   }
   s.extra_rdoc_files = %w{README.md CHANGELOG.md UPGRADING.md LICENSE}
 
-  s.files = Dir['lib/**/*.{rb,y}'] + %w[LICENSE README.md CHANGELOG.md UPGRADING.md]
+  s.files = Dir['lib/**/*.{rb,y}'] + Dir['exe/*'] +
+    %w[LICENSE README.md CHANGELOG.md UPGRADING.md]
 end

@@ -88,3 +88,9 @@ module Kernel
     end
   end
 end
+
+module EDTF
+  # The settlement API is loaded on first use, so parsing alone does not
+  # pay for it and neither file has to require the other.
+  autoload :Almanac, 'edtf/almanac'
+end

@@ -1,6 +1,15 @@
 Changelog
 =========
 
+Unreleased
+----------
+* New `EDTF::Almanac`: settles bracketed choices and braced fixed days
+  against overlapping counting windows, reports the chosen day of every
+  order and each window's distinct-day count, and explains counts that
+  cannot come from one almanac.  Ranges stay interval-based; a closed range
+  of thousands of years is never expanded into days.
+* New `edtf-settle` command for local JSON settlement.
+
 5.0.0 (2026-11-15)
 ------------------
 EDTF-Ruby 5.0 switches from the EDTF draft syntax to ISO 8601-2;
