@@ -860,6 +860,33 @@ end
 
 As the method `call` might receive different user data from what it expects, you should avoid using the same protocol name as another strategy that uses different user data.
 
+#### Shift Handover Assignment Strategy
+
+When archive processes reconnect after a restart, Kafka assigns new member ids even though the processes keep running on the same stable workstations and their local caches are still on disk. `Kafka::HandoverAssignmentStrategy` is an opt-in strategy that keeps the standard per-member assignment shape but solves the handover as a minimum-cost complete assignment: every partition with a subscriber gets exactly one eligible member, each member respects its partition capacity, paired partitions that share a load-time local index stay on the same workstation, and the total number of bytes that must be re-read is minimized. Assigning a partition to a member on its previous workstation costs zero bytes even when that member has a new id. Ties are broken by the work order's partition order and then its workstation order; if no complete assignment exists, `Kafka::HandoverAssignmentError` reports the conflicting constraints instead of dropping partitions.
+
+```ruby
+require "kafka/handover_assignment_strategy"
+
+work_order = Kafka::HandoverWorkOrder.new(
+  partition_order: %w[A B C D],
+  station_order: %w[X Y],
+  member_stations: { "member-x-new-id" => "X", "member-y" => "Y" },
+  member_capacities: { "member-x-new-id" => 2, "member-y" => 2 },
+  previous_stations: { "A" => "X", "B" => "X", "C" => "X", "D" => "Y" },
+  move_bytes: { "A" => 9, "B" => 1, "C" => 3, "D" => 1 },
+  paired_partitions: [["A", "C"]]
+)
+
+strategy = Kafka::HandoverAssignmentStrategy.new(work_order)
+consumer = kafka.consumer(group_id: "archive", assignment_strategy: strategy)
+
+# After a rebalance, strategy.last_plan describes the chosen moves, e.g.
+# strategy.last_plan.total_move_bytes # => 1
+# strategy.last_plan.moved_keys       # => ["B"]
+```
+
+The work order data can also be supplied as keyword arguments to `Kafka::HandoverAssignmentStrategy.new`, as a hash passed to `Kafka::HandoverPlanner.plan`, or carried by the member/partition doubles (`station`/`capacity` on members and `previous_station`/`move_bytes`/`paired_with` on partitions). The default `Kafka::RoundRobinAssignmentStrategy` remains unchanged and is still used when no `assignment_strategy` is given.
+
 
 ### Thread Safety
 
