@@ -1,0 +1,135 @@
+{
+  "title": "GSB1109-PERSONAL-59324 同社两批书离线核年样例包（甲/乙两组 + 独立卷 + 方向未知关系诱饵）",
+  "records_file": "data/records.mrc",
+  "errata_versions": {
+    "1": "errata/v1.json",
+    "2": "errata/v2.json"
+  },
+  "groups": [
+    {
+      "id": "jia",
+      "label": "甲批",
+      "original_ticket": "GSB1109-A-ORIG",
+      "proven_ranges": [
+        {
+          "ticket": "GSB1109-A-ORIG",
+          "min": 1980,
+          "max": 1999,
+          "note": "甲的初版 19u5 已证在 1980 至 1999"
+        }
+      ],
+      "volumes": [
+        {
+          "role": "original",
+          "ticket": "GSB1109-A-ORIG",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ]
+        },
+        {
+          "role": "translation",
+          "ticket": "GSB1109-A-TRANS",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ],
+          "relation": {
+            "kind": "translation_of",
+            "direction": "known",
+            "target_ticket": "GSB1109-A-ORIG",
+            "ref": { "tag": "765", "occurrence": 1, "subfield": "w" }
+          }
+        },
+        {
+          "role": "reprint",
+          "ticket": "GSB1109-A-REP",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ],
+          "original_date_ref": { "tag": "008", "slot": "date2" },
+          "relation": {
+            "kind": "reprint_of",
+            "direction": "known",
+            "target_ticket": "GSB1109-A-ORIG",
+            "ref": { "tag": "775", "occurrence": 1, "subfield": "w" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "yi",
+      "label": "乙批",
+      "original_ticket": "GSB1109-B-ORIG",
+      "proven_ranges": [
+        {
+          "ticket": "GSB1109-B-ORIG",
+          "min": 1970,
+          "max": 1989,
+          "note": "乙的初版也写 19u5，范围是 1970 至 1989"
+        }
+      ],
+      "volumes": [
+        {
+          "role": "original",
+          "ticket": "GSB1109-B-ORIG",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ]
+        },
+        {
+          "role": "translation",
+          "ticket": "GSB1109-B-TRANS",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ],
+          "relation": {
+            "kind": "translation_of",
+            "direction": "known",
+            "target_ticket": "GSB1109-B-ORIG",
+            "ref": { "tag": "765", "occurrence": 1, "subfield": "w" }
+          }
+        },
+        {
+          "role": "reprint",
+          "ticket": "GSB1109-B-REP",
+          "date_refs": [
+            { "tag": "008", "slot": "date1" },
+            { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+          ],
+          "original_date_ref": { "tag": "008", "slot": "date2" },
+          "relation": {
+            "kind": "reprint_of",
+            "direction": "known",
+            "target_ticket": "GSB1109-B-ORIG",
+            "ref": { "tag": "775", "occurrence": 1, "subfield": "w" }
+          }
+        }
+      ]
+    }
+  ],
+  "standalone": [
+    {
+      "id": "bing-solo",
+      "label": "独立卷·丙",
+      "ticket": "GSB1109-C-SOLO",
+      "date_refs": [
+        { "tag": "008", "slot": "date1" },
+        { "tag": "264", "ind2": "1", "subfield": "c", "occurrence": 1 }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "kind": "nonspecific_relationship",
+      "direction": "unknown",
+      "from_ticket": "GSB1109-X-RELATED",
+      "target_ticket": "GSB1109-A-ORIG",
+      "ref": { "tag": "787", "occurrence": 1, "subfield": "w" },
+      "note": "787 泛关系且方向未知：该册 1970 年不得作为甲批原版年证据"
+    }
+  ]
+}

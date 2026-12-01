@@ -1,0 +1,21 @@
+[
+  {
+    "sheet_id": "KS-59324-E1",
+    "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+    "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+    "mask": "19u5",
+    "targets": [
+      { "ticket": "GSB1109-A-REP", "tag": "008", "slot": "date2" },
+      { "ticket": "GSB1109-B-REP", "tag": "008", "slot": "date2" }
+    ]
+  },
+  {
+    "sheet_id": "KS-59324-E2",
+    "source_ticket": "GSB1109-B-REP",
+    "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+    "mask": "197u",
+    "targets": [
+      { "ticket": "GSB1109-B-REP", "tag": "008", "slot": "date2" }
+    ]
+  }
+]

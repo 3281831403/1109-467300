@@ -1,0 +1,2227 @@
+{
+  "tool": "MARC::YearCheck",
+  "engine_version": "1.0.0",
+  "generated_at": "2026-12-01T19:59:23Z",
+  "receipt_version": "2",
+  "package": {
+    "dir": "/Users/guo/Documents/GSB/1109/batches/personal-110-20261202/control/questions/GSB1109-PERSONAL-59324/workspace/examples/yearcheck",
+    "title": "GSB1109-PERSONAL-59324 同社两批书离线核年样例包（甲/乙两组 + 独立卷 + 方向未知关系诱饵）",
+    "record_tickets": [
+      "GSB1109-A-ORIG",
+      "GSB1109-A-REP",
+      "GSB1109-A-TRANS",
+      "GSB1109-B-ORIG",
+      "GSB1109-B-REP",
+      "GSB1109-B-TRANS",
+      "GSB1109-C-SOLO",
+      "GSB1109-X-RELATED"
+    ]
+  },
+  "rules": {
+    "mask_wildcard": "008 日期掩码中的 u 只替换它所在的那一个数字位置",
+    "date_type_r": "008/06=r 时 008[7-10] 为本次重印年、008[11-14] 为原版年",
+    "publication_264": "264 仅第二指示符为 1 的出版项认作出版日期",
+    "copyright": "版权项（264 ind2=4 等）另查，不进入盖章年约束",
+    "single_original_year": "同一个已证初版只有一个原发行年",
+    "translation_order": "译本年份不得早于其原版年份",
+    "erratum_once": "每份真实勘误只可应用一处；词形相同仍按实际原件号分别查"
+  },
+  "errata": [
+    {
+      "sheet_id": "KS-59324-E1",
+      "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+      "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+      "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+      "mask": "19u5",
+      "mask_candidates": [
+        1905,
+        1915,
+        1925,
+        1935,
+        1945,
+        1955,
+        1965,
+        1975,
+        1985,
+        1995
+      ],
+      "correspondences": [
+        {
+          "ref": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "label": "008[11-14] 日期2 @001=GSB1109-A-REP",
+          "record_present": true,
+          "field_present": true,
+          "raw_value": "199u",
+          "characters": "199u",
+          "candidate_years": [
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999
+          ],
+          "corrected_mask": "19u5",
+          "corrected_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "label": "008[11-14] 日期2 @001=GSB1109-B-REP",
+          "record_present": true,
+          "field_present": true,
+          "raw_value": "198u",
+          "characters": "198u",
+          "candidate_years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989
+          ],
+          "corrected_mask": "19u5",
+          "corrected_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        }
+      ],
+      "genuine_correspondence_count": 2
+    },
+    {
+      "sheet_id": "KS-59324-E2",
+      "uid": "2:KS-59324-E2:GSB1109-B-REP",
+      "source_ticket": "GSB1109-B-REP",
+      "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+      "mask": "197u",
+      "mask_candidates": [
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979
+      ],
+      "correspondences": [
+        {
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "label": "008[11-14] 日期2 @001=GSB1109-B-REP",
+          "record_present": true,
+          "field_present": true,
+          "raw_value": "198u",
+          "characters": "198u",
+          "candidate_years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989
+          ],
+          "corrected_mask": "197u",
+          "corrected_years": [
+            1970,
+            1971,
+            1972,
+            1973,
+            1974,
+            1975,
+            1976,
+            1977,
+            1978,
+            1979
+          ]
+        }
+      ],
+      "genuine_correspondence_count": 1
+    }
+  ],
+  "groups": [
+    {
+      "group_id": "jia",
+      "label": "甲批",
+      "original_ticket": "GSB1109-A-ORIG",
+      "stampable": true,
+      "original_year": 1985,
+      "established_original_years": [
+        1985
+      ],
+      "feasible_dates": {
+        "original": [
+          1985
+        ],
+        "translation:GSB1109-A-TRANS": [
+          1990
+        ],
+        "reprint:GSB1109-A-REP": [
+          2008
+        ]
+      },
+      "empty_events": [],
+      "overrides": [
+        {
+          "slot_key": "GSB1109-A-REP|008|date2||1||",
+          "erratum": {
+            "sheet_id": "KS-59324-E1",
+            "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+            "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+            "mask": "19u5",
+            "wildcard_positions": [
+              2
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001"
+          },
+          "from_characters": "199u",
+          "to_mask": "19u5"
+        }
+      ],
+      "constraint_trace": [
+        {
+          "kind": "range",
+          "source": "已证范围 1980–1999（原票 GSB1109-A-ORIG）；甲的初版 19u5 已证在 1980 至 1999",
+          "ref": null,
+          "raw_value": "1980-1999",
+          "characters": null,
+          "years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989,
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999
+          ],
+          "effective_years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989,
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-A-ORIG 真实读取 \"19u5\"",
+          "ref": {
+            "ticket": "GSB1109-A-ORIG",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "19u5",
+          "characters": "19u5",
+          "years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ],
+          "effective_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-A-ORIG 真实读取 \"19u5\"",
+          "ref": {
+            "ticket": "GSB1109-A-ORIG",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "19u5",
+          "characters": "19u5",
+          "years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ],
+          "effective_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "重印册记录的原版年 008[11-14] 日期2 @001=GSB1109-A-REP（真实读取字符 \"199u\"）",
+          "ref": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "raw_value": "199u",
+          "characters": "199u",
+          "years": [
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999
+          ],
+          "effective_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-A-TRANS 真实读取 \"1990\"",
+          "ref": {
+            "ticket": "GSB1109-A-TRANS",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "1990",
+          "characters": "1990",
+          "years": [
+            1990
+          ],
+          "effective_years": [
+            1990
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-A-TRANS 真实读取 \"1990\"",
+          "ref": {
+            "ticket": "GSB1109-A-TRANS",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "1990",
+          "characters": "1990",
+          "years": [
+            1990
+          ],
+          "effective_years": [
+            1990
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-A-REP 真实读取 \"2008\"",
+          "ref": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "2008",
+          "characters": "2008",
+          "years": [
+            2008
+          ],
+          "effective_years": [
+            2008
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-A-REP 真实读取 \"2008\"",
+          "ref": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "2008",
+          "characters": "2008",
+          "years": [
+            2008
+          ],
+          "effective_years": [
+            2008
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "kind": "translation_of",
+          "direction": "known",
+          "direction_known": true,
+          "from_ticket": "GSB1109-A-TRANS",
+          "target_ticket": "GSB1109-A-ORIG",
+          "ref": {
+            "ticket": "GSB1109-A-TRANS",
+            "tag": "765",
+            "subfield": "w"
+          },
+          "verified": true,
+          "actual_link_value": "GSB1109-A-ORIG"
+        },
+        {
+          "kind": "reprint_of",
+          "direction": "known",
+          "direction_known": true,
+          "from_ticket": "GSB1109-A-REP",
+          "target_ticket": "GSB1109-A-ORIG",
+          "ref": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "775",
+            "subfield": "w"
+          },
+          "verified": true,
+          "actual_link_value": "GSB1109-A-ORIG"
+        }
+      ],
+      "copyright_264": [
+        {
+          "ticket": "GSB1109-A-ORIG",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "1999",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        },
+        {
+          "ticket": "GSB1109-A-TRANS",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "1990",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        },
+        {
+          "ticket": "GSB1109-A-REP",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "2008",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        }
+      ],
+      "non_publication_264": [],
+      "assignment": [
+        {
+          "erratum": {
+            "sheet_id": "KS-59324-E1",
+            "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+            "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+            "mask": "19u5",
+            "wildcard_positions": [
+              2
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+            "receipt_version": "2"
+          },
+          "target": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+        }
+      ]
+    },
+    {
+      "group_id": "yi",
+      "label": "乙批",
+      "original_ticket": "GSB1109-B-ORIG",
+      "stampable": true,
+      "original_year": 1975,
+      "established_original_years": [
+        1975
+      ],
+      "feasible_dates": {
+        "original": [
+          1975
+        ],
+        "translation:GSB1109-B-TRANS": [
+          1980
+        ],
+        "reprint:GSB1109-B-REP": [
+          2006
+        ]
+      },
+      "empty_events": [],
+      "overrides": [
+        {
+          "slot_key": "GSB1109-B-REP|008|date2||1||",
+          "erratum": {
+            "sheet_id": "KS-59324-E2",
+            "source_ticket": "GSB1109-B-REP",
+            "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+            "mask": "197u",
+            "wildcard_positions": [
+              3
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E2:GSB1109-B-REP"
+          },
+          "from_characters": "198u",
+          "to_mask": "197u"
+        }
+      ],
+      "constraint_trace": [
+        {
+          "kind": "range",
+          "source": "已证范围 1970–1989（原票 GSB1109-B-ORIG）；乙的初版也写 19u5，范围是 1970 至 1989",
+          "ref": null,
+          "raw_value": "1970-1989",
+          "characters": null,
+          "years": [
+            1970,
+            1971,
+            1972,
+            1973,
+            1974,
+            1975,
+            1976,
+            1977,
+            1978,
+            1979,
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989
+          ],
+          "effective_years": [
+            1970,
+            1971,
+            1972,
+            1973,
+            1974,
+            1975,
+            1976,
+            1977,
+            1978,
+            1979,
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-B-ORIG 真实读取 \"19u5\"",
+          "ref": {
+            "ticket": "GSB1109-B-ORIG",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "19u5",
+          "characters": "19u5",
+          "years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ],
+          "effective_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-B-ORIG 真实读取 \"19u5\"",
+          "ref": {
+            "ticket": "GSB1109-B-ORIG",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "19u5",
+          "characters": "19u5",
+          "years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ],
+          "effective_years": [
+            1905,
+            1915,
+            1925,
+            1935,
+            1945,
+            1955,
+            1965,
+            1975,
+            1985,
+            1995
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "重印册记录的原版年 008[11-14] 日期2 @001=GSB1109-B-REP（真实读取字符 \"198u\"）",
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "raw_value": "198u",
+          "characters": "198u",
+          "years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989
+          ],
+          "effective_years": [
+            1970,
+            1971,
+            1972,
+            1973,
+            1974,
+            1975,
+            1976,
+            1977,
+            1978,
+            1979
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-B-TRANS 真实读取 \"1980\"",
+          "ref": {
+            "ticket": "GSB1109-B-TRANS",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "1980",
+          "characters": "1980",
+          "years": [
+            1980
+          ],
+          "effective_years": [
+            1980
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-B-TRANS 真实读取 \"1980\"",
+          "ref": {
+            "ticket": "GSB1109-B-TRANS",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "1980",
+          "characters": "1980",
+          "years": [
+            1980
+          ],
+          "effective_years": [
+            1980
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-B-REP 真实读取 \"2006\"",
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "2006",
+          "characters": "2006",
+          "years": [
+            2006
+          ],
+          "effective_years": [
+            2006
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-B-REP 真实读取 \"2006\"",
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "2006",
+          "characters": "2006",
+          "years": [
+            2006
+          ],
+          "effective_years": [
+            2006
+          ]
+        }
+      ],
+      "relations": [
+        {
+          "kind": "translation_of",
+          "direction": "known",
+          "direction_known": true,
+          "from_ticket": "GSB1109-B-TRANS",
+          "target_ticket": "GSB1109-B-ORIG",
+          "ref": {
+            "ticket": "GSB1109-B-TRANS",
+            "tag": "765",
+            "subfield": "w"
+          },
+          "verified": true,
+          "actual_link_value": "GSB1109-B-ORIG"
+        },
+        {
+          "kind": "reprint_of",
+          "direction": "known",
+          "direction_known": true,
+          "from_ticket": "GSB1109-B-REP",
+          "target_ticket": "GSB1109-B-ORIG",
+          "ref": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "775",
+            "subfield": "w"
+          },
+          "verified": true,
+          "actual_link_value": "GSB1109-B-ORIG"
+        }
+      ],
+      "copyright_264": [
+        {
+          "ticket": "GSB1109-B-ORIG",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "1989",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        },
+        {
+          "ticket": "GSB1109-B-TRANS",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "1980",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        },
+        {
+          "ticket": "GSB1109-B-REP",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "2006",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        }
+      ],
+      "non_publication_264": [],
+      "assignment": [
+        {
+          "erratum": {
+            "sheet_id": "KS-59324-E2",
+            "source_ticket": "GSB1109-B-REP",
+            "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+            "mask": "197u",
+            "wildcard_positions": [
+              3
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E2:GSB1109-B-REP",
+            "receipt_version": "2"
+          },
+          "target": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+        }
+      ]
+    }
+  ],
+  "standalone": [
+    {
+      "group_id": "bing-solo",
+      "label": "独立卷·丙",
+      "original_ticket": "GSB1109-C-SOLO",
+      "stampable": true,
+      "original_year": 1992,
+      "established_original_years": [
+        1992
+      ],
+      "feasible_dates": {
+        "standalone:GSB1109-C-SOLO": [
+          1992
+        ]
+      },
+      "empty_events": [],
+      "overrides": [],
+      "constraint_trace": [
+        {
+          "kind": "date",
+          "source": "008[7-10] 日期1 @001=GSB1109-C-SOLO 真实读取 \"1992\"",
+          "ref": {
+            "ticket": "GSB1109-C-SOLO",
+            "tag": "008",
+            "slot": "date1"
+          },
+          "raw_value": "1992",
+          "characters": "1992",
+          "years": [
+            1992
+          ],
+          "effective_years": [
+            1992
+          ]
+        },
+        {
+          "kind": "date",
+          "source": "264 1 $c#1 @001=GSB1109-C-SOLO 真实读取 \"1992\"",
+          "ref": {
+            "ticket": "GSB1109-C-SOLO",
+            "tag": "264",
+            "subfield": "c",
+            "ind2": "1"
+          },
+          "raw_value": "1992",
+          "characters": "1992",
+          "years": [
+            1992
+          ],
+          "effective_years": [
+            1992
+          ]
+        }
+      ],
+      "relations": [],
+      "copyright_264": [
+        {
+          "ticket": "GSB1109-C-SOLO",
+          "tag": "264",
+          "ind1": " ",
+          "ind2": "4",
+          "c": "1992",
+          "a": "Beijing :",
+          "b": "Same Publisher",
+          "purpose": "copyright",
+          "used_for_stamp": false
+        }
+      ],
+      "non_publication_264": []
+    }
+  ],
+  "assignments": [
+    {
+      "erratum": {
+        "sheet_id": "KS-59324-E1",
+        "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+        "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+        "mask": "19u5",
+        "wildcard_positions": [
+          2
+        ],
+        "targets": [
+          {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          }
+        ],
+        "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+        "receipt_version": "2"
+      },
+      "target": {
+        "ticket": "GSB1109-A-REP",
+        "tag": "008",
+        "slot": "date2"
+      },
+      "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+    },
+    {
+      "erratum": {
+        "sheet_id": "KS-59324-E2",
+        "source_ticket": "GSB1109-B-REP",
+        "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+        "mask": "197u",
+        "wildcard_positions": [
+          3
+        ],
+        "targets": [
+          {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          }
+        ],
+        "uid": "2:KS-59324-E2:GSB1109-B-REP",
+        "receipt_version": "2"
+      },
+      "target": {
+        "ticket": "GSB1109-B-REP",
+        "tag": "008",
+        "slot": "date2"
+      },
+      "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+    }
+  ],
+  "global_solutions_count": 1,
+  "global_solutions": [
+    {
+      "assignments": [
+        {
+          "erratum": {
+            "sheet_id": "KS-59324-E1",
+            "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+            "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+            "mask": "19u5",
+            "wildcard_positions": [
+              2
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+            "receipt_version": "2"
+          },
+          "target": {
+            "ticket": "GSB1109-A-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+        },
+        {
+          "erratum": {
+            "sheet_id": "KS-59324-E2",
+            "source_ticket": "GSB1109-B-REP",
+            "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+            "mask": "197u",
+            "wildcard_positions": [
+              3
+            ],
+            "targets": [
+              {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              }
+            ],
+            "uid": "2:KS-59324-E2:GSB1109-B-REP",
+            "receipt_version": "2"
+          },
+          "target": {
+            "ticket": "GSB1109-B-REP",
+            "tag": "008",
+            "slot": "date2"
+          },
+          "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+        }
+      ],
+      "groups": [
+        {
+          "group_id": "jia",
+          "label": "甲批",
+          "original_ticket": "GSB1109-A-ORIG",
+          "stampable": true,
+          "original_year": 1985,
+          "established_original_years": [
+            1985
+          ],
+          "feasible_dates": {
+            "original": [
+              1985
+            ],
+            "translation:GSB1109-A-TRANS": [
+              1990
+            ],
+            "reprint:GSB1109-A-REP": [
+              2008
+            ]
+          },
+          "empty_events": [],
+          "overrides": [
+            {
+              "slot_key": "GSB1109-A-REP|008|date2||1||",
+              "erratum": {
+                "sheet_id": "KS-59324-E1",
+                "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+                "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+                "mask": "19u5",
+                "wildcard_positions": [
+                  2
+                ],
+                "targets": [
+                  {
+                    "ticket": "GSB1109-A-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  },
+                  {
+                    "ticket": "GSB1109-B-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  }
+                ],
+                "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001"
+              },
+              "from_characters": "199u",
+              "to_mask": "19u5"
+            }
+          ],
+          "constraint_trace": [
+            {
+              "kind": "range",
+              "source": "已证范围 1980–1999（原票 GSB1109-A-ORIG）；甲的初版 19u5 已证在 1980 至 1999",
+              "ref": null,
+              "raw_value": "1980-1999",
+              "characters": null,
+              "years": [
+                1980,
+                1981,
+                1982,
+                1983,
+                1984,
+                1985,
+                1986,
+                1987,
+                1988,
+                1989,
+                1990,
+                1991,
+                1992,
+                1993,
+                1994,
+                1995,
+                1996,
+                1997,
+                1998,
+                1999
+              ],
+              "effective_years": [
+                1980,
+                1981,
+                1982,
+                1983,
+                1984,
+                1985,
+                1986,
+                1987,
+                1988,
+                1989,
+                1990,
+                1991,
+                1992,
+                1993,
+                1994,
+                1995,
+                1996,
+                1997,
+                1998,
+                1999
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-A-ORIG 真实读取 \"19u5\"",
+              "ref": {
+                "ticket": "GSB1109-A-ORIG",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "19u5",
+              "characters": "19u5",
+              "years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ],
+              "effective_years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-A-ORIG 真实读取 \"19u5\"",
+              "ref": {
+                "ticket": "GSB1109-A-ORIG",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "19u5",
+              "characters": "19u5",
+              "years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ],
+              "effective_years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "重印册记录的原版年 008[11-14] 日期2 @001=GSB1109-A-REP（真实读取字符 \"199u\"）",
+              "ref": {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              "raw_value": "199u",
+              "characters": "199u",
+              "years": [
+                1990,
+                1991,
+                1992,
+                1993,
+                1994,
+                1995,
+                1996,
+                1997,
+                1998,
+                1999
+              ],
+              "effective_years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-A-TRANS 真实读取 \"1990\"",
+              "ref": {
+                "ticket": "GSB1109-A-TRANS",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "1990",
+              "characters": "1990",
+              "years": [
+                1990
+              ],
+              "effective_years": [
+                1990
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-A-TRANS 真实读取 \"1990\"",
+              "ref": {
+                "ticket": "GSB1109-A-TRANS",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "1990",
+              "characters": "1990",
+              "years": [
+                1990
+              ],
+              "effective_years": [
+                1990
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-A-REP 真实读取 \"2008\"",
+              "ref": {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "2008",
+              "characters": "2008",
+              "years": [
+                2008
+              ],
+              "effective_years": [
+                2008
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-A-REP 真实读取 \"2008\"",
+              "ref": {
+                "ticket": "GSB1109-A-REP",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "2008",
+              "characters": "2008",
+              "years": [
+                2008
+              ],
+              "effective_years": [
+                2008
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "kind": "translation_of",
+              "direction": "known",
+              "direction_known": true,
+              "from_ticket": "GSB1109-A-TRANS",
+              "target_ticket": "GSB1109-A-ORIG",
+              "ref": {
+                "ticket": "GSB1109-A-TRANS",
+                "tag": "765",
+                "subfield": "w"
+              },
+              "verified": true,
+              "actual_link_value": "GSB1109-A-ORIG"
+            },
+            {
+              "kind": "reprint_of",
+              "direction": "known",
+              "direction_known": true,
+              "from_ticket": "GSB1109-A-REP",
+              "target_ticket": "GSB1109-A-ORIG",
+              "ref": {
+                "ticket": "GSB1109-A-REP",
+                "tag": "775",
+                "subfield": "w"
+              },
+              "verified": true,
+              "actual_link_value": "GSB1109-A-ORIG"
+            }
+          ],
+          "copyright_264": [
+            {
+              "ticket": "GSB1109-A-ORIG",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "1999",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            },
+            {
+              "ticket": "GSB1109-A-TRANS",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "1990",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            },
+            {
+              "ticket": "GSB1109-A-REP",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "2008",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            }
+          ],
+          "non_publication_264": []
+        },
+        {
+          "group_id": "yi",
+          "label": "乙批",
+          "original_ticket": "GSB1109-B-ORIG",
+          "stampable": true,
+          "original_year": 1975,
+          "established_original_years": [
+            1975
+          ],
+          "feasible_dates": {
+            "original": [
+              1975
+            ],
+            "translation:GSB1109-B-TRANS": [
+              1980
+            ],
+            "reprint:GSB1109-B-REP": [
+              2006
+            ]
+          },
+          "empty_events": [],
+          "overrides": [
+            {
+              "slot_key": "GSB1109-B-REP|008|date2||1||",
+              "erratum": {
+                "sheet_id": "KS-59324-E2",
+                "source_ticket": "GSB1109-B-REP",
+                "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+                "mask": "197u",
+                "wildcard_positions": [
+                  3
+                ],
+                "targets": [
+                  {
+                    "ticket": "GSB1109-B-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  }
+                ],
+                "uid": "2:KS-59324-E2:GSB1109-B-REP"
+              },
+              "from_characters": "198u",
+              "to_mask": "197u"
+            }
+          ],
+          "constraint_trace": [
+            {
+              "kind": "range",
+              "source": "已证范围 1970–1989（原票 GSB1109-B-ORIG）；乙的初版也写 19u5，范围是 1970 至 1989",
+              "ref": null,
+              "raw_value": "1970-1989",
+              "characters": null,
+              "years": [
+                1970,
+                1971,
+                1972,
+                1973,
+                1974,
+                1975,
+                1976,
+                1977,
+                1978,
+                1979,
+                1980,
+                1981,
+                1982,
+                1983,
+                1984,
+                1985,
+                1986,
+                1987,
+                1988,
+                1989
+              ],
+              "effective_years": [
+                1970,
+                1971,
+                1972,
+                1973,
+                1974,
+                1975,
+                1976,
+                1977,
+                1978,
+                1979,
+                1980,
+                1981,
+                1982,
+                1983,
+                1984,
+                1985,
+                1986,
+                1987,
+                1988,
+                1989
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-B-ORIG 真实读取 \"19u5\"",
+              "ref": {
+                "ticket": "GSB1109-B-ORIG",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "19u5",
+              "characters": "19u5",
+              "years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ],
+              "effective_years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-B-ORIG 真实读取 \"19u5\"",
+              "ref": {
+                "ticket": "GSB1109-B-ORIG",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "19u5",
+              "characters": "19u5",
+              "years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ],
+              "effective_years": [
+                1905,
+                1915,
+                1925,
+                1935,
+                1945,
+                1955,
+                1965,
+                1975,
+                1985,
+                1995
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "重印册记录的原版年 008[11-14] 日期2 @001=GSB1109-B-REP（真实读取字符 \"198u\"）",
+              "ref": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              "raw_value": "198u",
+              "characters": "198u",
+              "years": [
+                1980,
+                1981,
+                1982,
+                1983,
+                1984,
+                1985,
+                1986,
+                1987,
+                1988,
+                1989
+              ],
+              "effective_years": [
+                1970,
+                1971,
+                1972,
+                1973,
+                1974,
+                1975,
+                1976,
+                1977,
+                1978,
+                1979
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-B-TRANS 真实读取 \"1980\"",
+              "ref": {
+                "ticket": "GSB1109-B-TRANS",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "1980",
+              "characters": "1980",
+              "years": [
+                1980
+              ],
+              "effective_years": [
+                1980
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-B-TRANS 真实读取 \"1980\"",
+              "ref": {
+                "ticket": "GSB1109-B-TRANS",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "1980",
+              "characters": "1980",
+              "years": [
+                1980
+              ],
+              "effective_years": [
+                1980
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-B-REP 真实读取 \"2006\"",
+              "ref": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "2006",
+              "characters": "2006",
+              "years": [
+                2006
+              ],
+              "effective_years": [
+                2006
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-B-REP 真实读取 \"2006\"",
+              "ref": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "2006",
+              "characters": "2006",
+              "years": [
+                2006
+              ],
+              "effective_years": [
+                2006
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "kind": "translation_of",
+              "direction": "known",
+              "direction_known": true,
+              "from_ticket": "GSB1109-B-TRANS",
+              "target_ticket": "GSB1109-B-ORIG",
+              "ref": {
+                "ticket": "GSB1109-B-TRANS",
+                "tag": "765",
+                "subfield": "w"
+              },
+              "verified": true,
+              "actual_link_value": "GSB1109-B-ORIG"
+            },
+            {
+              "kind": "reprint_of",
+              "direction": "known",
+              "direction_known": true,
+              "from_ticket": "GSB1109-B-REP",
+              "target_ticket": "GSB1109-B-ORIG",
+              "ref": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "775",
+                "subfield": "w"
+              },
+              "verified": true,
+              "actual_link_value": "GSB1109-B-ORIG"
+            }
+          ],
+          "copyright_264": [
+            {
+              "ticket": "GSB1109-B-ORIG",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "1989",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            },
+            {
+              "ticket": "GSB1109-B-TRANS",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "1980",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            },
+            {
+              "ticket": "GSB1109-B-REP",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "2006",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            }
+          ],
+          "non_publication_264": []
+        }
+      ],
+      "standalone": [
+        {
+          "group_id": "bing-solo",
+          "label": "独立卷·丙",
+          "original_ticket": "GSB1109-C-SOLO",
+          "stampable": true,
+          "original_year": 1992,
+          "established_original_years": [
+            1992
+          ],
+          "feasible_dates": {
+            "standalone:GSB1109-C-SOLO": [
+              1992
+            ]
+          },
+          "empty_events": [],
+          "overrides": [],
+          "constraint_trace": [
+            {
+              "kind": "date",
+              "source": "008[7-10] 日期1 @001=GSB1109-C-SOLO 真实读取 \"1992\"",
+              "ref": {
+                "ticket": "GSB1109-C-SOLO",
+                "tag": "008",
+                "slot": "date1"
+              },
+              "raw_value": "1992",
+              "characters": "1992",
+              "years": [
+                1992
+              ],
+              "effective_years": [
+                1992
+              ]
+            },
+            {
+              "kind": "date",
+              "source": "264 1 $c#1 @001=GSB1109-C-SOLO 真实读取 \"1992\"",
+              "ref": {
+                "ticket": "GSB1109-C-SOLO",
+                "tag": "264",
+                "subfield": "c",
+                "ind2": "1"
+              },
+              "raw_value": "1992",
+              "characters": "1992",
+              "years": [
+                1992
+              ],
+              "effective_years": [
+                1992
+              ]
+            }
+          ],
+          "relations": [],
+          "copyright_264": [
+            {
+              "ticket": "GSB1109-C-SOLO",
+              "tag": "264",
+              "ind1": " ",
+              "ind2": "4",
+              "c": "1992",
+              "a": "Beijing :",
+              "b": "Same Publisher",
+              "purpose": "copyright",
+              "used_for_stamp": false
+            }
+          ],
+          "non_publication_264": []
+        }
+      ]
+    }
+  ],
+  "group_alone": [
+    {
+      "group_id": "jia",
+      "resolutions": [
+        {
+          "original_year": 1985,
+          "feasible_dates": {
+            "original": [
+              1985
+            ],
+            "translation:GSB1109-A-TRANS": [
+              1990
+            ],
+            "reprint:GSB1109-A-REP": [
+              2008
+            ]
+          },
+          "assignments": [
+            {
+              "erratum": {
+                "sheet_id": "KS-59324-E1",
+                "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+                "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+                "mask": "19u5",
+                "wildcard_positions": [
+                  2
+                ],
+                "targets": [
+                  {
+                    "ticket": "GSB1109-A-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  },
+                  {
+                    "ticket": "GSB1109-B-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  }
+                ],
+                "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+                "receipt_version": "2"
+              },
+              "target": {
+                "ticket": "GSB1109-A-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "yi",
+      "resolutions": [
+        {
+          "original_year": 1975,
+          "feasible_dates": {
+            "original": [
+              1975
+            ],
+            "translation:GSB1109-B-TRANS": [
+              1980
+            ],
+            "reprint:GSB1109-B-REP": [
+              2006
+            ]
+          },
+          "assignments": [
+            {
+              "erratum": {
+                "sheet_id": "KS-59324-E2",
+                "source_ticket": "GSB1109-B-REP",
+                "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+                "mask": "197u",
+                "wildcard_positions": [
+                  3
+                ],
+                "targets": [
+                  {
+                    "ticket": "GSB1109-B-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  }
+                ],
+                "uid": "2:KS-59324-E2:GSB1109-B-REP",
+                "receipt_version": "2"
+              },
+              "target": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+            }
+          ]
+        },
+        {
+          "original_year": 1975,
+          "feasible_dates": {
+            "original": [
+              1975
+            ],
+            "translation:GSB1109-B-TRANS": [
+              1980
+            ],
+            "reprint:GSB1109-B-REP": [
+              2006
+            ]
+          },
+          "assignments": [
+            {
+              "erratum": {
+                "sheet_id": "KS-59324-E1",
+                "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+                "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+                "mask": "19u5",
+                "wildcard_positions": [
+                  2
+                ],
+                "targets": [
+                  {
+                    "ticket": "GSB1109-A-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  },
+                  {
+                    "ticket": "GSB1109-B-REP",
+                    "tag": "008",
+                    "slot": "date2"
+                  }
+                ],
+                "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+                "receipt_version": "2"
+              },
+              "target": {
+                "ticket": "GSB1109-B-REP",
+                "tag": "008",
+                "slot": "date2"
+              },
+              "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": null,
+  "ignored_evidence": {
+    "unknown_direction_relations": [
+      {
+        "kind": "nonspecific_relationship",
+        "direction": "unknown",
+        "direction_known": false,
+        "from_ticket": "GSB1109-X-RELATED",
+        "target_ticket": "GSB1109-A-ORIG",
+        "ref": {
+          "ticket": null,
+          "tag": "787",
+          "subfield": "w"
+        },
+        "verified_link": true,
+        "actual_link_value": "GSB1109-A-ORIG",
+        "used_for_year": false,
+        "note": "787 泛关系且方向未知：该册 1970 年不得作为甲批原版年证据"
+      }
+    ],
+    "copyright_264": [
+      {
+        "ticket": "GSB1109-A-ORIG",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "1999",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-A-TRANS",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "1990",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-A-REP",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "2008",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-B-ORIG",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "1989",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-B-TRANS",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "1980",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-B-REP",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "2006",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      },
+      {
+        "ticket": "GSB1109-C-SOLO",
+        "tag": "264",
+        "ind1": " ",
+        "ind2": "4",
+        "c": "1992",
+        "a": "Beijing :",
+        "b": "Same Publisher",
+        "purpose": "copyright",
+        "used_for_stamp": false
+      }
+    ],
+    "non_publication_264": []
+  },
+  "dublin_core_table": "dublin-core.json（例行 Dublin Core 映射，保持 MARC::DublinCore 照旧）",
+  "verdict": "can_stamp_all",
+  "stamps": [
+    {
+      "batch": "甲批",
+      "group_id": "jia",
+      "original_ticket": "GSB1109-A-ORIG",
+      "year": 1985,
+      "resolved_date": "1985",
+      "assignment": {
+        "erratum": {
+          "sheet_id": "KS-59324-E1",
+          "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+          "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+          "mask": "19u5",
+          "wildcard_positions": [
+            2
+          ],
+          "targets": [
+            {
+              "ticket": "GSB1109-A-REP",
+              "tag": "008",
+              "slot": "date2"
+            },
+            {
+              "ticket": "GSB1109-B-REP",
+              "tag": "008",
+              "slot": "date2"
+            }
+          ],
+          "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+          "receipt_version": "2"
+        },
+        "target": {
+          "ticket": "GSB1109-A-REP",
+          "tag": "008",
+          "slot": "date2"
+        },
+        "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+      },
+      "original_field_characters_before": "199u",
+      "erratum_mask": "19u5"
+    },
+    {
+      "batch": "乙批",
+      "group_id": "yi",
+      "original_ticket": "GSB1109-B-ORIG",
+      "year": 1975,
+      "resolved_date": "1975",
+      "assignment": {
+        "erratum": {
+          "sheet_id": "KS-59324-E2",
+          "source_ticket": "GSB1109-B-REP",
+          "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+          "mask": "197u",
+          "wildcard_positions": [
+            3
+          ],
+          "targets": [
+            {
+              "ticket": "GSB1109-B-REP",
+              "tag": "008",
+              "slot": "date2"
+            }
+          ],
+          "uid": "2:KS-59324-E2:GSB1109-B-REP",
+          "receipt_version": "2"
+        },
+        "target": {
+          "ticket": "GSB1109-B-REP",
+          "tag": "008",
+          "slot": "date2"
+        },
+        "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+      },
+      "original_field_characters_before": "198u",
+      "erratum_mask": "197u"
+    },
+    {
+      "batch": "独立卷·丙",
+      "group_id": "bing-solo",
+      "original_ticket": "GSB1109-C-SOLO",
+      "year": 1992,
+      "resolved_date": "1992",
+      "assignment": null,
+      "standalone": true
+    }
+  ]
+}

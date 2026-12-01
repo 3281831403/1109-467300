@@ -1,0 +1,15 @@
+{
+  "receipt_version": "1",
+  "verdict": "cannot_stamp_all",
+  "stamps": [
+    {
+      "batch": "独立卷·丙",
+      "group_id": "bing-solo",
+      "original_ticket": "GSB1109-C-SOLO",
+      "year": 1992,
+      "resolved_date": "1992",
+      "assignment": null,
+      "standalone": true
+    }
+  ]
+}

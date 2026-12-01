@@ -264,6 +264,44 @@ Developers, release new version of gem to rubygems with `rake release`
 automatically tag the version in git, very important for later figuring out
 what's going on.
 
+## Offline year verification (离线核年入口)
+
+The gem ships an offline year-check entry point (`MARC::YearCheck`,
+`bin/yearcheck`) for cataloging batches whose publication / reprint /
+translation links have already been aligned by exact `001` control numbers
+and field occurrences. It reads the original MARC21 tickets with
+`MARC::Reader`, treats each `u` in a 008 date mask as exactly one digit
+position, uses 008/06 `r` to separate the reprint year (008[7-10]) from the
+original edition year (008[11-14]), accepts only 264 fields with second
+indicator `1` as publication dates (copyright 264 ind2 `4` is listed
+separately), enforces “one proven first edition has one original year” and
+“a translation is not earlier than its original”, and assigns each real
+loose-leaf erratum to at most one allowed original field. Reports are
+written per received erratum version (Markdown + JSON + stamp table),
+including the jointly feasible dates, the actual field each erratum is used
+by, every genuine correspondence (two or more are listed), and — when all
+groups cannot be stamped together — the minimal affected volume group and
+the conflicting original tickets; standalone volumes are stamped normally.
+
+    # run the bundled 甲/乙 two-group scenario (versions v1 and v2)
+    bundle exec ruby examples/yearcheck/run_demo.rb
+
+    # or drive the CLI directly
+    bin/yearcheck check --dir examples/yearcheck --version 1
+    bin/yearcheck check --dir examples/yearcheck --all --apply
+    bin/yearcheck dc --marc examples/yearcheck/data/records.mrc
+
+The worked package under `examples/yearcheck/` contains the exact
+甲 (`19u5` proven 1980–1999, 1990 translation, reprint `199u`) and
+乙 (`19u5` proven 1970–1989, 1980 translation, reprint `198u`) scenario:
+with only the shared `19u5` erratum (v1) each group passes alone (1985 /
+1975) but both cannot be stamped together; after the Yi-only `197u`
+erratum arrives (v2) the first erratum is assigned to the Jia reprint and
+both batches produce 1985 and 1975. See `examples/yearcheck/README.md` for
+the package/errata JSON schema and output artifacts. The routine Dublin
+Core mapping (`MARC::DublinCore` / `record.to_dublin_core`) is unchanged
+and the CLI also exports the routine `dublin-core.json` table.
+
 ## Installation
 
     gem install marc

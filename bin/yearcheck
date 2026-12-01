@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Offline year-verification entry point for the GSB1109 batch workflow.
+# Works from a source checkout without a gem install; under Bundler the
+# activated `marc` path gem provides the same files.
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "marc/year_check"
+
+exit MARC::YearCheck::CLI.run(ARGV)

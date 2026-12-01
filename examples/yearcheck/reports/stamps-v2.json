@@ -1,0 +1,90 @@
+{
+  "receipt_version": "2",
+  "verdict": "can_stamp_all",
+  "stamps": [
+    {
+      "batch": "甲批",
+      "group_id": "jia",
+      "original_ticket": "GSB1109-A-ORIG",
+      "year": 1985,
+      "resolved_date": "1985",
+      "assignment": {
+        "erratum": {
+          "sheet_id": "KS-59324-E1",
+          "source_ticket": "PUB-SAMEPRESS-ERRATA-001",
+          "wording": "散页日期勘误：将原版年掩码改成 19u5；本页只说可能改甲、乙两册重印本之一，每份真实勘误只可应用一处。",
+          "mask": "19u5",
+          "wildcard_positions": [
+            2
+          ],
+          "targets": [
+            {
+              "ticket": "GSB1109-A-REP",
+              "tag": "008",
+              "slot": "date2"
+            },
+            {
+              "ticket": "GSB1109-B-REP",
+              "tag": "008",
+              "slot": "date2"
+            }
+          ],
+          "uid": "2:KS-59324-E1:PUB-SAMEPRESS-ERRATA-001",
+          "receipt_version": "2"
+        },
+        "target": {
+          "ticket": "GSB1109-A-REP",
+          "tag": "008",
+          "slot": "date2"
+        },
+        "target_label": "008[11-14] 日期2 @001=GSB1109-A-REP"
+      },
+      "original_field_characters_before": "199u",
+      "erratum_mask": "19u5"
+    },
+    {
+      "batch": "乙批",
+      "group_id": "yi",
+      "original_ticket": "GSB1109-B-ORIG",
+      "year": 1975,
+      "resolved_date": "1975",
+      "assignment": {
+        "erratum": {
+          "sheet_id": "KS-59324-E2",
+          "source_ticket": "GSB1109-B-REP",
+          "wording": "第二张散页勘误：乙重印册所载原版年改成 197u；只获准贴乙重印册。",
+          "mask": "197u",
+          "wildcard_positions": [
+            3
+          ],
+          "targets": [
+            {
+              "ticket": "GSB1109-B-REP",
+              "tag": "008",
+              "slot": "date2"
+            }
+          ],
+          "uid": "2:KS-59324-E2:GSB1109-B-REP",
+          "receipt_version": "2"
+        },
+        "target": {
+          "ticket": "GSB1109-B-REP",
+          "tag": "008",
+          "slot": "date2"
+        },
+        "target_label": "008[11-14] 日期2 @001=GSB1109-B-REP"
+      },
+      "original_field_characters_before": "198u",
+      "erratum_mask": "197u"
+    },
+    {
+      "batch": "独立卷·丙",
+      "group_id": "bing-solo",
+      "original_ticket": "GSB1109-C-SOLO",
+      "year": 1992,
+      "resolved_date": "1992",
+      "assignment": null,
+      "standalone": true
+    }
+  ]
+}
