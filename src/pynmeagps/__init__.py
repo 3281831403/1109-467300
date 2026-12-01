@@ -17,6 +17,7 @@ from pynmeagps.exceptions import (
 )
 from pynmeagps.nmeahelpers import *
 from pynmeagps.nmeamessage import NMEAMessage
+from pynmeagps.nmeaquality import *
 from pynmeagps.nmeareader import NMEAReader
 from pynmeagps.nmeatypes_core import *
 from pynmeagps.nmeatypes_decodes import *

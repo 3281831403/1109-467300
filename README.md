@@ -336,6 +336,59 @@ b'$EIGNQ,RMC*24\r\n'
 See [Sphinx documentation](https://www.semuconsulting.com/pynmeagps/pynmeagps.html#module-pynmeagaps.nmeahelpers) for details.
 
 ---
+## <a name="quality">Position Quality</a>
+
+`pynmeagps.nmeaquality` derives position-quality information from `GST`/`GSTH` sentences while retaining the original sentence and reported precision.
+
+A `GST` sentence describes a one-sigma error **ellipse**. Its `stdLat` and `stdLong` fields are north/east marginal projections and are not the ellipse axes. When the mapping frame is rotated relative to east/north, project the full ellipse covariance instead:
+
+```python
+from pynmeagps import GSTQuality, LocalAxes
+
+sentence = "$GNGST,103607.00,38,60,38,89,15,24,31*63"
+# A chart frame whose x axis is rotated 30 degrees clockwise from east.
+axes = LocalAxes.rotated_from_east_north(30)
+quality = GSTQuality.from_sentence(sentence, axes=axes, source="rcv-1")
+
+print(quality.sentence)              # original sentence
+print(quality.axis_std)              # one-sigma widths on chart x/y
+print(quality.reported)              # orient, stdMajor, stdMinor, stdLat, stdLong...
+```
+
+`LocalAxes.from_matrix()` also accepts the project's two-row `(east, north)` linear map directly.
+
+For legacy instruments that omit `orient`, register the last-digit rounding quantum and construct a `QualityRecord`. Each rounded `stdLat`/`stdLong` value becomes a truth interval; the record's possible ellipse azimuths are solved exactly, including the mirror solution.
+
+```python
+from pynmeagps import Precision, QualityRecord, QualityTable
+
+records = [
+    QualityRecord(
+        "legacy-1", 1.0, 0.4, 0.89, 0.61,
+        sentence="$GNGST,103607.00,38,1.0,0.4,,0.89,0.61,31*6E",
+        precision=Precision(0.01),
+        base="mast-1",          # records on one base share an orientation
+        install_offset=0.0,      # azimuth on the base, degrees
+    ),
+    QualityRecord(
+        "reference", 0.4, 0.2, 0.4, 0.2,
+        sentence="$GNGST,...",
+        base="mast-1",
+        orient=30.0,             # a later definite record can narrow the base
+        precision=Precision(0.01),
+    ),
+]
+
+table = QualityTable(records, axes=axes, limit=0.95)
+for row in table.rows:
+    print(row.source, row.status, row.x_bounds, row.y_bounds)
+print(table.common_azimuths)         # still-possible common base intervals
+print(table.conflicting_sentences)   # original sentences when no common solution
+```
+
+`QualityStatus` is `PASS` when the upper bound is within the limit on both axes, `FAIL` when the lower bound exceeds it on either axis, and `UNDETERMINED` otherwise.
+
+---
 ## <a name="examples">Examples</a>
 
 The following command line examples can be found in the `/examples` folder:

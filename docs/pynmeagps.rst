@@ -28,6 +28,14 @@ pynmeagps.nmeamessage module
    :undoc-members:
    :show-inheritance:
 
+pynmeagps.nmeaquality module
+----------------------------
+
+.. automodule:: pynmeagps.nmeaquality
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 pynmeagps.nmeareader module
 ---------------------------
 
