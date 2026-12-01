@@ -36,6 +36,12 @@ module Dry
         result.freeze
       end
 
+      # @api private
+      def freeze
+        @failure_cache = {}
+        super
+      end
+
       # Return a new result scoped to a specific path
       #
       # @param path [Symbol, Array, Path]
@@ -174,6 +180,56 @@ module Dry
       # @api public
       def message_set(options = EMPTY_HASH)
         message_compiler.with(options).(result_ast)
+      end
+
+      # Locale-independent, countable structure of the captured failure AST
+      #
+      # This is built from the AST produced while validating, so the rules are
+      # never evaluated again and changing translations cannot change it. OR
+      # alternatives stay grouped under `:or` and each branch's conjunction
+      # stays under `:and`.
+      #
+      # @param include_hints [Boolean] whether to include hint nodes
+      #
+      # @return [Hash]
+      #
+      # @api public
+      def failure_structure(include_hints: false)
+        @failure_cache[[:structure, include_hints]] ||=
+          FailureStructure.call(result_ast, include_hints: include_hints)
+      end
+
+      # Flat list of failing predicate leaves with their full paths
+      #
+      # Every failing predicate is counted separately, including identical
+      # rows of an input array, because each row keeps its own path.
+      #
+      # @param include_hints [Boolean] whether to include hint nodes
+      #
+      # @return [Array<Hash>]
+      #
+      # @api public
+      def failure_entries(include_hints: false)
+        @failure_cache[[:entries, include_hints]] ||=
+          FailureStructure.failures(result_ast, include_hints: include_hints)
+      end
+
+      # Translated display report keeping the failure relations and counts
+      #
+      # The report shares the same AST and structure as {#failure_structure};
+      # locale, field-name prefixes and hints only affect the translated
+      # `:text`, never the branches, paths or predicates.
+      #
+      # @param options [Hash]
+      # @option options [Symbol] :locale Alternative locale (default is :en)
+      # @option options [Boolean] :hints Whether to include hint messages or not
+      # @option options [Boolean] :full Whether to generate messages that include key names
+      #
+      # @return [FailureReport]
+      #
+      # @api public
+      def failure_report(**options)
+        FailureReport.new(self, **options)
       end
 
       # Return a string representation of the result

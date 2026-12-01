@@ -1,0 +1,12 @@
+zh:
+  dry_schema:
+    or: "或"
+    rules:
+      qty: "数量"
+      unit: "单位"
+      age: "年龄"
+    errors:
+      gt?: "数不对"
+      included_in?: "单位不对"
+      int?: "必须是整数"
+      filled?: "必须填写"

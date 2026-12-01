@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- `Result#failure_structure`, `Result#failure_entries` and `Result#failure_report` for locale-independent, countable failure information built from the result AST. Rules are not evaluated again and translations cannot change the structure or the counts: OR alternatives stay grouped under `:or`, each branch's conjunction stays under `:and`, predicate args (for example numeric thresholds) and full paths are preserved, and identical array rows are counted separately. `failure_report` reuses the same AST for translated `:text` with `:locale`, `:full` and `:hints` options without changing the machine-readable relations.
+
 ### Changed
 
 ### Deprecated
