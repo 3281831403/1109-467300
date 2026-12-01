@@ -1,0 +1,53 @@
+====== Option +lot_lines+
+
+Enables the fixed lot-annotation dialect used by workshop detail exports.
+Between records, a physical line whose entire content (excluding its line
+ending) is exactly <tt># lot=<i>number</i></tt> is a lot annotation:
+
+* The annotation is removed from the parsed record stream exactly like a
+  line matched by +skip_lines+, so the line numbers handed to field
+  converters are unchanged from skipping the same lines with
+  +skip_lines: /\A# lot=/.
+* The current lot is attached to every following record until another
+  annotation appears. A record before the first annotation has no lot
+  (+CSV::LotRecord#labeled?+ returns +false+).
+* An annotation is only recognized outside a record and on its own physical
+  line. A line such as <tt># lot=B</tt> inside a quoted multi-line field is
+  kept as part of that record, including all of the record's original lines.
+* Each annotation and record records its half-open byte interval
+  (<tt>byte_start</tt> ... <tt>byte_end</tt>) in the original source, which
+  is byte-accurate for UTF-8 lot numbers and CRLF line endings.
+
+The structured result is available from \CSV#lot_ledger (a
+\CSV::LotLedger) when reading with +lot_lines: true+, or directly with
+\CSV.parse_lots:
+
+  data = <<~CSV
+    # lot=A
+    "remark line one
+    # lot=B
+    remark line three"
+    # lot=C
+    # lot=D
+    normal,record
+    # lot=E
+  CSV
+  ledger = CSV.parse_lots(data)
+  ledger.lot_values                # => ["A", "C", "D", "E"]
+  ledger.records.map(&:lot_value)  # => ["A", "D"]
+  ledger.annotations[1].value      # => "C"
+  ledger.annotations[1].produced_record? # => false
+  ledger.annotations[3].produced_record? # => false (E ends the scroll)
+  ledger.records[0].byte_range     # => [8, 52]
+
+Use \CSV::LotLedger#annotation_at, #record_at or #entry_at with a byte
+offset to fetch an annotation or record at its original position. The same
+ledger is produced from a String, a File, or an IO-like input that supplies
+only a few bytes per read; the library buffers the original bytes for the
+position index, so the caller does not need to keep a copy with the
+annotation lines removed.
+
+Default value:
+  CSV::DEFAULT_OPTIONS.fetch(:lot_lines) # => false
+
+The +lot:+ keyword is accepted as an alias for +lot_lines+.

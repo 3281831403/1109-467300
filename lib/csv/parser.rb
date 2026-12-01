@@ -3,6 +3,7 @@
 require "strscan"
 
 require_relative "input_record_separator"
+require_relative "lot_ledger"
 require_relative "row"
 require_relative "table"
 
@@ -377,6 +378,10 @@ class CSV
       @skip_lines
     end
 
+    def lot_ledger
+      @lot_ledger
+    end
+
     def unconverted_fields?
       @unconverted_fields
     end
@@ -492,6 +497,8 @@ class CSV
       @skip_blanks = @options[:skip_blanks]
       @fields_converter = @options[:fields_converter]
       @header_fields_converter = @options[:header_fields_converter]
+      @lot_ledger = @options[:lot_lines] ? CSV::LotLedger.new : nil
+      @lot_row_start = nil
     end
 
     def prepare_quote_character
@@ -757,6 +764,7 @@ class CSV
     def prepare_line
       @lineno = 0
       @last_line = nil
+      @lot_row_start = nil
       @scanner = nil
     end
 
@@ -862,6 +870,11 @@ class CSV
       SCANNER_TEST_CHUNK_SIZE_NAME = "CSV_PARSER_SCANNER_TEST_CHUNK_SIZE"
       SCANNER_TEST_CHUNK_SIZE_VALUE = ENV[SCANNER_TEST_CHUNK_SIZE_NAME]
       def build_scanner
+        if @lot_ledger
+          source = @input.is_a?(StringIO) ? @input.read : CSV::LotLedger.read_source(@input)
+          return Scanner.new(source)
+        end
+
         inputs = @samples.collect do |sample|
           UnoptimizedStringIO.new(sample)
         end
@@ -911,13 +924,18 @@ class CSV
     end
 
     def skip_needless_lines
-      return unless @skip_lines
+      return unless @skip_lines or @lot_ledger
 
       until @scanner.eos?
         @scanner.keep_start
         line = @scanner.scan_all(@not_line_end) || "".encode(@encoding)
         line << @row_separator if parse_row_end
-        if skip_line?(line)
+        lot_value = @lot_ledger&.lot_value_for_line(line)
+        if lot_value
+          @lineno += 1
+          record_lot_annotation(line, lot_value)
+          @scanner.keep_drop
+        elsif @skip_lines and skip_line?(line)
           @lineno += 1
           @scanner.keep_drop
         else
@@ -925,6 +943,36 @@ class CSV
           return
         end
       end
+    end
+
+    # Records a recognized standalone <tt># lot=</tt> physical line. The
+    # scanner pointer is at the end of the line here and StringScanner
+    # positions are byte offsets into the source, so the stored interval is
+    # a true byte interval even for UTF-8 lot values and CRLF endings.
+    def record_lot_annotation(line, value = nil)
+      return false unless @lot_ledger
+
+      value ||= @lot_ledger.lot_value_for_line(line)
+      return false unless value
+
+      byte_end = @scanner.pos
+      byte_start = byte_end - line.bytesize
+      @lot_ledger.add_annotation(
+        value: value,
+        byte_start: byte_start,
+        byte_end: byte_end,
+        raw: line,
+        source: @scanner.string
+      )
+      true
+    end
+
+    # Remembers the byte offset where the current physical line (and hence
+    # the row starting on it) begins.
+    def mark_lot_row_start(line)
+      return unless @lot_ledger
+
+      @lot_row_start = @scanner.pos - line.bytesize
     end
 
     def skip_line?(line)
@@ -948,8 +996,12 @@ class CSV
 
     def parse_no_quote(&block)
       @scanner.each_line(@row_separator) do |line|
+        if record_lot_annotation(line)
+          next
+        end
         next if @skip_lines and skip_line?(line)
         original_line = line
+        mark_lot_row_start(original_line)
         line = line.delete_suffix(@row_separator)
 
         if line.empty?
@@ -975,12 +1027,18 @@ class CSV
       kept = true
       begin
         @scanner.each_line(@row_separator) do |line|
+          if record_lot_annotation(line)
+            @scanner.keep_drop
+            @scanner.keep_start
+            next
+          end
           if @skip_lines and skip_line?(line)
             @scanner.keep_drop
             @scanner.keep_start
             next
           end
           original_line = line
+          mark_lot_row_start(original_line)
           line = line.delete_suffix(@row_separator)
 
           if line.empty?
@@ -1263,6 +1321,7 @@ class CSV
         @scanner.keep_drop
       end
       @scanner.keep_start
+      @lot_row_start = @scanner.pos if @lot_ledger
     end
 
     def emit_row(row, quoted_fields=FieldsConverter::NO_QUOTED_FIELDS, &block)
@@ -1292,6 +1351,17 @@ class CSV
       # inject unconverted fields and accessor, if requested...
       if @unconverted_fields and not row.respond_to?(:unconverted_fields)
         add_unconverted_fields(row, raw_row)
+      end
+
+      if @lot_ledger
+        lot_record = @lot_ledger.add_record(
+          row: row,
+          converter_lineno: @lineno,
+          byte_start: @lot_row_start || @scanner.pos,
+          byte_end: @scanner.pos,
+          source: @scanner.string
+        )
+        CSV::LotLedger.decorate_row(row, lot_record)
       end
 
       yield(row)

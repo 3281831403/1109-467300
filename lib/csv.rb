@@ -96,6 +96,7 @@ require "stringio"
 
 require_relative "csv/fields_converter"
 require_relative "csv/input_record_separator"
+require_relative "csv/lot_ledger"
 require_relative "csv/parser"
 require_relative "csv/row"
 require_relative "csv/table"
@@ -358,6 +359,8 @@ require_relative "csv/writer"
 # - +header_converters+: Specifies the header converters to be used.
 # - +skip_blanks+: Specifies whether blanks lines are to be ignored.
 # - +skip_lines+: Specifies how comments lines are to be recognized.
+# - +lot_lines+: Specifies whether <tt># lot=number</tt> annotation lines
+#   are captured as batch markers with original byte positions.
 # - +strip+: Specifies whether leading and trailing whitespace are to be
 #   stripped from fields. This must be compatible with +col_sep+; if it is not,
 #   then an +ArgumentError+ exception will be raised.
@@ -389,6 +392,8 @@ require_relative "csv/writer"
 # :include: ../doc/csv/options/parsing/skip_blanks.rdoc
 #
 # :include: ../doc/csv/options/parsing/skip_lines.rdoc
+#
+# :include: ../doc/csv/options/parsing/lot_lines.rdoc
 #
 # :include: ../doc/csv/options/parsing/strip.rdoc
 #
@@ -968,6 +973,7 @@ class CSV
     header_converters:  nil,
     skip_blanks:        false,
     skip_lines:         nil,
+    lot_lines:          false,
     liberal_parsing:    false,
     nil_value:          nil,
     empty_value:        "",
@@ -1838,6 +1844,48 @@ class CSV
     end
 
     # :call-seq:
+    #   CSV.parse_lots(string, **options) -> CSV::LotLedger
+    #   CSV.parse_lots(io, **options) -> CSV::LotLedger
+    #
+    # Parses a CSV scroll written with the fixed lot-annotation dialect and
+    # returns a \CSV::LotLedger that pairs every business record with the
+    # batch number that was current for it and keeps every
+    # <tt># lot=<i>number</i></tt> annotation with its byte interval in the
+    # original source.
+    #
+    # Only a <tt># lot=</tt> line that is outside a record and occupies a
+    # whole physical line is treated as an annotation; a line of that text
+    # embedded inside a quoted multi-line field is preserved as part of the
+    # record. The line numbers passed to field converters are the same as
+    # when the annotation lines are skipped with +skip_lines+.
+    #
+    # Any input accepted by \CSV.new (a \String, a \File, or an IO-like
+    # object that supplies only a few bytes per read) yields the same
+    # ledger; byte intervals count bytes (so UTF-8 lot values and CRLF
+    # endings are accounted for).
+    #
+    # Example:
+    #   data = "# lot=A\n\"remark line one\n# lot=B\nremark line three\"\n" \
+    #          "# lot=C\n# lot=D\nnormal,record\n# lot=E\n"
+    #   ledger = CSV.parse_lots(data)
+    #   ledger.lot_values              # => ["A", "C", "D", "E"]
+    #   ledger.records.map(&:lot_value) # => ["A", "D"]
+    #   ledger.annotations[1].produced_record? # => false (C superseded by D)
+    #   ledger.annotations[3].produced_record? # => false (E ends the scroll)
+    #   ledger.annotation_at(82).value # => "E"
+    def parse_lots(data, **options)
+      options = options.merge(lot_lines: true)
+      csv = new(data, **options)
+      begin
+        csv.read
+        csv.lot_ledger
+      ensure
+        csv.close
+      end
+    end
+    alias_method :parse_lot_lines, :parse_lots
+
+    # :call-seq:
     #   CSV.parse_line(string) -> new_array or nil
     #   CSV.parse_line(io) -> new_array or nil
     #   CSV.parse_line(string, **options) -> new_array or nil
@@ -2048,6 +2096,8 @@ class CSV
                  skip_blanks: false,
                  force_quotes: false,
                  skip_lines: nil,
+                 lot_lines: false,
+                 lot: false,
                  liberal_parsing: false,
                  internal_encoding: nil,
                  external_encoding: nil,
@@ -2080,6 +2130,17 @@ class CSV
     end
     @encoding = determine_encoding(encoding, internal_encoding)
 
+    if lot_lines || lot
+      # The lot ledger reports byte intervals into the original scroll and
+      # stays correct when the source IO delivers only a few bytes per read.
+      # Buffer the original bytes once; the caller never has to strip the
+      # annotation lines into a separate copy. Reads with a length return
+      # binary bytes, so tag the assembled source with the parser encoding.
+      source = CSV::LotLedger.read_source(@io)
+      source.force_encoding(@encoding) if source.encoding == Encoding::ASCII_8BIT
+      @io = StringIO.new(source)
+    end
+
     @base_fields_converter_options = {
       nil_value: nil_value,
       empty_value: empty_value,
@@ -2105,6 +2166,7 @@ class CSV
       return_headers: return_headers,
       skip_blanks: skip_blanks,
       skip_lines: skip_lines,
+      lot_lines: lot_lines || lot,
       liberal_parsing: liberal_parsing,
       encoding: @encoding,
       nil_value: nil_value,
@@ -2197,6 +2259,28 @@ class CSV
   #   CSV.new('').skip_lines # => nil
   def skip_lines
     parser.skip_lines
+  end
+
+  # :call-seq:
+  #   csv.lot_ledger -> CSV::LotLedger or nil
+  #
+  # Returns the ledger of <tt># lot=</tt> annotations and business records
+  # collected when the CSV was created with +lot_lines: true+ (or the
+  # +lot:+ alias). The ledger is populated as rows are read, so it can be
+  # inspected after each +shift+ or after +read+/+each+ completes.
+  def lot_ledger
+    parser.lot_ledger
+  end
+
+  # Returns the lot annotations collected so far (see +lot_ledger+).
+  def lots
+    lot_ledger&.annotations
+  end
+
+  # Returns the +lot_lines+ option value (whether lot annotations are
+  # captured) for this CSV object.
+  def lot_lines
+    @parser_options[:lot_lines]
   end
 
   # :call-seq:
