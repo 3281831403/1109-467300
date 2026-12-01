@@ -1,3 +1,9 @@
+Unreleased
+----------
+
+- New: `Kiba::Dependency::Scheduler` coordinates several factories on one Kiba line with per-factory FIFO order, external range/settlement tokens, close notices, per-factory tails and allowed last items, and a receipt that reports only genuine unresolved cycles.
+- New: `Kiba::Dependency::KibaSource` feeds the scheduler's released rows into a normal Kiba job. `Kiba::StreamingRunner` is unchanged.
+
 4.0.0
 -----
 

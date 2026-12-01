@@ -3,6 +3,9 @@ require "minitest/pride"
 require "minitest/focus"
 require "kiba"
 
+require_relative "support/test_enumerable_source"
+require_relative "support/test_array_destination"
+
 if ENV["CI"] == "true"
   puts "Running with Minitest version #{Minitest::VERSION}"
 end

@@ -19,6 +19,59 @@ Head over to the [Wiki](https://github.com/thbar/kiba/wiki) for up-to-date docum
 
 You can also check out the [author blog](https://thibautbarrere.com) and [StackOverflow answers](http://stackoverflow.com/questions/tagged/kiba-etl).
 
+## Dependency-aware multi-factory lines
+
+When one Kiba line receives readings from several factories, some readings
+must wait for a range table or for another factory's actual settlement
+document. `Kiba::Dependency::Scheduler` keeps each factory in its own receiving
+order, releases only items whose evidence really exists, and reports genuine
+deadlocks without stopping independent factories.
+
+```ruby
+scheduler = Kiba::Dependency::Scheduler.new
+scheduler.external(:a_range_v2)
+
+a = scheduler.track(:A)
+a.item(:A1, requires: [{external: :a_range_v2}],
+  outputs: [:calibration], value: 101)
+
+b = scheduler.track(:B)
+b.item(:B1, value: 90)
+b.item(:B2, requires: [{output: :A1, name: :calibration}], value: 92)
+b.close(last: :B2, expect: [:B1, :B2])   # readings are complete for this shift
+b.tail(:b_settlement, requires: [{item: :B2}], value: 182)
+
+c = scheduler.track(:C)
+c.item(:C1, value: 77)
+c.close
+c.tail(:c_settlement, requires: [{item: :C1}], value: 77)
+
+receipt = scheduler.run
+receipt.delivered_keys    # => [:B1, :C1, :c_settlement]
+receipt.pending[:A]       # => [:A1]
+receipt.status_for(:B2)   # => :waiting
+
+scheduler.deliver(:a_range_v2, "v2")
+scheduler.run.delivered_keys # => [..., :A1, :B2, :b_settlement]
+```
+
+Important semantics:
+
+- Items on one track stay in insertion order. A later item never overtakes an
+  earlier pending item.
+- `external` tokens must actually be delivered. A token left merely undelivered
+  is not treated as a dead end, so an apparent ring can stay open and wait.
+- `close` / `last` / `expect` declare a factory's end-of-readings notice and
+  the last allowed item. Use `tail` for that factory's settlement row.
+- `run` returns a `Kiba::Dependency::Receipt` with delivered entries,
+  per-track pending items, missing expected items, statuses, and any real
+  cycles. A cycle is reported only after every external token it waits on has
+  been delivered or explicitly closed with `close_external`.
+- Items delivered before a deadlock are never reclassified as failed.
+- `Kiba::Dependency::KibaSource` adapts the scheduler to an ordinary Kiba
+  `source`; the normal `Kiba::StreamingRunner` path is unchanged.
+- `Track#crossings(threshold)` counts a factory's own numeric readings above a
+  threshold in original receiving order, excluding settlement tails.
 ## Supported Ruby versions
 
 Kiba currently supports Ruby 3.1+, JRuby 10+ and TruffleRuby. See [test matrix](https://github.com/thbar/kiba/actions).
