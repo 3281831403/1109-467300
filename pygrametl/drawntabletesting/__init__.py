@@ -30,10 +30,16 @@ to efficiently evaluate the expected database state.
 import collections
 import copy
 import sqlite3
+import warnings
 
 import pygrametl
 
-__all__ = ["Table", "connectionwrapper"]
+__all__ = [
+    "Table",
+    "VariableSet",
+    "AmbiguousVariablesWarning",
+    "connectionwrapper",
+]
 
 
 def connectionwrapper(connection=None):
@@ -256,6 +262,7 @@ class Table(object):
             lambda rowSet, dbSet: dbSet - rowSet,
             True,
             verbose,
+            "equal",
         )
 
     def assertDisjoint(self, verbose=True):
@@ -275,6 +282,7 @@ class Table(object):
             lambda rowSet, dbSet: rowSet & dbSet,
             True,
             verbose,
+            "disjoint",
         )
 
     def assertSubset(self, verbose=True):
@@ -295,6 +303,7 @@ class Table(object):
             lambda rowSet, dbSet: [],
             True,
             verbose,
+            "subset",
         )
 
     def create(self):
@@ -317,7 +326,7 @@ class Table(object):
                 pass
 
         cls.__createdTables.clear()
-        Variable.clear()
+        VariableSet.reset()
 
     def reset(self):
         """Forcefully create a new table and add the provided rows."""
@@ -522,6 +531,7 @@ class Table(object):
         dbViolations,
         shouldRaise,
         verbose,
+        assertName,
     ):
         """Compare this table to the table in the database, and raise an
         AssertionError if asked by the caller as it already has all of the
@@ -541,9 +551,13 @@ class Table(object):
         - verbose: if True an ASCII representation of the rows violating the
           assertion is printed when an error is raised instead of only why.
         """
-        # Variables are always resolved to ensure they match the database
-        for variable in self.__variables:
-            self.__resolve(variable)
+        # Tables with variables are solved together with the other tables of
+        # the verification so a variable denotes the same primary key in all
+        # of them, also when a single description matches several rows
+        if self.__variables:
+            return VariableSet.current().resolveAndAssert(
+                self, why, verbose, assertName
+            )
 
         # Sets are used for performance and to simplify having multiple asserts
         rowSet = set(self.__rows)
@@ -584,29 +598,186 @@ class Table(object):
                 )
         return success
 
-    def __resolve(self, variable):
-        """Ensure the value of the variable is resolved."""
-        row = filter(
-            lambda t: type(t[1]) is not Variable,
-            zip(self.__columns, self.__rows[variable.row]),
+    def _dbRows(self):
+        """Return all rows currently in the database table as a set of tuples.
+
+        A ValueError is raised if the database table contains duplicate rows.
+        """
+        self.__testconnection.execute(
+            "SELECT {} FROM {}".format(", ".join(self.__columns), self.name)
         )
-        query = (
-            "SELECT "
-            + ", ".join(self.__columns)
-            + " FROM "
-            + self.name
-            + " WHERE "
-            + " AND ".join([self.__pair2equals(p) for p in row])
-        )
+        dbRows = list(self.__testconnection.fetchalltuples())  # Generator
+        dbSet = set(dbRows)
+        if len(dbRows) != len(dbSet):
+            raise ValueError(
+                "The '{}' database table contains duplicate rows".format(self.name)
+            )
+        return dbSet
+
+    def _substitute(self, assignment):
+        """Return the drawn rows with the named variables replaced by values.
+
+        The special variables $_ and $_! are left as variables as they do not
+        denote a specific value and are handled while matching the rows.
+
+        Arguments:
+
+        - assignment: a mapping from variable names without the prefix to the
+          values they must be assigned.
+        """
+        resolved = []
+        for row in self.__rows:
+            resolvedRow = []
+            for value in row:
+                if type(value) is Variable and not value.iswildcard():
+                    value = assignment[value.name]
+                resolvedRow.append(value)
+            resolved.append(tuple(resolvedRow))
+        return resolved
+
+    def _evaluateAssignment(self, assignment, assertName):
+        """Check one concrete assignment against the database table.
+
+        Returns a tuple with a Boolean and the drawn and database rows that
+        cannot be paired. Wildcard variables are matched through a bipartite
+        matching so each concrete database row is used at most once.
+        """
+        drawnRows = self._substitute(assignment)
+        if len(drawnRows) != len(set(drawnRows)):
+            raise ValueError(
+                "The '{}' table instance contains duplicate rows".format(self.name)
+            )
+
+        dbRows = list(self._dbRows())
+        matches = {
+            index: [
+                dbIndex
+                for dbIndex, dbRow in enumerate(dbRows)
+                if self._rowMatches(drawnRow, dbRow)
+            ]
+            for index, drawnRow in enumerate(drawnRows)
+        }
+        pairing = self.__bipartiteMatch(matches)
+
+        unmatchedDrawn = [
+            drawnRows[index] for index in range(len(drawnRows)) if index not in pairing
+        ]
+        matchedDb = set(pairing.values())
+        unmatchedDb = [
+            dbRows[dbIndex]
+            for dbIndex in range(len(dbRows))
+            if dbIndex not in matchedDb
+        ]
+
+        if assertName == "equal":
+            ok = not unmatchedDrawn and not unmatchedDb
+        elif assertName == "subset":
+            ok = not unmatchedDrawn
+        else:  # disjoint
+            ok = len(pairing) == 0
+        return ok, unmatchedDrawn, unmatchedDb
+
+    def _applyAssignment(self, assignment):
+        """Bind the named variables of this table to the assigned values."""
+        for variable in self.__variables:
+            if not variable.iswildcard():
+                variable.set(assignment[variable.name])
+
+    @staticmethod
+    def __bipartiteMatch(matches):
+        """Return a mapping from drawn row indexes to database row indexes.
+
+        Each drawn row is paired with at most one database row and vice versa.
+        """
+        pairing = {}
+
+        def augment(drawnIndex, seen):
+            for dbIndex in matches.get(drawnIndex, ()):
+                if dbIndex in seen:
+                    continue
+                seen.add(dbIndex)
+                if dbIndex not in pairing.values() or augment(
+                    next(index for index, value in pairing.items() if value == dbIndex),
+                    seen,
+                ):
+                    pairing[drawnIndex] = dbIndex
+                    return True
+            return False
+
+        for drawnIndex in matches:
+            augment(drawnIndex, set())
+        return pairing
+
+    @staticmethod
+    def _rowMatches(drawnRow, dbRow):
+        """Check if a drawn row matches a concrete database row.
+
+        Concrete values must be equal. The wildcard variable $_ matches any
+        value while $_! matches any value that is not NULL.
+        """
+        for drawnValue, dbValue in zip(drawnRow, dbRow):
+            if type(drawnValue) is Variable:
+                if drawnValue.name == "_":
+                    continue
+                if drawnValue.name == "_!":
+                    if dbValue is None:
+                        return False
+                    continue
+            if drawnValue != dbValue:
+                return False
+        return True
+
+    def _candidateRows(self, drawnRow):
+        """Return the database rows matching a drawn row with variables.
+
+        Named variables are not part of the WHERE clause as their values are
+        not resolved yet; the possible values are instead read from the
+        candidate rows. Wildcard variables are checked after the query as
+        their constraints cannot be expressed in SQL.
+        """
+        conditions = []
+        wildcardIndexes = []
+        for index, (column, value) in enumerate(zip(self.__columns, drawnRow)):
+            if type(value) is Variable:
+                if value.iswildcard():
+                    wildcardIndexes.append(index)
+            else:
+                conditions.append(self.__pair2equals((column, value)))
+
+        query = "SELECT {} FROM {}".format(", ".join(self.__columns), self.name)
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
         self.__testconnection.execute(query)
         dbRows = list(self.__testconnection.fetchalltuples())
-        if len(dbRows) != 1:
-            raise ValueError(
-                "No unambigiuous value for the variable {} in {}".format(
-                    variable.name, self.name
-                )
+
+        # Only the wildcard constraints remain; $_! disallows NULL while $_
+        # matches any value. Named variables are unbound and ignored here.
+        return [
+            dbRow
+            for dbRow in dbRows
+            if all(
+                drawnRow[index].name != "_!" or dbRow[index] is not None
+                for index in wildcardIndexes
             )
-        variable.set(dbRows[0][variable.column])
+        ]
+
+    @property
+    def _rows(self):
+        """The parsed rows of the drawn table, including Variable cells."""
+        return self.__rows
+
+    @property
+    def _variables(self):
+        """The Variable instances used in this table, without duplicates."""
+        variables = collections.OrderedDict()
+        for variable in self.__variables:
+            variables.setdefault(variable.definition, variable)
+        return list(variables.values())
+
+    @property
+    def _columns(self):
+        """The names of the table's primary key and attribute columns."""
+        return self.__columns
 
     def __pair2equals(self, columnAndValue):
         """Create an SQL string that checks if a column is equal to a value."""
@@ -672,7 +843,13 @@ class Table(object):
 
 
 class Variable(object):
-    __all = {}
+    """A named placeholder for a value that is resolved from the database.
+
+    Variables with the same definition (e.g. ``$x``) always denote the same
+    value while two different definitions denote two different values. The
+    special wildcard variables ``$_`` and ``$_!`` do not denote a specific
+    value: ``$_`` matches any value and ``$_!`` matches any non-NULL value.
+    """
 
     def __init__(self, definition, prefix, origin, row, column, column_name):
         self.name = definition[len(prefix) :]
@@ -688,10 +865,11 @@ class Variable(object):
         self.value = ""
 
     def __hash__(self):
-        # The values for variables defined as _ and __ are not stored in __all
         return hash(self.value)
 
     def __eq__(self, other):
+        if type(other) is Variable:
+            return self.value == other.value
         return self.value == other
 
     def __format__(self, format_spec):
@@ -700,50 +878,337 @@ class Variable(object):
     def __str__(self):
         return str(self.value)
 
-    @classmethod
-    def clear(cls):
-        cls.__all.clear()
-
     def set(self, value):
+        """Bind the variable to a concrete value resolved from the database."""
         self.value = value
 
-        # The values of underscore variables are ignored
-        if self.name == "_":
-            return
+    def iswildcard(self):
+        """Return True for the special variables $_ and $_!."""
+        return self.name == "_" or self.name == "_!"
 
-        # The value of variables named _! cannot be NULL
-        if self.name == "_!":
-            if value is None:
-                raise AssertionError(
-                    "Expected a NOT NULL value in {}(row {},"
-                    " column {} {}), found NULL in database".format(
-                        self.origin, self.row, self.column, self.column_name
-                    )
-                )
-            return
 
-        # All variables with the same definition must also have the same values
-        if self.definition in type(self).__all:
-            existing = type(self).__all[self.definition]
-            if not existing.value == value:
-                raise AssertionError(
-                    (
-                        "Ambiguous values for {}; {}(row {}, "
-                        "column {} {}) is {} and {}(row {}, "
-                        "column {} {}) is {}"
-                    ).format(
-                        self.definition,
-                        existing.origin,
-                        existing.row,
-                        existing.column,
-                        existing.column_name,
-                        existing.value,
-                        self.origin,
-                        self.row,
-                        self.column,
-                        self.column_name,
-                        self.value,
-                    )
-                )
+class AmbiguousVariablesWarning(UserWarning):
+    """Raised when a set of variables can be assigned in more than one way.
+
+    The assertions still pass as each assignment satisfies every drawn table,
+    but the concrete values of the variables cannot be determined uniquely.
+    """
+
+
+class VariableSet(object):
+    """Resolves the variables shared by a group of drawn tables together.
+
+    A variable definition denotes one concrete value in every table of the
+    group, and two different definitions cannot be assigned the same value.
+    All assignments that satisfy every table are considered, so the detail
+    tables of a verification can no longer each resolve a variable against a
+    different row of a table with duplicate descriptions.
+    """
+
+    # The group of tables participating in the current verification
+    __current = None
+    # True while a group() context is collecting the tables of one check
+    __grouped = False
+
+    def __init__(self):
+        # Maps each asserted table to its latest pending assertion
+        self.__pending = collections.OrderedDict()
+
+    @classmethod
+    def group(cls):
+        """Start a verification that combines several drawn tables.
+
+        All assertions made inside the resulting context manager share one
+        variable binding: a variable denotes the same value in every table
+        and two different variables denote two different values. The possible
+        values of variables that cannot be determined uniquely are reported
+        together when the context is exited.
+        """
+        return _VariableGroup(cls)
+
+    @classmethod
+    def current(cls):
+        """Return the group the assertions participate in, creating it."""
+        if cls.__current is None:
+            cls.__current = cls()
+        return cls.__current
+
+    @classmethod
+    def reset(cls):
+        """Forget the current group and all resolved variable values."""
+        cls.__current = None
+        cls.__grouped = False
+
+    @classmethod
+    def _beginGroup(cls):
+        """Start collecting the tables of one verification."""
+        cls.__current = None
+        cls.__grouped = True
+
+    @classmethod
+    def _finishGroup(cls):
+        """Solve the collected tables and leave the group."""
+        current = cls.__current
+        if current is not None:
+            current.finish()
         else:
-            type(self).__all[self.definition] = self
+            cls.__grouped = False
+
+    def resolveAndAssert(self, table, why, verbose, assertName):
+        """Resolve all variables of the group and assert the given table.
+
+        Every table that has participated in the verification is solved
+        together, so a table asserted earlier is rechecked against the same
+        assignment as all the other tables.
+        """
+        self.__pending[table] = _PendingAssert(table, why, verbose, assertName)
+        try:
+            return self.__solveAndAssertAll(warn=not type(self).__grouped)
+        except AssertionError:
+            # The partial bindings are discarded, but a surrounding group()
+            # stays open so the remaining assertions start a fresh solution
+            type(self).__current = None
+            if not verbose:
+                raise AssertionError(why)
+            raise
+
+    def finish(self):
+        """Solve the complete group of tables and report any ambiguity.
+
+        Called when a group() context is exited. Inside the context the
+        intermediate solutions only bind the variables; the final ambiguity
+        check is delayed until every table of the verification is known.
+        """
+        try:
+            if self.__pending:
+                last = list(self.__pending.values())[-1]
+                try:
+                    self.__solveAndAssertAll(warn=True)
+                except AssertionError:
+                    if not last.verbose:
+                        raise AssertionError(last.why)
+                    raise
+        finally:
+            type(self).reset()
+
+    def __solveAndAssertAll(self, warn):
+        pending = list(self.__pending.values())
+        tables = [item.table for item in pending]
+        names = self.__variableNames(tables)
+        domains = self.__domains(tables, names)
+        if any(len(domains[name]) == 0 for name in names):
+            self.__failNoAssignment(tables, names, domains)
+
+        assignments = list(self.__assignments(names, domains, names))
+        if not assignments:
+            self.__failNoAssignment(tables, names, domains)
+
+        satisfying = []
+        evaluations = []
+        for assignment in assignments:
+            perTable = self.__evaluate(pending, assignment)
+            evaluations.append((assignment, perTable))
+            if all(result[0] for result in perTable):
+                satisfying.append(assignment)
+
+        if not satisfying:
+            self.__failAssertion(tables, pending, evaluations)
+
+        chosen = satisfying[0]
+        self.__applyAssignment(chosen, pending)
+        if warn and len(satisfying) > 1:
+            self.__warnAmbiguous(names, satisfying)
+        return True
+
+    def __variableNames(self, tables):
+        names = collections.OrderedDict()
+        for table in tables:
+            for variable in table._variables:
+                if not variable.iswildcard():
+                    names.setdefault(variable.name, None)
+        return list(names.keys())
+
+    def __domains(self, tables, names):
+        domains = {name: set() for name in names}
+        for table in tables:
+            for variable in table._variables:
+                if variable.iswildcard():
+                    continue
+                for row in table._candidateRows(table._rows[variable.row]):
+                    domains[variable.name].add(row[variable.column])
+        return domains
+
+    def __assignments(self, names, domains, remaining):
+        if not remaining:
+            yield {}
+            return
+        # The variable with the fewest candidates is expanded first to prune
+        # the search space as early as possible
+        name = min(remaining, key=lambda candidate: len(domains[candidate]))
+        for value in sorted(domains[name], key=self.__sortKey):
+            for assignment in self.__assignments(
+                names, domains, [n for n in remaining if n != name]
+            ):
+                # Different variable definitions must denote different values
+                if value in assignment.values():
+                    continue
+                # A new dict is created at every step so the yielded
+                # assignments do not share and mutate the same object
+                yield {**assignment, name: value}
+
+    @staticmethod
+    def __sortKey(value):
+        # None cannot be compared to the other values in Python 3
+        return value is not None, value
+
+    def __evaluate(self, pending, assignment):
+        results = []
+        for item in pending:
+            ok, unmatchedDrawn, unmatchedDb = item.table._evaluateAssignment(
+                assignment, item.assertName
+            )
+            results.append((ok, unmatchedDrawn, unmatchedDb))
+        return results
+
+    def __applyAssignment(self, assignment, pending):
+        for item in pending:
+            item.table._applyAssignment(assignment)
+
+    def __warnAmbiguous(self, names, satisfying):
+        values = collections.OrderedDict(
+            (
+                name,
+                sorted(
+                    {candidate[name] for candidate in satisfying},
+                    key=self.__sortKey,
+                ),
+            )
+            for name in names
+        )
+        ambiguous = {
+            name: options for name, options in values.items() if len(options) > 1
+        }
+        if not ambiguous:
+            return
+        detail = ", ".join(
+            "${} could be {}".format(name, " or ".join(map(str, options)))
+            for name, options in ambiguous.items()
+        )
+        warnings.warn(
+            "The variables do not map to unique values: " + detail,
+            AmbiguousVariablesWarning,
+            stacklevel=4,
+        )
+
+    def __failNoAssignment(self, tables, names, domains):
+        empty = ["$" + name for name in names if not domains[name]]
+        message = (
+            "No assignment of the variables {} satisfies the drawn tables. "
+            "No database row matches the drawn rows containing: {}.\n"
+            "{}".format(
+                ", ".join("$" + name for name in names),
+                ", ".join(empty) if empty else "the combined constraints",
+                self.__blockingDetails(tables),
+            )
+        )
+        raise AssertionError(message)
+
+    def __failAssertion(self, tables, pending, evaluations):
+        lines = [
+            "No assignment of the variables satisfies all of the drawn "
+            "tables. The detail tables block every candidate assignment:"
+        ]
+        for assignment, perTable in evaluations:
+            lines.append("  Assignment " + self.__formatAssignment(assignment))
+            for item, (ok, unmatchedDrawn, unmatchedDb) in zip(pending, perTable):
+                if ok:
+                    continue
+                lines.append("    {} blocks the assertion:".format(item.table.name))
+                for row in unmatchedDrawn:
+                    lines.append(
+                        "      E {} has no matching database row".format(
+                            self.__formatRow(row, item.table)
+                        )
+                    )
+                for row in unmatchedDb:
+                    lines.append(
+                        "      D {} is not accounted for by a drawn row".format(
+                            self.__formatConcreteRow(row, item.table)
+                        )
+                    )
+        lines.append("")
+        lines.append(self.__blockingDetails(tables))
+        raise AssertionError("\n".join(lines))
+
+    def __blockingDetails(self, tables):
+        lines = []
+        for table in tables:
+            lines.append(table.name + ":")
+            for row in table._rows:
+                candidates = table._candidateRows(row)
+                if not candidates:
+                    reason = "no matching database row"
+                else:
+                    reason = "can only match " + self.__formatValues(candidates)
+                lines.append(
+                    "  E {} -> {}".format(self.__formatRow(row, table), reason)
+                )
+        return "\n".join(lines)
+
+    @staticmethod
+    def __formatAssignment(assignment):
+        return "{" + ", ".join(
+            "${} = {}".format(name, value) for name, value in assignment.items()
+        ) + "}"
+
+    @staticmethod
+    def __formatRow(row, table):
+        values = []
+        for value in row:
+            if type(value) is Variable:
+                values.append(value.definition)
+            elif value is None:
+                values.append("NULL")
+            else:
+                values.append(str(value))
+        return "(" + ", ".join(values) + ")"
+
+    @staticmethod
+    def __formatConcreteRow(row, table):
+        values = ["NULL" if value is None else str(value) for value in row]
+        return "(" + ", ".join(values) + ")"
+
+    @staticmethod
+    def __formatValues(candidates):
+        rows = [
+            tuple("NULL" if value is None else value for value in candidate)
+            for candidate in candidates
+        ]
+        return " or ".join(str(row) for row in rows)
+
+
+class _PendingAssert(object):
+    """The information needed to assert a table once the group is solved."""
+
+    def __init__(self, table, why, verbose, assertName):
+        self.table = table
+        self.why = why
+        self.verbose = verbose
+        self.assertName = assertName
+
+
+class _VariableGroup(object):
+    """Context manager for a verification spanning several drawn tables."""
+
+    def __init__(self, variableSet):
+        self.__variableSet = variableSet
+
+    def __enter__(self):
+        self.__variableSet._beginGroup()
+        return self
+
+    def __exit__(self, excType, excValue, traceback):
+        # If an assertion already failed, the group has already been reset
+        if excType is None:
+            self.__variableSet._finishGroup()
+        return False

@@ -1,0 +1,35 @@
+ctbatch
+| bid:int (pk) | description:text |
+| ------------ | ---------------- |
+| 12           | A                |
+| 17           | A                |
+
+ctattachment
+| aid:int (pk) | bid:int | kind:text |
+| ------------ | ------- | --------- |
+| 1            | 12      | invoice   |
+| 2            | 12      | photo     |
+| 3            | 17      | invoice   |
+
+cttag
+| tid:int (pk) | bid:int | label:text |
+| ------------ | ------- | ---------- |
+| 1            | 17      | reviewed   |
+
+ctbatch, equal
+| bid:int (pk) | description:text |
+| ------------ | ---------------- |
+| $x           | A                |
+| $y           | A                |
+
+ctattachment, equal
+| aid:int (pk) | bid:int | kind:text |
+| ------------ | ------- | --------- |
+| $_           | $x      | invoice   |
+| $_           | $x      | photo     |
+| $_           | $y      | invoice   |
+
+cttag, equal
+| tid:int (pk) | bid:int | label:text |
+| ------------ | ------- | ---------- |
+| $_           | $y      | reviewed   |

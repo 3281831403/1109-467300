@@ -307,6 +307,64 @@ postcondition is specified. The reason is that DTT does not know which concrete
 values to insert into the database for variables if they are used in
 preconditions.
 
+Cross-Table Variable Groups
+---------------------------
+A variable denotes the same value in every table of a verification, and two
+different variables denote two different values. When, e.g., a primary key is
+generated for every run and several rows may share the same description, a
+single drawn row can match several database rows. Resolving each table on its
+own would then pick an arbitrary candidate and could let a detail table and a
+tag table bind the same variable to different rows. To avoid this, the drawn
+tables of one verification are asserted inside a
+:class:`.VariableSet` group. The group considers *all* assignments of the
+variables that satisfy *every* table together.
+
+.. code-block:: python
+
+    import pygrametl.drawntabletesting as dtt
+
+    conn = dtt.connectionwrapper()
+
+    batch = dtt.Table("batch", """
+    | bid:int (pk) | description:text |
+    | ------------ | ---------------- |
+    | $x           | A                |
+    | $y           | A                |""")
+
+    attachment = dtt.Table("attachment", """
+    | aid:int (pk) | bid:int | kind:text |
+    | ------------ | ------- | --------- |
+    | $_           | $x      | invoice   |
+    | $_           | $x      | photo     |
+    | $_           | $y      | invoice   |""")
+
+    tag = dtt.Table("tag", """
+    | tid:int (pk) | bid:int | label:text |
+    | ------------ | ------- | ---------- |
+    | $_           | $y      | reviewed   |""")
+
+    with dtt.VariableSet.group():
+        batch.assertEqual()
+        attachment.assertEqual()
+        tag.assertEqual()
+
+Here the database contains two batches named ``A`` (12 and 17). Batch 12 has
+both an ``invoice`` and a ``photo`` attachment while batch 17 only has an
+``invoice``, and the ``reviewed`` tag is on 17. The group still succeeds and
+binds ``$x`` to 12 and ``$y`` to 17 because only this assignment satisfies all
+three tables. If the tag is moved to batch 12, neither of the two possible
+assignments works: one is blocked by the tag table and the other by the
+attachment table. An :class:`AssertionError` then reports both detail tables
+and the concrete rows that cannot be matched, instead of letting each table
+resolve the variables independently.
+
+If several assignments satisfy every table, e.g. when two batches have
+identical details and ``$x`` and ``$y`` can be swapped, the assertion still
+passes but an :class:`.AmbiguousVariablesWarning` is emitted. It lists the
+possible values of every variable that is not uniquely determined, while
+variables with one possible value keep their resolved value. When ``dttr`` is
+used, all postconditions of a run are placed in one such group automatically.
+
 Tooling Support
 ---------------
 A key benefit of DTT is the ability for users to effectively understand the
@@ -531,9 +589,12 @@ the given name already exists and has differing content, an error will be raised
 and the table will not be updated. After the preconditions have been set, the ETL
 flow is started. How to execute the ETL flow is specified using the ``--etl`` flag
 as shown above. When the ETL flow has finished, all postconditions are asserted
-and any violation raises an error. If multiple occurrences of the same variable
-have different values, an error will also be raised, no matter if the variables
-are in the same or different ``.dtt`` files. It is thus, e.g., possible to have
-a test file for the fact table and another test file for a dimension table and
-still ensure that an inserted fact’s foreign key references a specific dimension
-member.
+inside one cross-table variable group and any violation raises an error. The
+postconditions thus share one binding of the variables, no matter if they are in
+the same or different ``.dtt`` files. It is, e.g., possible to have a test file
+for the fact table and another test file for a dimension table and still ensure
+that an inserted fact’s foreign key references a specific dimension member,
+even when several dimension members share the same description. If a variable
+can be bound to more than one value without violating a postcondition, an
+:class:`.AmbiguousVariablesWarning` lists the possible values instead of
+choosing one based on the order of the database rows.

@@ -23,6 +23,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import unittest
+import warnings
 
 import pygrametl
 import pygrametl.drawntabletesting as dtt
@@ -365,6 +366,177 @@ class TableTest(unittest.TestCase):
 
         with self.assertRaises(AssertionError):
             address.assertEqual()
+
+
+# A batch primary key is generated per run and several batches may share the
+# same description, so variables must be solved jointly across the tables
+class CrossTableVariablesTest(unittest.TestCase):
+    def setUp(self):
+        utilities.ensure_default_connection_wrapper()
+        cw = pygrametl.getdefaulttargetconnection()
+        for name in ("batch", "attachment", "tag"):
+            cw.execute("DROP TABLE IF EXISTS " + name)
+        cw.execute("CREATE TABLE batch(bid int primary key, description text)")
+        cw.execute("CREATE TABLE attachment(aid int primary key, bid int, kind text)")
+        cw.execute("CREATE TABLE tag(tid int primary key, bid int, label text)")
+
+    def tearDown(self):
+        dtt.Table.clear()
+
+    def _load(self, review_bid):
+        cw = pygrametl.getdefaulttargetconnection()
+        cw.execute("INSERT INTO batch VALUES (12, 'A'), (17, 'A')")
+        cw.execute(
+            "INSERT INTO attachment VALUES "
+            "(1, 12, 'invoice'), (2, 12, 'photo'), (3, 17, 'invoice')"
+        )
+        cw.execute("INSERT INTO tag VALUES (1, %d, 'reviewed')" % review_bid)
+        cw.commit()
+
+    def _tables(self):
+        batch = dtt.Table(
+            "batch",
+            """
+        | bid:int (pk) | description:text |
+        | ------------ | ---------------- |
+        | $x           | A                |
+        | $y           | A                |
+        """,
+        )
+        attachment = dtt.Table(
+            "attachment",
+            """
+        | aid:int (pk) | bid:int | kind:text |
+        | ------------ | ------- | --------- |
+        | $_           | $x      | invoice   |
+        | $_           | $x      | photo     |
+        | $_           | $y      | invoice   |
+        """,
+        )
+        tag = dtt.Table(
+            "tag",
+            """
+        | tid:int (pk) | bid:int | label:text |
+        | ------------ | ------- | ---------- |
+        | $_           | $y      | reviewed   |
+        """,
+        )
+        return batch, attachment, tag
+
+    def test_variables_resolved_together_across_tables(self):
+        self._load(17)
+        batch, attachment, tag = self._tables()
+
+        with warnings.catch_warnings(record=True) as caught, dtt.VariableSet.group():
+            warnings.simplefilter("always")
+            self.assertTrue(batch.assertEqual())
+            self.assertTrue(attachment.assertEqual())
+            self.assertTrue(tag.assertEqual())
+
+        # The details pin $x to 12 and $y to 17 without any ambiguity
+        self.assertEqual([], caught)
+        values = {variable.name: variable.value for variable in batch._variables}
+        self.assertEqual({"x": 12, "y": 17}, values)
+
+    def test_detail_tables_block_every_assignment_together(self):
+        # reviewed is wrongly on batch 12 instead of 17
+        self._load(12)
+        batch, attachment, tag = self._tables()
+
+        with self.assertRaises(AssertionError) as context:
+            with dtt.VariableSet.group():
+                batch.assertEqual()
+                attachment.assertEqual()
+                tag.assertEqual()
+
+        message = str(context.exception)
+        # The two detail tables must each explain why one assignment fails
+        self.assertIn("attachment", message)
+        self.assertIn("tag", message)
+        self.assertIn("$x = 12", message)
+        self.assertIn("$x = 17", message)
+
+    def test_swappable_variables_report_the_ambiguity(self):
+        cw = pygrametl.getdefaulttargetconnection()
+        # Batches 12 and 17 are indistinguishable while 30 is determined
+        cw.execute("INSERT INTO batch VALUES (12, 'A'), (17, 'A'), (30, 'B')")
+        cw.execute(
+            "INSERT INTO attachment VALUES "
+            "(1, 12, 'invoice'), (3, 17, 'invoice'), (9, 30, 'invoice')"
+        )
+        cw.commit()
+
+        batch = dtt.Table(
+            "batch",
+            """
+        | bid:int (pk) | description:text |
+        | ------------ | ---------------- |
+        | $x           | A                |
+        | $y           | A                |
+        | $z           | B                |
+        """,
+        )
+        attachment = dtt.Table(
+            "attachment",
+            """
+        | aid:int (pk) | bid:int | kind:text |
+        | ------------ | ------- | --------- |
+        | $_           | $x      | invoice   |
+        | $_           | $y      | invoice   |
+        | $_           | $z      | invoice   |
+        """,
+        )
+
+        with warnings.catch_warnings(record=True) as caught, dtt.VariableSet.group():
+            warnings.simplefilter("always")
+            batch.assertEqual()
+            attachment.assertEqual()
+
+        self.assertEqual(1, len(caught))
+        self.assertEqual(dtt.AmbiguousVariablesWarning, caught[0].category)
+        message = str(caught[0].message)
+        self.assertIn("$x", message)
+        self.assertIn("$y", message)
+        self.assertIn("12", message)
+        self.assertIn("17", message)
+
+        values = {variable.name: variable.value for variable in batch._variables}
+        self.assertEqual(30, values["z"])
+        self.assertNotEqual(values["x"], values["y"])
+        self.assertEqual({12, 17}, {values["x"], values["y"]})
+
+    def test_different_variables_must_denote_different_values(self):
+        cw = pygrametl.getdefaulttargetconnection()
+        cw.execute("INSERT INTO batch VALUES (12, 'A'), (17, 'A')")
+        # Only batch 12 has attachments although both variables need one
+        cw.execute(
+            "INSERT INTO attachment VALUES (1, 12, 'invoice'), (2, 12, 'photo')"
+        )
+        cw.commit()
+
+        batch = dtt.Table(
+            "batch",
+            """
+        | bid:int (pk) | description:text |
+        | ------------ | ---------------- |
+        | $x           | A                |
+        | $y           | A                |
+        """,
+        )
+        attachment = dtt.Table(
+            "attachment",
+            """
+        | aid:int (pk) | bid:int | kind:text |
+        | ------------ | ------- | --------- |
+        | $_           | $x      | invoice   |
+        | $_           | $y      | photo     |
+        """,
+        )
+
+        with self.assertRaises(AssertionError):
+            with dtt.VariableSet.group():
+                batch.assertSubset()
+                attachment.assertEqual()
 
 
 # The tests are from docs/examples/testing.rst

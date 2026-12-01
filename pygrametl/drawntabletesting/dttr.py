@@ -404,9 +404,11 @@ def main():
     if args.etl:
         os.system(" ".join(args.etl))
 
-    # Checks that postconditions are met after the ETL flow is run
-    for post_condition in post_conditions:
-        assert_post_condition(post_condition)
+    # Checks that postconditions are met after the ETL flow is run. All of
+    # them share one variable binding across the different drawn tables
+    with dtt.VariableSet.group():
+        for post_condition in post_conditions:
+            assert_post_condition(post_condition)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,15 @@ Unreleased
   ``UnpivotingSource`` a new class that adds support for reshaping
   wide rows into long rows. (Thanks to Huu Hung Nguyen)
 
+  ``VariableSet`` and ``AmbiguousVariablesWarning`` added to
+  ``drawntabletesting``. Tables asserted inside a ``VariableSet.group()``
+  context solve their variables jointly: a variable denotes the same value in
+  every table and two different variables denote two different values, also
+  when a drawn row matches several database rows. When the variables can be
+  assigned in more than one way, the possible values are reported with a
+  warning instead of being chosen from the database row order. The ``dttr``
+  runner groups all postconditions of a run automatically.
+
 **Fixed**
   A ``cachesize`` of 0 could lead to an ``AttributeError`` in
   ``SlowlyChangingDimension`` (GitHub issue #98).
