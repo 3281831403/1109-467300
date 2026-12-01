@@ -1,5 +1,9 @@
 # Change Log
 
+## Unreleased
+
+* Add `Hashdiff::ScaleChain` cross-scale chain reconciliation for batches weighed on three scales: interval-intersection chains under order-preservation and one-use rules, maximum three-scale chain count, forced confirmed chains, ambiguity groups retaining both correspondences and all original rows, cross-scale contradiction warnings, reviewer report with source scale / occurrence / common interval, and retained pairwise `Hashdiff.diff` tolerance change sets
+
 ## v1.3.0 2026-11-22
 
 * Find LCS pairs with Myers' algorithm instead of an n × m table, making diffs of large, mostly similar arrays much faster and lighter on memory; diff output is unchanged [#105](https://github.com/liufengyun/hashdiff/pull/105) ([@oboxodo](https://github.com/oboxodo))

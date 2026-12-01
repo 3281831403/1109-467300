@@ -313,6 +313,162 @@ b[:b].sort!
 Hashdiff.diff(a, b).should == []
 ```
 
+## Cross-scale chain reconciliation
+
+When one batch of workpieces passes through three scales, each scale only
+reports its source scale, the occurrence number (发生号) of the weighing and a
+reading that allows a true-weight interval. Some workpieces are missed by a
+scale. Comparing adjacent scales pair by pair with `numeric_tolerance` can
+produce links that look consistent on every adjacent pair while the three
+intervals cannot share one true weight.
+
+`Hashdiff::ScaleChain` gives the review a cross-scale reading. It matches rows
+of the same product code (品号), keeps the appearance order across scales (no
+crossing correspondences), uses every weighing in at most one chain, and only
+accepts a chain when all of its inclusive intervals intersect. The number of
+three-scale chains is maximized globally; chains forced in every optimal
+resolution are reported as confirmed with their source scale, occurrence
+numbers and common interval (共同区间). When the correspondence is not
+conclusive, the result keeps one ambiguity group with every alternative chain
+and all original rows so the reviewer can check both readings.
+
+### The impossible triple
+
+For product `X` the three scales report `[0,2]`, `[2,4]` and `[4,6]`:
+
+```ruby
+reports = [
+  [{ scale: 1, occurrence: 1, product: 'X', interval: [0, 2] }],
+  [{ scale: 2, occurrence: 1, product: 'X', interval: [2, 4] }],
+  [{ scale: 3, occurrence: 1, product: 'X', interval: [4, 6] }]
+]
+
+result = Hashdiff::ScaleChain.reconcile(reports)
+
+result.confirmed_chains.should == []
+result.maximum_chain_count.should == 0
+result.warnings.first.kind.should == :empty_common_interval
+result.warnings.first.rows.map(&:ref).should == ['1#1', '2#1', '3#1']
+result.warnings.first.pair_intervals.map { |link| link[:interval] }.should == [[2, 2], [4, 4]]
+```
+
+`[0,2]` meets `[2,4]` at weight `2`, and `[2,4]` meets `[4,6]` at weight `4`,
+but `[0,2] ∩ [2,4] ∩ [4,6]` is empty: the two pairwise matches cannot be the
+same workpiece, so nothing is confirmed.
+
+### A rescue row on the third scale
+
+Adding another `X` interval `[1,3]` as occurrence `2` on the third scale makes
+a chain whose intervals share the true weight `2`:
+
+```ruby
+reports = [
+  [{ scale: 1, occurrence: 1, product: 'X', interval: [0, 2] }],
+  [{ scale: 2, occurrence: 1, product: 'X', interval: [2, 4] }],
+  [
+    { scale: 3, occurrence: 1, product: 'X', interval: [4, 6] },
+    { scale: 3, occurrence: 2, product: 'X', interval: [1, 3] }
+  ]
+]
+
+result = Hashdiff::ScaleChain.reconcile(reports)
+
+chain = result.confirmed_chains.first
+chain.refs.should == ['1#1', '2#1', '3#2']
+chain.common_interval.should == [2, 2]
+chain.common_weight.should == 2
+```
+
+The original `[4,6]` row is still reported as the contradictory triple and
+appears in `result.unconfirmed_records`.
+
+### Two correspondences sharing one scale-two weighing
+
+Two candidate chains may share the same valid scale-two weighing. The order and
+one-use rules are applied to the whole matching, never by picking the locally
+tightest pair for each adjacent scale. When both global resolutions remain
+optimal, the chain is not confirmed; the ambiguity group retains both
+correspondences and every original row:
+
+```ruby
+reports = [
+  [
+    { scale: 1, occurrence: 1, product: 'X', interval: [0, 2] },
+    { scale: 1, occurrence: 2, product: 'X', interval: [4, 6] }
+  ],
+  [{ scale: 2, occurrence: 1, product: 'X', interval: [2, 4] }],
+  [
+    { scale: 3, occurrence: 1, product: 'X', interval: [1, 3] },
+    { scale: 3, occurrence: 2, product: 'X', interval: [3, 5] }
+  ]
+]
+
+result = Hashdiff::ScaleChain.reconcile(reports)
+
+result.confirmed_chains.should == []
+result.maximum_chain_count.should == 1
+result.ambiguities.size.should == 1
+
+group = result.ambiguities.first
+group.alternatives.map(&:refs).should == [
+  ['1#1', '2#1', '3#1'],
+  ['1#2', '2#1', '3#2']
+]
+group.alternatives.map(&:common_interval).should == [[2, 2], [4, 4]]
+group.alternatives.map(&:common_weight).should == [2, 4]
+group.shared_records.map(&:ref).should == ['2#1']
+group.rows.map(&:ref).sort.should == ['1#1', '1#2', '2#1', '3#1', '3#2']
+```
+
+`result.report` (also `result.to_text`) renders the reviewer sheet with the
+source scale, occurrence numbers and common interval:
+
+```ruby
+report_text = Hashdiff::ScaleChain.reconcile(
+  [
+    [{ scale: 1, occurrence: 1, product: 'X', interval: [0, 2] }],
+    [{ scale: 2, occurrence: 1, product: 'X', interval: [2, 4] }],
+    [{ scale: 3, occurrence: 2, product: 'X', interval: [1, 3] }]
+  ]
+).report
+
+report_text.include?('源秤=1 发生号=1').should == true
+report_text.include?('共同区间 [2, 2]').should == true
+```
+
+### Inputs, result and the old pairwise diff
+
+The three reports can be an ordered array of three scale streams, a hash keyed
+by source scale id, or three separate arguments. Each row accepts
+`interval: [low, high]` (or `range:`/`区间:`), or `reading:` plus
+`tolerance:`/`numeric_tolerance` to derive the interval. Rows may be bare
+`[low, high]` arrays when `product: 'X'` is given; symbol and string product
+codes and the Chinese keys `源秤`, `发生号`, `品号`, `区间` are accepted.
+
+The result exposes:
+
+- `confirmed_chains` (aliases `chains`, `confirmed`): forced three-scale
+  chains; each `Chain` has `refs` (e.g. `['1#1', '2#1', '3#2']`), `members`,
+  `common_interval`, `common_weight` and `to_h`.
+- `ambiguities`: unresolved groups with `alternatives`, `rows` (the original
+  rows), `shared_records` and `reason`.
+- `warnings`: pairwise-compatible triples with an empty three-way
+  intersection, including the adjacent pair intervals.
+- `pair_diffs`: the adjacent-scale change sets generated by the original
+  `Hashdiff.diff` with `numeric_tolerance`; pass `pair_tolerance:` to set the
+  tolerance used for those diffs, or `pair_diffs: false` to skip them.
+- `unconfirmed_records`, `to_h` and `report`.
+
+The original pairwise usage is unchanged:
+
+```ruby
+Hashdiff.diff([1, 3], [3, 5], numeric_tolerance: 2).should == []
+```
+
+The same entry point is available as `Hashdiff.reconcile_scale_chains`,
+`Hashdiff.cross_scale_chains`, `Hashdiff.scale_chains` and the constants
+`Hashdiff::ScaleReconciler` / `Hashdiff::ChainReconciler`.
+
 ## Credits
 
 The array diff finds common items with [Myers' diff algorithm](https://doi.org/10.1007/BF01840446),
