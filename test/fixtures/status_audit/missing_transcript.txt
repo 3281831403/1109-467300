@@ -1,0 +1,11 @@
+[2026-12-02T10:00:00Z] C: A1 LIST "" *
+[2026-12-02T10:00:01Z] * LIST () "/" A
+[2026-12-02T10:00:20Z] C: A2 LIST "" *
+[2026-12-02T10:00:21Z] * LIST () "/" A
+[2026-12-02T10:00:21Z] * LIST () "/" B
+[2026-12-02T10:00:21Z] * LIST (\Noselect) "/" D
+[2026-12-02T10:00:22Z] * STATUS A (UNSEEN 3 MESSAGES 8)
+[2026-12-02T10:00:22Z] * STATUS B (UNSEEN 0)
+[2026-12-02T10:00:23Z] A1 OK LIST completed
+[2026-12-02T10:00:23Z] A2 OK LIST completed
+# NOTIFICATION: independent unsolicited server notice, must not be matched

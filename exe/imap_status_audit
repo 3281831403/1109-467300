@@ -1,0 +1,118 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Offline auditor for a captured IMAP transcript and the client-side command
+# registration log.  Parses the capture with Net::IMAP::ResponseParser and
+# attributes untagged STATUS responses to registered requests; it never opens
+# a network connection.
+#
+# Usage:
+#   imap_status_audit TRANSCRIPT_FILE REGISTRY_FILE [--format json|text]
+
+require "net/imap/status_audit"
+
+module Net
+  class IMAP
+    module StatusAudit
+      module CLI
+        module_function
+
+        def run(argv)
+          format = "text"
+          paths = []
+          index = 0
+          while index < argv.length
+            arg = argv[index]
+            if arg.start_with?("--format=")
+              format = arg.split("=", 2).last
+            elsif arg == "--format"
+              format = argv[index + 1] or
+                raise MalformedRegistry, "--format requires a value (json|text)"
+              index += 1
+            else
+              paths << arg
+            end
+            index += 1
+          end
+          unless paths.length == 2 && %w[json text].include?(format)
+            warn "usage: #{$PROGRAM_NAME} TRANSCRIPT_FILE REGISTRY_FILE " \
+                 "[--format json|text]"
+            return 2
+          end
+          report = StatusAudit.audit_files(paths[0], paths[1])
+          puts format == "json" ? JSON.pretty_generate(report) : render_text(report)
+          0
+        rescue StatusAudit::MalformedTranscript, StatusAudit::MalformedRegistry => error
+          warn error.message
+          1
+        rescue SystemCallError => error
+          warn "#{error.class}: #{error.message}"
+          1
+        end
+
+        def render_text(report)
+          lines = []
+          lines << "STATUS inventory audit"
+          lines << "records by kind: #{report[:records].transform_values(&:length).inspect}"
+          lines << "notification lines: #{report[:notifications].inspect}"
+          lines << ""
+          report[:requests].each do |request|
+            lines << "request #{request[:tag]} (#{request[:state]})"
+            request[:list_items].each do |item|
+              verdict =
+                if item[:no_select]        then "no status (\\Noselect/\\NonExistent)"
+                elsif !item[:needs_status] then "no status requested"
+                elsif request[:signed]     then "signed"
+                else                            "unsigned"
+                end
+              lines << "  line %-3d mailbox %s attrs=%-20s %s" % [
+                item[:lineno], item[:mailbox].inspect,
+                (item[:requested_attrs] || []).inspect, verdict,
+              ]
+            end
+            request[:requested_without_list].each do |mailbox|
+              lines << "  mailbox #{mailbox.inspect} requested but absent from LIST"
+            end
+            if request[:signed]
+              request[:signed_status].each do |status|
+                lines << "  STATUS line #{status[:lineno]} #{status[:mailbox].inspect} " \
+                         "#{status[:attr].inspect} <- #{status[:raw].inspect}"
+              end
+            end
+          end
+          lines << ""
+          if report[:certified]
+            lines << "certified: a single consistent assignment exists"
+          else
+            lines << "not certified: #{report[:assignments].length} complete " \
+                     "assignment(s) cover the whole transcript"
+            report[:assignments].each_with_index do |assignment, index|
+              lines << "  assignment #{index + 1}:"
+              assignment.each do |entry|
+                lines << "    #{entry[:tag]} <- line #{entry[:lineno]} " \
+                         "#{entry[:mailbox].inspect} #{entry[:raw].inspect}"
+              end
+            end
+            lines << "  contested raw lines:"
+            report[:contested_records].each do |record|
+              lines << "    line #{record[:lineno]}: #{record[:raw].inspect}"
+            end
+            lines << "  missing evidence:"
+            report[:missing_evidence].each do |missing|
+              lines << "    #{missing[:tag]} mailbox #{missing[:mailbox].inspect} " \
+                       "needs #{missing[:required_attrs].inspect} " \
+                       "(#{missing[:reason]}, terminal=#{missing[:terminal].inspect})"
+              missing[:candidate_raw_lines].each do |raw|
+                lines << "      candidate: #{raw.inspect}"
+              end
+            end
+          end
+          lines << "unassigned STATUS lines: #{report[:unassigned_status_records].inspect}"
+          lines.join("\n")
+        end
+      end
+    end
+  end
+end
+
+exit Net::IMAP::StatusAudit::CLI.run(ARGV)
