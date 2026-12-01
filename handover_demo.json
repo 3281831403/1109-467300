@@ -1,0 +1,54 @@
+{
+  "batches": [
+    {
+      "name": "demo-round1-sparse-axis",
+      "wavelength_axis": [4000, 5000, 6000],
+      "convolution": {"photon_weighted": false, "interpolate": true, "method": "trapz"},
+      "tolerance": {"rtol": 1e-9, "atol": 1e-12},
+      "old_filters": [
+        {"name": "old-top-hat", "nodes": [[4000, 0.0], [5000, 1.0], [6000, 0.0]]}
+      ],
+      "new_filter": {"name": "new-plus-4500", "nodes": [[4000, 0.0], [4500, 0.5], [5000, 1.0], [6000, 0.0]]},
+      "verify_spectra": 3
+    },
+    {
+      "name": "demo-round2-with-4500-node",
+      "wavelength_axis": [4000, 4500, 5000, 6000],
+      "convolution": {"photon_weighted": false, "interpolate": true, "method": "trapz"},
+      "tolerance": {"rtol": 1e-9, "atol": 1e-12},
+      "old_filters": [
+        {"name": "old-top-hat", "nodes": [[4000, 0.0], [5000, 1.0], [6000, 0.0]]}
+      ],
+      "new_filter": {"name": "new-plus-4500", "nodes": [[4000, 0.0], [4500, 0.5], [5000, 1.0], [6000, 0.0]]},
+      "verify_spectra": 3
+    },
+    {
+      "name": "archive-3band-sparse-axis",
+      "wavelength_axis": [4000, 5000, 6000, 7000],
+      "spectrum_unit": "1e-17 erg / (s cm2 Angstrom)",
+      "convolution": {"photon_weighted": false, "interpolate": true, "method": "trapz"},
+      "tolerance": {"rtol": 1e-9, "atol": 1e-12},
+      "old_filters": [
+        {"name": "old-blue", "nodes": [[4000, 0.0], [5000, 1.0], [6000, 0.0]]},
+        {"name": "old-red", "nodes": [[5000, 0.0], [6000, 1.0], [7000, 0.0]]},
+        {"name": "old-wide", "nodes": [[4000, 0.0], [5500, 1.0], [7000, 0.0]]}
+      ],
+      "new_filter": {"name": "new-two-peak", "nodes": [[4000, 0.0], [4500, 0.5], [5000, 1.0], [5500, 0.5], [6000, 1.0], [7000, 0.0]]},
+      "verify_spectra": 3
+    },
+    {
+      "name": "archive-3band-dense-axis",
+      "wavelength_axis": [4000, 4500, 5000, 5500, 6000, 7000],
+      "spectrum_unit": "1e-17 erg / (s cm2 Angstrom)",
+      "convolution": {"photon_weighted": false, "interpolate": true, "method": "trapz"},
+      "tolerance": {"rtol": 1e-9, "atol": 1e-12},
+      "old_filters": [
+        {"name": "old-blue", "nodes": [[4000, 0.0], [5000, 1.0], [6000, 0.0]]},
+        {"name": "old-red", "nodes": [[5000, 0.0], [6000, 1.0], [7000, 0.0]]},
+        {"name": "old-wide", "nodes": [[4000, 0.0], [5500, 1.0], [7000, 0.0]]}
+      ],
+      "new_filter": {"name": "new-two-peak", "nodes": [[4000, 0.0], [4500, 0.5], [5000, 1.0], [5500, 0.5], [6000, 1.0], [7000, 0.0]]},
+      "verify_spectra": 3
+    }
+  ]
+}
