@@ -44,6 +44,7 @@ nav:
     - user-guide/index.md
     - Search methods:
       - 'Dynamic programming': user-guide/detection/dynp.md
+      - 'Joint segmentation': user-guide/detection/joint.md
       - 'Pelt': user-guide/detection/pelt.md
       - 'Kernel change detection': user-guide/detection/kernelcpd.md
       - 'Binary segmentation': user-guide/detection/binseg.md
@@ -88,6 +89,7 @@ nav:
       - Base classes: code-reference/base-reference.md
       - Search methods:
           - Dynp: code-reference/detection/dynp-reference.md
+          - JointDynp: code-reference/detection/joint-reference.md
           - KernelCPD: code-reference/detection/kernelcpd-reference.md
           - Pelt: code-reference/detection/pelt-reference.md
           - Binseg: code-reference/detection/binseg-reference.md
