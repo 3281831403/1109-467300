@@ -1,0 +1,498 @@
+[
+  {
+    "case_id": "RV-BASELINE-J",
+    "region": "北",
+    "tags": [
+      "review_case",
+      "zero_baseline"
+    ],
+    "findings": [
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 1,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 2,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 3,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 1,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 2,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 3,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "0",
+        "zero_cause": "baseline_dropped",
+        "zero_cause_label": "已省的基准类（drop:true 丢掉的首类）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      }
+    ]
+  },
+  {
+    "case_id": "RV-MISSING-B",
+    "region": "西",
+    "tags": [
+      "review_case",
+      "zero_missing"
+    ],
+    "findings": [
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 1,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 2,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "",
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 3,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 1,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 2,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 3,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "",
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      }
+    ]
+  },
+  {
+    "case_id": "RV-UNSEEN-Y",
+    "region": "东",
+    "tags": [
+      "review_case",
+      "zero_unseen"
+    ],
+    "findings": [
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 1,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 2,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 3,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "9",
+        "zero_cause": "unseen_new",
+        "zero_cause_label": "该版训练未见的新类（冻结词表外）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 1,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "9",
+        "zero_cause": "unseen_new",
+        "zero_cause_label": "该版训练未见的新类（冻结词表外）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 2,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 3,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      }
+    ]
+  },
+  {
+    "case_id": "RV-HIT-Y-B",
+    "region": "西",
+    "tags": [
+      "review_case",
+      "encoded_hit"
+    ],
+    "findings": [
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 1,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 2,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v1",
+        "model_label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+        "original_position": 3,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 1,
+        "column_key": "sig_yi\u001f1",
+        "rover_name": "sig_yi_1",
+        "field": "sig_yi",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 2,
+        "column_key": "sig_jia\u001f1",
+        "rover_name": "sig_jia_1",
+        "field": "sig_jia",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": null,
+        "zero_cause": "missing",
+        "zero_cause_label": "缺报（采集端未上报/空值）",
+        "registered_bit": 0,
+        "all_zero_signature": true
+      },
+      {
+        "model": "quality-model-v2",
+        "model_label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+        "original_position": 3,
+        "column_key": "sig_bing\u001f1",
+        "rover_name": "sig_bing_1",
+        "field": "sig_bing",
+        "true_category": "1",
+        "dropped_baseline": "0",
+        "trained_categories": [
+          "0",
+          "1"
+        ],
+        "raw_value": "1",
+        "zero_cause": "encoded_kept",
+        "zero_cause_label": "命中已登记类别（对应保留独热位为 1）",
+        "registered_bit": 1,
+        "all_zero_signature": false
+      }
+    ]
+  }
+]

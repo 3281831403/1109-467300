@@ -1,0 +1,12 @@
+row_id,region,bit_slot_1,bit_slot_2
+N-BASE,北,0,0
+N-WITNESS-J1-B0,北,1,0
+N-J1-B1,北,1,1
+N-J0-B1,北,0,1
+E-BASE,东,0,0
+E-SAME-J1-Y1,东,1,1
+E-SAME-J0-Y0,东,0,0
+E-NEW-J1-Y0,东,1,0
+W-BASE,西,0,0
+W-SAME-Y1-B1,西,0,1
+W-SAME-Y0-B0,西,0,0

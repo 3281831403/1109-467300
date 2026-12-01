@@ -1,0 +1,192 @@
+{
+  "schema": "gsb-bit-layout-manifest/1",
+  "task_id": "GSB1109-PERSONAL-41881",
+  "title": "分拣线两版旧质量模型共用 Rover 独热位列表布局",
+  "signer": "gsb1109-layout-planner",
+  "solver_version": "1.0.0",
+  "created_at": "2026-12-01T17:20:55Z",
+  "slot_count": 2,
+  "permission_contract": {
+    "sig_bing\u001f1": [
+      2
+    ],
+    "sig_jia\u001f1": [
+      1
+    ],
+    "sig_yi\u001f1": [
+      1,
+      2
+    ]
+  },
+  "assignment": {
+    "sig_bing\u001f1": 2,
+    "sig_jia\u001f1": 1,
+    "sig_yi\u001f1": 2
+  },
+  "slots": [
+    {
+      "slot_no": 1,
+      "assigned_columns": [
+        "sig_jia\u001f1"
+      ],
+      "rover_names": [
+        "sig_jia_1"
+      ],
+      "projection_by_region": {
+        "北": [
+          "sig_jia\u001f1"
+        ],
+        "东": [
+          "sig_jia\u001f1"
+        ]
+      }
+    },
+    {
+      "slot_no": 2,
+      "assigned_columns": [
+        "sig_bing\u001f1",
+        "sig_yi\u001f1"
+      ],
+      "rover_names": [
+        "sig_bing_1",
+        "sig_yi_1"
+      ],
+      "projection_by_region": {
+        "北": [
+          "sig_bing\u001f1"
+        ],
+        "东": [
+          "sig_yi\u001f1"
+        ],
+        "西": [
+          "sig_bing\u001f1",
+          "sig_yi\u001f1"
+        ]
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "quality-model-v1",
+      "label": "旧质量模型 M1（声明业务行范围：北区+西区）",
+      "declared_range_regions": [
+        "北",
+        "西"
+      ],
+      "columns": [
+        {
+          "original_position": 1,
+          "column_key": "sig_jia\u001f1",
+          "rover_name": "sig_jia_1",
+          "source_field": "sig_jia",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "北"
+          ],
+          "registered_slot_no": 1
+        },
+        {
+          "original_position": 2,
+          "column_key": "sig_bing\u001f1",
+          "rover_name": "sig_bing_1",
+          "source_field": "sig_bing",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "北",
+            "西"
+          ],
+          "registered_slot_no": 2
+        },
+        {
+          "original_position": 3,
+          "column_key": "sig_yi\u001f1",
+          "rover_name": "sig_yi_1",
+          "source_field": "sig_yi",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "西"
+          ],
+          "registered_slot_no": 2
+        }
+      ]
+    },
+    {
+      "id": "quality-model-v2",
+      "label": "旧质量模型 M2（声明业务行范围：东区+西区）",
+      "declared_range_regions": [
+        "东",
+        "西"
+      ],
+      "columns": [
+        {
+          "original_position": 1,
+          "column_key": "sig_yi\u001f1",
+          "rover_name": "sig_yi_1",
+          "source_field": "sig_yi",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "东",
+            "西"
+          ],
+          "registered_slot_no": 2
+        },
+        {
+          "original_position": 2,
+          "column_key": "sig_jia\u001f1",
+          "rover_name": "sig_jia_1",
+          "source_field": "sig_jia",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "东"
+          ],
+          "registered_slot_no": 1
+        },
+        {
+          "original_position": 3,
+          "column_key": "sig_bing\u001f1",
+          "rover_name": "sig_bing_1",
+          "source_field": "sig_bing",
+          "true_category": "1",
+          "dropped_baseline": "0",
+          "trained_categories": [
+            "0",
+            "1"
+          ],
+          "read_scope_regions": [
+            "西"
+          ],
+          "registered_slot_no": 2
+        }
+      ]
+    }
+  ],
+  "legal_universe_digest": "101e3dbe0b219d7ac46411f1662e0ce785d1cf7c3a77f16478ea5e86134f0223",
+  "legal_row_count": 11,
+  "seal_algorithm": "SHA-256 over canonical JSON (sort_keys)",
+  "seal": "8abcb6d98eabe8e65163b8b0590fbb1da9ff4fb4b6254d1f2f2f34ae04c10613"
+}
