@@ -15,6 +15,7 @@ require "msgpack/symbol"
 require "msgpack/core_ext"
 require "msgpack/timestamp"
 require "msgpack/time"
+require "msgpack/packet_collection"
 
 module MessagePack
   DefaultFactory = MessagePack::Factory.new

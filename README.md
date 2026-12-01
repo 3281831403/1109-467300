@@ -254,6 +254,32 @@ MessagePack for Ruby provides a buffer API so that you can read or write data by
 This [MessagePack::Buffer](http://ruby.msgpack.org/MessagePack/Buffer.html) is backed with a fixed-length shared memory pool which is very fast for small data (<= 4KB),
 and has zero-copy capability which significantly affects performance to handle large binary data.
 
+## Consecutive packet collection
+
+`MessagePack::PacketCollection` adds a small, additive planner for sending ordered records as a sequence of standalone, directly-readable MessagePack packets under a per-packet byte cap and per-format fees. It does not modify `MessagePack::Factory#dump`/`#unpack`; use a dedicated `MessagePack::Factory` when records carry extension types.
+
+Two receiver-supported wire formats are implemented:
+
+* `:named` — the packet is an ordinary array of row maps, with field names sent as string keys (`MessagePack.pack(rows)`).
+* `:vocab` — the packet is an array whose first element is the packet field-name vocabulary, ordered by each field's first actual occurrence in the slice; the following row maps key fields by the vocabulary integer indices (indices widen from fixint to `uint8`/`uint16` automatically).
+
+`MessagePack::PacketCollection::Planner` stages every field value's serialized bytes once (so one-shot extension callbacks run exactly once, never again while trying boundaries), prices every consecutive interval with its exact assembled length, and runs a prefix dynamic program for the minimum total cost (`fixed_fee[format] + byte_fee * bytesize`) subject to `limit_bytes`. Records that exceed the cap in both formats are reported as `OverflowRecord` and can be handed to `LargeItemChannel`.
+
+```ruby
+policy = MessagePack::PacketCollection::Policy.new(
+  limit_bytes: 1320,
+  fixed_fee: { named: 10, vocab: 190 },
+  byte_fee: 1
+)
+plan = MessagePack::PacketCollection::Planner.new(policy).plan(records, segment: "orders")
+plan.packets.each { |packet| packet.data }          # real MessagePack bytes on the wire
+MessagePack::PacketCollection::Receiver.new.decode(packet.data) # original String-keyed rows
+```
+
+The arranged two-segment verification (a 16-record array header jump, cross-group long field names re-registered in two vocabularies, a 131-entry vocabulary with widened indices, and one record too large for both formats) is exercised by `spec/packet_collection_spec.rb` and printed end-to-end by:
+
+    BUNDLE_GEMFILE=.gsb/Gemfile bundle exec ruby bin/gsb_packet_report
+
 ## How to build and run tests
 
 Before building msgpack, you need to install bundler and dependencies.

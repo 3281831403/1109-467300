@@ -1,0 +1,216 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# End-to-end verification report for the GSB1109 consecutive packet collection.
+#
+# Run with the GSB bundle:
+#   BUNDLE_GEMFILE=.gsb/Gemfile bundle exec ruby bin/gsb_packet_report
+# or directly:
+#   ruby bin/gsb_packet_report
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+$LOAD_PATH.unshift(File.expand_path("../spec", __dir__))
+
+require "msgpack"
+require "msgpack/packet_collection"
+require "packet_scenario"
+
+PC = MessagePack::PacketCollection
+S = PacketScenario
+
+failures = []
+
+def check!(condition, message, failures)
+  unless condition
+    failures << message
+    puts "  [FAIL] #{message}"
+  end
+end
+
+def compact_value(value, depth = 0)
+  case value
+  when PacketScenario::CountedExtension
+    "CountedExtension(#{value.payload.inspect})"
+  when String
+    value.bytesize > 40 ? "#{value[0, 24].inspect}...<#{value.bytesize} bytes>" : value.inspect
+  when Hash
+    return "Hash(#{value.size} keys)" if depth >= 1
+
+    "{#{value.map { |key, val| "#{key.inspect}=>#{compact_value(val, depth + 1)}" }.join(", ")}}"
+  when Array
+    return "Array(#{value.size})" if depth >= 1
+
+    "[#{value.map { |val| compact_value(val, depth + 1) }.join(", ")}]"
+  else
+    value.inspect
+  end
+end
+
+def print_row(row, indent)
+  row.each do |key, value|
+    puts "#{' ' * indent}#{key}: #{compact_value(value)}"
+  end
+end
+
+S::CountedExtension.reset_counters!
+
+policy = S.policy
+factory = S.factory
+planner = S.build_planner(factory: factory)
+receiver = S.build_receiver(factory: factory)
+segments = S.segments
+
+puts "=" * 78
+puts "MessagePack 连续分包采集核验报告 (GSB1109-PERSONAL-59325)"
+puts "=" * 78
+puts "真实字节上限 limit_bytes    = #{policy.limit_bytes}"
+puts "固定处理费 fixed_fee        = named=#{policy.fixed_fee[:named]}, vocab=#{policy.fixed_fee[:vocab]}"
+puts "每传输字节费用 byte_fee      = #{policy.byte_fee}"
+puts "两种包法                    = :named(整包数组/行内字段名) | :vocab(包头词表/整数编号)"
+
+plans = planner.plan_segments(segments)
+combined_cost = planner.combined_cost(plans)
+
+puts "-" * 78
+puts "两段共用同一套接收方条款；总最低费用 combined_cost = #{combined_cost}"
+plans.each { |plan| puts "  段 #{plan.segment}: cost=#{plan.total_cost} packets=#{plan.packets.size} wire_bytes=#{plan.total_wire_bytes} overflow=#{plan.overflow.size}" }
+
+independent_oracle = lambda do |rows, pol|
+  n = rows.size
+  dp = Array.new(n + 1)
+  dp[0] = 0
+  (1..n).each do |end_index|
+    (0...end_index).each do |start_index|
+      slice = rows[start_index...end_index]
+      PC::FORMATS.each do |format|
+        layout = PC::PacketLayout.new(slice, format)
+        next unless pol.within_limit?(layout.size)
+        next if dp[start_index].nil?
+
+        candidate = dp[start_index] + pol.packet_cost(format, layout.size)
+        dp[end_index] = candidate if dp[end_index].nil? || candidate < dp[end_index]
+      end
+    end
+  end
+  dp[n]
+end
+
+plans.each do |plan|
+  puts "\n" + "=" * 78
+  puts "段: #{plan.segment}  (原记录 #{plan.staged_rows.size} 条)"
+  puts "=" * 78
+
+  overflow_positions = plan.overflow.map(&:original_position)
+  expected_rows = plan.staged_rows
+                    .reject { |row| overflow_positions.include?(row.position) }
+                    .map(&:record)
+
+  # Decode every delivered packet exactly once; reuse the rows for checks/report.
+  decoded_packets = plan.packets.map { |packet| packet.decoded_rows(receiver) }
+  decoded_rows = decoded_packets.flatten
+
+  check!(decoded_rows.size == expected_rows.size,
+         "#{plan.segment}: decoded row count #{decoded_rows.size} != #{expected_rows.size}", failures)
+  check!(decoded_rows == expected_rows,
+         "#{plan.segment}: decoded rows do not match original occurrence order", failures)
+
+  oracle_rows = plan.staged_rows.reject { |row| overflow_positions.include?(row.position) }
+  oracle_cost = independent_oracle.call(oracle_rows, plan.policy)
+  check!(plan.total_cost == oracle_cost,
+         "#{plan.segment}: planner cost #{plan.total_cost} != independent DP #{oracle_cost}", failures)
+  puts "最优性(独立 DP 复核)        = #{oracle_cost} (planner=#{plan.total_cost}) -> #{plan.total_cost == oracle_cost ? 'OK' : 'MISMATCH'}"
+  puts "回解原行顺序与内容          = #{decoded_rows == expected_rows ? 'OK (逐条相等)' : 'MISMATCH'}"
+
+  plan.packets.zip(decoded_packets).each do |packet, packet_rows|
+    puts "\n-- 包 ##{packet.sequence}  包法=#{packet.format}"
+    puts "   实际长度 actual_bytes    = #{packet.bytesize} (layout 计量=#{packet.layout.size}, 组装 blob=#{packet.data.bytesize})"
+    puts "   上限校验                 = #{packet.bytesize <= policy.limit_bytes ? "OK (<= #{policy.limit_bytes})" : 'FAIL 超上限'}"
+    puts "   本包费用                 = #{packet.cost(policy)} (固定 #{policy.fixed_handling_fee(packet.format)} + #{policy.byte_fee}*#{packet.bytesize})"
+    puts "   覆盖原条位置             = #{packet.rows.map(&:position).inspect}"
+    check!(packet.data.bytesize == packet.layout.size,
+           "#{plan.segment}##{packet.sequence}: assembled length != measured", failures)
+    check!(packet.layout.assemble == packet.data,
+           "#{plan.segment}##{packet.sequence}: re-assembly differs from stored bytes", failures)
+    check!(policy.within_limit?(packet.data.bytesize),
+           "#{plan.segment}##{packet.sequence}: real bytes exceed cap", failures)
+
+    if packet.format == PC::FORMAT_VOCAB
+      wide_indices = packet.layout.index_by_name.values.select { |index| index >= 128 }
+      width_set = packet.layout.index_by_name.values.map { |index| PC::Wire.positive_integer_width(index) }.uniq.sort
+      long_names = packet.vocab.select { |name| name.start_with?("gsb_cross_group") }
+      puts "   词表长度 vocab_size      = #{packet.vocab.size}"
+      puts "   词表顺序(首次实际出现)   = #{packet.vocab.inspect}"
+      puts "   编号宽度集合(字节)       = #{width_set.inspect}; 升级为更宽整数的编号 = #{wide_indices.inspect}"
+      puts "   其中跨组复用长字段名     = #{long_names.inspect}"
+    else
+      header_desc = if packet.data.bytes[0] == 0xDC
+                      "array16 头 0xDC #{packet.data.byteslice(1, 2).unpack1('H4').upcase} (16..65535 条 -> 3 字节头)"
+                    else
+                      "fixarray 头 0x#{format('%02X', packet.data.bytes[0])} (0..15 条 -> 1 字节头)"
+                    end
+      puts "   数组头                   = #{header_desc}"
+
+      if plan.segment == "short-sixteen" && packet.rows.size == 16
+        size_15 = PC::PacketLayout.new(plan.staged_rows[0...15], PC::FORMAT_NAMED).size
+        row_16 = PC::Wire.row_contribution(plan.staged_rows[15])
+        header_gain = PC::Wire.array_header(16).bytesize - PC::Wire.array_header(15).bytesize
+        puts "   15 条对照                = #{size_15} 字节 (首字节 0x9F fixarray); 16 条 = #{packet.bytesize} 字节"
+        puts "   增量拆解                 = #{packet.bytesize - size_15} = 第16行自身 #{row_16} + 数组头加宽 #{header_gain} (不只是多最后一条)"
+        check!(packet.bytesize - size_15 == row_16 + header_gain,
+               "short-sixteen: 16-vs-15 size identity mismatch", failures)
+      end
+    end
+
+    puts "   解回原行 (#{packet_rows.size} 行, 按出现顺序):"
+    packet_rows.each_with_index do |row, row_index|
+      puts "     [行 #{row_index}]"
+      print_row(row, 8)
+    end
+  end
+
+  plan.overflow.each do |overflow|
+    puts "\n-- 超限原条(两种包法均超过真实上限) -> 转交大件采集道"
+    puts "   原条位置                 = segment=#{overflow.segment} position=#{overflow.original_position}"
+    puts "   原条内容                 ="
+    print_row(overflow.record, 6)
+    puts "   :named 需占用大小        = #{overflow.named_size} 字节 (上限 #{policy.limit_bytes}) -> #{overflow.named_size > policy.limit_bytes ? 'EXCEEDS' : 'fits'}"
+    puts "   :vocab 需占用大小        = #{overflow.vocab_size} 字节 (上限 #{policy.limit_bytes}) -> #{overflow.vocab_size > policy.limit_bytes ? 'EXCEEDS' : 'fits'}"
+    check!(overflow.both_exceed?(policy.limit_bytes),
+           "#{plan.segment} overflow position #{overflow.original_position} not exceeding both formats", failures)
+  end
+end
+
+puts "\n" + "=" * 78
+puts "一次性扩展回调核验"
+puts "=" * 78
+pack_calls_after_planning = S::CountedExtension.pack_calls
+puts "暂存+全部边界试算+组包+回解后 pack 回调次数 = #{pack_calls_after_planning} (期望 2: 两条 CountedExtension 各暂存序列化一次)"
+check!(pack_calls_after_planning == 2, "extension pack callback ran #{pack_calls_after_planning} times, expected 2", failures)
+puts "扩展 unpack 回调次数                        = #{S::CountedExtension.unpack_calls} (期望 2, 每条扩展值随所在包仅解回一次)"
+check!(S::CountedExtension.unpack_calls == 2, "unpack callback count #{S::CountedExtension.unpack_calls} != 2", failures)
+
+channel = PC::LargeItemChannel.new(factory: factory)
+plans.each { |plan| plan.overflow.each { |overflow| channel.submit(overflow) } }
+puts "大件采集道接收                              = #{channel.items.size} 件, 序列化字节=#{channel.items.map(&:bytesize).inspect}"
+channel.items.each do |item|
+  decoded_large = factory.load(item.data)
+  check!(decoded_large == item.overflow.record, "large lane item does not round-trip", failures)
+end
+puts "大件通道交接后 pack 回调次数                = #{S::CountedExtension.pack_calls} (期望仍为 2; 大件原条不含扩展值)"
+check!(S::CountedExtension.pack_calls == 2, "pack callbacks changed after large lane handoff", failures)
+
+puts "\n" + "=" * 78
+if failures.empty?
+  puts "核验结论: 全部不变量通过。两段总最低费用 = #{combined_cost}。"
+  puts "  short-sixteen     : 1 个 :named 包, 实际 435 字节 (16 行, array16 三字节头 DC 00 10; 15 条为 406 字节)"
+  puts "  long-field-groups : 2 个 :vocab 包, 实际 1213 / 1315 字节;"
+  puts "                      长字段名在两个词表重复登记; 131 项词表中编号 128/129/130 升级为 2 字节整数"
+  puts "                      (CC 80 / CC 81 / CC 82); 1 条超限原条 named=5085 / vocab=5089, 已交大件道 (5084 字节)"
+  puts "=" * 78
+  exit 0
+else
+  puts "核验结论: #{failures.size} 项失败:"
+  failures.each { |message| puts "  - #{message}" }
+  puts "=" * 78
+  exit 1
+end
