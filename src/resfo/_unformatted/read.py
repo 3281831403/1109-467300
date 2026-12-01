@@ -6,7 +6,13 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 import resfo.types as res_types
-from resfo._unformatted.common import bytes_in_array, group_len, item_size
+from resfo._unformatted.cell_access import read_cell_from_entry
+from resfo._unformatted.common import (
+    bytes_in_array,
+    group_len,
+    item_size,
+    join_x231_length,
+)
 from resfo._unformatted.write import write_array_like
 from resfo.array_entry import ResArray
 from resfo.errors import ResfoParsingError
@@ -77,6 +83,37 @@ class UnformattedResArray(ResArray):
             array = array.astype(np.bool_)
 
         return array
+
+    def read_cell(self, index: int, *, occurrence: int = 0):
+        """
+        Read a single zero-based element without materializing the
+        whole array.
+
+        Only the Fortran group containing ``index`` is located from
+        the fixed group geometry; its head/tail markers are checked and
+        the requested element bytes are decoded.  This makes indexed
+        access to arrays of ``2**31`` or more elements feasible (for
+        example a ``DOUB`` array of ``2**31`` elements is 16 GiB and
+        cannot be expanded in memory).
+
+        :param index: Zero-based index of the element inside this
+            record.
+        :param occurrence: Zero-based occurrence of this keyword in
+            the file.  The entry itself does not know its occurrence,
+            so callers iterating :func:`resfo.lazy_read` pass the
+            counter they maintain; the top level
+            :func:`resfo.read_cell` / :class:`resfo.CellInspector`
+            fill it in automatically.
+        :returns: A :class:`resfo.CellResult` carrying the occurrence,
+            index, decoded value (when the touched group's markers
+            verify) or a group validation failure, together with the
+            real byte positions used for independent verification.
+        :raises IndexError: If ``index`` is outside the record length.
+        """
+        return read_cell_from_entry(self, index, occurrence=occurrence)
+
+    # Descriptive alias matching the top level ``resfo.get_cell``.
+    get_cell = read_cell
 
     def update(
         self, *, keyword: Optional[str] = None, array: Optional[ArrayLike] = None
@@ -174,7 +211,7 @@ class UnformattedResArray(ResArray):
         self._read_record_marker(16)
         if self._type == b"X231":
             self._read_record_marker(16)
-            self._length *= -(2**31)
+            high_count = self._length
             previous_keyword = self._keyword
             self._read_keyword()
             if previous_keyword != self._keyword:
@@ -183,9 +220,16 @@ class UnformattedResArray(ResArray):
                     f"by record with same keyword, found {self._keyword}"
                     f" expected {previous_keyword}"
                 )
-            self._length += self._read_length()
+            low_count = self._read_length()
             self._read_type()
             self._read_record_marker(16)
+            self._length = join_x231_length(high_count, low_count)
+            if self._length < 0:
+                raise ResfoParsingError(
+                    "Invalid X231 length combination "
+                    f"high={high_count}, low={low_count} "
+                    f"resolves to {self._length}"
+                )
         self._skip_data()
 
     def _skip_data(self) -> None:

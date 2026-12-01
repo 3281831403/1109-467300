@@ -1,3 +1,14 @@
+from .cells import (
+    CellInspector,
+    CellQuery,
+    CellReader,
+    CellResult,
+    cell_at,
+    get_cell,
+    get_cells,
+    read_cell,
+    read_cells,
+)
 from .errors import ResfoParsingError, ResfoWriteError
 from .format import Format
 from .read import lazy_read, read
@@ -12,6 +23,15 @@ __all__ = [
     "read",
     "lazy_read",
     "write",
+    "read_cell",
+    "read_cells",
+    "get_cell",
+    "get_cells",
+    "cell_at",
+    "CellInspector",
+    "CellReader",
+    "CellQuery",
+    "CellResult",
     "Format",
     "MESS",
     "MessType",

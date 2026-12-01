@@ -7,6 +7,21 @@ API-Doc
 
 .. autofunction:: resfo.write
 
+Lazy cell access
+----------------
+
+.. autofunction:: resfo.read_cell
+
+.. autofunction:: resfo.read_cells
+
+.. autoclass:: resfo.CellInspector
+   :members:
+
+.. autoclass:: resfo.CellResult
+   :members:
+
+.. autoclass:: resfo.CellQuery
+
 .. autoclass:: resfo.Format
 
 .. autoclass:: resfo.MESS

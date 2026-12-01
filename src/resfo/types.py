@@ -8,7 +8,8 @@ All numerical types are big endian.
 
 Additionally there are two types that signal something other than
 what is contained in the arrays. X231 means that the following array
-has more than 2**31 elements so the length is split into two headers.
+has at least 2**31 elements so the length is split into two headers
+(the exact boundary n == 2**31 uses high count -1 and low count 0).
 
 The other is MESS type which signals a 0 length array, so the type
 of elements is irrelevant.

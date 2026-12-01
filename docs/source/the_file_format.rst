@@ -87,8 +87,12 @@ Generally, each array/keyword pair is layed out as follows:
 * grouped array elements
 * Fortran footer
 
-The exceptions to this layout is arrays of length > 2**31 which has an
-additional header of type X231:
+The exceptions to this layout is arrays of length ``>= 2**31`` which has an
+additional header of type X231.  A single signed 32 bit header can only
+represent counts up to ``2**31 - 1``, so ``n = 2**31 - 1`` still uses one
+ordinary header while ``n = 2**31`` is split as high count ``-1`` in the
+X231 header and low count ``0`` in the following same-keyword header, and
+``n = 2**31 + 1`` combines ``-1`` with low count ``1``:
 
 * Fortran header
 * keyword
@@ -103,6 +107,43 @@ additional header of type X231:
 * Fortran header
 * grouped array elements
 * Fortran footer
+
+The reader recombines the two counts as
+``high_count * (-2**31) + low_count``.  The same encoding is produced by
+:func:`resfo.write` for lengths of at least ``2**31``.
+
+Random access to individual cells
+---------------------------------
+
+Reading a ``DOUB`` array of ``2**31`` elements means expanding 16 GiB of
+data, which is neither possible nor necessary when only a few cells are
+needed.  :func:`resfo.read_cell` and :class:`resfo.CellInspector` locate
+the Fortran group holding a zero-based index from the fixed group size
+(1000 elements for numerical types, 105 for strings), check the head
+and tail markers of that one touched group, and decode only the requested
+element:
+
+.. code-block:: python
+
+    import resfo
+
+    # path (a sparse file is fine), an opened binary stream, or an
+    # object with read_at(offset, size)
+    with resfo.CellInspector("wellsite.unrst") as cells:
+        result = cells.query("WELLDOUB", index=0, occurrence=0)
+        if result.ok:
+            print(result.value, result.element_offset)
+        else:
+            print(result.error)  # the touched group failed its markers
+
+Each :class:`resfo.CellResult` reports the original keyword occurrence,
+the zero-based index, the decoded value (or the group validation
+failure), and the real byte positions of the element and the group
+markers, so the answer can be re-checked against the raw bytes.  Only
+the queried group's head/tail markers are verified; groups that are never
+read stay unverified and no whole array is allocated.  The ordinary
+:meth:`resfo.array_entry.ResArray.read_array` path is unchanged and still
+returns the complete array.
 
 The fortran header and footer is a 4 byte signed integer of the number
 of bytes in the group. Since keywords are 4 charactes, array length

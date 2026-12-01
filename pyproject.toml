@@ -112,5 +112,15 @@ ignore = ["PLW2901",  # redefined-loop-name
           "PLW3201",  # bad-dunder-method-name
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# The standalone GSB1109 tally machine is a reporting CLI: its prints
+# are the evidence output and its reporter takes boolean verdicts.
+"scripts/*" = [
+    "T201",
+    "FBT001",
+    "FBT003",
+    "PLW0717",
+]
+
 [tool.ruff.lint.pylint]
 max-args = 10

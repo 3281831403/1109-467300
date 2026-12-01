@@ -1,5 +1,42 @@
 from functools import lru_cache
-from typing import Union
+from typing import Optional, Tuple, Union
+
+# A signed 32 bit header can hold counts up to 2**31 - 1.  Lengths of
+# at least 2**31 are split into an X231 header (whose count is the
+# negative quotient) and the ordinary keyword header (whose count is
+# the remainder, i.e. the low count).  In particular n == 2**31 is
+# encoded as high count -1 and low count 0.
+X231_SCALE = 1 << 31
+
+
+def split_x231_length(length: int) -> Optional[Tuple[int, int]]:
+    """
+    Split an element count into the two signed header counts used by
+    the X231 extension.
+
+    :param length: The total number of elements.
+    :returns: ``(high_count, low_count)`` for lengths that need the
+        X231 two-header layout (``length >= 2**31``), otherwise
+        ``None`` meaning a single signed 32 bit header is sufficient.
+        The high count is ``-(length // 2**31)`` and the low count is
+        ``length % 2**31``.  Negative inputs are passed through as
+        ordinary signed counts (this is how the X231 high word itself
+        is written).
+    """
+    if length < X231_SCALE:
+        return None
+    return -(length // X231_SCALE), length % X231_SCALE
+
+
+def join_x231_length(high_count: int, low_count: int) -> int:
+    """
+    Recombine the counts of an X231 header pair.
+
+    The X231 header carries ``-(length // 2**31)`` as a signed count,
+    so multiplying it by ``-2**31`` recovers the high part which is
+    then added to the low count of the following same-keyword header.
+    """
+    return high_count * (-X231_SCALE) + low_count
 
 
 def group_len(type_keyword: bytes) -> int:
