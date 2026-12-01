@@ -118,6 +118,137 @@ The code function can also return `None`, in which case its output will be ignor
 
 You can drop the original column at the end of the operation by adding `--drop`.
 
+## Batch recoding inventory codes (`recode`)
+
+The `recode` command implements a cleaning-order (清洗单) workflow for replacing a
+batch of SQLite rows' inventory primary-key codes with approved final codes.
+It has two stages — a read-only **precheck** and a transactional **apply** — and
+never drops or relaxes existing uniqueness, `CHECK`, `NOT NULL` or foreign-key
+constraints. Child tables that reference the inventory key are left to SQLite's
+own `ON UPDATE CASCADE` (enable foreign keys in the applying connection, which
+the command does); the tool only issues `UPDATE`s against the one requested
+native base table.
+
+### Cleaning-order JSON
+
+The order is a JSON object (a file path or inline JSON accepted by the CLI):
+
+```json
+{
+  "table": "materials",
+  "code_column": "code",
+  "key_columns": ["warehouse", "code"],
+  "rows": [
+    {"label": "B行", "key": {"warehouse": "W", "code": "B"},
+     "final": "A", "temps": ["X"]},
+    {"label": "A行", "key": {"warehouse": "W", "code": "A"},
+     "final": "B", "temps": ["Y"]}
+  ]
+}
+```
+
+- `table` is the native SQLite table whose key codes change. Views and virtual
+  tables are refused.
+- `key_columns` defaults to the table's primary-key columns (in PK order);
+  `code_column` is the key column carrying the inventory code and defaults to
+  the single PK column or a column named `code`/`sku`/… .
+- Each `rows` entry is in **approval order**. `key` gives the row's current full
+  primary key (the changing code may also be supplied as `from`); `final` is the
+  approved final code; `temps` is the ordered list of temporary codes the
+  repairer granted for that row. Every temp code may exist only as an
+  intermediate step of the apply transaction — the committed database contains
+  only approved final codes.
+
+### Planning rules
+
+1. **Minimum updates first.** The planner searches the row-assignment state with
+   iterative-deepening DFS. Each step is one real key `UPDATE` tried inside a
+   rolled-back savepoint on a throwaway backup copy, so SQLite itself adjudicates
+   every candidate against the live schema: primary-key/unique indexes (using
+   each index column's actual collation, e.g. `COLLATE NOCASE`), `CHECK`
+   expressions, `NOT NULL` and foreign keys. The first feasible depth is the
+   minimum number of updates.
+2. **Deterministic tie-break.** Among minimum-length plans, steps are ordered by
+   `(approval row index, candidate rank)` where the row's approved `final` ranks
+   first and its granted `temps` follow in listed order.
+3. **Constraint explanations.** The precheck reports, for every final and every
+   temp candidate, whether it is usable now and which existing constraint blocks
+   it (constraint/index name, definition and the evaluated row values). A
+   collision caused only by another order row still holding the key is marked as
+   an ordering conflict; a `CHECK` that rejects a temp for that row's source
+   type is a hard block.
+4. **Collation-aware finals.** The hypothetical final state is audited through
+   probe tables that use the real index collations. Two approved finals that are
+   equal under the column's actual collation (for example `Foo` and `foo` under
+   `NOCASE`) make the order infeasible with an explicit collision report instead
+   of emitting a plan that can only collide.
+5. **Stale-plan protection.** A precheck report carries a SHA-256 fingerprint of
+   the target table's schema objects, `schema_version` and full row contents,
+   plus the current key list. Applying a saved report re-reads the database
+   inside `BEGIN IMMEDIATE`; if anything changed after the precheck (for example a
+   new row now occupies temp `Y`), apply refuses with `PlanStaleError`, lists the
+   added/removed keys and writes nothing. Re-run precheck to get a fresh plan.
+
+### The A/B swap example
+
+For `PRIMARY KEY (warehouse, code)` with rows `(W,A)` and `(W,B)` swapping,
+child details referencing `A` and `B` with `ON UPDATE CASCADE`, B row's temp
+`X` rejected by `CHECK (code <> 'X' OR source = 'special')` for its source and
+A row's temp `Y` valid, the canonical minimum plan is exactly:
+
+```text
+1. 行#2「A行」  'A' → 'Y'  [暂号 #1]
+2. 行#1「B行」  'B' → 'A'  [审批最终代码]
+3. 行#2「A行」  'Y' → 'B'  [审批最终代码]
+```
+
+Details stay attached to their original materials (A's details cascade to `B`,
+B's details cascade to `A`); `Y` is finally unused and `X` is never written.
+
+### CLI usage
+
+```bash
+# Read-only precheck: human report (Chinese) with the plan and blockers
+sqlite-transform recode precheck my.db order.json
+
+# Machine-readable report, and save it for guarded application
+sqlite-transform recode precheck my.db order.json --json
+sqlite-transform recode precheck my.db order.json --write-plan plan.json
+
+# Apply a fresh plan (precheck runs internally first), one atomic transaction
+sqlite-transform recode apply my.db order.json
+
+# Apply a saved precheck report; the snapshot fingerprint is verified first
+sqlite-transform recode apply my.db --plan plan.json --json
+
+# Preview the apply path without writing
+sqlite-transform recode apply my.db order.json --dry-run
+```
+
+Alias command paths are also available: `recode check`/`recode plan` for
+precheck, `recode run` for apply, the top-level `recode-precheck` /
+`recode-apply` commands, and a `rekey` command group with the same subcommands.
+
+### Python API
+
+```python
+from sqlite_transform import recode
+
+report = recode.precheck("warehouse.db", order_dict)  # read-only PrecheckReport
+print(recode.render_precheck(report))
+
+result = recode.apply_order("warehouse.db", order_dict)   # fresh precheck + apply
+# or, after saving/loading a report:
+report = recode.load_report_file("plan.json")
+result = recode.apply_report("warehouse.db", report)      # fingerprint-checked
+```
+
+The workflow is covered by `tests/test_recode.py`, including the canonical swap,
+cascade follow-through, `NOCASE` final collisions, minimum-update cycles,
+temp/approval tie-breaking, stale-snapshot refusal with no partial writes,
+atomic rollback on a failing step, and preservation of all constraints and
+unrelated tables.
+
 ## Disabling the progress bar
 
 By default each command will show a progress bar. Pass `-s` or `--silent` to hide that progress bar.

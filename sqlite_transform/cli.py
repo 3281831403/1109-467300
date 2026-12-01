@@ -1,9 +1,12 @@
 import click
 from dateutil import parser
 import json
+from pathlib import Path
 import sqlite3
 import sqlite_utils
 import tqdm
+
+from . import recode
 
 sqlite3.enable_callback_tracebacks(True)
 
@@ -332,3 +335,223 @@ def _suggest_column_types(all_column_types):
             t = str
         column_types[key] = t
     return column_types
+
+
+# ---------------------------------------------------------------------------
+# recode: batch inventory-code recoding driven by a cleaning order
+# ---------------------------------------------------------------------------
+
+
+def _recode_db_argument():
+    return click.argument(
+        "db_path",
+        type=click.Path(file_okay=True, dir_okay=False, allow_dash=False),
+        required=True,
+    )
+
+
+def _recode_precheck_impl(db_path, order_spec, as_json, write_plan):
+    try:
+        report = recode.precheck(db_path, order_spec)
+    except recode.RecodeError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if write_plan:
+        try:
+            Path(write_plan).write_text(report.to_json(), encoding="utf-8")
+        except OSError as exc:
+            raise click.ClickException(
+                "无法写入预检计划 {}: {}".format(write_plan, exc)
+            ) from exc
+    if as_json:
+        click.echo(report.to_json())
+    else:
+        click.echo(recode.render_precheck(report))
+        if write_plan:
+            click.echo(
+                "预检报告已写入 {}；可执行 "
+                "`sqlite-transform recode apply {} --plan {}` "
+                "（应用前会校验快照是否已变化）".format(
+                    write_plan, db_path, write_plan
+                )
+            )
+    return report
+
+
+def _recode_apply_impl(db_path, order_spec, plan_path, as_json, dry_run):
+    try:
+        if plan_path:
+            report = recode.load_report_file(plan_path)
+            if dry_run:
+                click.echo(recode.render_precheck(report))
+                return None
+            result = recode.apply_report(db_path, report)
+        else:
+            if not order_spec:
+                raise click.ClickException(
+                    "apply 需要清洗单 JSON 文件/JSON 文本作为参数，"
+                    "或使用 --plan 指定 precheck --write-plan 保存的报告"
+                )
+            if dry_run:
+                report = recode.precheck(db_path, order_spec)
+                click.echo(recode.render_precheck(report))
+                return None
+            result = recode.apply_order(db_path, order_spec)
+    except recode.PlanStaleError as exc:
+        raise click.ClickException("计划已过期，未对数据库做任何修改: {}".format(exc)) from exc
+    except recode.InfeasibleError as exc:
+        click.echo(recode.render_precheck(exc.report), err=True)
+        raise click.ClickException(
+            "清洗单不存在满足现有约束的合法安排，已拒绝应用（原因见上方预检）"
+        ) from exc
+    except recode.RecodeError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if as_json:
+        click.echo(json.dumps(result.to_dict(), ensure_ascii=False, indent=2, default=str))
+    else:
+        click.echo(recode.render_apply(result))
+    return result
+
+
+@cli.group(name="recode")
+def recode_group():
+    """按清洗单批量更换库存代码：先预检求最少更新安排，再在单个事务内应用。
+
+    \b
+    清洗单是一个 JSON 对象，例如：
+
+    \b
+    {
+      "table": "materials",
+      "code_column": "code",
+      "key_columns": ["warehouse", "code"],
+      "rows": [
+        {"label": "B行", "key": {"warehouse": "W", "code": "B"},
+         "final": "A", "temps": ["X"]},
+        {"label": "A行", "key": {"warehouse": "W", "code": "A"},
+         "final": "B", "temps": ["Y"]}
+      ]
+    }
+
+    预检会用 SQLite 自身的约束（主键/唯一/CHECK/外键，含列的真实排序规则）
+    验证每个候选，并给出更新次数最少、按审批行序与暂号顺序消解并列的步骤。
+    """
+
+
+@recode_group.command(name="precheck")
+@_recode_db_argument()
+@click.argument("order_spec", type=str)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的预检 JSON")
+@click.option(
+    "--write-plan",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="把完整预检报告（含快照指纹与步骤）写入该 JSON 文件",
+)
+def recode_precheck_command(db_path, order_spec, as_json, write_plan):
+    """预检清洗单，输出最少更新安排与约束阻挡原因（只读，不写库）。"""
+    _recode_precheck_impl(db_path, order_spec, as_json, write_plan)
+
+
+@recode_group.command(name="check")
+@_recode_db_argument()
+@click.argument("order_spec", type=str)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的预检 JSON")
+@click.option(
+    "--write-plan",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="把完整预检报告（含快照指纹与步骤）写入该 JSON 文件",
+)
+def recode_check_command(db_path, order_spec, as_json, write_plan):
+    """``recode precheck`` 的别名。"""
+    _recode_precheck_impl(db_path, order_spec, as_json, write_plan)
+
+
+@recode_group.command(name="plan")
+@_recode_db_argument()
+@click.argument("order_spec", type=str)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的预检 JSON")
+@click.option(
+    "--write-plan",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="把完整预检报告（含快照指纹与步骤）写入该 JSON 文件",
+)
+def recode_plan_command(db_path, order_spec, as_json, write_plan):
+    """``recode precheck`` 的别名。"""
+    _recode_precheck_impl(db_path, order_spec, as_json, write_plan)
+
+
+@recode_group.command(name="apply")
+@_recode_db_argument()
+@click.argument("order_spec", type=str, required=False)
+@click.option(
+    "--plan",
+    "plan_path",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="使用 precheck --write-plan 保存的报告；应用前校验快照指纹",
+)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的应用结果 JSON")
+@click.option("--dry-run", is_flag=True, help="只做预检并打印计划，不写数据库")
+def recode_apply_command(db_path, order_spec, plan_path, as_json, dry_run):
+    """在单个事务内应用清洗单；外键 ON UPDATE CASCADE 让子表跟随原物料行。"""
+    _recode_apply_impl(db_path, order_spec, plan_path, as_json, dry_run)
+
+
+@recode_group.command(name="run")
+@_recode_db_argument()
+@click.argument("order_spec", type=str, required=False)
+@click.option(
+    "--plan",
+    "plan_path",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="使用 precheck --write-plan 保存的报告；应用前校验快照指纹",
+)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的应用结果 JSON")
+@click.option("--dry-run", is_flag=True, help="只做预检并打印计划，不写数据库")
+def recode_run_command(db_path, order_spec, plan_path, as_json, dry_run):
+    """``recode apply`` 的别名。"""
+    _recode_apply_impl(db_path, order_spec, plan_path, as_json, dry_run)
+
+
+@cli.command(name="recode-precheck")
+@_recode_db_argument()
+@click.argument("order_spec", type=str)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的预检 JSON")
+@click.option(
+    "--write-plan",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="把完整预检报告（含快照指纹与步骤）写入该 JSON 文件",
+)
+def recode_precheck_alias(db_path, order_spec, as_json, write_plan):
+    """顶层别名：等价于 ``sqlite-transform recode precheck``。"""
+    _recode_precheck_impl(db_path, order_spec, as_json, write_plan)
+
+
+@cli.command(name="recode-apply")
+@_recode_db_argument()
+@click.argument("order_spec", type=str, required=False)
+@click.option(
+    "--plan",
+    "plan_path",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="使用 precheck --write-plan 保存的报告；应用前校验快照指纹",
+)
+@click.option("--json", "as_json", is_flag=True, help="输出机器可读的应用结果 JSON")
+@click.option("--dry-run", is_flag=True, help="只做预检并打印计划，不写数据库")
+def recode_apply_alias(db_path, order_spec, plan_path, as_json, dry_run):
+    """顶层别名：等价于 ``sqlite-transform recode apply``。"""
+    _recode_apply_impl(db_path, order_spec, plan_path, as_json, dry_run)
+
+
+@cli.group(name="rekey")
+def rekey_group():
+    """``recode`` 的别名：按清洗单批量更换库存主键代码。"""
+
+
+for _shared_command in list(recode_group.commands.values()):
+    rekey_group.add_command(_shared_command)
