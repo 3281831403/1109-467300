@@ -4,6 +4,13 @@ from pyrsistent._pmap import pmap, m, PMap
 
 from pyrsistent._pvector import pvector, v, PVector
 
+from pyrsistent._pfragment import (
+    Fragment, PFragmentVector, FragmentedPVector, PVectorView,
+    PFragmentEvolver, pvector_from_fragments, pconcat,
+    pfragments, pvector_fragments, concat_fragments, assemble_pvector,
+    assemble, build_pvector_from_fragments, reassemble_pvector,
+    pvector_concat, pvector_view, fragment)
+
 from pyrsistent._pset import pset, s, PSet
 
 from pyrsistent._pbag import pbag, b, PBag
@@ -34,6 +41,11 @@ from pyrsistent._toolz import get_in
 
 __all__ = ('pmap', 'm', 'PMap',
            'pvector', 'v', 'PVector',
+           'Fragment', 'PFragmentVector', 'FragmentedPVector', 'PVectorView',
+           'PFragmentEvolver', 'pvector_from_fragments', 'pconcat',
+           'pfragments', 'pvector_fragments', 'concat_fragments',
+           'assemble_pvector', 'assemble', 'build_pvector_from_fragments',
+           'reassemble_pvector', 'pvector_concat', 'pvector_view', 'fragment',
            'pset', 's', 'PSet',
            'pbag', 'b', 'PBag',
            'plist', 'l', 'PList',

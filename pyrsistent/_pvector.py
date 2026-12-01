@@ -414,6 +414,43 @@ class PythonPVector(object):
         l.remove(value)
         return _EMPTY_PVECTOR.extend(l)
 
+    def fragment(self, start=0, stop=None):
+        """
+        Return a :class:`~pyrsistent._pfragment.Fragment` describing the
+        forward ``[start, stop)`` range of this vector without copying it.
+        The fragment can be assembled into a new version with
+        :func:`pyrsistent.pvector_from_fragments`.
+        """
+        from pyrsistent._pfragment import Fragment
+        return Fragment(self, start=start, stop=stop)
+
+    def slice_view(self, start=0, stop=None):
+        """
+        Return a lazy PVector view of the forward ``[start, stop)`` range of
+        this vector.  Unchanged pages stay shared with this vector.
+        """
+        from pyrsistent._pfragment import Fragment, PFragmentVector
+        return PFragmentVector([Fragment(self, start=start, stop=stop)])
+
+    def subvector(self, start=0, stop=None):
+        return self.slice_view(start, stop)
+
+    view = slice_view
+
+    def reorder(self, ranges, extra_rows=()):
+        """
+        Assemble a new version from ``(start, stop)`` forward contiguous
+        ranges of this vector, in the given order.  The same range may appear
+        more than once.  ``extra_rows`` optionally supplies a few new rows
+        appended after the selected fragments.  Unchanged pages stay shared.
+        """
+        from pyrsistent._pfragment import pvector_from_fragments
+        specs = [(self, start, stop) for start, stop in ranges]
+        if extra_rows:
+            specs.append(tuple(extra_rows))
+        return pvector_from_fragments(*specs)
+
+
 class PVector(Generic[T_co],metaclass=ABCMeta):
     """
     Persistent vector implementation. Meant as a replacement for the cases where you would normally
@@ -713,3 +750,26 @@ def v(*elements):
     pvector([1, 2, 3])
     """
     return pvector(elements)
+
+
+# Fragment assembly support, re-exported here so the feature is also reachable
+# from the same module that defines the core PVector implementation.
+from pyrsistent._pfragment import (  # noqa: E402,F401
+    Fragment,
+    PFragmentVector,
+    FragmentedPVector,
+    PVectorView,
+    PFragmentEvolver,
+    fragment,
+    pvector_view,
+    pconcat,
+    pvector_from_fragments,
+    pfragments,
+    pvector_fragments,
+    concat_fragments,
+    assemble_pvector,
+    assemble,
+    build_pvector_from_fragments,
+    reassemble_pvector,
+    pvector_concat,
+)

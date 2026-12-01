@@ -1,5 +1,16 @@
 Revision history
 ----------------
+Unreleased
+ * Add fragment-assembled vectors: :func:`pyrsistent.pvector_from_fragments`
+   (alias ``pconcat``) builds a new PVector from ordered forward contiguous
+   ``(source, start, stop)`` fragments of already stored vectors, including
+   repeated/overlapping fragments from the same source and trailing new rows.
+   Assembly only references fragment descriptors; point updates through
+   ``set``/``evolver`` copy just the touched trie path. The result supports
+   the full PVector read/update surface, including slicing and evolver reads.
+   ``PythonPVector`` gains ``fragment``, ``slice_view``/``view``/``subvector``
+   and ``reorder`` helpers.
+
 0.21.0, 2026-01-11
  * Drop official support for Python 3.8 and 3.9, these versions are no longer part of the test matrix.
  * Add Python 3.13 and 3.14 to test matrix and re-establish test coverage.
