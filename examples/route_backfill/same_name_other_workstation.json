@@ -1,0 +1,47 @@
+{
+  "stops": [
+    {
+      "stop_id": "1",
+      "workstation_id": "WS-DEPOT",
+      "name": "Depot",
+      "candidates": [[0.0, 0.0]]
+    },
+    {
+      "stop_id": "2",
+      "workstation_id": "WS-R",
+      "name": "R",
+      "candidates": [[0.0, 0.0], [0.0, 10.0]]
+    },
+    {
+      "stop_id": "3",
+      "workstation_id": "WS-TRANSFER",
+      "name": "Transfer",
+      "candidates": [[0.0, 5.0]]
+    },
+    {
+      "stop_id": "4",
+      "workstation_id": "WS-R",
+      "name": "R",
+      "candidates": [[0.0, 0.0], [0.0, 10.0]]
+    },
+    {
+      "stop_id": "5",
+      "workstation_id": "WS-DEPOT",
+      "name": "Depot",
+      "candidates": [[0.0, 10.0]]
+    },
+    {
+      "stop_id": "6",
+      "workstation_id": "WS-R-OTHER",
+      "name": "R",
+      "candidates": [[0.0, 3.0]]
+    }
+  ],
+  "segments": [
+    {"from": "1", "to": "2", "max_km": 1200},
+    {"from": "2", "to": "3", "max_km": 700},
+    {"from": "3", "to": "4", "max_km": 700},
+    {"from": "4", "to": "5", "max_km": 1200},
+    {"from": "5", "to": "6", "max_km": 900}
+  ]
+}

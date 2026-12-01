@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+
+require "geocoder/backfill_cli"
+
+exit Geocoder::BackfillCli.run(ARGV)

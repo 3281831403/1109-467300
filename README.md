@@ -39,6 +39,7 @@ Advanced Features:
 * [Advanced Model Configuration](#advanced-model-configuration)
 * [Advanced Database Queries](#advanced-database-queries)
 * [Geospatial Calculations](#geospatial-calculations)
+* [Offline Route Backfill](#offline-route-backfill)
 * [Batch Geocoding](#batch-geocoding)
 * [Testing](#testing)
 * [Error Handling](#error-handling)
@@ -568,6 +569,68 @@ Geocoder::Calculations.geographic_center([city1, city2, [40.22,-73.99], city4])
 ```
 
 See [the code](https://github.com/alexreisner/geocoder/blob/master/lib/geocoder/calculations.rb) for more!
+
+
+Offline Route Backfill
+----------------------
+
+`Geocoder::RouteBackfill` fills in stop coordinates from a short, locally
+saved candidate table. It never contacts a geocoding service and uses
+`Geocoder::Calculations.distance_between` with `:units => :km` for every
+segment limit.
+
+A route is an ordered list of stops. Each stop records the real workstation
+number (`workstation_id`); stop names are not used to link stops. Repeated
+visits to the same workstation must use one saved candidate, and the approved
+maximum distance applies to each named segment.
+
+```json
+{
+  "stops": [
+    {"stop_id": "1", "workstation_id": "WS-DEPOT", "name": "Depot",
+     "candidates": [[0.0, 0.0]]},
+    {"stop_id": "2", "workstation_id": "WS-R", "name": "R",
+     "candidates": [[0.0, 0.0], [0.0, 10.0]]},
+    {"stop_id": "3", "workstation_id": "WS-R", "name": "R",
+     "candidates": [[0.0, 0.0], [0.0, 10.0]]}
+  ],
+  "segments": [
+    {"from": "1", "to": "2", "max_km": 300},
+    {"from": "2", "to": "3", "max_km": 300}
+  ]
+}
+```
+
+```ruby
+result = Geocoder::RouteBackfill.load("route.json")
+result.feasible?
+result.backfill           # only coordinates identical across every itinerary
+result.unresolved         # still-ambiguous workstation candidate lists
+result.itineraries        # up to two complete itineraries for review
+result.conflict           # minimal conflicting segments and workstations
+result.to_h["source"]     # normalized stop and segment records used
+```
+
+Only coordinates present in *every* complete itinerary are written to the
+backfill table. If a workstation still has more than one possible candidate,
+it is left out of the backfill and up to two valid complete itineraries are
+returned for review. When no itinerary exists, the conflict names a minimal
+set of segments (removing any one makes the route solvable) and the original
+workstations involved. A stop whose name matches another stop but whose
+`workstation_id` differs is treated as a separate workstation.
+
+The same operation is available offline from the command line:
+
+```sh
+geocoder-backfill route.json
+geocoder-backfill --review-csv route.json
+geocoder-backfill --json -o out route.json
+```
+
+It writes `backfill.csv`, `review.csv`, and `result.json` (including the
+normalized source records) and exits with `0` when the table is feasible and
+`3` when no complete itinerary exists. See `examples/route_backfill/` for the
+cases from the worked example.
 
 
 Batch Geocoding

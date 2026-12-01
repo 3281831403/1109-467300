@@ -16,7 +16,7 @@ Gem::Specification.new do |s|
   s.description = "Object geocoding (by street or IP address), reverse geocoding (coordinates to street address), distance queries for ActiveRecord and Mongoid, result caching, and more. Designed for Rails but works with Sinatra and other Rack frameworks too."
   s.files       = Dir['CHANGELOG.md', 'LICENSE', 'README.md', 'examples/**/*', 'lib/**/*', 'bin/*']
   s.require_paths = ["lib"]
-  s.executables = ["geocode"]
+  s.executables = ["geocode", "geocoder-backfill"]
   s.license     = 'MIT'
   s.metadata = {
     'source_code_uri' => 'https://github.com/alexreisner/geocoder',
