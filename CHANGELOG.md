@@ -10,7 +10,8 @@ that you can set version constraints properly.
 
 #### [Unreleased](https://github.com/exAspArk/batch-loader/compare/v2.0.6...HEAD)
 
-* WIP
+* `Added`: Streaming export scopes. `BatchLoader::Middleware` keeps batching alive until a streaming Rack body is closed, isolates interleaved exports with the same batch key, and exposes the current export and ledger through `args` and `BatchLoader::Export`.
+* `Added`: `BatchLoader.for(item, export: export)` to bind a handle to an explicit export. Registering it after that export ends raises `BatchLoader::ExportClosedError`.
 
 #### [v2.0.6](https://github.com/exAspArk/batch-loader/compare/v2.0.5...v2.0.6) - 2025-12-09
 

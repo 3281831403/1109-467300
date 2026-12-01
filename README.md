@@ -33,6 +33,7 @@ Developers from these companies use `BatchLoader`:
   * [Loading multiple items](#loading-multiple-items)
   * [Batch key](#batch-key)
   * [Caching](#caching)
+  * [Streaming responses and exports](#streaming-responses-and-exports)
   * [Replacing methods](#replacing-methods)
 * [Installation](#installation)
 * [API](#api)
@@ -423,6 +424,46 @@ BatchLoader::Executor.clear_current
 
 puts user_lazy(1) # SELECT * FROM users WHERE id IN (1)
 ```
+
+### Streaming responses and exports
+
+A Rack app that returns its response before the body is enumerated keeps batching
+alive until the body is closed. `BatchLoader::Middleware` creates one
+`BatchLoader::Export` per request, and the returned body runs every `each` inside
+that export. The export is ended when the body is closed, even if it was never
+enumerated. Non-streaming requests are still cleared as soon as the app returns.
+
+Separate requests never share batching state, even when they use the same batch
+key and block. Two exports can be enumerated in different fibers at the same
+time:
+
+```ruby
+export_a = body_a.export
+export_b = body_b.export
+
+export_a.join do
+  # reads `north` for 17 and batches it only once for this export
+end
+
+export_b.join do
+  # reads `south` for the same item and key
+end
+```
+
+A batch block can read the current export or its ledger through `args`:
+
+```ruby
+BatchLoader.for(id).batch(key: key) do |ids, loader, args|
+  args[:export] # => the current BatchLoader::Export
+  args[:ledger] # => args[:export].ledger
+end
+```
+
+A handle can also be tied to an export explicitly with
+`BatchLoader.for(item, export: export)` (or `export.for(item)`). Once an export
+has ended, registering another handle for it raises
+`BatchLoader::ExportClosedError`; it never falls back to whatever export another
+fiber may currently be reading.
 
 In some rare cases it's useful to disable caching for `BatchLoader`. For example, in tests or after data mutations:
 

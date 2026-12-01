@@ -2,7 +2,10 @@
 
 require "set"
 
+require_relative "./batch_loader/errors"
 require_relative "./batch_loader/version"
+require_relative "./batch_loader/executor"
+require_relative "./batch_loader/export"
 require_relative "./batch_loader/executor_proxy"
 require_relative "./batch_loader/middleware"
 require_relative "./batch_loader/graphql"
@@ -12,15 +15,34 @@ class BatchLoader
   REPLACABLE_INSTANCE_METHODS = %i[batch inspect].freeze
   LEFT_INSTANCE_METHODS = (IMPLEMENTED_INSTANCE_METHODS - REPLACABLE_INSTANCE_METHODS).freeze
 
-  NoBatchError = Class.new(StandardError)
-
-  def self.for(item)
-    new(item: item)
+  def self.for(item, **kwargs)
+    new(item: item, **kwargs)
   end
 
-  def initialize(item:, executor_proxy: nil)
+  def self.for_export(item, export)
+    new(item: item, export: export)
+  end
+
+  def self.export_for(export, item)
+    new(item: item, export: export)
+  end
+
+  def self.in_export(export, item)
+    new(item: item, export: export)
+  end
+
+  def self.export(ledger: nil, &block)
+    BatchLoader::Export.start(ledger: ledger, &block)
+  end
+
+  def self.current_export
+    BatchLoader::Export.current
+  end
+
+  def initialize(item:, executor_proxy: nil, export: nil)
     @item = item
     @__executor_proxy = executor_proxy
+    @__export = export
   end
 
   def batch(default_value: nil, cache: true, replace_methods: nil, key: nil, &batch_block)
@@ -29,8 +51,13 @@ class BatchLoader
     @replace_methods = replace_methods.nil? ? cache : replace_methods
     @key = key
     @batch_block = batch_block
+    @__export ||= BatchLoader::Export.current
 
-    __executor_proxy.add(item: @item)
+    begin
+      __executor_proxy.add(item: @item)
+    rescue BatchLoader::Executor::ClosedError
+      raise ExportClosedError, "This export has already ended"
+    end
 
     __singleton_class.class_eval { undef_method(:batch) }
 
@@ -88,7 +115,7 @@ class BatchLoader
 
     items = __executor_proxy.list_items
     loader = __loader
-    args = {default_value: @default_value, cache: @cache, replace_methods: @replace_methods, key: @key}
+    args = {default_value: @default_value, cache: @cache, replace_methods: @replace_methods, key: @key, export: @__export, ledger: @__export && @__export.ledger}
     @batch_block.call(items, loader, args)
     items.each do |item|
       next if __executor_proxy.value_loaded?(item: item)
@@ -137,7 +164,13 @@ class BatchLoader
   def __executor_proxy
     @__executor_proxy ||= begin
       raise NoBatchError.new("Please provide a batch block first") unless @batch_block
-      BatchLoader::ExecutorProxy.new(@default_value, @key, &@batch_block)
+
+      if @__export
+        @__export.assert_open!
+        BatchLoader::ExecutorProxy.new(@default_value, @key, export: @__export, &@batch_block)
+      else
+        BatchLoader::ExecutorProxy.new(@default_value, @key, &@batch_block)
+      end
     end
   end
 
