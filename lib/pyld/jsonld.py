@@ -2979,7 +2979,29 @@ class JsonLdProcessor:
         """
         default_graph = {}
         graph_map = {'@default': default_graph}
-        referenced_once = {}
+        # Inbound resource references keyed by the RDF term used as the
+        # object. RDF blank node identity is dataset-scoped, so the term (not
+        # its printed label) is what keeps independent parser scopes apart.
+        reference_counts = {}
+        reference_sites = {}
+        # RDF term behind every graph-local subject id, and the graphs in
+        # which that term occurs as a subject and as any node.
+        subject_terms = {}
+        subject_graphs = {}
+        term_graphs = {}
+
+        def note_reference(term, node, property, value):
+            reference_counts[term] = reference_counts.get(term, 0) + 1
+            if term in reference_sites:
+                # More than one reference: the term is shared, not a
+                # collapsible list link.
+                reference_sites[term] = None
+            else:
+                reference_sites[term] = {
+                    'node': node,
+                    'property': property,
+                    'value': value,
+                }
 
         for s, p, o, graph_name in dataset.quads((None, None, None, None)):
             name = (
@@ -2991,10 +3013,14 @@ class JsonLdProcessor:
             if name != '@default' and name not in default_graph:
                 default_graph[name] = {'@id': name}
             node_map = graph_map[name]
+            subject_term = s
             s = self._id_from_rdflib_term(s)
             p = str(p)
 
             node = node_map.setdefault(s, {'@id': s})
+            subject_terms[(name, s)] = subject_term
+            subject_graphs.setdefault(subject_term, set()).add(name)
+            term_graphs.setdefault(subject_term, set()).add(name)
 
             object_is_id = not isinstance(o, Literal)
             object_id = self._id_from_rdflib_term(o) if object_is_id else None
@@ -3009,6 +3035,8 @@ class JsonLdProcessor:
                 JsonLdProcessor.add_value(
                     node, '@type', object_id, {'propertyIsArray': True}
                 )
+                note_reference(o, node, p, {'@id': object_id})
+                term_graphs.setdefault(o, set()).add(name)
                 continue
 
             value = self._rdf_to_object(
@@ -3027,16 +3055,40 @@ class JsonLdProcessor:
                     object['usages'].append(
                         {'node': node, 'property': p, 'value': value}
                     )
-                # object referenced more than once
-                elif object_id in referenced_once:
-                    referenced_once[object_id] = False
-                # track single reference
-                else:
-                    referenced_once[object_id] = {
-                        'node': node,
-                        'property': p,
-                        'value': value,
-                    }
+                note_reference(o, node, p, value)
+                term_graphs.setdefault(o, set()).add(name)
+
+        # A chain node is replaceable by an anonymous @list entry only when it
+        # is pure list structure, referenced exactly once in the whole dataset,
+        # and never appears outside the graph being collapsed. Sign-off from an
+        # index, or a real use in another graph, gives the node an identity
+        # that an identity-less array entry could not carry.
+        def is_anonymous_list_node(graph_name, node):
+            key = subject_terms.get((graph_name, node['@id']))
+            return (
+                key is not None
+                and reference_counts.get(key, 0) == 1
+                and not (subject_graphs.get(key, set()) - {graph_name})
+                and not (term_graphs.get(key, set()) - {graph_name})
+            )
+
+        def is_list_shape(node):
+            key_count = len(node)
+            return (
+                _is_array(node.get(str(RDF.first)))
+                and len(node[str(RDF.first)]) == 1
+                and _is_array(node.get(str(RDF.rest)))
+                and len(node[str(RDF.rest)]) == 1
+                and (
+                    key_count == 3
+                    or (
+                        key_count == 4
+                        and _is_array(node.get('@type'))
+                        and len(node['@type']) == 1
+                        and node['@type'][0] == str(RDF.List)
+                    )
+                )
+            )
 
         for _name, graph_object in graph_map.items():
             # Convert compound-literal blank nodes before list conversion, so
@@ -3058,57 +3110,57 @@ class JsonLdProcessor:
                 node = usage['node']
                 property = usage['property']
                 head = usage['value']
+
+                # A property that names rdf:nil directly denotes the empty
+                # list; there is no cell identity to preserve.
+                if property != str(RDF.rest):
+                    del head['@id']
+                    head['@list'] = []
+                    continue
+
                 list_ = []
                 list_nodes = []
+                while True:
+                    if not (
+                        property == str(RDF.rest)
+                        and node['@id'] in graph_object
+                        and subject_terms.get((_name, node['@id'])) is not None
+                        and is_anonymous_list_node(_name, node)
+                        and is_list_shape(node)
+                    ):
+                        break
 
-                # ensure node is a well-formed list node; it must:
-                # 1. Be referenced only once.
-                # 2. Have an array for rdf:first that has 1 item.
-                # 3. Have an array for rdf:rest that has 1 item
-                # 4. Have no keys other than: @id, rdf:first, rdf:rest
-                #   and, optionally, @type where the value is rdf:List.
-                node_key_count = len(node)
-                while (
-                    property == str(RDF.rest)
-                    and _is_object(referenced_once.get(node['@id']))
-                    and _is_array(node[str(RDF.first)])
-                    and len(node[str(RDF.first)]) == 1
-                    and _is_array(node[str(RDF.rest)])
-                    and len(node[str(RDF.rest)]) == 1
-                    and (
-                        node_key_count == 3
-                        or (
-                            node_key_count == 4
-                            and _is_array(node.get('@type'))
-                            and len(node['@type']) == 1
-                            and node['@type'][0] == str(RDF.List)
-                        )
-                    )
-                ):
                     list_.append(node[str(RDF.first)][0])
                     list_nodes.append(node['@id'])
 
-                    # get next node, moving backwards through list
-                    usage = referenced_once[node['@id']]
-                    node = usage['node']
-                    property = usage['property']
-                    head = usage['value']
-                    node_key_count = len(node)
+                    # walk backwards to the reference that points at this cell
+                    site = reference_sites.get(
+                        subject_terms.get((_name, node['@id']))
+                    )
+                    if site is None:
+                        break
+                    node = site['node']
+                    property = site['property']
+                    head = site['value']
 
                     # if node is not a blank node, then list head found
                     if not node['@id'].startswith('_:'):
                         break
 
+                # Only a captured chain may be replaced. An empty chain means
+                # the cell next to rdf:nil could not be anonymized, so its
+                # identifier and triples must survive.
+                if not list_nodes:
+                    continue
+
                 # transform list into @list object
                 del head['@id']
                 list_.reverse()
                 head['@list'] = list_
-                for node in list_nodes:
-                    del graph_object[node]
-                    # graph_object.pop(node, None)
+                for node_id in list_nodes:
+                    del graph_object[node_id]
 
             del nil['usages']
-            # nil.pop('usages', None)
 
         result = []
         for subject, node in sorted(default_graph.items()):

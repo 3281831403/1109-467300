@@ -22,6 +22,7 @@
 
 ### Fixed
 
+- `jsonld.from_rdf()` no longer shortens an RDF list when one of its cells is referenced outside the graph being collapsed, including an acceptance index that signs off the original blank node number or another graph that uses the same node. Such chains keep their blank node identifiers and triples, so the signed cell remains reachable from every graph, while unshared complete chains still become `@list`. Blank node identity is tracked per dataset term, so identically printed labels from separately parsed files are not conflated.
 - Preserved RDF literal lexical forms when converting through RDFLib, including canonical double output, large numeric values, and compound literal handling.
 - Fixed the active context clone dropping the default base direction: `@direction` now survives context layers like `@language`. Fixes [issue #337](https://github.com/digitalbazaar/pyld/issues/337).
 - Fixed `@embed: @never` being ignored for reverse-framed properties because of a misspelled `embedded` framing state key. Fixes [issue #378](https://github.com/digitalbazaar/pyld/issues/378).
