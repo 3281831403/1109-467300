@@ -23,7 +23,13 @@ class Writer
     uint64_t batchItem;
     UseFlag useFlag;
     bool closed;
+    bool rejectBadRows;
+    py::list rejectedRows;
+    py::list receipts;
+    py::object lastRejectedRow;
     void writeImpl(py::object);
+    py::object writeRow(py::object);
+    void flushBatch();
 
   public:
     uint64_t currentRow;
@@ -44,14 +50,23 @@ class Writer
            double = 0.0,
            double = 0.0,
            py::object = py::none(),
-           unsigned int = 65536);
+           unsigned int = 65536,
+           bool = false);
+    bool onErrorRaise;
     void addUserMetadata(py::str, py::bytes);
-    void write(py::object);
+    py::object write(py::object);
+    void writeStrict(py::object);
     uint64_t writerows(py::iterable);
+    uint64_t writerowsStrict(py::iterable);
+    py::list writeWithRejects(py::iterable);
 #if ORC_VERSION_AT_LEAST(1, 9, 0)
     uint64_t writeIntermediateFooter();
 #endif
     void close();
+    py::list rejected_rows();
+    py::list accepted_rows();
+    py::object last_rejected_row();
+    bool rejectsBadRows() const { return rejectBadRows; }
     ~Writer() {};
 };
 

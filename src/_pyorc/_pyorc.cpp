@@ -114,7 +114,8 @@ PYBIND11_MODULE(_pyorc, m, py::mod_gil_not_used())
                     double,
                     double,
                     py::object,
-                    unsigned int>(),
+                    unsigned int,
+                    bool>(),
            py::arg("fileo"),
            py::arg("schema"),
            py::arg_v("batch_size", 1024, "1024"),
@@ -131,14 +132,22 @@ PYBIND11_MODULE(_pyorc, m, py::mod_gil_not_used())
            py::arg_v("padding_tolerance", 0.0, "0.0"),
            py::arg_v("dict_key_size_threshold", 0.0, "0.0"),
            py::arg_v("null_value", py::none(), "None"),
-           py::arg_v("memory_block_size", 65536, "65536"))
+           py::arg_v("memory_block_size", 65536, "65536"),
+           py::arg_v("reject_bad_rows", false, "false"))
       .def("_add_user_metadata", &Writer::addUserMetadata)
       .def("write", &Writer::write)
+      .def("_write_raise", &Writer::writeStrict)
       .def("writerows", &Writer::writerows)
+      .def("_writerows_raise", &Writer::writerowsStrict)
+      .def("write_with_rejects", &Writer::writeWithRejects)
 #if ORC_VERSION_AT_LEAST(1, 9, 0)
       .def("write_intermediate_footer", &Writer::writeIntermediateFooter)
 #endif
       .def("close", &Writer::close)
+      .def("_rejected_rows", &Writer::rejected_rows)
+      .def("_accepted_rows", &Writer::accepted_rows)
+      .def("_last_rejected_row", &Writer::last_rejected_row)
+      .def_property_readonly("reject_bad_rows", &Writer::rejectsBadRows)
       .def_readonly("current_row", &Writer::currentRow);
 
     m.attr("stripe").attr("__class_getitem__") = class_getitem;

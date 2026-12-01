@@ -602,6 +602,10 @@ API documentation
     :param object null_value: a singleton object to represent ORC null value.
     :param int memory_block_size: the initial block size of writer's
         memory-pool.
+    :param str on_error: ``"raise"`` (default) keeps the usual exception
+        behaviour. With ``"reject"`` conversion errors (e.g. a custom
+        converter raising) are collected and the row is left out, while the
+        already accepted rows and later valid rows are still written.
 
 .. method:: Writer.__enter__()
 .. method:: Writer.__exit__()
@@ -630,20 +634,57 @@ API documentation
 
     :param \*\*kwargs: keyword arguments to add as metadata to the file.
 
-.. method:: Writer.write(row)
+.. method:: Writer.write(row, on_error=None)
 
     Write a row to the ORC file.
 
-    :param row: the row object to write.
+    With ``on_error="reject"`` (or a writer created with ``on_error="reject"``)
+    a conversion error does not abort the file. The row is dropped from the
+    current batch without calling any of its converters again, and a dict
+    describing the rejection is returned:
 
-.. method:: Writer.writerows(rows)
+    ``row``, ``row_index``/``orc_row`` (the row number the row would have
+    had), ``batch_index``, ``column`` (dotted column path), ``column_id``,
+    ``exception``, and ``accepted=False``.
+
+    Accepted rows return a receipt with ``accepted=True`` and their ORC row
+    number. In the default ``"raise"`` mode all other behaviour is unchanged.
+
+    :param row: the row object to write.
+    :param str on_error: optional per-call override of the writer's mode.
+
+.. method:: Writer.writerows(rows, on_error=None)
 
     Write multiple rows with one function call. It iterates over the `rows` and
-    calls :meth:`Writer.write`. Returns the number of rows written.
+    calls :meth:`Writer.write`. In the default mode it returns the number of
+    rows written. With ``on_error="reject"`` it returns the list of receipts
+    and rejection records, one per input row, without consuming the iterable a
+    second time.
 
     :param iterable rows: an iterable with the rows.
-    :return: the written number of rows.
-    :rtype: int
+    :param str on_error: optional per-call override of the writer's mode.
+    :return: the written number of rows, or the per-row results in reject mode.
+    :rtype: int or list
+
+.. method:: Writer.write_with_rejects(rows)
+
+    Same as ``writerows(rows, on_error="reject")``, regardless of the writer's
+    mode.
+
+.. attribute:: Writer.rejected_rows
+
+    The rejection records collected so far. Each record carries the original
+    ``row``, the ``column`` path and ``column_id`` of the failing field, and
+    the raised ``exception``.
+
+.. attribute:: Writer.receipts
+
+    The acceptance receipts collected so far (``accepted=True``,
+    ``row_index``/``orc_row``).
+
+.. attribute:: Writer.on_error
+
+    The writer's configured mode, ``"raise"`` or ``"reject"``.
 
 .. method:: Writer.write_intermediate_footer()
 

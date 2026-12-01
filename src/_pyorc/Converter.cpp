@@ -1,6 +1,9 @@
 #include <sstream>
+#include <utility>
 
 #include "Converter.h"
+
+thread_local FailureContext writeFailure;
 
 class BoolConverter : public Converter
 {
@@ -8,8 +11,8 @@ class BoolConverter : public Converter
     const int64_t* data;
 
   public:
-    BoolConverter(py::object nv)
-      : Converter(nv)
+    BoolConverter(py::object nv, std::string path_ = "", uint64_t columnId_ = 0)
+      : Converter(nv, std::move(path_), columnId_)
       , data(nullptr)
     {}
     ~BoolConverter() override {}
@@ -24,8 +27,8 @@ class LongConverter : public Converter
     const int64_t* data;
 
   public:
-    LongConverter(py::object nv)
-      : Converter(nv)
+    LongConverter(py::object nv, std::string path_ = "", uint64_t columnId_ = 0)
+      : Converter(nv, std::move(path_), columnId_)
       , data(nullptr)
     {}
     ~LongConverter() override {}
@@ -40,8 +43,8 @@ class DoubleConverter : public Converter
     const double* data;
 
   public:
-    DoubleConverter(py::object nv)
-      : Converter(nv)
+    DoubleConverter(py::object nv, std::string path_ = "", uint64_t columnId_ = 0)
+      : Converter(nv, std::move(path_), columnId_)
       , data(nullptr)
     {}
     ~DoubleConverter() override {};
@@ -58,8 +61,8 @@ class StringConverter : public Converter
     std::vector<py::object> buffer;
 
   public:
-    StringConverter(py::object nv)
-      : Converter(nv)
+    StringConverter(py::object nv, std::string path_ = "", uint64_t columnId_ = 0)
+      : Converter(nv, std::move(path_), columnId_)
       , data(nullptr)
       , length(nullptr)
     {}
@@ -68,6 +71,9 @@ class StringConverter : public Converter
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
 };
 
 class BinaryConverter : public Converter
@@ -78,8 +84,8 @@ class BinaryConverter : public Converter
     std::vector<py::object> buffer;
 
   public:
-    BinaryConverter(py::object nv)
-      : Converter(nv)
+    BinaryConverter(py::object nv, std::string path_ = "", uint64_t columnId_ = 0)
+      : Converter(nv, std::move(path_), columnId_)
       , data(nullptr)
       , length(nullptr)
     {}
@@ -88,6 +94,9 @@ class BinaryConverter : public Converter
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
 };
 
 class TimestampConverter : public Converter
@@ -100,11 +109,18 @@ class TimestampConverter : public Converter
     py::object timeZoneInfo;
 
   public:
-    TimestampConverter(py::dict conv, py::object tzone, py::object nv);
+    TimestampConverter(py::dict conv,
+                       py::object tzone,
+                       py::object nv,
+                       std::string path_ = "",
+                       uint64_t columnId_ = 0);
     virtual ~TimestampConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
 };
 
 class DateConverter : public Converter
@@ -115,11 +131,17 @@ class DateConverter : public Converter
     py::object from_orc;
 
   public:
-    DateConverter(py::dict conv, py::object nv);
+    DateConverter(py::dict conv,
+                  py::object nv,
+                  std::string path_ = "",
+                  uint64_t columnId_ = 0);
     virtual ~DateConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
 };
 
 class Decimal64Converter : public Converter
@@ -132,7 +154,12 @@ class Decimal64Converter : public Converter
     py::object from_orc;
 
   public:
-    Decimal64Converter(uint64_t prec_, uint64_t scale_, py::dict conv, py::object nv);
+    Decimal64Converter(uint64_t prec_,
+                       uint64_t scale_,
+                       py::dict conv,
+                       py::object nv,
+                       std::string path_ = "",
+                       uint64_t columnId_ = 0);
     virtual ~Decimal64Converter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
@@ -149,7 +176,12 @@ class Decimal128Converter : public Converter
     py::object from_orc;
 
   public:
-    Decimal128Converter(uint64_t prec_, uint64_t scale_, py::dict conv, py::object nv);
+    Decimal128Converter(uint64_t prec_,
+                        uint64_t scale_,
+                        py::dict conv,
+                        py::object nv,
+                        std::string path_ = "",
+                        uint64_t columnId_ = 0);
     virtual ~Decimal128Converter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
@@ -161,18 +193,25 @@ class ListConverter : public Converter
   private:
     const int64_t* offsets;
     std::unique_ptr<Converter> elementConverter;
+    uint64_t maxColumnId;
 
   public:
     ListConverter(const orc::Type& type,
                   unsigned int structKind,
                   py::dict conv,
                   py::object tzone,
-                  py::object nv);
+                  py::object nv,
+                  std::string path_ = "",
+                  uint64_t columnId_ = 0);
     virtual ~ListConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
+    uint64_t getMaxColumnId() override;
 };
 
 class MapConverter : public Converter
@@ -181,18 +220,25 @@ class MapConverter : public Converter
     const int64_t* offsets;
     std::unique_ptr<Converter> keyConverter;
     std::unique_ptr<Converter> elementConverter;
+    uint64_t maxColumnId;
 
   public:
     MapConverter(const orc::Type& type,
                  unsigned int structKind,
                  py::dict conv,
                  py::object tzone,
-                 py::object nv);
+                 py::object nv,
+                 std::string path_ = "",
+                 uint64_t columnId_ = 0);
     virtual ~MapConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
+    uint64_t getMaxColumnId() override;
 };
 
 class UnionConverter : public Converter
@@ -202,18 +248,25 @@ class UnionConverter : public Converter
     const uint64_t* offsets;
     std::vector<std::unique_ptr<Converter>> fieldConverters;
     std::map<unsigned char, uint64_t> childOffsets;
+    uint64_t maxColumnId;
 
   public:
     UnionConverter(const orc::Type& type,
                    unsigned int structKind,
                    py::dict conv,
                    py::object tzone,
-                   py::object nv);
+                   py::object nv,
+                   std::string path_ = "",
+                   uint64_t columnId_ = 0);
     virtual ~UnionConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
+    uint64_t getMaxColumnId() override;
 };
 
 class StructConverter : public Converter
@@ -222,18 +275,25 @@ class StructConverter : public Converter
     std::vector<std::unique_ptr<Converter>> fieldConverters;
     std::vector<py::str> fieldNames;
     unsigned int kind;
+    uint64_t maxColumnId;
 
   public:
     StructConverter(const orc::Type& type,
                     unsigned int kind_,
                     py::dict conv,
                     py::object tzone,
-                    py::object nv);
+                    py::object nv,
+                    std::string path_ = "",
+                    uint64_t columnId_ = 0);
     virtual ~StructConverter() override {};
     py::object toPython(uint64_t rowId) override;
     void reset(const orc::ColumnVectorBatch& batch) override;
     void write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem) override;
     void clear() override;
+    std::unique_ptr<ConverterState> snapshot(const orc::ColumnVectorBatch& batch,
+                                             uint64_t rowId) override;
+    void restore(const ConverterState& state) override;
+    uint64_t getMaxColumnId() override;
 };
 
 std::unique_ptr<Converter>
@@ -241,7 +301,9 @@ createConverter(const orc::Type* type,
                 unsigned int structKind,
                 py::dict conv,
                 py::object tzone,
-                py::object nullValue)
+                py::object nullValue,
+                std::string path,
+                uint64_t columnId)
 {
     Converter* result = nullptr;
     if (structKind > 1) {
@@ -252,53 +314,57 @@ createConverter(const orc::Type* type,
     } else {
         switch (static_cast<int64_t>(type->getKind())) {
             case orc::BOOLEAN:
-                result = new BoolConverter(nullValue);
+                result = new BoolConverter(nullValue, path, columnId);
                 break;
             case orc::BYTE:
             case orc::SHORT:
             case orc::INT:
             case orc::LONG:
-                result = new LongConverter(nullValue);
+                result = new LongConverter(nullValue, path, columnId);
                 break;
             case orc::FLOAT:
             case orc::DOUBLE:
-                result = new DoubleConverter(nullValue);
+                result = new DoubleConverter(nullValue, path, columnId);
                 break;
             case orc::STRING:
             case orc::VARCHAR:
             case orc::CHAR:
-                result = new StringConverter(nullValue);
+                result = new StringConverter(nullValue, path, columnId);
                 break;
             case orc::BINARY:
-                result = new BinaryConverter(nullValue);
+                result = new BinaryConverter(nullValue, path, columnId);
                 break;
             case orc::TIMESTAMP:
             case orc::TIMESTAMP_INSTANT:
-                result = new TimestampConverter(conv, tzone, nullValue);
+                result = new TimestampConverter(conv, tzone, nullValue, path, columnId);
                 break;
             case orc::LIST:
-                result = new ListConverter(*type, structKind, conv, tzone, nullValue);
+                result =
+                  new ListConverter(*type, structKind, conv, tzone, nullValue, path, columnId);
                 break;
             case orc::MAP:
-                result = new MapConverter(*type, structKind, conv, tzone, nullValue);
+                result =
+                  new MapConverter(*type, structKind, conv, tzone, nullValue, path, columnId);
                 break;
             case orc::STRUCT:
-                result = new StructConverter(*type, structKind, conv, tzone, nullValue);
+                result =
+                  new StructConverter(*type, structKind, conv, tzone, nullValue, path, columnId);
                 break;
             case orc::DECIMAL:
                 if (type->getPrecision() == 0 || type->getPrecision() > 18) {
                     result = new Decimal128Converter(
-                      type->getPrecision(), type->getScale(), conv, nullValue);
+                      type->getPrecision(), type->getScale(), conv, nullValue, path, columnId);
                 } else {
                     result = new Decimal64Converter(
-                      type->getPrecision(), type->getScale(), conv, nullValue);
+                      type->getPrecision(), type->getScale(), conv, nullValue, path, columnId);
                 }
                 break;
             case orc::DATE:
-                result = new DateConverter(conv, nullValue);
+                result = new DateConverter(conv, nullValue, path, columnId);
                 break;
             case orc::UNION:
-                result = new UnionConverter(*type, structKind, conv, tzone, nullValue);
+                result =
+                  new UnionConverter(*type, structKind, conv, tzone, nullValue, path, columnId);
                 break;
             default:
                 throw py::value_error("unknown batch type");
@@ -316,6 +382,44 @@ Converter::reset(const orc::ColumnVectorBatch& batch)
     } else {
         notNull = nullptr;
     }
+}
+
+std::unique_ptr<ConverterState>
+Converter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = std::make_unique<ConverterState>(const_cast<orc::ColumnVectorBatch*>(&batch),
+                                                  rowId);
+    if (rowId < batch.notNull.size()) {
+        state->hasNotNullCell = true;
+        state->notNullValue = batch.notNull[rowId];
+    }
+    return state;
+}
+
+void
+Converter::restore(const ConverterState& state)
+{
+    state.batch->numElements = state.numElements;
+    state.batch->hasNulls = state.hasNulls;
+    if (state.hasNotNullCell) {
+        state.batch->notNull[state.rowId] = state.notNullValue;
+    }
+}
+
+py::object
+Converter::writeChecked(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object elem)
+{
+    try {
+        this->write(batch, rowId, elem);
+    } catch (...) {
+        if (!writeFailure.set) {
+            writeFailure.set = true;
+            writeFailure.path = path;
+            writeFailure.columnId = columnId;
+        }
+        throw;
+    }
+    return py::none();
 }
 
 void
@@ -348,7 +452,7 @@ BoolConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object e
             longBatch->notNull[rowId] = 1;
         } catch (py::cast_error&) {
             std::stringstream errmsg;
-            errmsg << "Item " << (std::string)(std::string)py::repr(elem)
+            errmsg << "Item " << (std::string)py::repr(elem)
                    << " cannot be cast to long int (for boolean)";
             throw py::type_error(errmsg.str());
         }
@@ -486,6 +590,33 @@ StringConverter::clear()
     buffer.clear();
 }
 
+std::unique_ptr<ConverterState>
+StringConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    state->bufferSize = buffer.size();
+    const auto& strBatch = dynamic_cast<const orc::StringVectorBatch&>(batch);
+    if (rowId < strBatch.data.size()) {
+        state->isString = true;
+        state->stringData = strBatch.data[rowId];
+        state->stringLength = strBatch.length[rowId];
+    }
+    return state;
+}
+
+void
+StringConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    buffer.resize(state.bufferSize);
+    if (!state.isString) {
+        return;
+    }
+    auto* strBatch = dynamic_cast<orc::StringVectorBatch*>(state.batch);
+    strBatch->data[state.rowId] = const_cast<char*>(state.stringData);
+    strBatch->length[state.rowId] = state.stringLength;
+}
+
 void
 BinaryConverter::reset(const orc::ColumnVectorBatch& batch)
 {
@@ -541,8 +672,39 @@ BinaryConverter::clear()
     buffer.clear();
 }
 
-TimestampConverter::TimestampConverter(py::dict conv, py::object tzone, py::object nv)
-  : Converter(nv)
+std::unique_ptr<ConverterState>
+BinaryConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    state->bufferSize = buffer.size();
+    const auto& strBatch = dynamic_cast<const orc::StringVectorBatch&>(batch);
+    if (rowId < strBatch.data.size()) {
+        state->isString = true;
+        state->stringData = strBatch.data[rowId];
+        state->stringLength = strBatch.length[rowId];
+    }
+    return state;
+}
+
+void
+BinaryConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    buffer.resize(state.bufferSize);
+    if (!state.isString) {
+        return;
+    }
+    auto* strBatch = dynamic_cast<orc::StringVectorBatch*>(state.batch);
+    strBatch->data[state.rowId] = const_cast<char*>(state.stringData);
+    strBatch->length[state.rowId] = state.stringLength;
+}
+
+TimestampConverter::TimestampConverter(py::dict conv,
+                                       py::object tzone,
+                                       py::object nv,
+                                       std::string path_,
+                                       uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , seconds(nullptr)
   , nanoseconds(nullptr)
 {
@@ -550,6 +712,29 @@ TimestampConverter::TimestampConverter(py::dict conv, py::object tzone, py::obje
     timeZoneInfo = tzone;
     from_orc = conv[idx].attr("from_orc");
     to_orc = conv[idx].attr("to_orc");
+}
+
+std::unique_ptr<ConverterState>
+TimestampConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& ts = dynamic_cast<const orc::TimestampVectorBatch&>(batch);
+    if (rowId < ts.data.size()) {
+        state->intValues.push_back(ts.data[rowId]);
+        state->intValues.push_back(ts.nanoseconds[rowId]);
+    }
+    return state;
+}
+
+void
+TimestampConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    if (state.intValues.size() >= 2) {
+        auto* ts = dynamic_cast<orc::TimestampVectorBatch*>(state.batch);
+        ts->data[state.rowId] = state.intValues[0];
+        ts->nanoseconds[state.rowId] = state.intValues[1];
+    }
 }
 
 void
@@ -601,13 +786,37 @@ TimestampConverter::write(orc::ColumnVectorBatch* batch,
     tsBatch->numElements = rowId + 1;
 }
 
-DateConverter::DateConverter(py::dict conv, py::object nv)
-  : Converter(nv)
+DateConverter::DateConverter(py::dict conv,
+                             py::object nv,
+                             std::string path_,
+                             uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , data(nullptr)
 {
     py::object idx(py::int_(static_cast<int>(orc::DATE)));
     from_orc = conv[idx].attr("from_orc");
     to_orc = conv[idx].attr("to_orc");
+}
+
+std::unique_ptr<ConverterState>
+DateConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& longBatch = dynamic_cast<const orc::LongVectorBatch&>(batch);
+    if (rowId < longBatch.data.size()) {
+        state->intValues.push_back(longBatch.data[rowId]);
+    }
+    return state;
+}
+
+void
+DateConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    if (!state.intValues.empty()) {
+        dynamic_cast<orc::LongVectorBatch*>(state.batch)->data[state.rowId] =
+          state.intValues[0];
+    }
 }
 
 void
@@ -644,8 +853,10 @@ DateConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object e
 Decimal64Converter::Decimal64Converter(uint64_t prec_,
                                        uint64_t scale_,
                                        py::dict conv,
-                                       py::object nv)
-  : Converter(nv)
+                                       py::object nv,
+                                       std::string path_,
+                                       uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , data(nullptr)
   , prec(prec_)
   , scale(scale_)
@@ -733,8 +944,10 @@ Decimal64Converter::write(orc::ColumnVectorBatch* batch,
 Decimal128Converter::Decimal128Converter(uint64_t prec_,
                                          uint64_t scale_,
                                          py::dict conv,
-                                         py::object nv)
-  : Converter(nv)
+                                         py::object nv,
+                                         std::string path_,
+                                         uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , data(nullptr)
   , prec(prec_)
   , scale(scale_)
@@ -794,11 +1007,15 @@ ListConverter::ListConverter(const orc::Type& type,
                              unsigned int structKind,
                              py::dict conv,
                              py::object tzone,
-                             py::object nv)
-  : Converter(nv)
+                             py::object nv,
+                             std::string path_,
+                             uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , offsets(nullptr)
 {
-    elementConverter = createConverter(type.getSubtype(0), structKind, conv, tzone, nv);
+    elementConverter = createConverter(
+      type.getSubtype(0), structKind, conv, tzone, nv, getPath() + "[]", columnId + 1);
+    maxColumnId = elementConverter->getMaxColumnId();
 }
 
 void
@@ -841,12 +1058,19 @@ ListConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object e
             listBatch->elements->resize(2 * (offset + size));
         }
         for (size_t cnt = 0; cnt < size; ++cnt) {
-            elementConverter->write(listBatch->elements.get(), offset + cnt, list[cnt]);
+            elementConverter->writeChecked(
+              listBatch->elements.get(), offset + cnt, list[cnt]);
         }
         listBatch->notNull[rowId] = 1;
     }
     listBatch->offsets[rowId + 1] = offset + size;
     listBatch->numElements = rowId + 1;
+}
+
+uint64_t
+ListConverter::getMaxColumnId()
+{
+    return maxColumnId;
 }
 
 void
@@ -855,16 +1079,49 @@ ListConverter::clear()
     elementConverter->clear();
 }
 
+std::unique_ptr<ConverterState>
+ListConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& listBatch = dynamic_cast<const orc::ListVectorBatch&>(batch);
+    state->offset = listBatch.offsets[rowId];
+    state->children.push_back(elementConverter->snapshot(*listBatch.elements,
+                                                         static_cast<uint64_t>(
+                                                           state->offset)));
+    return state;
+}
+
+void
+ListConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    auto* listBatch = dynamic_cast<orc::ListVectorBatch*>(state.batch);
+    listBatch->offsets[state.rowId + 1] = state.offset;
+    for (const auto& child : state.children) {
+        elementConverter->restore(*child);
+    }
+}
+
 MapConverter::MapConverter(const orc::Type& type,
                            unsigned int structKind,
                            py::dict conv,
                            py::object tzone,
-                           py::object nv)
-  : Converter(nv)
+                           py::object nv,
+                           std::string path_,
+                           uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , offsets(nullptr)
 {
-    keyConverter = createConverter(type.getSubtype(0), structKind, conv, tzone, nv);
-    elementConverter = createConverter(type.getSubtype(1), structKind, conv, tzone, nv);
+    keyConverter = createConverter(
+      type.getSubtype(0), structKind, conv, tzone, nv, getPath() + "{key}", columnId + 1);
+    elementConverter = createConverter(type.getSubtype(1),
+                                       structKind,
+                                       conv,
+                                       tzone,
+                                       nv,
+                                       getPath() + "{value}",
+                                       keyConverter->getMaxColumnId() + 1);
+    maxColumnId = elementConverter->getMaxColumnId();
 }
 
 void
@@ -912,14 +1169,20 @@ MapConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object el
         for (auto item : dict) {
             py::object key = py::reinterpret_borrow<py::object>(item.first);
             py::object val = py::reinterpret_borrow<py::object>(item.second);
-            keyConverter->write(mapBatch->keys.get(), cnt + offset, key);
-            elementConverter->write(mapBatch->elements.get(), cnt + offset, val);
+            keyConverter->writeChecked(mapBatch->keys.get(), cnt + offset, key);
+            elementConverter->writeChecked(mapBatch->elements.get(), cnt + offset, val);
             ++cnt;
         }
         mapBatch->notNull[rowId] = 1;
     }
     mapBatch->offsets[rowId + 1] = offset + cnt;
     mapBatch->numElements = rowId + 1;
+}
+
+uint64_t
+MapConverter::getMaxColumnId()
+{
+    return maxColumnId;
 }
 
 void
@@ -929,20 +1192,52 @@ MapConverter::clear()
     elementConverter->clear();
 }
 
+std::unique_ptr<ConverterState>
+MapConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& mapBatch = dynamic_cast<const orc::MapVectorBatch&>(batch);
+    state->offset = mapBatch.offsets[rowId];
+    auto keyState =
+      keyConverter->snapshot(*mapBatch.keys, static_cast<uint64_t>(state->offset));
+    auto elementState =
+      elementConverter->snapshot(*mapBatch.elements, static_cast<uint64_t>(state->offset));
+    state->children.push_back(std::move(keyState));
+    state->children.push_back(std::move(elementState));
+    return state;
+}
+
+void
+MapConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    auto* mapBatch = dynamic_cast<orc::MapVectorBatch*>(state.batch);
+    mapBatch->offsets[state.rowId + 1] = state.offset;
+    keyConverter->restore(*state.children[0]);
+    elementConverter->restore(*state.children[1]);
+}
+
 UnionConverter::UnionConverter(const orc::Type& type,
                                unsigned int structKind,
                                py::dict conv,
                                py::object tzone,
-                               py::object nv)
-  : Converter(nv)
+                               py::object nv,
+                               std::string path_,
+                               uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , tags(nullptr)
   , offsets(nullptr)
 {
+    uint64_t childId = columnId + 1;
     for (size_t i = 0; i < type.getSubtypeCount(); ++i) {
-        fieldConverters.push_back(
-          createConverter(type.getSubtype(i), structKind, conv, tzone, nv));
+        std::stringstream childPath;
+        childPath << getPath() << "<" << i << ">";
+        fieldConverters.push_back(createConverter(
+          type.getSubtype(i), structKind, conv, tzone, nv, childPath.str(), childId));
+        childId = fieldConverters.back()->getMaxColumnId() + 1;
         childOffsets[static_cast<unsigned char>(i)] = 0;
     }
+    maxColumnId = childId - 1;
 }
 
 void
@@ -982,7 +1277,7 @@ UnionConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object 
                 unionBatch->children[i]->resize(2 * unionBatch->children[i]->capacity);
             }
             try {
-                fieldConverters[i]->write(unionBatch->children[i], offset, elem);
+                fieldConverters[i]->writeChecked(unionBatch->children[i], offset, elem);
                 unionBatch->tags[rowId] = tag;
                 unionBatch->offsets[rowId] = offset;
                 childOffsets[tag] = offset + 1;
@@ -991,17 +1286,25 @@ UnionConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object 
                 if (i == fieldConverters.size() - 1) {
                     throw err;
                 }
+                writeFailure.set = false;
                 continue;
             } catch (py::value_error& err) {
                 if (i == fieldConverters.size() - 1) {
                     throw err;
                 }
+                writeFailure.set = false;
                 continue;
             }
         }
         unionBatch->notNull[rowId] = 1;
     }
     unionBatch->numElements = rowId + 1;
+}
+
+uint64_t
+UnionConverter::getMaxColumnId()
+{
+    return maxColumnId;
 }
 
 void
@@ -1013,19 +1316,50 @@ UnionConverter::clear()
     }
 }
 
+std::unique_ptr<ConverterState>
+UnionConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& unionBatch = dynamic_cast<const orc::UnionVectorBatch&>(batch);
+    state->childOffsets = childOffsets;
+    for (size_t i = 0; i < fieldConverters.size(); ++i) {
+        state->children.push_back(fieldConverters[i]->snapshot(
+          *unionBatch.children[i], childOffsets[static_cast<unsigned char>(i)]));
+    }
+    return state;
+}
+
+void
+UnionConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    childOffsets = state.childOffsets;
+    for (size_t i = 0; i < fieldConverters.size(); ++i) {
+        fieldConverters[i]->restore(*state.children[i]);
+    }
+}
+
 StructConverter::StructConverter(const orc::Type& type,
                                  unsigned int kind_,
                                  py::dict conv,
                                  py::object tzone,
-                                 py::object nv)
-  : Converter(nv)
+                                 py::object nv,
+                                 std::string path_,
+                                 uint64_t columnId_)
+  : Converter(nv, std::move(path_), columnId_)
   , kind(kind_)
 {
+    uint64_t childId = columnId + 1;
     for (size_t i = 0; i < type.getSubtypeCount(); ++i) {
-        fieldConverters.push_back(
-          createConverter(type.getSubtype(i), kind, conv, tzone, nv));
-        fieldNames.push_back(py::str(type.getFieldName(i)));
+        std::string fieldName = type.getFieldName(i);
+        std::string childPath =
+          getPath().empty() ? fieldName : getPath() + "." + fieldName;
+        fieldConverters.push_back(createConverter(
+          type.getSubtype(i), kind, conv, tzone, nv, childPath, childId));
+        childId = fieldConverters.back()->getMaxColumnId() + 1;
+        fieldNames.push_back(py::str(fieldName));
     }
+    maxColumnId = childId - 1;
 }
 
 void
@@ -1072,7 +1406,7 @@ StructConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object
                 structBatch->fields[i]->numElements) {
                 structBatch->fields[i]->resize(2 * structBatch->fields[i]->capacity);
             }
-            fieldConverters[i]->write(structBatch->fields[i], rowId, elem);
+            fieldConverters[i]->writeChecked(structBatch->fields[i], rowId, elem);
         }
     } else {
         if (kind == 0) {
@@ -1085,7 +1419,7 @@ StructConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object
                           2 * structBatch->fields[i]->capacity);
                     }
                     try {
-                        fieldConverters[i]->write(
+                        fieldConverters[i]->writeChecked(
                           structBatch->fields[i], rowId, tuple[i]);
                     } catch (py::type_error& err) {
                         std::stringstream errmsg;
@@ -1109,7 +1443,7 @@ StructConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object
                           2 * structBatch->fields[i]->capacity);
                     }
                     try {
-                        fieldConverters[i]->write(
+                        fieldConverters[i]->writeChecked(
                           structBatch->fields[i], rowId, dict[fieldNames[i]]);
                     } catch (py::type_error& err) {
                         std::stringstream errmsg;
@@ -1130,10 +1464,36 @@ StructConverter::write(orc::ColumnVectorBatch* batch, uint64_t rowId, py::object
     structBatch->numElements = rowId + 1;
 }
 
+uint64_t
+StructConverter::getMaxColumnId()
+{
+    return maxColumnId;
+}
+
 void
 StructConverter::clear()
 {
     for (size_t i = 0; i < fieldConverters.size(); ++i) {
         fieldConverters[i]->clear();
+    }
+}
+
+std::unique_ptr<ConverterState>
+StructConverter::snapshot(const orc::ColumnVectorBatch& batch, uint64_t rowId)
+{
+    auto state = Converter::snapshot(batch, rowId);
+    const auto& structBatch = dynamic_cast<const orc::StructVectorBatch&>(batch);
+    for (size_t i = 0; i < fieldConverters.size(); ++i) {
+        state->children.push_back(fieldConverters[i]->snapshot(*structBatch.fields[i], rowId));
+    }
+    return state;
+}
+
+void
+StructConverter::restore(const ConverterState& state)
+{
+    Converter::restore(state);
+    for (size_t i = 0; i < fieldConverters.size(); ++i) {
+        fieldConverters[i]->restore(*state.children[i]);
     }
 }

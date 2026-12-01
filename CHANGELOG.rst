@@ -1,5 +1,16 @@
 Changelog
 ==========
+
+[Unreleased]
+------------
+
+Added
+~~~~~
+
+- Optional bad-row rejection for Writer (``on_error="reject"``), returning
+  per-row receipts and rejection records, identifying the failing column
+  path and column id, without replaying the input iterable or converters.
+
 [0.12.0] - 2026-10-20
 ---------------------
 

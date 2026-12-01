@@ -1,3 +1,5 @@
+#include <sstream>
+
 #include "Writer.h"
 #include "PyORCStream.h"
 
@@ -99,11 +101,17 @@ Writer::Writer(py::object fileo,
                double padding_tolerance,
                double dict_key_size_threshold,
                py::object null_value,
-               unsigned int memory_block_size)
+               unsigned int memory_block_size,
+               bool reject_bad_rows)
 {
     currentRow = 0;
     batchItem = 0;
     closed = false;
+    rejectBadRows = reject_bad_rows;
+    onErrorRaise = !reject_bad_rows;
+    rejectedRows = py::list();
+    receipts = py::list();
+    lastRejectedRow = py::none();
     ORC_UNIQUE_PTR<orc::Type> type = createType(schema);
     orc::WriterOptions options;
     py::dict converters;
@@ -138,11 +146,129 @@ Writer::Writer(py::object fileo,
     writer = orc::createWriter(*type, outStream.get(), options);
     batchSize = batch_size;
     batch = writer->createRowBatch(batchSize);
-    converter = createConverter(type.get(), struct_repr, converters, tzone, null_value);
+    converter = createConverter(type.get(), struct_repr, converters, tzone, null_value, "", 0);
+}
+
+py::object
+Writer::write(py::object row)
+{
+    UseFlag::Guard guard(useFlag);
+    if (closed) {
+        throw py::value_error("I/O operation on closed writer");
+    }
+    if (rejectBadRows) {
+        return this->writeRow(row);
+    }
+    this->writeImpl(row);
+    return py::none();
+}
+
+py::object
+Writer::writeRow(py::object row)
+{
+    uint64_t rowIndex = currentRow;
+    writeFailure.set = false;
+    std::unique_ptr<ConverterState> state = converter->snapshot(*batch, batchItem);
+    try {
+        converter->writeChecked(batch.get(), batchItem, row);
+        currentRow++;
+        batchItem++;
+    } catch (py::error_already_set& err) {
+        converter->restore(*state);
+        py::dict rejected;
+        rejected["row"] = row;
+        rejected["row_index"] = py::int_(rowIndex);
+        rejected["would_be_row"] = py::int_(rowIndex);
+        rejected["index"] = py::none();
+        rejected["orc_row"] = py::none();
+        rejected["batch_index"] = py::int_(state->rowId);
+        rejected["accepted"] = py::bool_(false);
+        rejected["reason"] = py::str("conversion");
+        rejected["exception"] = err.value();
+        rejected["column"] = py::str(writeFailure.path.c_str());
+        rejected["field"] = py::str(writeFailure.path.c_str());
+        rejected["column_id"] = py::int_(writeFailure.columnId);
+        rejected["column_index"] = py::int_(writeFailure.columnId);
+        rejectedRows.append(rejected);
+        lastRejectedRow = rejected;
+        return rejected;
+    } catch (py::builtin_exception& err) {
+        converter->restore(*state);
+        err.set_error();
+        py::error_already_set fetched;
+        py::dict rejected;
+        rejected["row"] = row;
+        rejected["row_index"] = py::int_(rowIndex);
+        rejected["would_be_row"] = py::int_(rowIndex);
+        rejected["index"] = py::none();
+        rejected["orc_row"] = py::none();
+        rejected["batch_index"] = py::int_(state->rowId);
+        rejected["accepted"] = py::bool_(false);
+        rejected["reason"] = py::str("conversion");
+        rejected["exception"] = fetched.value();
+        rejected["column"] = py::str(writeFailure.path.c_str());
+        rejected["field"] = py::str(writeFailure.path.c_str());
+        rejected["column_id"] = py::int_(writeFailure.columnId);
+        rejected["column_index"] = py::int_(writeFailure.columnId);
+        rejectedRows.append(rejected);
+        lastRejectedRow = rejected;
+        return rejected;
+    } catch (std::exception& err) {
+        converter->restore(*state);
+        py::object exc = py::module_::import("builtins").attr("RuntimeError")(err.what());
+        py::dict rejected;
+        rejected["row"] = row;
+        rejected["row_index"] = py::int_(rowIndex);
+        rejected["would_be_row"] = py::int_(rowIndex);
+        rejected["index"] = py::none();
+        rejected["orc_row"] = py::none();
+        rejected["batch_index"] = py::int_(state->rowId);
+        rejected["accepted"] = py::bool_(false);
+        rejected["reason"] = py::str("conversion");
+        rejected["exception"] = exc;
+        rejected["column"] = py::str(writeFailure.path.c_str());
+        rejected["field"] = py::str(writeFailure.path.c_str());
+        rejected["column_id"] = py::int_(writeFailure.columnId);
+        rejected["column_index"] = py::int_(writeFailure.columnId);
+        rejectedRows.append(rejected);
+        lastRejectedRow = rejected;
+        return rejected;
+    }
+    if (batchItem == batchSize) {
+        this->flushBatch();
+    }
+    py::dict receipt;
+    receipt["row"] = row;
+    receipt["row_index"] = py::int_(rowIndex);
+    receipt["orc_row"] = py::int_(rowIndex);
+    receipt["index"] = py::int_(rowIndex);
+    receipt["accepted"] = py::bool_(true);
+    receipts.append(receipt);
+    return receipt;
 }
 
 void
-Writer::write(py::object row)
+Writer::flushBatch()
+{
+    writer->add(*batch);
+    converter->clear();
+    batchItem = 0;
+}
+
+void
+Writer::writeImpl(py::object row)
+{
+    converter->writeChecked(batch.get(), batchItem, row);
+    currentRow++;
+    batchItem++;
+
+    if (batchItem == batchSize) {
+        this->flushBatch();
+    }
+}
+
+void
+Writer::writeStrict(py::object row)
 {
     UseFlag::Guard guard(useFlag);
     if (closed) {
@@ -151,22 +277,8 @@ Writer::write(py::object row)
     this->writeImpl(row);
 }
 
-void
-Writer::writeImpl(py::object row)
-{
-    converter->write(batch.get(), batchItem, row);
-    currentRow++;
-    batchItem++;
-
-    if (batchItem == batchSize) {
-        writer->add(*batch);
-        converter->clear();
-        batchItem = 0;
-    }
-}
-
 uint64_t
-Writer::writerows(py::iterable iter)
+Writer::writerowsStrict(py::iterable iter)
 {
     UseFlag::Guard guard(useFlag);
     uint64_t rows = 0;
@@ -181,19 +293,70 @@ Writer::writerows(py::iterable iter)
     return rows;
 }
 
+uint64_t
+Writer::writerows(py::iterable iter)
+{
+    UseFlag::Guard guard(useFlag);
+    uint64_t rows = 0;
+    if (closed) {
+        throw py::value_error("I/O operation on closed writer");
+    }
+    for (auto handle : iter) {
+        auto obj = py::cast<py::object>(handle);
+        if (rejectBadRows) {
+            this->writeRow(obj);
+        } else {
+            this->writeImpl(obj);
+        }
+        ++rows;
+    }
+    return rows;
+}
+
+py::list
+Writer::writeWithRejects(py::iterable iter)
+{
+    UseFlag::Guard guard(useFlag);
+    py::list results;
+    if (closed) {
+        throw py::value_error("I/O operation on closed writer");
+    }
+    for (auto handle : iter) {
+        auto obj = py::cast<py::object>(handle);
+        results.append(this->writeRow(obj));
+    }
+    return results;
+}
+
 void
 Writer::close()
 {
     UseFlag::Guard guard(useFlag);
     if (!closed) {
         if (batchItem != 0) {
-            writer->add(*batch);
-            converter->clear();
-            batchItem = 0;
+            this->flushBatch();
         }
         writer->close();
         closed = true;
     }
+}
+
+py::list
+Writer::rejected_rows()
+{
+    return rejectedRows;
+}
+
+py::list
+Writer::accepted_rows()
+{
+    return receipts;
+}
+
+py::object
+Writer::last_rejected_row()
+{
+    return lastRejectedRow;
 }
 
 void
