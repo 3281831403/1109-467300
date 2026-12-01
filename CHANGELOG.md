@@ -10,7 +10,9 @@ that you can set version constraints properly.
 
 #### [Unreleased](https://github.com/exAspArk/batch-loader/compare/v2.0.6...HEAD)
 
-* WIP
+* `Added`: Re-entrant nested batching. Batch blocks can sync other lazy values (including values from other batch blocks), and each actual key is read from the underlying store only once per execution.
+* `Added`: `BatchLoader::CyclicDependencyError` with a key-level `path` for lookups that wait for each other; every key in the same cycle raises the same error object, while unrelated entries registered in the same batch keep resolving.
+* `Changed`: Keys missing from the underlying store keep returning the configured `default_value`, and keys explicitly loaded with an empty string are treated as found instead of falling back to the default.
 
 #### [v2.0.6](https://github.com/exAspArk/batch-loader/compare/v2.0.5...v2.0.6) - 2025-12-09
 

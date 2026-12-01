@@ -32,6 +32,7 @@ Developers from these companies use `BatchLoader`:
   * [GraphQL example](#graphql-example)
   * [Loading multiple items](#loading-multiple-items)
   * [Batch key](#batch-key)
+  * [Nested batching](#nested-batching)
   * [Caching](#caching)
   * [Replacing methods](#replacing-methods)
 * [Installation](#installation)
@@ -388,6 +389,53 @@ lazy_association(post2) # SELECT * FROM categories WHERE id IN (1)
 ```
 
 It's also required to pass custom `key` when using `BatchLoader` with metaprogramming (e.g. `eval`).
+
+### Nested batching
+
+A batch block is free to sync other lazy values, including values backed by other
+batch blocks. This makes ordinary cross-batch lookups work without changing how
+the callbacks are registered:
+
+```ruby
+def catalog_lazy(catalog_key)
+  BatchLoader.for(catalog_key).batch do |keys, loader|
+    Catalog.where(key: keys).each { |entry| loader.call(entry.key, entry.value) }
+  end
+end
+
+def zone_lazy(zone_key)
+  BatchLoader.for(zone_key).batch(default_value: nil) do |keys, loader|
+    ZoneConfig.where(key: keys).each do |config|
+      # syncing another batch inside a batch is supported
+      loader.call(config.key, catalog_lazy(config.catalog_key).to_s)
+    end
+  end
+end
+```
+
+Nested batches are drained as soon as they are needed, so within one execution
+each actual key is read from the underlying store only once, even when several
+registered entries reach the same nested key. Entries registered together do not
+depend on each other: a failure to resolve one entry never blocks the others.
+
+When two lookups genuinely wait for each other, syncing raises
+`BatchLoader::CyclicDependencyError`. Its `path` exposes the original key-level
+chain, and every key participating in the same cycle raises the same error
+object:
+
+```ruby
+begin
+  catalog_lazy(:A).to_s
+rescue BatchLoader::CyclicDependencyError => error
+  error.path.map { |_block_key, item| item } # => [:A, :B, :A]
+  error.message                               # => "Cyclic dependency detected: :A -> :B -> :A"
+end
+```
+
+A key that the underlying store simply does not contain is not a cycle: the
+block finishes without calling the loader for it and the configured
+`default_value` is returned. A key explicitly loaded with an empty string is
+still considered found and returns that empty string instead of the default.
 
 ### Caching
 

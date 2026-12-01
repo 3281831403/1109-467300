@@ -14,6 +14,16 @@ class BatchLoader
 
   NoBatchError = Class.new(StandardError)
 
+  class CyclicDependencyError < StandardError
+    attr_reader :path
+
+    def initialize(path)
+      @path = path
+      chain = path.map { |_block_key, item| item.inspect }.join(" -> ")
+      super("Cyclic dependency detected: #{chain}")
+    end
+  end
+
   def self.for(item)
     new(item: item)
   end
@@ -30,7 +40,14 @@ class BatchLoader
     @key = key
     @batch_block = batch_block
 
-    __executor_proxy.add(item: @item)
+    proxy = __executor_proxy
+    proxy.args = {
+      default_value: @default_value,
+      cache: @cache,
+      replace_methods: @replace_methods,
+      key: @key
+    }
+    proxy.add(item: @item)
 
     __singleton_class.class_eval { undef_method(:batch) }
 
@@ -86,31 +103,7 @@ class BatchLoader
   def __ensure_batched
     return if __executor_proxy.value_loaded?(item: @item)
 
-    items = __executor_proxy.list_items
-    loader = __loader
-    args = {default_value: @default_value, cache: @cache, replace_methods: @replace_methods, key: @key}
-    @batch_block.call(items, loader, args)
-    items.each do |item|
-      next if __executor_proxy.value_loaded?(item: item)
-      loader.call(item, @default_value)
-    end
-    __executor_proxy.delete(items: items)
-  end
-
-  def __loader
-    mutex = Mutex.new
-    -> (item, value = (no_value = true; nil), &block) do
-      if no_value && !block
-        raise ArgumentError, "Please pass a value or a block"
-      elsif block && !no_value
-        raise ArgumentError, "Please pass a value or a block, not both"
-      end
-
-      mutex.synchronize do
-        next_value = block ? block.call(__executor_proxy.loaded_value(item: item)) : value
-        __executor_proxy.load(item: item, value: next_value)
-      end
-    end
+    __executor_proxy.ensure_loaded(item: @item)
   end
 
   def __singleton_class
