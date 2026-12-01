@@ -38,6 +38,8 @@ module Treetop
         assign_failure
         if (e = parent.atomic.expected)
           builder << "terminal_parse_failure(#{e}, true)"
+        else
+          builder << "note_failure_diagnostic(index, #{"something other than #{parent.atomic.text_value}".inspect}, true)"
         end
       end
       

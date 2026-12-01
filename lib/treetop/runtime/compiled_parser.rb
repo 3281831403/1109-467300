@@ -4,6 +4,11 @@ module Treetop
       include Treetop::Runtime
 
       attr_reader :input, :index, :max_terminal_failure_index
+      # When a parse fails, #diagnostics lists the real reasons for the
+      # failure: one Diagnostic per genuinely attempted branch, each with
+      # the position, the expected terminal and the rule call stack.
+      # A successful parse produces no diagnostics.
+      attr_reader :diagnostics
       attr_writer :root
       attr_accessor :consume_all_input
       alias :consume_all_input? :consume_all_input
@@ -21,9 +26,11 @@ module Treetop
           if index > max_terminal_failure_index # Otherwise the failure is already explained
             terminal_parse_failure('<END OF INPUT>', true)
           end
+          note_diagnostics
           return nil
         end
         return SyntaxNode.new(input, index...(index + 1)) if result == true
+        note_diagnostics unless result
         return result
       end
 
@@ -62,7 +69,7 @@ module Treetop
 
       protected
 
-      attr_reader :node_cache, :input_length
+      attr_reader :node_cache, :input_length, :diagnostic_cache
       attr_writer :index
 
       def prepare_to_parse(input)
@@ -73,6 +80,9 @@ module Treetop
         @regexps = {}
         @terminal_failures = []
         @max_terminal_failure_index = 0
+        @diagnostics = nil
+        @failure_diagnostic = nil
+        @diagnostic_cache = Hash.new {|hash, key| hash[key] = Hash.new}
       end
 
       def forget_failures_to_here
@@ -122,6 +132,9 @@ module Treetop
           @max_terminal_failure_index = 0
           return nil
         end
+        # Record the true position of this failure for diagnostics, even if
+        # it lies behind the maximum index reported by terminal_failures:
+        note_failure_diagnostic(index, expected_string, unexpected)
         return nil if index < max_terminal_failure_index
         if index > max_terminal_failure_index
           @max_terminal_failure_index = index
@@ -133,6 +146,41 @@ module Treetop
 
         terminal_failures
         return nil
+      end
+
+      # Diagnostic recording. Generated parsers call these hooks to register
+      # the branches and rule applications that were genuinely tried, so a
+      # failed parse can explain itself from a single pass over the input.
+
+      # A terminal-like expression failed here. Failures that are later
+      # discarded (e.g. inside a negative lookahead that succeeds) are
+      # simply overwritten by the next failure and never reported.
+      def note_failure_diagnostic(index, expected_string, unexpected = false)
+        @failure_diagnostic = TerminalDiagnostic.new(index, expected_string, unexpected)
+        nil
+      end
+
+      # A rule application failed; wrap the current failure so the report
+      # knows which rule was being attempted, and cache it so that a later
+      # cache hit on this rule can re-raise the same failure for its new
+      # caller.
+      def record_diagnostic(rule_name, start_index)
+        inner = @failure_diagnostic || TerminalDiagnostic.new(start_index, rule_name.to_s)
+        @failure_diagnostic = RuleDiagnostic.new(rule_name, inner)
+        diagnostic_cache[rule_name][start_index] = @failure_diagnostic
+        nil
+      end
+
+      # A memoized failure is being returned to a new caller; restore the
+      # failure recorded when this rule was actually tried at this index.
+      def recall_diagnostic(rule_name, start_index)
+        @failure_diagnostic = diagnostic_cache[rule_name][start_index]
+        nil
+      end
+
+      def note_diagnostics
+        @diagnostics = @failure_diagnostic && @failure_diagnostic.diagnostics
+        nil
       end
     end
   end

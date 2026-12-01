@@ -35,17 +35,22 @@ module Treetop
         builder.if_ "node_cache[:#{name}].has_key?(index)" do
           cache_address = "node_cache[:#{name}][index]"
           builder.assign 'cached', cache_address
-          builder.if_ "cached" do
+          builder.if__ "cached" do
             # Handle lazily instantiated nodes:
             builder << "#{cache_address} = cached = SyntaxNode.new(input, index...(index + 1)) if cached == true"
             builder << '@index = cached.interval.end'
           end
+          builder.else_ do
+            # A cached failure must still explain how this caller got here:
+            builder << "recall_diagnostic(:#{name}, index)"
+          end
           builder << 'return cached'
         end
       end
-      
+
       def generate_cache_storage(builder, result_var)
         builder.assign "node_cache[:#{name}][start_index]", result_var
+        builder << "record_diagnostic(:#{name}, start_index) unless #{result_var}"
       end
       
       def method_name

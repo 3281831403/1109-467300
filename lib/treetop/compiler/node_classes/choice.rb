@@ -5,6 +5,7 @@ module Treetop
         super
         begin_comment(self)
         use_vars :result, :start_index
+        builder << "#{diagnostic_var} = []"
         compile_alternatives(alternatives, parent_expression)
         end_comment(self)
       end
@@ -20,13 +21,20 @@ module Treetop
           extend_result_with_inline_module parent_expression
         end
         builder.else_ do
+          # Preserve this branch's own failure before trying the next one:
+          builder << "#{diagnostic_var} << @failure_diagnostic"
           if alternatives.size == 1
             reset_index
             assign_failure start_index_var
+            builder << "@failure_diagnostic = ChoiceDiagnostic.new(#{diagnostic_var})"
           else
             compile_alternatives(alternatives[1..-1], parent_expression)
           end
         end
+      end
+
+      def diagnostic_var
+        "cd#{address}"
       end
 
       def expected
