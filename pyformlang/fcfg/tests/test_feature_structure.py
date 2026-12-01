@@ -1,6 +1,7 @@
 """Testing of the feature structure"""
 from pyformlang.fcfg.feature_structure import FeatureStructure, PathDoesNotExistsException, \
-    ContentAlreadyExistsException, FeatureStructuresNotCompatibleException
+    ContentAlreadyExistsException, FeatureStructuresNotCompatibleException, \
+    TransactionAlreadyActiveException, TransactionNotActiveException
 import pytest
 
 
@@ -193,3 +194,228 @@ class TestFeatureStructure:
         assert "AGREEMENT.PERSON" in representation
         assert "SUBJECT.AGREEMENT.NUMBER" in representation
         assert "SUBJECT.AGREEMENT.PERSON" in representation
+
+
+class TestFeatureStructureTransactions:
+    """Testing of the trial corrections applied to a feature structure"""
+
+    @staticmethod
+    def _base():
+        base = FeatureStructure.from_text(
+            "left=[id=?shared], right=[id=?shared], status=pass")
+        return (base,
+                base.get_feature_by_path(["left", "id"]),
+                base.get_feature_by_path(["right", "id"]))
+
+    @staticmethod
+    def _assert_blank(base, left_id, right_id):
+        assert left_id.value is None
+        assert right_id.value is None
+        assert left_id.get_dereferenced() is right_id.get_dereferenced()
+        right = base.get_feature_by_path(["right"])
+        assert "extra" not in right.content
+        assert base.get_feature_by_path(["status"]).value == "pass"
+
+    def test_rejected_correction_is_rolled_back_alone(self):
+        """A correction which cannot be unified leaves no trace"""
+        base, left_id, right_id = self._base()
+        transaction = base.begin_transaction()
+        result = transaction.try_apply(
+            "left=[id=7], right=[extra=foo], status=reject")
+        assert result.failed
+        assert result.conflict_path == "status"
+        assert result.conflict_field_path == ["status"]
+        assert isinstance(result.conflict, FeatureStructuresNotCompatibleException)
+        assert result.old_value == "pass"
+        assert result.new_value == "reject"
+        self._assert_blank(base, left_id, right_id)
+
+    def test_accepted_correction_is_visible_from_old_nodes(self):
+        """Nodes obtained before the trial see the staged value"""
+        base, left_id, right_id = self._base()
+        transaction = base.begin_transaction()
+        transaction.try_apply("left=[id=7], right=[extra=foo], status=reject")
+        result = transaction.try_apply("right=[id=8], status=pass")
+        assert result.accepted
+        assert left_id.value == "8"
+        assert right_id.value == "8"
+        assert left_id.get_dereferenced() is right_id.get_dereferenced()
+        assert "extra" not in base.get_feature_by_path(["right"]).content
+        transaction.rollback()
+        self._assert_blank(base, left_id, right_id)
+
+    def test_whole_round_rollback_keeps_old_nodes(self):
+        """Rolling back the whole trial restores the original value"""
+        base, left_id, right_id = self._base()
+        left = base.get_feature_by_path(["left"])
+        transaction = base.begin_transaction()
+        transaction.add("left=[id=8]")
+        assert base.get_feature_by_path(["left"]) is left
+        transaction.rollback()
+        assert base.get_feature_by_path(["left"]) is left
+        assert left_id.value is None
+        assert right_id.value is None
+        assert left_id.get_dereferenced() is right_id.get_dereferenced()
+
+    def test_commit_keeps_old_nodes(self):
+        """Committing the trial keeps the old nodes valid"""
+        base, left_id, right_id = self._base()
+        transaction = base.begin_transaction()
+        transaction.add("right=[id=8], status=pass")
+        transaction.commit()
+        assert left_id.value == "8"
+        assert right_id.value == "8"
+        assert left_id.get_dereferenced() is right_id.get_dereferenced()
+
+    def test_later_corrections_see_staged_values(self):
+        """Corrections of the same round build on the accepted ones"""
+        base, left_id, _ = self._base()
+        transaction = base.begin_transaction()
+        transaction.add("left=[id=1]")
+        transaction.try_apply("status=reject")
+        assert transaction.try_unify("right=[extra=bar]")
+        conflict = transaction.try_apply("left=[id=2]")
+        assert not conflict
+        assert conflict.conflict_field == "left.id"
+        assert conflict.current_value == "1"
+        assert conflict.other_value == "2"
+        assert left_id.value == "1"
+        transaction.commit()
+        assert left_id.value == "1"
+        assert base.get_feature_by_path(["right", "extra"]).value == "bar"
+
+    def test_later_corrections_after_commit(self):
+        """A new round can start once the previous one is finished"""
+        base, left_id, _ = self._base()
+        transaction = base.begin_transaction()
+        transaction.add("left=[id=1]")
+        transaction.commit()
+
+        transaction = base.begin_transaction()
+        with pytest.raises(TransactionAlreadyActiveException):
+            base.begin_transaction()
+        transaction.add("right=[extra=bar]")
+        transaction.rollback()
+        assert "extra" not in base.get_feature_by_path(["right"]).content
+        assert left_id.value == "1"
+
+        transaction = base.begin_transaction()
+        transaction.add("other=[value=1]")
+        transaction.commit()
+        assert base.get_feature_by_path(["other", "value"]).value == "1"
+
+    def test_transaction_scope(self):
+        """A transaction used as a context manager commits or rolls back"""
+        base, _, _ = self._base()
+        with base.begin_transaction() as transaction:
+            transaction.add("left=[extra=1]")
+        assert base.get_feature_by_path(["left", "extra"]).value == "1"
+        with pytest.raises(RuntimeError):
+            with base.begin_transaction() as transaction:
+                transaction.add("other=[value=2]")
+                assert base.get_feature_by_path(["other", "value"]).value == "2"
+                raise RuntimeError()
+        with pytest.raises(PathDoesNotExistsException):
+            base.get_feature_by_path(["other", "value"])
+        assert base.get_feature_by_path(["status"]).value == "pass"
+
+    def test_unify_is_atomic(self):
+        """A failed unification leaves both structures untouched"""
+        base, left_id, right_id = self._base()
+        correction = FeatureStructure.from_text("left=[id=9], status=reject")
+        with pytest.raises(FeatureStructuresNotCompatibleException) as error:
+            base.unify(correction)
+        assert error.value.field == "status"
+        assert left_id.value is None
+        assert right_id.value is None
+        assert correction.get_feature_by_path(["left", "id"]).value == "9"
+
+    def test_incoming_structure_is_not_modified(self):
+        """Staging a correction does not consume the incoming structure"""
+        incoming = FeatureStructure.from_text("right=[extra=foo]")
+        target = FeatureStructure.from_text("left=[id=1]")
+        transaction = target.begin_transaction()
+        transaction.try_apply(incoming)
+        transaction.commit()
+        assert target.get_feature_by_path(["right", "extra"]).value == "foo"
+        assert incoming.get_feature_by_path(["right", "extra"]).value == "foo"
+        assert len(incoming.content) == 1
+
+    def test_shared_field_report(self):
+        """The report compares the original and the new values of shared fields"""
+        base, left_id, right_id = self._base()
+        transaction = base.begin_transaction()
+        transaction.add("right=[id=8]")
+        report = transaction.report()
+        left_row = report["left.id"]
+        right_row = report["right.id"]
+        assert left_row.old_value is None
+        assert left_row.new_value == "8"
+        assert right_row.old_value is None
+        assert right_row.new_value == "8"
+        assert left_row.shared_with == ["right.id"]
+        assert right_row.shared_with == ["left.id"]
+        assert ("left.id", None, "8") in report
+        text = transaction.summary()
+        assert "Field" in text
+        assert "Original" in text and "New" in text
+        assert "left.id" in text and "right.id" in text
+        transaction.commit()
+        assert report == transaction.changes
+
+    def test_report_after_rollback(self):
+        """The report of a rolled back round compares the new and old values"""
+        base, left_id, _ = self._base()
+        transaction = base.begin_transaction()
+        transaction.add("right=[id=8]")
+        report = transaction.rollback()
+        assert report["right.id"].old_value == "8"
+        assert report["right.id"].new_value is None
+        assert left_id.value is None
+
+    def test_transaction_after_end(self):
+        """A finished transaction cannot be used anymore"""
+        base, _, _ = self._base()
+        transaction = base.begin_transaction()
+        transaction.commit()
+        with pytest.raises(TransactionNotActiveException):
+            transaction.add("left=[id=1]")
+        assert transaction.committed
+        assert not transaction.rolled_back
+
+
+class TestFeatureStructureComparison:
+    """Testing the comparison of two ledgers with the same parameters"""
+
+    def test_diff_does_not_modify_structures(self):
+        """Two ledgers can be compared without being modified"""
+        left = FeatureStructure.from_text("id=?shared, status=pass")
+        right = FeatureStructure.from_text("id=8, status=pass")
+        report = left.diff(right)
+        assert report["id"].old_value is None
+        assert report["id"].new_value == "8"
+        assert report["id"].shared_with == []
+        assert "status" not in report
+        assert left.get_feature_by_path(["id"]).value is None
+        assert right.get_feature_by_path(["id"]).value == "8"
+        assert left.compatible_with(right)
+
+    def test_merge_does_not_modify_the_incoming_structure(self):
+        """Merging two ledgers leaves the incoming one untouched"""
+        ledger = FeatureStructure.from_text("left=[id=?shared], right=[id=?shared]")
+        incoming = FeatureStructure.from_text("right=[id=8]")
+        merged = ledger.merged_with(incoming)
+        assert merged.get_feature_by_path(["left", "id"]).value == "8"
+        assert ledger.get_feature_by_path(["left", "id"]).value is None
+        assert incoming.get_feature_by_path(["right", "id"]).value == "8"
+
+    def test_incompatible_merge(self):
+        """An incompatible merge returns False without raising"""
+        left = FeatureStructure.from_text("status=pass")
+        right = FeatureStructure.from_text("status=reject")
+        assert not left.compatible_with(right)
+        with pytest.raises(FeatureStructuresNotCompatibleException) as error:
+            left.merged_with(right)
+        assert error.value.field == "status"
+        assert left.get_feature_by_path(["status"]).value == "pass"
+        assert right.get_feature_by_path(["status"]).value == "reject"
