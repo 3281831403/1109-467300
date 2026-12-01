@@ -1,0 +1,12 @@
+{
+  "tickets": [
+    {"signal": "ready",  "original_ns": 11, "ordinal": 0, "lo": 9,  "hi": 20},
+    {"signal": "ready",  "original_ns": 14, "ordinal": 0, "lo": 10, "hi": 20},
+    {"signal": "sample", "original_ns": 18, "ordinal": 0, "lo": 10, "hi": 20},
+    {"signal": "probe",  "original_ns": 15, "ordinal": 0, "lo": 10, "hi": 20}
+  ],
+  "constraints": [
+    {"relation": "ordered",   "a": "ready@11ns#0",  "b": "ready@14ns#0"},
+    {"relation": "same_tick", "a": "sample@18ns#0", "b": "ready@14ns#0"}
+  ]
+}

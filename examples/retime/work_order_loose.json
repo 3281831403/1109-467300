@@ -1,0 +1,9 @@
+{
+  "tickets": [
+    {"signal": "ready",  "original_ns": 11, "ordinal": 0, "lo": 0,  "hi": 100},
+    {"signal": "ready",  "original_ns": 14, "ordinal": 0, "lo": 0,  "hi": 100},
+    {"signal": "sample", "original_ns": 18, "ordinal": 0, "lo": 0,  "hi": 100},
+    {"signal": "probe",  "original_ns": 15, "ordinal": 0, "lo": 0,  "hi": 100}
+  ],
+  "constraints": []
+}

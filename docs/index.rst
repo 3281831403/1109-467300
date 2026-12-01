@@ -9,6 +9,7 @@ Contents:
    vcd
    vcd.reader
    vcd.writer
+   vcd.retime
    vcd.common
    vcd.gtkw
 

@@ -1,6 +1,17 @@
 Changelog
 =========
 
+pyvcd-0.5.2 (unreleased)
+------------------------
+* feat: add the `vcd.retime` subpackage, which re-times a 1 ns VCD onto a
+  10 ns grid under per-edge closed ticket intervals and signed same-tick /
+  ordered constraints, minimizing total absolute movement. It reads the
+  original waveform through `vcd.reader.tokenize` without modifying it,
+  writes the roll with `VCDWriter`, and re-tokenizes the output for
+  verification. A SciPy `milp` backend is used when available, with a
+  standard-library branch-and-bound fallback; infeasible orders report the
+  mutually exclusive physical edges on the contradiction cycle.
+
 pyvcd-0.5.1 (2026-10-19)
 ------------------------
 * fix: declare the total bit width for aliases of compound vector variables
