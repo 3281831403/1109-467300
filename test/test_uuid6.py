@@ -1,9 +1,18 @@
 import unittest
 from time import time_ns
 from unittest.mock import patch
-from uuid import uuid1
+from uuid import RFC_4122, uuid1
 
-from uuid6 import UUID, uuid6, uuid7, uuid8, uuid1_to_uuid6
+from uuid6 import (
+    UUID,
+    uuid1_scan_plan,
+    uuid6,
+    uuid6_scan_plan,
+    uuid7,
+    uuid8,
+    scan_plan,
+    uuid1_to_uuid6,
+)
 
 REGEX_UUID6 = r"^[0-9a-f]{8}-[0-9a-f]{4}-6[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 REGEX_UUID7 = r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
@@ -171,6 +180,88 @@ class UUIDTests(unittest.TestCase):
     def test_convert_invalid_version(self):
         with self.assertRaises(ValueError):
             _ = uuid1_to_uuid6(uuid7())
+
+
+class ScanPlanTests(unittest.TestCase):
+    def test_empty_window(self):
+        self.assertEqual(len(uuid1_scan_plan(5, 5)), 0)
+        self.assertEqual(len(uuid6_scan_plan(5, 5)), 0)
+        self.assertEqual(list(scan_plan(6, 5, 5)), [])
+
+    def test_v1_low_wrap(self):
+        plan = uuid1_scan_plan(2**32 - 1, 2**32 + 1)
+        self.assertEqual(len(plan), 2)
+        first, second = plan[0], plan[1]
+        self.assertEqual(first.start_uuid.version, 1)
+        self.assertEqual(first.end_uuid.version, 1)
+        self.assertEqual(first.start_tick, 2**32)
+        self.assertEqual(first.end_tick, 2**32)
+        self.assertEqual(second.start_tick, 2**32 - 1)
+        self.assertEqual(second.end_tick, 2**32 - 1)
+        self.assertEqual(first.start_uuid.time_low, 0)
+        self.assertEqual(first.start_tick, 2**32)
+        self.assertLess(first.start_bytes, second.start_bytes)
+
+    def test_v6_spanning_two_ticks(self):
+        plan = uuid6_scan_plan(2**32 - 1, 2**32 + 1)
+        self.assertEqual(len(plan), 1)
+        segment = plan[0]
+        self.assertEqual(segment.start_tick, 2**32 - 1)
+        self.assertEqual(segment.end_tick, 2**32)
+        self.assertEqual(segment.start_uuid.version, 6)
+        self.assertEqual(segment.end_uuid.version, 6)
+
+    def test_v1_mid_wrap(self):
+        plan = uuid1_scan_plan(2**48 - 1, 2**48 + 1)
+        self.assertEqual(len(plan), 2)
+        self.assertEqual(plan[0].start_tick, 2**48)
+        self.assertEqual(plan[1].start_tick, 2**48 - 1)
+
+    def test_adjacent_legal_keys_not_covered(self):
+        plan = uuid1_scan_plan(2**32 - 1, 2**32 + 1)
+        before = UUID(
+            bytes=(
+                uuid1_scan_plan(2**32 - 2, 2**32 - 1)[0].start_bytes
+            )
+        )
+        after = UUID(
+            bytes=uuid1_scan_plan(2**32 + 1, 2**32 + 2)[0].start_bytes
+        )
+        self.assertLess(before.bytes, plan[1].start_bytes)
+        self.assertGreater(after.bytes, plan[0].end_bytes)
+
+    def test_segment_endpoints_are_legal_keys(self):
+        plan = uuid1_scan_plan(2**32 - 5, 2**32 + 5)
+        for segment in plan:
+            self.assertEqual(segment.start_uuid.version, 1)
+            self.assertEqual(segment.end_uuid.version, 1)
+            self.assertEqual(segment.start_uuid.variant, RFC_4122)
+            self.assertEqual(segment.end_uuid.variant, RFC_4122)
+
+    def test_long_window_is_lazy(self):
+        plan = uuid1_scan_plan(0, 10**8)
+        self.assertEqual(len(plan), 10**8)
+        self.assertEqual(plan.count, len(plan))
+        self.assertEqual(plan[-1].start_tick, 10**8 - 1)
+        self.assertEqual(plan.last_segment.start_tick, 10**8 - 1)
+        self.assertEqual(len(plan[-3:]), 3)
+
+    def test_lazy_index_after_v1_wrap(self):
+        plan = uuid1_scan_plan(0, 2**32 + 3)
+        self.assertEqual(len(plan), 2**32 + 3)
+        self.assertEqual(plan[0].start_tick, 0)
+        self.assertEqual(plan[1].start_tick, 2**32)
+        self.assertEqual(plan[2].start_tick, 1)
+        self.assertEqual(plan[-1].start_tick, 2**32 - 1)
+        self.assertEqual(plan[2**32 + 2].start_tick, 2**32 - 1)
+
+    def test_scan_plan_alias_and_argument_order(self):
+        self.assertEqual(len(scan_plan(1, 0, 4)), 4)
+        self.assertEqual(len(scan_plan(0, 4, 1)), 4)
+        self.assertEqual(len(scan_plan("v6", 0, 4)), 1)
+        self.assertEqual(len(scan_plan(version=1, start=0, stop=4)), 4)
+        self.assertEqual(len(scan_plan(partition="v6", start=0, stop=4)), 1)
+        self.assertEqual(len(scan_plan(0, 4)), 1)
 
 
 if __name__ == "__main__":

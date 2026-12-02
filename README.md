@@ -39,6 +39,11 @@ import uuid
 
 my_uuid = uuid.UUID(hex="C232AB00-9414-11EC-B3C8-9E6BDECED846")
 assert uuid6.uuid1_to_uuid6(my_uuid) == uuid.UUID(hex="1EC9414C-232A-6B00-B3C8-9E6BDECED846")
+
+plan = uuid6.uuid1_scan_plan(2**32 - 1, 2**32 + 1)
+assert len(plan) == 2
+for segment in plan:
+    print(segment.start_bytes, segment.end_bytes)
 ```
 
 # Versioning
@@ -90,6 +95,18 @@ If your use case requires greater granularity than UUID version 7 can provide, y
 ### uuid6.uuid1_to_uuid6(*uuid1*)
 
 Generate a UUID version 6 object from a UUID version 1 object.
+
+### uuid6.uuid1_scan_plan(*start*, *stop*)
+
+Build a lazy scan plan for the UUIDv1 partition, which is ordered by the raw 16 bytes of each key. *start* is inclusive and *stop* is exclusive, both counted in the 100-nanosecond ticks read by `UUID.time`.
+
+### uuid6.uuid6_scan_plan(*start*, *stop*)
+
+Build the corresponding scan plan for the UUIDv6 partition.
+
+### uuid6.scan_plan(*version*, *start*, *stop*)
+
+Build a scan plan for either partition by passing `1` or `6` as *version*. Each `ScanPlan` item is a closed raw-byte interval (`start_bytes`/`end_bytes`) whose endpoints are legal keys of that partition's version and variant. `len(plan)` is the minimum number of segments, and `plan[index]`/`plan.last_page()` work without materializing large plans. Both bounds may also be UUIDv1 or UUIDv6 objects instead of integer ticks.
 
 ### uuid6.uuid6(*node=None*, *clock_seq=None*)
 
