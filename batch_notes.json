@@ -1,0 +1,76 @@
+{
+  "batch": "GSB1109-PERSONAL-59352 复核台原采集注记批次",
+  "notes": [
+    {
+      "id": "ae-bcd",
+      "title": "例一 AéBCD：每块连头最多4字节、整条最多2块；甲档有经核块「éB」[1,4)，乙档有经核块「BCD」[3,6)",
+      "text": "AéBCD",
+      "chunk_max_bytes": 4,
+      "max_chunks": 2,
+      "tickets": [
+        {
+          "id": "ticket-jia-eb",
+          "archive": "甲档",
+          "generation": "第一代备份",
+          "interval": [1, 4],
+          "block_hex": "63c3a942"
+        },
+        {
+          "id": "ticket-yi-bcd",
+          "archive": "乙档",
+          "generation": "第二代备份",
+          "interval": [3, 6],
+          "block_hex": "63424344"
+        }
+      ]
+    },
+    {
+      "id": "ascii24-cap25",
+      "title": "例二 24字节ASCII片：最短文字头为2字节，整块26字节，限额25时经核原块不可直接沿用",
+      "text": "abcdefghijklmnopqrstuvwx",
+      "chunk_max_bytes": 25,
+      "max_chunks": 2,
+      "tickets": [
+        {
+          "id": "ticket-roll24-shortest-head",
+          "archive": "甲档",
+          "generation": "第一代备份",
+          "interval": [0, 24],
+          "block_hex": "78186162636465666768696a6b6c6d6e6f707172737475767778"
+        }
+      ]
+    },
+    {
+      "id": "dup-same-word",
+      "title": "例三 同字样「同签」前后各出现一次：仅后一次[12,18)获旧块批准，前一处[3,9)只能重编",
+      "text": "前同签后同签",
+      "chunk_max_bytes": 16,
+      "max_chunks": 2,
+      "tickets": [
+        {
+          "id": "ticket-later-tongqian",
+          "archive": "乙档",
+          "generation": "第二代备份",
+          "interval": [12, 18],
+          "block_hex": "66e5908ce7adbe"
+        }
+      ]
+    },
+    {
+      "id": "emoji-undersized-cap",
+      "title": "诊断例四 正文含😀：其最短文字整块为5字节，超过每块4字节限额，无合法分法",
+      "text": "注😀记",
+      "chunk_max_bytes": 4,
+      "max_chunks": 8,
+      "tickets": []
+    },
+    {
+      "id": "count-limit-abcde",
+      "title": "诊断例五 5个ASCII字、每块连头≤3字节（每片正文≤2字节），最少3块超过整条2块限额",
+      "text": "ABCDE",
+      "chunk_max_bytes": 3,
+      "max_chunks": 2,
+      "tickets": []
+    }
+  ]
+}
