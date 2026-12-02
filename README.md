@@ -99,6 +99,13 @@ for manipulation with FDT Nodes, Properties and dts/dtb files are already implem
   # ----------------------------------------------
   dt1.merge(dt2)
 
+  #-----------------------------------------------
+  # cross-check reservations without touching memory
+  # ----------------------------------------------
+  audit = fdt.audit_reservations(dt1)
+  print(audit.to_text(addresses=[0x80, 0x90]))
+  print(audit.lookup_origin(0x90))   # 'header', 'tree', 'both' or 'none'
+
   with open("merged.dtb", "wb") as f:
       f.write(dt1.to_dtb(version=17))
 
@@ -120,16 +127,17 @@ together with **fdt** module. This tool can be in some cases used as replacement
 ```bash
   $ pydtc -h
 
-usage: pydtc [-h] [-v] {pack,unpack,merge,diff} ...
+usage: pydtc [-h] [-v] {pack,unpack,merge,diff,reserve} ...
 
 Flat Device Tree (FDT) tool for manipulation with *.dtb and *.dts files
 
 positional arguments:
-  {pack,unpack,merge,diff}
+  {pack,unpack,merge,diff,reserve}
     pack                Pack *.dts into binary blob (*.dtb)
     unpack              Unpack *.dtb into readable format (*.dts)
     merge               Merge more files in *.dtb or *.dts format
     diff                Compare two files in *.dtb or *.dts format
+    reserve             Cross-check memreserve entries and reserved-memory nodes
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -219,3 +227,51 @@ pydtc diff test1.dtb test2.dtb
     
 Output saved into: diff_out
 ```
+
+#### $ pydtc reserve [-h] [-t {auto,dts,dtb}] [-o OUT_FILE] [-a ADDRESS] [--json] in_file
+
+Cross-check the header `/memreserve/` table with the in-tree `reserved-memory`
+child `reg` properties. The report is read-only and never accesses device memory.
+
+**in_file** - Single DTB or DTS file
+
+##### optional arguments:
+* **-h, --help** - Show this help message and exit
+* **-t {auto,dts,dtb}** - Input file type: 'auto', 'dts', 'dtb' (default: auto)
+* **-o OUT_FILE** - Output report file (default: stdout)
+* **-a ADDRESS** - Physical address to look up, repeatable, accepts decimal or `0x` form
+* **--json** - Emit JSON instead of the text report
+
+The audit treats every real range as half-open `[start, end)` and reports:
+
+* one declaration row per header entry and per `reg` entry, so duplicate starts
+  and duplicate ranges remain individually addressable
+* evidence segments between all change points, with the unchanged evidence set
+  for each interval, its `origin` (`header`, `tree`, or `both`), and any
+  no-map/reusable pending-review interval
+* the unique covered byte count, counting overlaps once
+
+Only direct physical addresses are accepted. A `reserved-memory` node must have
+an explicitly empty `ranges` property; address and size words are read using the
+node's own `#address-cells` and `#size-cells` (falling back to the root values),
+with up to two cells per value. Disabled child nodes remain listed as original
+evidence but do not create active reservations. Header entries never add or
+select tree `no-map`/`reusable` qualification; a no-map and reusable tree
+overlap is reported as pending review while all other ranges are still reported.
+
+##### Example:
+
+```bash
+pydtc reserve board.dtb -a 0x80 -a 0x90
+```
+
+Text report fields:
+
+| Section | Meaning |
+| --- | --- |
+| `Declarations` | Every header entry and tree `reg` entry with start, end, size, flags, status, and `active`/`evidence-only` state |
+| `Evidence segments` | Maximal intervals between change points with a fixed evidence set and origin |
+| `Pending review` | Intervals covered by both a `no-map` and a `reusable` tree declaration |
+| `Totals` | Unique active bytes overall, from the header, and from the tree |
+| `Longest same-evidence segment` | Largest single segment with one unchanged evidence set |
+| `Address lookups` | Each covering declaration for the requested addresses and whether the origin is `header`, `tree`, or `both` |

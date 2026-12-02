@@ -17,6 +17,13 @@ import os
 from .header import Header, DTB_BEGIN_NODE, DTB_END_NODE, DTB_PROP, DTB_END, DTB_NOP
 from .items import new_property, Property, PropBytes, PropWords, PropStrings, PropIncBin, Node
 from .misc import strip_comments, split_to_lines, get_version_info, extract_string
+from .reserved import (
+    Reservation,
+    ReservationAudit,
+    EvidenceSegment,
+    audit_reservations,
+    reservation_report,
+)
 
 __author__  = "Martin Olejar"
 __contact__ = "martin.olejar@gmail.com"
@@ -37,7 +44,13 @@ __all__     = [
     # core methods
     'parse_dts',
     'parse_dtb',
-    'diff'
+    'diff',
+    # reservation audit
+    'Reservation',
+    'ReservationAudit',
+    'EvidenceSegment',
+    'audit_reservations',
+    'reservation_report',
 ]
 
 
@@ -60,13 +73,13 @@ class FDT:
     def empty(self):
         return self.root.empty
 
-    def __init__(self, header=None, entries=[]):
+    def __init__(self, header=None, entries=None):
         """
         FDT class constructor
 
         :param header:
         """
-        self.entries = entries
+        self.entries = [] if entries is None else entries
         self.header = Header() if header is None else header
         self.root = Node('/')
         self.last_handle = 0
@@ -306,6 +319,14 @@ class FDT:
                 node.set_property('linux,phandle', phandle_value)
                 node.set_property('phandle', phandle_value)
 
+
+    def audit_reservations(self):
+        """Cross-check the header memreserve entries and tree reserved-memory."""
+        return ReservationAudit(self)
+
+    def reservation_report(self, addresses=None, as_json=False):
+        """Render the reservation audit as text or JSON."""
+        return reservation_report(self, addresses=addresses, as_json=as_json)
 
     def to_dts(self, tabsize: int = 4) -> str:
         """

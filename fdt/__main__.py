@@ -158,6 +158,30 @@ def diff(in_file1: str, in_file2: str, file_type: str, out_dir: str):
     print(" Diff output saved into: {}".format(out_dir))
 
 
+def reserve(in_file: str, out_file: str, file_type: str, addresses: list, as_json: bool):
+    """
+    The implementation of reserve command.
+
+    :param in_file: Input DTB or DTS file path
+    :param out_file: Output report path, stdout when omitted
+    :param file_type: File type 'dtb', 'dts' or 'auto'
+    :param addresses: Physical addresses to look up
+    :param as_json: Emit JSON instead of text
+    """
+    fdt_obj = parse_fdt(in_file, file_type)
+    result = fdt.audit_reservations(fdt_obj)
+    content = result.to_json(addresses) if as_json else result.to_text(addresses)
+
+    if out_file is None:
+        sys.stdout.write(content)
+        if not content.endswith('\n'):
+            sys.stdout.write('\n')
+    else:
+        with open(out_file, 'w') as f:
+            f.write(content)
+        print(" Report saved as: {}".format(out_file))
+
+
 ########################################################################################################################
 # Main
 ########################################################################################################################
@@ -198,6 +222,18 @@ def main():
     diff_parser.add_argument('-t', dest='type', type=str, choices=['auto', 'dts', 'dtb'], help='Input file type')
     diff_parser.add_argument('-o', dest='out_dir', type=str, help='Output directory')
 
+    # reserve command
+    reserve_parser = subparsers.add_parser(
+        'reserve', help='Cross-check memreserve entries and reserved-memory nodes')
+    reserve_parser.add_argument('in_file', nargs=1, help='Path to dts or dtb file')
+    reserve_parser.add_argument('-t', dest='type', type=str, default='auto',
+                                choices=['auto', 'dts', 'dtb'], help='Input file type')
+    reserve_parser.add_argument('-o', dest='out_file', type=str, help='Output report file (default: stdout)')
+    reserve_parser.add_argument('-a', dest='addresses', type=lambda value: int(value, 0),
+                                action='append', default=[],
+                                help='Physical address to look up (repeatable)')
+    reserve_parser.add_argument('--json', dest='as_json', action='store_true', help='Emit JSON report')
+
     args = parser.parse_args()
 
     try:
@@ -223,6 +259,9 @@ def main():
         elif args.command == 'diff':
             out_dir = args.out_dir if args.out_dir else os.path.join(os.getcwd(), 'diff_out')
             diff(args.in_file1[0], args.in_file2[0], args.type, out_dir.lstrip())
+
+        elif args.command == 'reserve':
+            reserve(args.in_file[0], args.out_file, args.type, args.addresses, args.as_json)
 
         else:
             parser.print_help()
