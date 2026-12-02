@@ -6,6 +6,6 @@ except ImportError:
     __version__ = "2026.0.0"
 
 from fastparquet.writer import write, update_file_custom_metadata
-from fastparquet import core, schema, converted_types, api
+from fastparquet import core, schema, converted_types, api, archive
 from fastparquet.api import ParquetFile
 from fastparquet.util import ParquetException

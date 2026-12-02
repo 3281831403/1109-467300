@@ -497,6 +497,99 @@ class ParquetFile(object):
         if write_fmd:
             self._write_common_metadata(open_with)
 
+    def withdraw_row_groups(self, rgs, catalog, active_pfs=None,
+                            registry_fn=None, open_with=default_open):
+        """Archive (register the withdrawal of) row groups, keeping the data.
+
+        Unlike :meth:`remove_row_groups`, this never deletes a physical
+        parquet file and never rewrites the data of retained row groups.
+        The catalog metadata of this ParquetFile is republished without the
+        withdrawn row groups, while each withdrawal is recorded in an
+        archive registry together with the row group's full thrift
+        description and its true ordinal within the physical file.
+
+        A physical file becomes *recyclable* only once none of the catalog
+        versions passed as ``active_pfs`` (the catalogs still considered
+        reopenable in this run) references any of its row groups. Use
+        :meth:`recycle_archived_files` to actually delete recyclable
+        files. Catalogs sharing physical files must point at the same
+        ``registry_fn``.
+
+        Parameters
+        ----------
+        rgs: row group or list of row groups
+            Row groups belonging to this catalog that are withdrawn.
+        catalog: str
+            Name of the catalog acknowledging the withdrawal (e.g. report
+            identifier). The same physical file may be registered under
+            several catalogs.
+        active_pfs: list of ParquetFile, optional
+            Catalog versions that remain reopenable. Defaults to ``[self]``.
+        registry_fn: str, optional
+            Path of the shared archive registry. Defaults to
+            ``<basepath>/.fastparquet_archive.json``.
+        open_with: function
+            Function used to rewrite the catalog metadata.
+
+        Returns
+        -------
+        dict
+            Summary keyed by physical identifier.
+        """
+        from .archive import withdraw_row_groups
+        return withdraw_row_groups(
+            self, rgs, catalog, active_pfs=active_pfs,
+            registry_fn=registry_fn, open_with=open_with)
+
+    def recycle_archived_files(self, active_pfs=None, registry_fn=None,
+                               remove_with=None):
+        """Delete physical files that no active catalog references anymore.
+
+        Only files with an archive registry record and without any
+        reference from an active catalog are removed. Each candidate is
+        re-identified from its current content/inode before deletion, so a
+        new physical version later stored at a previously recycled path is
+        never removed. Recycling failures are recorded in the registry and
+        remain visible through :meth:`archive_status`.
+
+        Returns
+        ``(recycled, failed)`` lists of physical identifiers.
+        """
+        from .archive import recycle_physical_files
+        return recycle_physical_files(
+            self, active_pfs=active_pfs, registry_fn=registry_fn,
+            remove_with=remove_with)
+
+    def archive_status(self, registry_fn=None, active_pfs=None):
+        """Return the audit state of every registered physical file.
+
+        Each report states whether the original physical version has been
+        recycled, the last recycling error (if any), the withdrawn row
+        group ordinals and the active catalogs still keeping the file
+        reopenable.
+        """
+        from .archive import archive_status
+        return archive_status(
+            registry_fn or self._default_registry_fn(),
+            active_pfs=active_pfs if active_pfs is not None else [self])
+
+    def reopen_archived_row_group(self, physical_id, ordinal, catalog,
+                                  registry_fn=None, open_with=default_open):
+        """Reinstate a previously withdrawn row group in this catalog.
+
+        The physical data is not rewritten: the thrift row group kept in
+        the registry is reinserted at its true physical ordinal among the
+        row groups of the same file.
+        """
+        from .archive import reopen_row_group
+        return reopen_row_group(
+            self, physical_id, ordinal, catalog,
+            registry_fn=registry_fn, open_with=open_with)
+
+    def _default_registry_fn(self):
+        from .archive import default_registry_fn
+        return default_registry_fn(self)
+
     def write_row_groups(self, data, row_group_offsets=None, sort_key=None,
                          sort_pnames:bool=False, compression=None,
                          write_fmd:bool=True, open_with=default_open,

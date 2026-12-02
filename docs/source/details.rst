@@ -248,6 +248,40 @@ To get the first row-group only, one would go:
 You can also grab the first N rows of the first row-group with :func:`fastparquet.ParquetFile.head`,
 or select from among a data-set's row-groups using slice notation ``pf_subset = pf[2:8]``.
 
+Archiving withdrawn row groups
+-------------------------------
+
+An old physical file may hold more than one row group, with several
+catalogs (``_metadata`` datasets) claiming different row groups of it.
+:meth:`ParquetFile.remove_row_groups` can only delete a whole file, so it
+cannot withdraw a single row group while another catalog still reads the
+remaining ones.
+
+:meth:`ParquetFile.withdraw_row_groups` provides a registered, row-group
+aware alternative. It rewrites only this catalog's metadata, leaves the
+physical file and the retained row group bytes untouched, and records the
+withdrawal (including the full thrift row group and its true ordinal) in a
+shared JSON archive registry. A physical file is handed over to the
+recycling job only once no still-open catalog references it:
+
+.. code-block:: python
+
+    catalogs = [ParquetFile("catalog_a"), ParquetFile("catalog_b")]
+    summary = catalogs[0].withdraw_row_groups(
+        catalogs[0].row_groups[1], "report-a",
+        active_pfs=catalogs, registry_fn="archive.json")
+    recycled, failed = catalogs[0].recycle_archived_files(
+        active_pfs=catalogs, registry_fn="archive.json")
+
+Catalogs may reference the same physical file through different local
+relative paths; sharing is decided from a content/inode *physical
+identifier*, not the path. A new physical version later stored at a
+previously recycled path therefore gets a different identifier and is never
+deleted by an old record. Use :meth:`ParquetFile.archive_status` to audit
+original versions not yet recycled (including failed recycling attempts),
+and :meth:`ParquetFile.reopen_archived_row_group` to reinstate a withdrawn
+row group at its true physical ordinal without rewriting any data.
+
 Dask/Pandas
 -----------
 

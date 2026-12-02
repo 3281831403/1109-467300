@@ -11,6 +11,10 @@ API
     ParquetFile.head
     ParquetFile.count
     ParquetFile.__getitem__
+    ParquetFile.withdraw_row_groups
+    ParquetFile.recycle_archived_files
+    ParquetFile.archive_status
+    ParquetFile.reopen_archived_row_group
     write
 
 .. autoclass:: ParquetFile
