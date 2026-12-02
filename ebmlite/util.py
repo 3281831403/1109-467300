@@ -210,6 +210,106 @@ def toXml(el: core.Element,
 #
 # ===========================================================================
 
+def _resolveElementClass(schema: core.Schema, xmlEl, unknown: bool = True):
+    """ Resolve the `Element` subclass (and encoded ID) for an XML element,
+        permitting unregistered elements that specify a numeric ``id``.
+
+        :return: A tuple of the element class and its encoded EBML ID bytes.
+        :raise NameError: raised if the element is not in the schema and it
+            cannot be encoded as an unknown element.
+    """
+    try:
+        cls = schema[xmlEl.tag]
+        encId = encoding.encodeId(cls.id)
+    except (KeyError, AttributeError):
+        # Element name not in schema. Go ahead if allowed (`unknown` is `True`)
+        # and the XML element specifies an ID,
+        if not unknown:
+            raise NameError("Unrecognized EBML element name: %s" % xmlEl.tag)
+
+        eid = xmlEl.get('id', None)
+        if eid is None:
+            raise NameError("Unrecognized EBML element name with no 'id' "
+                            "attribute in XML: %s" % xmlEl.tag)
+        cls = core.UnknownElement
+        encId = encoding.encodeId(int(eid, 16))
+
+    return cls, encId
+
+
+def _resolveSizeLength(xmlEl, sizeLength):
+    """ Determine the size descriptor length to use for an XML element,
+        applying the same precedence rules as `xmlElement2ebml()`:
+        an explicit ``sizeLength`` argument, then the element's
+        ``sizeLength`` attribute, then a ``size`` attribute, then 4 bytes.
+    """
+    if sizeLength is None:
+        sl = xmlEl.get('sizeLength', None)
+        if sl is None:
+            s = xmlEl.get('size', None)
+            if s is not None:
+                sl = encoding.getLength(int(s))
+            else:
+                sl = 4
+        else:
+            sl = int(sl)
+    else:
+        sl = xmlEl.get('sizeLength', sizeLength)
+    return int(sl)
+
+
+def _leafPayloadAndSize(xmlEl, cls):
+    """ Encode a non-master XML element's value and resolve its payload size
+        and explicit size-descriptor width. Shared by the seek-based and
+        streaming converters so leaf encoding stays identical.
+
+        :return: A tuple of the encoded payload bytes, the payload size
+            (an explicit XML ``size`` attribute, if any, otherwise the actual
+            payload length), and the explicit ``sizeLength`` width or `None`.
+    """
+    codec = xmlEl.get('encoding', 'base64')
+
+    if issubclass(cls, core.BinaryElement):
+        val = xml_codecs.BINARY_CODECS[codec].decode(xmlEl.text)
+    elif issubclass(cls, (core.IntegerElement, core.FloatElement)):
+        val = ast.literal_eval(xmlEl.get('value'))
+    else:
+        val = cls.dtype(xmlEl.get('value'))
+
+    size = xmlEl.get('size', None)
+    if size is not None:
+        size = int(size)
+    else:
+        # An element subclass may define a fixed payload length in the schema.
+        size = cls.length
+    sl = xmlEl.get('sizeLength')
+    if sl is not None:
+        sl = int(sl)
+
+    payload = cls.encodePayload(val, length=size)
+    # Match Element.encode(): a falsy size (missing or 0) uses the actual
+    # payload length for the size descriptor.
+    size = size if size else len(payload)
+    return payload, size, sl
+
+
+def _encodeLeafElement(xmlEl,
+                       cls,
+                       encId: bytes):
+    """ Encode a non-master XML element (and its payload) to raw EBML bytes.
+        Master elements are handled separately, as their payloads are built
+        from their children. This is shared by the seek-based and streaming
+        XML converters, guaranteeing identical output.
+
+        :param xmlEl: The source XML element.
+        :param cls: The resolved EBML `Element` subclass.
+        :param encId: The element's encoded EBML ID.
+        :return: The complete encoded element, including its header.
+    """
+    payload, size, sl = _leafPayloadAndSize(xmlEl, cls)
+    return encId + encoding.encodeSize(size, sl) + payload
+
+
 def xmlElement2ebml(xmlEl,
                     ebmlFile: BinaryIO,
                     schema: core.Schema,
@@ -236,37 +336,8 @@ def xmlElement2ebml(xmlEl,
         # (Probably) a comment; disregard.
         return 0
 
-    try:
-        cls = schema[xmlEl.tag]
-        encId = encoding.encodeId(cls.id)
-    except (KeyError, AttributeError):
-        # Element name not in schema. Go ahead if allowed (`unknown` is `True`)
-        # and the XML element specifies an ID,
-        if not unknown:
-            raise NameError("Unrecognized EBML element name: %s" % xmlEl.tag)
-
-        eid = xmlEl.get('id', None)
-        if eid is None:
-            raise NameError("Unrecognized EBML element name with no 'id' "
-                            "attribute in XML: %s" % xmlEl.tag)
-        cls = core.UnknownElement
-        encId = encoding.encodeId(int(eid, 16))
-        cls.id = int(eid, 16)
-
-    codec = xmlEl.get('encoding', 'base64')
-
-    if sizeLength is None:
-        sl = xmlEl.get('sizeLength', None)
-        if sl is None:
-            s = xmlEl.get('size', None)
-            if s is not None:
-                sl = encoding.getLength(int(s))
-            else:
-                sl = 4
-        else:
-            sl = int(sl)
-    else:
-        sl = xmlEl.get('sizeLength', sizeLength)
+    cls, encId = _resolveElementClass(schema, xmlEl, unknown)
+    sl = _resolveSizeLength(xmlEl, sizeLength)
 
     if issubclass(cls, core.MasterElement):
         ebmlFile.write(encId)
@@ -281,21 +352,7 @@ def xmlElement2ebml(xmlEl,
         ebmlFile.seek(endPos)
         return len(encId) + (endPos - sizePos)
 
-    elif issubclass(cls, core.BinaryElement):
-        val = xml_codecs.BINARY_CODECS[codec].decode(xmlEl.text)
-    elif issubclass(cls, (core.IntegerElement, core.FloatElement)):
-        val = ast.literal_eval(xmlEl.get('value'))
-    else:
-        val = cls.dtype(xmlEl.get('value'))
-
-    size = xmlEl.get('size', None)
-    if size is not None:
-        size = int(size)
-    sl = xmlEl.get('sizeLength')
-    if sl is not None:
-        sl = int(sl)
-
-    encoded = cls.encode(val, size, lengthSize=sl)
+    encoded = _encodeLeafElement(xmlEl, cls, encId)
     ebmlFile.write(encoded)
     return len(encoded)
 

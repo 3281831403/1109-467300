@@ -220,6 +220,34 @@ Optional Argument *ebmlFile*: The name of the temporary EBML file to write, or
 Returns the root node of the specified EBML file
 
 
+### Incremental, forward-only conversion
+
+`xml2ebml()` parses the whole XML document into a tree and seeks back in the
+output to fill in master-element sizes, so it cannot consume XML as it arrives
+or write to a non-seekable stream. The `ebmlite.streaming` module converts XML
+incrementally instead. Each complete top-level element is treated as a
+self-contained package: it is buffered until its closing tag, then validated
+and written, one package at a time, to a stream that is only ever written
+forward.
+
+```python
+from ebmlite.streaming import StreamXml2Ebml, ElementSizeOverflowError
+
+writer = StreamXml2Ebml(outputStream, schema, headers=False)
+for fragment in socket:               # XML arriving in arbitrary fragments
+    writer.feed(fragment)
+writer.close()
+```
+
+A package whose payload does not fit in its size descriptor raises
+`ElementSizeOverflowError`, which identifies the package path, the offending
+element and the size-descriptor width. The whole package is discarded, so none
+of its bytes reach the output; once its remaining bytes have been consumed,
+later packages still convert. Successfully encoded packages use exactly the
+same bytes as `xml2ebml()` for the same XML and schema, and delivered packages
+are not retained, so memory use is bounded by the single package in progress.
+
+
 * util.**pprint**:    
 Test function to recursively crawl an EBML document or element and print its
         structure, with child elements shown indented.    
