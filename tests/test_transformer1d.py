@@ -4,6 +4,7 @@ import sys
 import pandas as pd
 import pytest
 from packaging.version import parse
+from pandas.tseries.offsets import CustomBusinessDay
 
 import adtk.transformer as transformer
 from adtk._base import _TrainableModel
@@ -693,6 +694,136 @@ def test_seasonal_transformer_shift():
             index=pd.date_range(
                 start="2017-1-1 00:52:00", periods=10, freq="min"
             ),
+        ),
+        check_dtype=False,
+    )
+
+
+def _workday_calendar(holidays=None):
+    """Build the Mon-Fri custom business-day calendar used in these cases."""
+    return CustomBusinessDay(
+        weekmask="Mon Tue Wed Thu Fri", holidays=holidays or []
+    )
+
+
+def _fit_workday_seasonal_model():
+    """Fit a freq-2 model on Mon Jan 5 to Thu Jan 8, 2026, with Jan 9 off."""
+    calendar = _workday_calendar(["2026-01-09"])
+    s_train = pd.Series(
+        [10, 20, 10, 20],
+        pd.date_range(start="2026-01-05", periods=4, freq=calendar),
+    )
+    model = transformer.ClassicSeasonalDecomposition(freq=2, trend=False)
+    model.fit(s_train)
+    return model
+
+
+def test_seasonal_transformer_keeps_sampling_calendar():
+    """A workday calendar should drive phases, not elapsed calendar days."""
+    model = _fit_workday_seasonal_model()
+
+    for dates in (
+        ["2026-01-12", "2026-01-14"],
+        ["2026-01-14", "2026-01-12"],
+    ):
+        s_test = pd.Series([100, 100], pd.DatetimeIndex(dates))
+        transformed = model.transform(s_test)
+        pd.testing.assert_series_equal(
+            transformed,
+            pd.Series([90, 90], pd.DatetimeIndex(dates)),
+            check_dtype=False,
+        )
+
+    s_test = pd.Series(
+        [100, 100, 100],
+        pd.DatetimeIndex(["2026-01-12", "2026-01-13", "2026-01-14"]),
+    )
+    pd.testing.assert_series_equal(
+        model.transform(s_test),
+        pd.Series(
+            [90, 80, 90],
+            pd.DatetimeIndex(
+                ["2026-01-12", "2026-01-13", "2026-01-14"]
+            ),
+        ),
+        check_dtype=False,
+    )
+
+
+def test_seasonal_transformer_contiguous_calendar_page_matches_sparse():
+    """A contiguous page of allowed dates should use the same phases."""
+    model = _fit_workday_seasonal_model()
+    calendar = _workday_calendar(["2026-01-09"])
+    s_page = pd.Series(
+        [100] * 5,
+        pd.date_range(start="2026-01-12", periods=5, freq=calendar),
+    )
+    pd.testing.assert_series_equal(
+        model.transform(s_page),
+        pd.Series([90, 80, 90, 80, 90], s_page.index),
+        check_dtype=False,
+    )
+
+
+def test_seasonal_transformer_rejects_dates_outside_calendar():
+    """Dates the training calendar does not sample must not participate."""
+    model = _fit_workday_seasonal_model()
+
+    for dates in (["2026-01-09"], ["2026-01-10"], ["2026-01-11"]):
+        with pytest.raises(ValueError, match="not sampling dates"):
+            model.transform(
+                pd.Series([100] * len(dates), pd.DatetimeIndex(dates))
+            )
+
+
+def test_seasonal_transformer_rejects_different_calendar_same_freq_name():
+    """Same literal freq 'C' with a different holiday set is a new calendar."""
+    model = _fit_workday_seasonal_model()
+    other_calendar = _workday_calendar([])
+    s_open_on_jan_9 = pd.Series(
+        [100, 100],
+        pd.date_range(start="2026-01-12", periods=2, freq=other_calendar),
+    )
+    assert s_open_on_jan_9.index.freqstr == model._series_freq
+    with pytest.raises(RuntimeError, match="sampling calendar"):
+        model.transform(s_open_on_jan_9)
+
+
+def test_seasonal_transformer_calendar_far_away_page():
+    """A far-away page should be handled without expanding the full range."""
+    model = _fit_workday_seasonal_model()
+    s_far = pd.Series(
+        [100, 100],
+        pd.date_range(
+            start="2126-01-04",
+            periods=2,
+            freq=_workday_calendar(["2026-01-09"]),
+        ),
+    )
+    pd.testing.assert_series_equal(
+        model.transform(s_far),
+        pd.Series([90, 80], s_far.index),
+        check_dtype=False,
+    )
+
+
+def test_seasonal_transformer_plain_freq_unchanged():
+    """Fixed freq on a plain-frequency index keeps the original phases."""
+    s_train = pd.Series(
+        [0, 1, 2, 3, 4] * 8,
+        pd.date_range(start="2017-1-1 00:05:00", periods=40, freq="min"),
+    )
+    model = transformer.ClassicSeasonalDecomposition(freq=5, trend=False)
+    model.fit(s_train)
+    s_test = pd.Series(
+        [2, 3, 4.1, 0, 1, 2, 2.9, 4, 0, 1],
+        pd.date_range(start="2017-1-1 00:02:00", periods=10, freq="min"),
+    )
+    pd.testing.assert_series_equal(
+        model.transform(s_test),
+        pd.Series(
+            [0, 0, 0.1, 0, 0, 0, -0.1, 0, 0, 0],
+            s_test.index,
         ),
         check_dtype=False,
     )

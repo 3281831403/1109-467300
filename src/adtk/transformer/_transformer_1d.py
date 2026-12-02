@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import statsmodels
 from packaging.version import parse
+from pandas.tseries.offsets import CustomBusinessDay
 from statsmodels.tsa.seasonal import seasonal_decompose
 from statsmodels.tsa.stattools import acf
 
@@ -666,6 +667,32 @@ class ClassicSeasonalDecomposition(_TrainableUnivariateTransformer):
     seasonal_: pandas.Series
         Seasonal pattern extracted from training series.
 
+    calendar_: pandas.tseries.offsets.CustomBusinessDay or None
+        Sampling calendar kept from the training series, or None if the
+        training series did not follow a custom business-day calendar.
+
+    Notes
+    -----
+    If the training series carries a custom-business-day frequency, i.e. a
+    `pandas.tseries.offsets.CustomBusinessDay`, the sampling calendar of the
+    training series is kept with the model. In this mode, the series is treated
+    as if it were indexed by sampling dates of that calendar rather than by
+    contiguous natural days:
+
+    - A positional step of one always moves to the next or previous date that
+      the training calendar allows, so a missing sampling day never causes a
+      later date to take an earlier seasonal phase.
+    - The time points to be transformed must all be sampling dates of the
+      training calendar, and only those time points are used to calculate their
+      phases. The full range between the training series and the series to be
+      transformed is never expanded.
+    - A custom-business-day frequency that has the same literal frequency
+      string but a different weekmask or holiday set is a different calendar.
+      Such a series is rejected instead of being treated as the same calendar.
+
+    Series with other frequencies are not affected by this note and keep their
+    original behavior.
+
     """
 
     def __init__(
@@ -674,6 +701,7 @@ class ClassicSeasonalDecomposition(_TrainableUnivariateTransformer):
         super().__init__()
         self.freq = freq
         self.trend = trend
+        self._calendar = None  # type: Optional[CustomBusinessDay]
 
     @property
     def _param_names(self) -> Tuple[str, ...]:
@@ -704,6 +732,9 @@ class ClassicSeasonalDecomposition(_TrainableUnivariateTransformer):
                 "Series does not follow any known frequency "
                 "(e.g. second, minute, hour, day, week, month, year, etc."
             )
+        # keep the sampling calendar if the series carries one
+        self._calendar = _get_sampling_calendar(s.index)
+        self.calendar_ = self._calendar
         # get average dT
         self._dT = pd.Series(s.index).diff().mean()
         # get seasonal freq
@@ -737,6 +768,12 @@ class ClassicSeasonalDecomposition(_TrainableUnivariateTransformer):
             s.index.is_monotonic_increasing or s.index.is_monotonic_decreasing
         ):
             raise ValueError("Time series must have a monotonic time index. ")
+        if (
+            (self._calendar is not None)
+            and (not self.trend)
+            and (self.freq is not None)
+        ):
+            return self._predict_core_with_calendar(s)
         # check if series freq is same
         if self._series_freq not in {s.index.freqstr, s.index.inferred_freq}:
             raise RuntimeError(
@@ -822,6 +859,92 @@ class ClassicSeasonalDecomposition(_TrainableUnivariateTransformer):
         else:
             s_residual = s - s_seasonal
         return s_residual
+
+    def _predict_core_with_calendar(self, s: pd.Series) -> pd.Series:
+        training_calendar = self._calendar
+        if training_calendar is None:
+            raise RuntimeError("The model must be trained first.")
+        prediction_freq = s.index.freq
+        if isinstance(prediction_freq, CustomBusinessDay) and (
+            not _same_sampling_calendar(training_calendar, prediction_freq)
+        ):
+            raise RuntimeError(
+                "The series to be transformed follows a custom business-day "
+                "frequency named '{}', but its weekmask or holidays differ "
+                "from the sampling calendar used to train the model. The "
+                "frequency name alone cannot identify a sampling calendar; "
+                "transform only series that follow the training "
+                "calendar.".format(self._series_freq)
+            )
+
+        # Only sampling dates of the training calendar may participate.
+        dates = _get_sampling_dates(s.index)
+        is_allowed = np.asarray(
+            np.is_busday(dates, busdaycal=training_calendar.calendar),
+            dtype=bool,
+        )
+        if not is_allowed.all():
+            invalid_dates = ", ".join(
+                str(date.date()) for date in s.index[~is_allowed]
+            )
+            raise ValueError(
+                "The series to be transformed contains time points that are "
+                "not sampling dates of the calendar used to train the model: "
+                "{}. Only dates allowed by the training calendar may "
+                "participate.".format(invalid_dates)
+            )
+
+        # Count calendar steps from the training datum without expanding the
+        # full range between training and prediction. Each date keeps the
+        # phase determined by its own position in the sampling calendar, so a
+        # missing sampling day does not shift later dates to earlier phases.
+        datum_date = _get_sampling_dates(
+            pd.DatetimeIndex([self._datumTimestamp])
+        )[0]
+        steps = np.busday_count(
+            datum_date, dates, busdaycal=training_calendar.calendar
+        )
+        phases = np.asarray(steps, dtype=int) % self.freq_
+        s_seasonal = pd.Series(self.seasonal_.values[phases], index=s.index)
+        return s - s_seasonal
+
+
+def _get_sampling_calendar(
+    index: pd.DatetimeIndex,
+) -> Optional[CustomBusinessDay]:
+    """Get the sampling calendar carried by a time index, if any."""
+    freq = index.freq
+    if isinstance(freq, CustomBusinessDay):
+        return freq
+    return None
+
+
+def _get_sampling_dates(index: pd.DatetimeIndex) -> np.ndarray:
+    """Get the local calendar dates of a time index as day-level values."""
+    if index.tz is None:
+        normalized = index.normalize()
+    else:
+        normalized = index.tz_localize(None).normalize()
+    return np.asarray(normalized, dtype="datetime64[D]")
+
+
+def _sampling_calendar_signature(offset: CustomBusinessDay) -> Any:
+    """Build a comparable signature of the dates a calendar allows."""
+    calendar = offset.calendar
+    weekmask = tuple(bool(day) for day in np.asarray(calendar.weekmask))
+    holidays = tuple(
+        np.asarray(calendar.holidays, dtype="datetime64[D]").tolist()
+    )
+    return (weekmask, holidays, offset.offset)
+
+
+def _same_sampling_calendar(
+    calendar_a: CustomBusinessDay, calendar_b: CustomBusinessDay
+) -> bool:
+    """Whether two custom business-day offsets define the same calendar."""
+    signature_a = _sampling_calendar_signature(calendar_a)
+    signature_b = _sampling_calendar_signature(calendar_b)
+    return signature_a == signature_b
 
 
 def _identify_seasonal_period(
