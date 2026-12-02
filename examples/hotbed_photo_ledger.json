@@ -1,0 +1,245 @@
+{
+  "source": "examples/hotbed_photo_scenario.gcode",
+  "precision": 6,
+  "stopped": false,
+  "stop": null,
+  "initial_state": {
+    "machine": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "origin_offset": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "units": "mm",
+    "distance_mode": "absolute"
+  },
+  "final_state": {
+    "machine": {
+      "X": 120.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "origin_offset": {
+      "X": 100.0,
+      "Y": 0.0,
+      "Z": 0.0
+    },
+    "units": "mm",
+    "distance_mode": "absolute"
+  },
+  "movements": [
+    {
+      "seq": 1,
+      "line_number": 3,
+      "line_index": 2,
+      "command_number": 1,
+      "command": "G0",
+      "start": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "end": {
+        "X": 100.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_start": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_end": {
+        "X": 100.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "units": "mm",
+      "distance_mode": "absolute",
+      "params": {
+        "X": 100
+      },
+      "axis_values": {
+        "X": 100.0
+      },
+      "delta": {
+        "X": 100.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "length_mm": 100.0,
+      "comment": "",
+      "line_text": "G0 X100",
+      "has_coordinates": true
+    },
+    {
+      "seq": 2,
+      "line_number": 5,
+      "line_index": 4,
+      "command_number": 4,
+      "command": "G1",
+      "start": {
+        "X": 100.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "end": {
+        "X": 125.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_start": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_end": {
+        "X": 25.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "units": "inch",
+      "distance_mode": "relative",
+      "params": {
+        "X": 1
+      },
+      "axis_values": {
+        "X": 1.0
+      },
+      "delta": {
+        "X": 25.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "length_mm": 25.4,
+      "comment": "",
+      "line_text": "G92 X0 G91 G20 G1 X1",
+      "has_coordinates": true
+    },
+    {
+      "seq": 3,
+      "line_number": 8,
+      "line_index": 7,
+      "command_number": 3,
+      "command": "G1",
+      "start": {
+        "X": 125.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "end": {
+        "X": 120.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_start": {
+        "X": 25.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "work_end": {
+        "X": 20.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "units": "mm",
+      "distance_mode": "absolute",
+      "params": {
+        "X": 20
+      },
+      "axis_values": {
+        "X": 20.0
+      },
+      "delta": {
+        "X": -5.4,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "length_mm": 5.4,
+      "comment": "",
+      "line_text": "G90 G21 G1 X20",
+      "has_coordinates": true
+    }
+  ],
+  "events": [
+    {
+      "kind": "origin",
+      "line_number": 5,
+      "line_index": 4,
+      "command_number": 1,
+      "command": "G92",
+      "detail": {
+        "axes": [
+          "X"
+        ],
+        "units": "mm",
+        "offset_before": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "offset_after": {
+          "X": 100.0,
+          "Y": 0.0,
+          "Z": 0.0
+        }
+      },
+      "comment": "",
+      "line_text": "G92 X0 G91 G20 G1 X1"
+    },
+    {
+      "kind": "distance_mode",
+      "line_number": 5,
+      "line_index": 4,
+      "command_number": 2,
+      "command": "G91",
+      "detail": {
+        "distance_mode": "relative"
+      },
+      "comment": "",
+      "line_text": "G92 X0 G91 G20 G1 X1"
+    },
+    {
+      "kind": "units",
+      "line_number": 5,
+      "line_index": 4,
+      "command_number": 3,
+      "command": "G20",
+      "detail": {
+        "units": "inch",
+        "mm_per_unit": 25.4
+      },
+      "comment": "",
+      "line_text": "G92 X0 G91 G20 G1 X1"
+    },
+    {
+      "kind": "distance_mode",
+      "line_number": 8,
+      "line_index": 7,
+      "command_number": 1,
+      "command": "G90",
+      "detail": {
+        "distance_mode": "absolute"
+      },
+      "comment": "",
+      "line_text": "G90 G21 G1 X20"
+    },
+    {
+      "kind": "units",
+      "line_number": 8,
+      "line_index": 7,
+      "command_number": 2,
+      "command": "G21",
+      "detail": {
+        "units": "mm",
+        "mm_per_unit": 1.0
+      },
+      "comment": "",
+      "line_text": "G90 G21 G1 X20"
+    }
+  ]
+}

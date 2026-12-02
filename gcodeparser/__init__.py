@@ -1,5 +1,22 @@
 __version__ = "0.3.0"
-__all__ = ["parse_gcode_lines", "GcodeParser", "GcodeLine", "Commands", "infer_element_type", "parse_parameters"]
+__all__ = [
+    "parse_gcode_lines",
+    "GcodeParser",
+    "GcodeLine",
+    "Commands",
+    "infer_element_type",
+    "parse_parameters",
+    "MovementLedger",
+    "MovementRecord",
+    "LedgerEntry",
+    "LedgerEvent",
+    "LedgerStop",
+    "CoordinateLedger",
+    "build_movement_ledger",
+    "build_coordinate_ledger",
+    "build_ledger_from_file",
+    "parse_command_key",
+]
 
 import io
 import re
@@ -7,6 +24,7 @@ import warnings
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import Enum
+from importlib import import_module
 from typing import Any, Type
 
 
@@ -35,6 +53,18 @@ class GcodeParser:
         self.gcode = gcode
         self.include_comments = include_comments
         self.lines = list(parse_gcode_lines(self.gcode, self.include_comments))
+
+    def movement_ledger(self, **kwargs: Any) -> "MovementLedger":
+        """
+        Build the machine-coordinate movement ledger from these parsed lines.
+
+        See :class:`gcodeparser.ledger.MovementLedger` for the supported
+        G0/G1, G20/G21, G90/G91 and G92 semantics and the stop policy for
+        unregistered origin-changing commands.
+        """
+        from .ledger import MovementLedger
+
+        return MovementLedger.from_lines(self.lines, **kwargs)
 
 
 class Commands(Enum):
@@ -227,3 +257,31 @@ def parse_parameters(line: str) -> dict[str, float | str | bool]:
         params[element[0].upper()] = element_type(element[1])
 
     return params
+
+
+# Lazy re-exports for the machine-coordinate movement ledger.  Keeping the
+# ledger module out of the initial import avoids a runpy warning when the CLI
+# is started with ``python -m gcodeparser.ledger``.
+_LEDGER_EXPORTS: dict[str, tuple[str, str]] = {
+    "MovementLedger": ("gcodeparser.ledger", "MovementLedger"),
+    "MovementRecord": ("gcodeparser.ledger", "MovementRecord"),
+    "LedgerEntry": ("gcodeparser.ledger", "LedgerEntry"),
+    "LedgerEvent": ("gcodeparser.ledger", "LedgerEvent"),
+    "LedgerStop": ("gcodeparser.ledger", "LedgerStop"),
+    "CoordinateLedger": ("gcodeparser.ledger", "CoordinateLedger"),
+    "build_movement_ledger": ("gcodeparser.ledger", "build_movement_ledger"),
+    "build_coordinate_ledger": ("gcodeparser.ledger", "build_coordinate_ledger"),
+    "build_ledger_from_file": ("gcodeparser.ledger", "build_ledger_from_file"),
+    "parse_command_key": ("gcodeparser.ledger", "parse_command_key"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    if name in _LEDGER_EXPORTS:
+        module_name, attribute_name = _LEDGER_EXPORTS[name]
+        return getattr(import_module(module_name), attribute_name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

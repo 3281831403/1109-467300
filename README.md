@@ -145,3 +145,81 @@ with open('my_gcode.gcode', 'r') as f:
     lines = list(parse_gcode_lines(f))
 df = pd.DataFrame(lines)
 ```
+
+## Movement Coordinate Ledger
+
+Bed photos are annotated in **machine coordinates**, while print logs only show
+**workpiece coordinates** after a `G92` origin change. `gcodeparser.ledger`
+replays the ordinary `GcodeLine` stream and emits one ledger row per actual
+`G0`/`G1` action with its true machine start/end, the source line and the
+command's ordinal inside that line, plus the displayed workpiece coordinates.
+
+The state starts at all-zero machine coordinates, millimetres (`G21`) and
+absolute mode (`G90`). Supported semantics:
+
+- `G0`/`G1`: movement rows. Unwritten axes keep their current machine position.
+- `G20`/`G21`: inches (`×25.4`) / millimetres for every coordinate word that follows.
+- `G90`/`G91`: absolute targets are resolved as `machine = workpiece + G92 offset`;
+  relative words are displacements from the current machine position.
+- `G92 X.. Y.. Z..`: declares the current machine position as the given workpiece
+  coordinate for the named axes only. A `G92 X0` while the machine is at `X100`
+  sets the X offset to `100`; the machine does not move and Y's origin is untouched.
+
+Mode/origin switches are emitted as `events` (with line and in-line command
+ordinal) so a plotter can mark a mode change without drawing a phantom segment.
+Rows are never deduplicated by position: two actions reaching the same point
+still produce two independent ledger rows.
+
+```python
+from gcodeparser import build_movement_ledger
+
+gcode = """\
+G0 X100
+G92 X0 G91 G20 G1 X1
+G90 G21 G1 X20
+"""
+
+ledger = build_movement_ledger(gcode)
+for move in ledger.movements:
+    print(move.line_number, move.command_number, move.command,
+          move.start, "->", move.end)
+# 1 1 G0  {'X': 0.0, 'Y': 0.0, 'Z': 0.0} -> {'X': 100.0, ...}
+# 2 4 G1  {'X': 100.0, ...} -> {'X': 125.4, ...}   # 1 inch relative
+# 3 3 G1  {'X': 125.4, ...} -> {'X': 120.0, ...}   # X20 workpiece + offset 100
+
+print(ledger.to_json())   # full ledger: movements + events + stop info
+print(ledger.to_csv())    # flat CSV ledger
+```
+
+`build_movement_ledger()` accepts gcode text, a file-like object, a path to a
+local `.gcode` file (or use `build_ledger_from_file()`), or an iterable of
+`GcodeLine` objects produced by `parse_gcode_lines()`.
+
+### Stopping at unregistered origin commands
+
+If the record contains an unregistered device command that can change the
+origin — an unknown command carrying an `X`/`Y`/`Z` field, or a known frame
+command such as `G10`, `G28`, `G54`–`G59` or `M206` — the ledger stops at that
+command and records a `LedgerStop` with the line, in-line command ordinal,
+command and affected fields. Movements before the stop stay valid; later
+absolute points are not guessed. Register a vendor zero command explicitly, or
+use strict mode:
+
+```python
+ledger = build_movement_ledger(path, origin_commands=["M900"])  # caller-registered
+ledger = build_movement_ledger(path, strict_unhandled=True)     # stop on any unknown command
+```
+
+### Command line
+
+```bash
+python -m gcodeparser.ledger record.gcode                 # human-readable table
+python -m gcodeparser.ledger record.gcode --format json   # machine-readable JSON
+python -m gcodeparser.ledger record.gcode --format csv    # CSV ledger
+python ledger.py record.gcode -o ledger.csv               # root wrapper, format from suffix
+python -m gcodeparser.ledger record.gcode --origin-command M900 --fail-on-stop
+```
+
+A worked example lives in `examples/hotbed_photo_scenario.gcode` (with generated
+`examples/hotbed_photo_ledger.csv` and `examples/hotbed_photo_ledger.json`),
+and the full semantic contract is covered by `test/test_movement_ledger.py`.
