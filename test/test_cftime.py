@@ -2512,5 +2512,296 @@ def test_dayofyr_daysinmonth_across_gregorian_transition():
         assert cftime.datetime(1582, 10, 1, calendar=calendar).daysinmonth == 31
 
 
+class ChunkedTimeVariable:
+    """A chunk-sliceable time variable with optional per-chunk catalogs."""
+
+    def __init__(self, values, units='days since 2000-01-01',
+                 calendar='standard', chunks=None, catalog=None):
+        self.values = np.ma.array(values, dtype=float)
+        self.units = units
+        self.calendar = calendar
+        self.chunks = chunks
+        self.catalog = catalog
+        self.slices_read = []
+
+    def __getitem__(self, item):
+        if isinstance(item, slice):
+            self.slices_read.append(item)
+        return self.values[item]
+
+    def __len__(self):
+        return len(self.values)
+
+    @property
+    def shape(self):
+        return self.values.shape
+
+
+def _query_dates(values, units='days since 2000-01-01', calendar='standard'):
+    return cftime.num2date(values, units, calendar=calendar)
+
+
+class TestDate2indexAll(unittest.TestCase):
+
+    def setUp(self):
+        self.units = 'days since 2000-01-01'
+        self.raw = np.ma.array(
+            [0, 2, 99, 2, 4, 7],
+            mask=[0, 0, 1, 0, 0, 0],
+        )
+        self.chunks = [slice(0, 2), slice(2, 4), slice(4, 6)]
+        self.catalog = [(0, 2), (2, 2), (4, 7)]
+        self.time = ChunkedTimeVariable(
+            self.raw, units=self.units, chunks=self.chunks, catalog=self.catalog
+        )
+
+    def _records(self, values, select='exact', **kwargs):
+        dates = _query_dates(values, self.units)
+        kwargs.setdefault('chunks', self.chunks)
+        kwargs.setdefault('catalog', self.catalog)
+        return cftime.date2index_all(dates, self.time, select=select, **kwargs)
+
+    def test_exact_reports_both_original_indices(self):
+        records = self._records([2], select='exact')
+        assert len(records) == 1
+        record = records[0]
+        assert record['indices'] == [1, 3]
+        assert record['deltas'] == [0.0, 0.0]
+        assert record['reason'] is None
+        assert record['status'] == 'ok'
+
+    def test_masked_cell_stored_value_is_ignored(self):
+        self.raw.data[2] = 2.0
+        records = self._records([2], select='exact')
+        assert records[0]['indices'] == [1, 3]
+
+    def test_before_is_strict(self):
+        records = self._records([2], select='before')
+        assert records[0]['indices'] == [0]
+        assert records[0]['deltas'] == [-2.0]
+
+    def test_nearest_returns_all_ties(self):
+        records = self._records([3], select='nearest')
+        assert records[0]['indices'] == [1, 3, 4]
+        assert records[0]['deltas'] == [-1.0, -1.0, 1.0]
+        assert records[0]['abs_deltas'] == [1.0, 1.0, 1.0]
+
+    def test_tolerance_miss_does_not_block_other_queries(self):
+        records = self._records([3, 2], select='nearest', max_tolerance=0.5)
+        assert records[0]['indices'] == []
+        assert records[0]['reason'] == 'out_of_tolerance'
+        assert records[1]['indices'] == [1, 3]
+        assert records[1]['status'] == 'ok'
+
+    def test_request_order_and_duplicate_lead_values(self):
+        leading = np.ma.array(
+            [2, 2, 99, 2, 4, 7],
+            mask=[0, 0, 1, 0, 0, 0],
+        )
+        time = ChunkedTimeVariable(
+            leading, units=self.units, chunks=self.chunks, catalog=self.catalog
+        )
+        records = cftime.date2index_all(
+            _query_dates([4, 1, 2], self.units),
+            time,
+            select='exact',
+            chunks=self.chunks,
+            catalog=self.catalog,
+        )
+        assert [record['indices'] for record in records] == [[4], [], [0, 1, 3]]
+        assert [record['reason'] for record in records] == [None, 'no_exact_match', None]
+
+    def test_catalog_prunes_reads_and_still_collects_neighbor_ties(self):
+        # The query 2 is exactly at the boundary between chunks 0 and 1.  The
+        # catalog reports the second 2 in chunk 1, so no chunk outside the
+        # catalog window may be read for an exact query.
+        seen = []
+
+        class Counting(ChunkedTimeVariable):
+            def __getitem__(self, item):
+                if isinstance(item, slice):
+                    seen.append((item.start, item.stop))
+                return self.values[item]
+
+        time = Counting(
+            self.raw, units=self.units, chunks=self.chunks, catalog=self.catalog
+        )
+        records = cftime.date2index_all(
+            _query_dates([2], self.units), time, select='exact',
+            chunks=self.chunks, catalog=self.catalog,
+        )
+        assert records[0]['indices'] == [1, 3]
+        assert seen == [(0, 2), (2, 4)]
+
+    def test_long_axis_catalog_skips_unrelated_chunks(self):
+        values = np.r_[np.arange(0, 10), 20]
+        chunks = [slice(0, 5), slice(5, 10), slice(10, 11)]
+        catalog = [(0, 4), (5, 9), (20, 20)]
+        seen = []
+
+        class Counting(ChunkedTimeVariable):
+            def __getitem__(self, item):
+                if isinstance(item, slice):
+                    seen.append((item.start, item.stop))
+                return self.values[item]
+
+        time = Counting(values, units=self.units, chunks=chunks, catalog=catalog)
+        records = cftime.date2index_all(
+            _query_dates([20], self.units), time, select='exact',
+            chunks=chunks, catalog=catalog,
+        )
+        assert records[0]['indices'] == [10]
+        assert seen == [(10, 11)]
+
+    def test_missing_catalog_entry_is_read(self):
+        chunks = [slice(0, 3), slice(3, 6)]
+        time = ChunkedTimeVariable(
+            self.raw, units=self.units, chunks=chunks,
+            catalog=[(0, 2), None],
+        )
+        records = cftime.date2index_all(
+            _query_dates([2], self.units), time, select='exact',
+            chunks=chunks,
+        )
+        assert records[0]['indices'] == [1, 3]
+
+    def test_legacy_single_index_still_works(self):
+        time = ChunkedTimeVariable(self.raw, units=self.units)
+        assert cftime.date2index(_query_dates([2], self.units), time) == 1
+        many = cftime.date2index_all(
+            _query_dates([2], self.units), time, select='exact', chunks=[2, 4]
+        )
+        assert many[0]['indices'] == [1, 3]
+
+    def test_legacy_opt_in_all_candidates(self):
+        time = ChunkedTimeVariable(self.raw, units=self.units)
+        assert cftime.date2index(
+            _query_dates([2], self.units), time
+        ) == 1
+        records = cftime.date2index(
+            _query_dates([2], self.units), time,
+            select='exact', all_candidates=True,
+        )
+        assert records[0]['indices'] == [1, 3]
+        numeric = cftime.time2index(2.0, time, all_candidates=True)
+        assert numeric[0]['indices'] == [1, 3]
+
+    def test_time2index_all_uses_numeric_times(self):
+        records = cftime.time2index_all(
+            [3.0], self.time, select='nearest', chunks=self.chunks,
+            catalog=self.catalog,
+        )
+        assert records[0]['indices'] == [1, 3, 4]
+        assert records[0]['query'] == 3.0
+
+    def test_calendar_from_nctime(self):
+        units = 'hours since 1582-10-04 00:00:00'
+        values = [0, 24, 48]
+        time = ChunkedTimeVariable(values, units=units, calendar='standard')
+        dates = [cftime.datetime(1582, 10, 15, calendar='standard')]
+        records = cftime.date2index_all(dates, time, select='exact')
+        assert records[0]['indices'] == [1]
+
+    def test_date_shaped_catalog_bounds(self):
+        units = 'hours since 2000-01-01'
+        values = [0, 24, 48, 72]
+        chunks = [slice(0, 2), slice(2, 4)]
+        catalog = [
+            (cftime.datetime(2000, 1, 1), cftime.datetime(2000, 1, 2)),
+            (cftime.datetime(2000, 1, 3), cftime.datetime(2000, 1, 4)),
+        ]
+        seen = []
+
+        class Counting(ChunkedTimeVariable):
+            def __getitem__(self, item):
+                if isinstance(item, slice):
+                    seen.append((item.start, item.stop))
+                return self.values[item]
+
+        time = Counting(values, units=units, chunks=chunks, catalog=catalog)
+        records = cftime.date2index_all(
+            [cftime.datetime(2000, 1, 4)], time, select='exact',
+            chunks=chunks, catalog=catalog,
+        )
+        assert records[0]['indices'] == [3]
+        assert seen == [(2, 4)]
+
+    def test_nearest_out_of_tolerance_reason(self):
+        records = self._records([3], select='nearest', max_tolerance=0.25)
+        assert records[0]['indices'] == []
+        assert records[0]['reason'] == 'out_of_tolerance'
+
+    def test_after_tolerance_miss_keeps_other_queries(self):
+        records = self._records([1, 3.5], select='after', max_tolerance=0.5)
+        assert records[0]['indices'] == []
+        assert records[0]['reason'] == 'out_of_tolerance'
+        assert records[1]['indices'] == [4]
+
+    def test_intra_chunk_ties(self):
+        time = ChunkedTimeVariable([0, 2, 2, 4, 4, 7], units=self.units)
+        records = cftime.date2index_all(
+            _query_dates([2, 4], self.units), time, select='nearest',
+            max_tolerance=0,
+        )
+        assert [record['indices'] for record in records] == [[1, 2], [3, 4]]
+
+    def test_result_projection(self):
+        dates = _query_dates([2, 3], self.units)
+        assert cftime.date2index_all(
+            dates, self.time, select='nearest', returns='indices',
+            chunks=self.chunks, catalog=self.catalog,
+        ) == [[1, 3], [1, 3, 4]]
+        assert cftime.date2index_all(
+            dates, self.time, select='nearest', returns='deltas',
+            chunks=self.chunks, catalog=self.catalog,
+        ) == [[0.0, 0.0], [-1.0, -1.0, 1.0]]
+
+    def test_attribute_access_on_records(self):
+        records = self._records([2], select='exact')
+        assert records[0].indices == [1, 3]
+        assert records[0].reason is None
+
+    def test_catalog_prunes_before_without_dropping_near_chunk(self):
+        values = [0, 2, 4, 7, 100]
+        chunks = [slice(0, 2), slice(2, 4), slice(4, 5)]
+        catalog = [(0, 2), (4, 7), (100, 100)]
+        seen = []
+
+        class Counting(ChunkedTimeVariable):
+            def __getitem__(self, item):
+                if isinstance(item, slice):
+                    seen.append((item.start, item.stop))
+                return self.values[item]
+
+        time = Counting(values, units=self.units, chunks=chunks, catalog=catalog)
+        records = cftime.date2index_all(
+            _query_dates([5, 2], self.units), time, select='before',
+            chunks=chunks, catalog=catalog,
+        )
+        assert records[0]['indices'] == [2]
+        assert records[1]['indices'] == [0]
+        assert (4, 5) not in seen
+
+    def test_before_tie_across_chunk_boundary(self):
+        values = [0, 2, 2, 5]
+        chunks = [slice(0, 2), slice(2, 4)]
+        catalog = [(0, 2), (2, 5)]
+        seen = []
+
+        class Counting(ChunkedTimeVariable):
+            def __getitem__(self, item):
+                if isinstance(item, slice):
+                    seen.append((item.start, item.stop))
+                return self.values[item]
+
+        time = Counting(values, units=self.units, chunks=chunks, catalog=catalog)
+        records = cftime.date2index_all(
+            _query_dates([3], self.units), time, select='before',
+            chunks=chunks, catalog=catalog,
+        )
+        assert records[0]['indices'] == [1, 2]
+        assert seen == [(0, 2), (2, 4)]
+
+
 if __name__ == '__main__':
     unittest.main()

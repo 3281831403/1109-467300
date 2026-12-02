@@ -1,6 +1,11 @@
 from ._cftime import (datetime, real_datetime,
                       _parse_date, _dateparse, _datesplit, is_leap_year)
 from ._cftime import num2date, date2num, date2index, time2index, num2pydate, to_tuple
+from ._nearest import (
+    date2index_all,
+    date2index_multi,
+    time2index_all,
+)
 from ._cftime import (microsec_units, millisec_units,
                      sec_units, hr_units, day_units, min_units,
                      UNIT_CONVERSION_FACTORS, CALENDARS)

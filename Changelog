@@ -1,5 +1,9 @@
 since version 1.6.6.1 release
 =============================
+* date2index_all/time2index_all return every matching original index for each
+  requested time, preserving duplicate observations, request order, per-chunk
+  catalog pruning, masked cells, and a configurable maximum tolerance.  The
+  single-index date2index/time2index API is unchanged.
 * Fix millisecond rounding carry in isoformat (PR #428).
 * preserve extended-precision microseconds next to whole seconds in num2date (PR #432).
 * select the closest record when nearest-time lookup uses an irregular time axis (PR #430).

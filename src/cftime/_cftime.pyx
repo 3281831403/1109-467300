@@ -657,7 +657,9 @@ def num2date(
 
 
 @cython.embedsignature(True)
-def date2index(dates, nctime, calendar=None, select='exact', has_year_zero=None):
+def date2index(dates, nctime, calendar=None, select='exact', has_year_zero=None,
+               all_candidates=False, max_tolerance=None, chunks=None, catalog=None,
+               **kwargs):
     """
     Return indices of a netCDF time variable corresponding to the given dates.
 
@@ -698,7 +700,21 @@ def date2index(dates, nctime, calendar=None, select='exact', has_year_zero=None)
 
     returns an index (indices) of the netCDF time variable corresponding
     to the given datetime object(s).
+
+    If **all_candidates** is True, every tied original index is returned for
+    each requested date via the multi-candidate lookup (see
+    :func:`cftime.date2index_all`); **max_tolerance**, **chunks** and
+    **catalog** are then interpreted as described there.  The default keeps
+    the historical single-index behavior.
     """
+    if all_candidates or max_tolerance is not None or chunks is not None or \
+            catalog is not None or kwargs:
+        from ._nearest import date2index_all
+        return date2index_all(
+            dates, nctime, calendar=calendar, select=select,
+            has_year_zero=has_year_zero, max_tolerance=max_tolerance,
+            chunks=chunks, catalog=catalog, **kwargs
+        )
     try:
         nctime.units
     except AttributeError:
@@ -922,7 +938,9 @@ def _date2index(dates, nctime, calendar=None, select='exact', has_year_zero=None
 
 
 @cython.embedsignature(True)
-def time2index(times, nctime, calendar=None, select='exact'):
+def time2index(times, nctime, calendar=None, select='exact',
+               all_candidates=False, max_tolerance=None, chunks=None, catalog=None,
+               **kwargs):
     """
     Return indices of a netCDF time variable corresponding to the given times.
 
@@ -945,7 +963,20 @@ def time2index(times, nctime, calendar=None, select='exact'):
     corresponding to the times just before or just after the given times if
     an exact match cannot be found. `nearest` will return the indices that
     correspond to the closest times.
+
+    If **all_candidates**, **max_tolerance**, **chunks** or **catalog** is
+    supplied, the multi-candidate lookup (see
+    :func:`cftime.time2index_all`) is used instead; the default is the
+    historical single-index behavior.
     """
+    if all_candidates or max_tolerance is not None or chunks is not None or \
+            catalog is not None or kwargs:
+        from ._nearest import time2index_all
+        return time2index_all(
+            times, nctime, calendar=calendar, select=select,
+            max_tolerance=max_tolerance, chunks=chunks, catalog=catalog,
+            **kwargs
+        )
     try:
         nctime.units
     except AttributeError:
