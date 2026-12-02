@@ -1,5 +1,17 @@
 # `edn_format` Changelog
 
+## Unreleased
+
+* Add opt-in `#:ns{...}` map-namespace shorthand output. `dumps`/`dump`
+  gain a `namespace_shorthand` candidate table (`NamespaceShorthandTable`
+  / `NamespaceShorthand`); only maps licensed by the table may shorten
+  namespaced Keyword keys, unnamespaced keys are escaped as `:_/name`, and
+  non-Keyword keys (strings, Symbols, ...) are untouched. Each licensed map
+  picks the shortest UTF-8-byte rendering among approved candidates and the
+  full spelling, ties keep approval order, and candidates that do not
+  round-trip exactly fall back to the full map. Default `dumps` output is
+  unchanged. `choose_shortest` implements the byte/order selection.
+
 ## v0.8.0 (2026/06/17)
 
 * Add support for EDN metadata (`^{...} value`). A new `MetadataValue` class

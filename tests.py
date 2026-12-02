@@ -14,7 +14,8 @@ import pytz
 from edn_format import edn_lex, edn_parse, \
     loads, dumps, Keyword, Symbol, ImmutableDict, ImmutableList, Char, \
     MetadataValue, TaggedElement, add_tag, remove_tag, tag, \
-    EDNDecodeError
+    EDNDecodeError, NamespaceShorthand, NamespaceShorthandTable, \
+    choose_shortest, dumps_with_shorthand
 from edn_format.compat import _PY3, unicode
 
 
@@ -754,6 +755,257 @@ class MetadataTest(unittest.TestCase):
         # transparent comparison with the raw value
         self.assertEqual(a, [1, 2])
         self.assertNotEqual(a, [1, 2, 3])
+
+
+class NamespaceShorthandTest(unittest.TestCase):
+    """Opt-in ``#:ns{...}`` dumping with candidate/table byte selection."""
+
+    FULL_LEDGER = (
+        '{:stock/id 1001 :id 2002 :audit/id 3003 '
+        '"stock/id" "S-STRING" supplier "ACME" '
+        ':stock/sku "SKU-7" :stock/warehouse "WH-1" '
+        ':detail {:id "nested"}}'
+    )
+    TAGGED_LEDGER = (
+        '#:stock{:id 1001 :_/id 2002 :audit/id 3003 '
+        '"stock/id" "S-STRING" supplier "ACME" '
+        ':sku "SKU-7" :warehouse "WH-1" '
+        ':_/detail {:id "nested"}}'
+    )
+    FULL_HEADLINE = (
+        '{:stock/id "v1" :id "v2" :audit/id "v3" '
+        '"stock/id" "v4" supplier "v5"}'
+    )
+
+    def setUp(self):
+        self.ledger = ImmutableDict([
+            (Keyword("stock/id"), 1001),
+            (Keyword("id"), 2002),
+            (Keyword("audit/id"), 3003),
+            ("stock/id", "S-STRING"),
+            (Symbol("supplier"), "ACME"),
+            (Keyword("stock/sku"), "SKU-7"),
+            (Keyword("stock/warehouse"), "WH-1"),
+            (Keyword("detail"), ImmutableDict([
+                (Keyword("id"), "nested")])),
+        ])
+        # The five key kinds called out in the reconciliation scenario.
+        self.headline = ImmutableDict([
+            (Keyword("stock/id"), "v1"),
+            (Keyword("id"), "v2"),
+            (Keyword("audit/id"), "v3"),
+            ("stock/id", "v4"),
+            (Symbol("supplier"), "v5"),
+        ])
+        self.stock_table = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="stock")])
+
+    def test_default_dump_does_not_select_shorthand(self):
+        self.assertEqual(self.FULL_LEDGER, dumps(self.ledger))
+        self.assertEqual(self.FULL_HEADLINE, dumps(self.headline))
+        self.assertNotIn("#:", dumps(self.ledger))
+        self.assertNotIn("#:", dumps(self.headline))
+        # A table authorizing a namespace absent from the data changes nothing.
+        other_table = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="nonexistent")])
+        self.assertEqual(self.FULL_LEDGER,
+                         dumps(self.ledger, namespace_shorthand=other_table))
+
+    def test_licensed_ledger_picks_shortest_safe_rendering(self):
+        out = dumps(self.ledger, namespace_shorthand=self.stock_table)
+        self.assertEqual(self.TAGGED_LEDGER, out)
+        # The tagged product really is shorter in UTF-8 bytes.
+        self.assertLess(len(out.encode("utf-8")),
+                       len(self.FULL_LEDGER.encode("utf-8")))
+        self.assertEqual(self.ledger, loads(out))
+
+    def test_headline_keeps_full_when_abbreviation_is_longer(self):
+        # The five-key entry is too small for #:stock to pay for its tag
+        # and the :_/id escape, so byte selection preserves the full map.
+        out = dumps(self.headline, namespace_shorthand=self.stock_table)
+        self.assertEqual(self.FULL_HEADLINE, out)
+        self.assertNotIn("#:", out)
+        self.assertEqual(self.headline, loads(out))
+
+    def test_mixed_keys_keep_original_types_and_names(self):
+        out = dumps(self.ledger, namespace_shorthand=self.stock_table)
+        reparsed = dict(loads(out))
+
+        # :stock/id was abbreviated to :id under #:stock and reads back
+        # with the stock namespace; the bare :id was escaped :_/id and
+        # must NOT collapse into :stock/id.
+        self.assertEqual(1001, reparsed[Keyword("stock/id")])
+        self.assertEqual(2002, reparsed[Keyword("id")])
+        self.assertNotEqual(Keyword("stock/id"), Keyword("id"))
+
+        # Other namespaces, strings and plain Symbols pass through.
+        self.assertEqual(3003, reparsed[Keyword("audit/id")])
+        self.assertEqual("S-STRING", reparsed["stock/id"])
+        self.assertIsInstance(
+            next(k for k in reparsed if k == "stock/id"), str)
+        self.assertEqual("ACME", reparsed[Symbol("supplier")])
+        self.assertIsInstance(
+            next(k for k in reparsed if isinstance(k, Symbol)), Symbol)
+
+        # Canonical textual fragments preserve each actual name/type.
+        self.assertIn(":_/id 2002", out)
+        self.assertIn(":audit/id 3003", out)
+        self.assertIn('"stock/id" "S-STRING"', out)
+        self.assertIn('supplier "ACME"', out)
+
+    def test_unlicensed_nested_map_does_not_borrow_namespace(self):
+        out = dumps(self.ledger, namespace_shorthand=self.stock_table)
+        # The value map under :detail has its own :id but no stock license;
+        # it is written as a full {:id ...} and never wrapped in #:stock.
+        self.assertEqual(1, out.count("#:stock{"))
+        self.assertIn(':_/detail {:id "nested"}', out)
+        nested = dict(loads(out)[Keyword("detail")])
+        self.assertEqual("nested", nested[Keyword("id")])
+        self.assertNotIn(Keyword("stock/id"), nested)
+
+        # A nested map with only an unnamespaced :id inside a licensed
+        # outer map is likewise left completely full.
+        outer = ImmutableDict(
+            [(Keyword("stock/k%02d" % i), i) for i in range(20)] +
+            [(Keyword("inner"), ImmutableDict([(Keyword("id"), 2)]))])
+        outer_out = dumps(outer, namespace_shorthand=self.stock_table)
+        self.assertEqual(1, outer_out.count("#:stock{"))
+        self.assertIn("{:id 2}", outer_out)
+        self.assertEqual(outer, loads(outer_out))
+
+    def test_shorthand_roundtrips_inside_arrays_lists_and_sets(self):
+        containers = (
+            [self.ledger],
+            (self.ledger,),
+            ImmutableList([self.ledger]),
+            frozenset([self.ledger, Keyword("other")]),
+        )
+        for container in containers:
+            out = dumps(container, namespace_shorthand=self.stock_table)
+            self.assertIn("#:stock{", out)
+            self.assertEqual(container, loads(out), out)
+
+        # The licensed map can itself be a map key inside another map.
+        keyed = ImmutableDict([(self.ledger, "row")])
+        out = dumps(keyed, namespace_shorthand=self.stock_table)
+        self.assertIn("#:stock{", out)
+        self.assertEqual(keyed, loads(out))
+
+    def test_selector_uses_utf8_bytes_and_approval_order_ties(self):
+        self.assertEqual("aa", choose_shortest(["aa", "bb"]))
+        # "é" is 2 UTF-8 bytes, same as "ab"; approval order keeps first.
+        self.assertEqual("é", choose_shortest(["é", "ab"]))
+        # "é" is 2 bytes while "a" is 1, so the ASCII candidate wins.
+        self.assertEqual("a", choose_shortest(["é", "a"]))
+        self.assertEqual("x", choose_shortest(["long-candidate", "x"],
+                                              full="zz"))
+        self.assertIsNone(choose_shortest([]))
+
+    def test_approval_order_breaks_equal_length_namespace_candidates(self):
+        data = ImmutableDict(
+            [(Keyword("stock/a%02d" % i), i) for i in range(4)] +
+            [(Keyword("audit/b%02d" % i), i) for i in range(4)])
+        stock_only = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="stock")])
+        audit_only = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="audit")])
+        stock_out = dumps(data, namespace_shorthand=stock_only)
+        audit_out = dumps(data, namespace_shorthand=audit_only)
+        self.assertEqual(len(stock_out.encode("utf-8")),
+                         len(audit_out.encode("utf-8")))
+        self.assertLess(len(stock_out.encode("utf-8")),
+                        len(dumps(data).encode("utf-8")))
+        self.assertEqual(data, loads(stock_out))
+        self.assertEqual(data, loads(audit_out))
+
+        stock_first = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="stock"),
+            NamespaceShorthand(namespace="audit")])
+        audit_first = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="audit"),
+            NamespaceShorthand(namespace="stock")])
+        self.assertEqual(stock_out,
+                         dumps(data, namespace_shorthand=stock_first))
+        self.assertEqual(audit_out,
+                         dumps(data, namespace_shorthand=audit_first))
+
+    def test_unsafe_candidate_losing_a_key_preserves_full_spelling(self):
+        entry = ImmutableDict([
+            (Keyword("stock/id"), 1),
+            (Keyword("id"), 2)])
+        # Naive abbreviation writes two literal :id keys; under #:stock the
+        # reader collapses them into one :stock/id, losing the bare :id.
+        unsafe = '#:stock{:id 1 :id 2}'
+        table = NamespaceShorthandTable([
+            NamespaceShorthand(namespace="stock", map=entry,
+                               candidates=[unsafe])])
+        out = dumps(entry, namespace_shorthand=table)
+        self.assertEqual(dumps(entry), out)
+        self.assertEqual(entry, loads(out))
+
+    def test_table_identity_and_equality_permission(self):
+        table = NamespaceShorthandTable()
+        table.permit(namespace="stock", map=self.ledger)
+        # The exact object is licensed.
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps(self.ledger, namespace_shorthand=table))
+        # An equal-but-distinct map is licensed via equality matching.
+        equal_copy = ImmutableDict(list(self.ledger.items()))
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps(equal_copy, namespace_shorthand=table))
+        # A different map is not.
+        other = ImmutableDict([(Keyword("stock/id"), 9)])
+        self.assertEqual(dumps(other),
+                         dumps(other, namespace_shorthand=table))
+
+    def test_string_and_alias_table_arguments(self):
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps(self.ledger, namespace_shorthand="stock"))
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps(self.ledger, shorthand_table=self.stock_table))
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps(self.ledger,
+                               namespace_shorthand={"stock": None}))
+        self.assertEqual(self.TAGGED_LEDGER,
+                         dumps_with_shorthand(self.ledger, self.stock_table))
+        with self.assertRaises(TypeError):
+            dumps(self.ledger, an_unrecognized_option=1)
+
+    def test_auto_boolean_mode_derives_candidates_from_keys(self):
+        # Passing True / "auto" opts into per-map namespace detection; the
+        # byte-shortest safe candidate is still chosen and everything
+        # round-trips. Default dumps (no argument) remain unchanged.
+        for spec in (True, "auto", NamespaceShorthandTable(auto=True)):
+            out = dumps(self.ledger, namespace_shorthand=spec)
+            self.assertEqual(self.TAGGED_LEDGER, out, spec)
+            self.assertEqual(self.ledger, loads(out))
+
+        # A map without namespaced keys is left fully written in auto mode.
+        plain = ImmutableDict([(Keyword("a"), 1), ("b", 2)])
+        self.assertEqual(dumps(plain),
+                         dumps(plain, namespace_shorthand=True))
+
+    def test_namespace_shorthand_module_reexports_api(self):
+        from edn_format import namespace_shorthand as ns_mod
+        self.assertIs(ns_mod.NamespaceShorthandTable, NamespaceShorthandTable)
+        self.assertIs(ns_mod.choose_shortest, choose_shortest)
+        self.assertEqual(
+            self.TAGGED_LEDGER,
+            ns_mod.dumps_with_shorthand(self.ledger, self.stock_table))
+
+    def test_indent_and_sort_with_shorthand(self):
+        indented = dumps(self.ledger, namespace_shorthand=self.stock_table,
+                         indent=2)
+        self.assertTrue(indented.startswith("#:stock{\n"))
+        self.assertEqual(self.ledger, loads(indented))
+        self.assertIn("\n  :id 1001\n", indented)
+        self.assertIn("\n  :_/id 2002\n", indented)
+
+        sorted_out = dumps(self.ledger, namespace_shorthand=self.stock_table,
+                           sort_keys=True)
+        self.assertEqual(self.ledger, loads(sorted_out))
+        # Sorting orders by the rendered key text; the tag still applies.
+        self.assertTrue(sorted_out.startswith("#:stock{:"))
 
 
 if __name__ == "__main__":
