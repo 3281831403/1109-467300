@@ -27,7 +27,7 @@ import typing as T
 import attr
 import numpy as np
 
-from . import __version__, abc, cfmessage, messages
+from . import __version__, abc, cfmessage, messages, paramtable
 
 LOG = logging.getLogger(__name__)
 
@@ -164,6 +164,7 @@ ALL_REF_TIME_KEYS = [
     "valid_month",
 ]
 SPECTRA_KEYS = ["directionNumber", "frequencyNumber"]
+DEFINITION_KEYS = ["definition"]
 
 ALL_HEADER_DIMS = ENSEMBLE_KEYS + VERTICAL_KEYS + SPECTRA_KEYS
 
@@ -266,6 +267,7 @@ COORD_ATTRS = {
         "long_name": "time",
     },
     "forecastMonth": {"units": "1", "long_name": "months since forecast_reference_time"},
+    "definition": {"units": "1", "long_name": "approved parameter definition"},
 }
 
 GEOCACHE: T.Dict[
@@ -347,6 +349,21 @@ class OnDiskArray:
     missing_value: float
     geo_ndim: int = attr.attrib(default=1, repr=False)
     dtype: np.dtype = attr.attrib(default=messages.DEFAULT_VALUES_DTYPE, repr=False)
+    field_scale_factors: T.Dict[T.Any, float] = attr.attrib(factory=dict, repr=False)
+
+    def _get_scale_factor(self, message_ids):
+        # type: (T.List[T.Any]) -> float
+        return self.field_scale_factors.get(message_ids[0], 1.0)
+
+    def _scale_values(self, values, message_ids):
+        # type: (T.Any, T.List[T.Any]) -> T.Any
+        factor = self._get_scale_factor(message_ids)
+        if factor == 1.0:
+            return values
+        values = np.asarray(values)
+        return np.where(
+            values == self.missing_value, self.missing_value, values * factor
+        ).astype(self.dtype)
 
     def build_array(self) -> np.ndarray:
         """Helper method used to test __getitem__"""
@@ -355,7 +372,7 @@ class OnDiskArray:
             # NOTE: fill a single field as found in the message
             message = self.index.get_field(message_ids[0])  # type: ignore
             values = get_values_in_order(message, array[header_indexes].shape)
-            array.__getitem__(header_indexes).flat[:] = values
+            array.__getitem__(header_indexes).flat[:] = self._scale_values(values, message_ids)
         array[array == self.missing_value] = np.nan
         return array
 
@@ -373,7 +390,9 @@ class OnDiskArray:
             # NOTE: fill a single field as found in the message
             message = self.index.get_field(message_ids[0])  # type: ignore
             values = get_values_in_order(message, array_field[tuple(array_field_indexes)].shape)
-            array_field.__getitem__(tuple(array_field_indexes)).flat[:] = values
+            array_field.__getitem__(tuple(array_field_indexes)).flat[:] = self._scale_values(
+                values, message_ids
+            )
 
         array = np.asarray(array_field[(Ellipsis,) + item[-self.geo_ndim :]])
         array[array == self.missing_value] = np.nan
@@ -381,6 +400,17 @@ class OnDiskArray:
             if isinstance(it, int):
                 array = array[(slice(None, None, None),) * i + (0,)]
         return array
+
+
+def _safe_key(field, key):
+    # type: (abc.Field, str) -> T.Any
+    try:
+        value = field[key]
+    except Exception:
+        return None
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return tuple(np.asarray(value).tolist())
+    return value
 
 
 GRID_TYPES_DIMENSION_COORDS = {"regular_ll", "regular_gg"}
@@ -499,8 +529,11 @@ def build_variable_components(
     coords_as_attributes: T.Dict[str, str] = {},
     cache_geo_coords: bool = True,
     values_dtype: np.dtype = messages.DEFAULT_VALUES_DTYPE,
+    attribute_keys: T.Sequence[str] = DATA_ATTRIBUTES_KEYS,
+    scale_factor_by_id: T.Dict[T.Any, float] = {},
+    definition_dim: bool = False,
 ) -> T.Tuple[T.Dict[str, int], Variable, T.Dict[str, Variable]]:
-    data_var_attrs = enforce_unique_attributes(index, DATA_ATTRIBUTES_KEYS, filter_by_keys)
+    data_var_attrs = enforce_unique_attributes(index, attribute_keys, filter_by_keys)
     grid_type_keys = GRID_TYPE_MAP.get(index.getone("gridType"), [])
     extra_keys = sorted(list(read_keys) + EXTRA_DATA_ATTRIBUTES_KEYS + grid_type_keys)
     first = index.first()
@@ -511,6 +544,8 @@ def build_variable_components(
         encode_cf,
         time_dims,
     )
+    if definition_dim:
+        coords_map.extend(DEFINITION_KEYS)
     coord_name_key_map = {}
     coord_vars = {}
     for coord_key in coords_map:
@@ -546,10 +581,22 @@ def build_variable_components(
     header_shape = tuple(coord_vars[d].data.size for d in header_dimensions)
 
     gds_md5sum = index.get("md5GridSection")
-    # If parameter is associated with a single grid definition, try to cache geometry
+    # If parameter is associated with a single grid definition, try to cache geometry.
+    # The cache key includes the actual coordinate values because hand-built fieldsets
+    # may all report the same placeholder ``md5GridSection``.
     if cache_geo_coords and gds_md5sum and len(gds_md5sum) == 1:
         md5sum = gds_md5sum[0]
-        cache_key = (md5sum, tuple(encode_cf))
+        first = index.first()
+        try:
+            cache_geo_key = (
+                tuple(np.asarray(first["distinctLatitudes"]).tolist()),
+                tuple(np.asarray(first["distinctLongitudes"]).tolist()),
+                _safe_key(first, "Ny"),
+                _safe_key(first, "Nx"),
+            )
+        except Exception:
+            cache_geo_key = (None, None, None, None)
+        cache_key = (md5sum, tuple(encode_cf), cache_geo_key)
         if cache_key in GEOCACHE:
             log.debug(f"cache hit for {cache_key}; using cached geometry")
             geo_coords = GEOCACHE[cache_key]
@@ -606,6 +653,12 @@ def build_variable_components(
         missing_value=missing_value,
         geo_ndim=len(geo_dims),
         dtype=values_dtype,
+        field_scale_factors={
+            message_id: scale_factor_by_id[message_id]
+            for message_ids in offsets.values()
+            for message_id in message_ids
+            if message_id in scale_factor_by_id
+        },
     )
 
     if "time" in coord_vars and "step" in coord_vars:
@@ -667,6 +720,445 @@ def build_dataset_attributes(index, filter_by_keys, encoding):
     return attributes
 
 
+def _message_ids_for_field(index, field_id):
+    # type: (abc.Index[T.Any, abc.Field], T.Any) -> T.List[T.Any]
+    if isinstance(index, messages.FieldsetIndex):
+        for _, message_ids in index.iter_index():
+            if field_id in message_ids:
+                # Multi-field offsets expose all fields that share the offset; only
+                # the one we resolved belongs to this parameter group.
+                return [field_id]
+    return [field_id]
+
+
+def _source_metadata(resolution):
+    # type: (paramtable.ParameterResolution) -> T.Dict[str, T.Any]
+    actual = resolution.original
+    return {
+        "centre": actual.get("centre"),
+        "subCentre": actual.get("subCentre"),
+        "tablesVersion": actual.get("tablesVersion"),
+        "localTablesVersion": actual.get("localTablesVersion"),
+        "paramId": actual.get("paramId"),
+        "shortName": actual.get("shortName"),
+        "name": actual.get("name"),
+        "units": actual.get("units"),
+    }
+
+
+def _definition_identity(resolution):
+    # type: (paramtable.ParameterResolution) -> T.Tuple[T.Any, ...]
+    actual = resolution.original
+    definition = resolution.definition
+    return (
+        actual.get("centre"),
+        _as_int(actual.get("subCentre")),
+        _as_int(actual.get("tablesVersion")),
+        _as_int(actual.get("localTablesVersion")),
+        _as_int(actual.get("paramId")),
+        actual.get("shortName"),
+        actual.get("units"),
+        definition.quantity if definition is not None else None,
+        resolution.status,
+    )
+
+
+def _as_int(value):
+    # type: (T.Any) -> T.Any
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return value
+
+
+def _definition_label(resolution):
+    # type: (paramtable.ParameterResolution) -> str
+    actual = resolution.original
+    quantity = resolution.quantity or actual.get("shortName") or (
+        "paramId_%s" % actual.get("paramId")
+    )
+    label = "%s_%s_%s_%s_%s" % (
+        quantity,
+        actual.get("centre") or "unknown",
+        actual.get("tablesVersion"),
+        actual.get("localTablesVersion"),
+        actual.get("paramId"),
+    )
+    return "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in str(label))
+
+
+class _DefinitionFieldset(T.Mapping[T.Any, T.Any]):
+    """Expose index messages with a per-message synthetic ``definition`` key."""
+
+    def __init__(self, index, labels, identities):
+        # type: (abc.Index[T.Any, abc.Field], T.Dict[str, str], T.Dict[T.Any, T.Any]) -> None
+        self.index = index
+        self.labels = labels
+        self.identities = identities
+
+    def _field(self, message_id):
+        label = self.labels[str(self.identities[message_id])]
+        field = self.index.get_field(message_id)
+        return messages.ComputedKeysAdapter(
+            field,
+            {"definition": (lambda message: label, lambda message, value: None)},
+        )
+
+    def __getitem__(self, field_id):
+        return self._field(field_id)
+
+    def __iter__(self):
+        for _, message_ids in self.index.iter_index():
+            for message_id in message_ids:
+                yield message_id
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+
+def _subindex_for_message_ids(index, message_ids):
+    # type: (abc.Index[T.Any, abc.Field], T.List[T.Any]) -> abc.Index[T.Any, abc.Field]
+    if not isinstance(index, messages.FieldsetIndex):
+        return index
+    wanted = set(message_ids)
+    field_ids_index = []
+    for header_values, ids in index.iter_index():
+        selected = [message_id for message_id in ids if message_id in wanted]
+        if selected:
+            field_ids_index.append((header_values, selected))
+    return type(index)(
+        fieldset=index.fieldset,
+        index_keys=index.index_keys,
+        field_ids_index=field_ids_index,
+        computed_keys=index.computed_keys,
+    )
+
+
+def _build_parameter_groups(index, table, errors="warn", log=LOG):
+    # type: (abc.Index[T.Any, abc.Field], paramtable.ParameterTable, str, logging.Logger) -> T.Tuple[T.List[T.Any], T.Dict[T.Any, T.Any]]
+    resolved_by_id = {}
+    groups = []
+    canonical_by_quantity = {}
+    legacy_by_signature = {}
+    pending_by_signature = {}
+
+    # Resolve every message independently: index keys intentionally do not include the
+    # full provenance tuple, so one header bucket can mix table revisions.
+    for _, message_ids in index.iter_index():
+        for message_id in message_ids:
+            resolution = table.resolve(index.get_field(message_id))
+            resolved_by_id[message_id] = resolution
+            actual = resolution.original
+
+            if resolution.is_canonical:
+                signature = (resolution.quantity, resolution.canonical_units)
+                group = canonical_by_quantity.get(signature)
+                if group is None:
+                    group = {
+                        "kind": "canonical",
+                        "name": resolution.quantity,
+                        "quantity": resolution.quantity,
+                        "canonical_units": resolution.canonical_units,
+                        "resolution": resolution,
+                        "message_ids": [],
+                        "definitions": [],
+                    }
+                    canonical_by_quantity[signature] = group
+                    groups.append(group)
+                elif not all(
+                    existing.allows_merge_with(resolution.definition)
+                    for existing in group["definitions"]
+                ):
+                    # Same quantity but the table does not permit all of these
+                    # definitions to be merged into one variable; keep them separate.
+                    identity = _definition_identity(resolution)
+                    separate_signature = signature + (identity,)
+                    group = canonical_by_quantity.get(separate_signature)
+                    if group is None:
+                        group = {
+                            "kind": "canonical",
+                            "name": resolution.quantity,
+                            "quantity": resolution.quantity,
+                            "canonical_units": resolution.canonical_units,
+                            "resolution": resolution,
+                            "message_ids": [],
+                            "definitions": [],
+                        }
+                        canonical_by_quantity[separate_signature] = group
+                        groups.append(group)
+                definition = resolution.definition
+                if all(
+                    definition is not existing or existing == definition
+                    for existing in group["definitions"]
+                ):
+                    group["definitions"].append(definition)
+                group["message_ids"].append(message_id)
+            elif resolution.is_legacy:
+                name = actual.get("shortName") or actual.get("cfVarName") or (
+                    "paramId_%s" % actual.get("paramId")
+                )
+                signature = ("legacy",) + _definition_identity(resolution)
+                group = legacy_by_signature.get(signature)
+                if group is None:
+                    group = {
+                        "kind": "legacy",
+                        "name": name,
+                        "resolution": resolution,
+                        "message_ids": [],
+                    }
+                    legacy_by_signature[signature] = group
+                    groups.append(group)
+                group["message_ids"].append(message_id)
+            else:
+                signature = ("pending",) + _definition_identity(resolution)
+                group = pending_by_signature.get(signature)
+                if group is None:
+                    group = {
+                        "kind": "pending",
+                        "name": actual.get("shortName") or (
+                            "paramId_%s" % actual.get("paramId")
+                        ),
+                        "resolution": resolution,
+                        "message_ids": [],
+                    }
+                    pending_by_signature[signature] = group
+                    groups.append(group)
+                group["message_ids"].append(message_id)
+
+            if resolution.is_problem and errors != "ignore":
+                log.warning(
+                    "problem field: paramId=%r shortName=%r centre=%r: %s",
+                    actual.get("paramId"),
+                    actual.get("shortName"),
+                    actual.get("centre"),
+                    resolution.reason or "unverified units",
+                )
+    return groups, resolved_by_id
+
+
+def _unique_group_names(groups):
+    # type: (T.List[T.Any]) -> T.List[str]
+    used = {}
+    names = []
+    for group in groups:
+        base = str(group["name"])
+        count = used.get(base, 0) + 1
+        used[base] = count
+        names.append(base if count == 1 else "%s_%d" % (base, count))
+    return names
+
+
+def _set_definition_attributes(data_var, group, resolution, encode_cf):
+    # type: (Variable, T.Dict[str, T.Any], paramtable.ParameterResolution, T.Sequence[str]) -> None
+    attributes = data_var.attributes
+    if group["kind"] == "canonical":
+        attributes["GRIB_shortName"] = group["quantity"]
+        attributes["GRIB_name"] = resolution.name or group["quantity"]
+        attributes["GRIB_units"] = group["canonical_units"]
+        attributes["units"] = group["canonical_units"]
+        definition = resolution.definition
+        if definition is not None:
+            if definition.cf_name:
+                attributes["GRIB_cfName"] = definition.cf_name
+                if "parameter" in encode_cf:
+                    attributes["standard_name"] = definition.cf_name
+            if definition.cf_var_name:
+                attributes["GRIB_cfVarName"] = definition.cf_var_name
+            if "parameter" in encode_cf:
+                attributes["long_name"] = (
+                    definition.description or resolution.name or group["quantity"]
+                )
+        elif "parameter" in encode_cf:
+            attributes["long_name"] = resolution.name or group["quantity"]
+        attributes["GRIB_definitionStatus"] = "canonical"
+    else:
+        attributes["GRIB_definitionStatus"] = resolution.status
+    attributes["GRIB_definitionStatusReason"] = resolution.reason or ""
+    attributes["GRIB_physicalQuantity"] = resolution.quantity or ""
+    attributes["GRIB_sourceUnits"] = resolution.source_units or ""
+    attributes["GRIB_canonicalUnits"] = resolution.canonical_units or ""
+    for key, value in _source_metadata(resolution).items():
+        attributes["GRIB_original" + key[0].upper() + key[1:]] = value
+    definition = resolution.definition
+    if definition is not None and definition.units:
+        attributes["GRIB_originalDefinitionUnits"] = definition.units
+
+
+def _build_parametric_dataset_components(
+    index, table, errors="warn", encode_cf=("parameter", "time", "geography", "vertical"),
+    squeeze=True, log=LOG, read_keys=(), time_dims=("time", "step"), extra_coords={},
+    coords_as_attributes={}, cache_geo_coords=True, values_dtype=messages.DEFAULT_VALUES_DTYPE,
+):
+    # type: (T.Any, paramtable.ParameterTable, str, T.Sequence[str], bool, logging.Logger, T.Iterable[str], T.Sequence[str], T.Dict[str, str], T.Dict[str, str], bool, np.dtype) -> T.Tuple[T.Dict[str, int], T.Dict[str, Variable], T.Dict[str, T.Any], T.Dict[str, T.Any]]  # noqa: E501
+    dimensions = {}
+    variables = {}
+    groups, resolved_by_id = _build_parameter_groups(index, table, errors, log)
+    names = _unique_group_names(groups)
+
+    for group, name in zip(groups, names):
+        selected_ids = group["message_ids"]
+        resolutions = [resolved_by_id[mid] for mid in selected_ids]
+        identities = sorted({_definition_identity(r) for r in resolutions}, key=repr)
+        multi = group["kind"] == "canonical" and len(identities) > 1
+
+        sub_index = _subindex_for_message_ids(index, selected_ids)
+        if multi:
+            sub_index = _annotate_definitions(sub_index, resolved_by_id)
+        attribute_keys = DATA_ATTRIBUTES_KEYS
+        if multi:
+            # The same quantity from different approved definitions must not be
+            # collapsed merely because a field happens to share a short name. Keep
+            # each message's own provenance in its attributes.
+            attribute_keys = [
+                key for key in DATA_ATTRIBUTES_KEYS
+                if key not in {"paramId", "shortName", "units", "dataType"}
+            ]
+        try:
+            dims, data_var, coord_vars = build_variable_components(
+                sub_index,
+                encode_cf,
+                index.filter_by_keys,
+                errors=errors,
+                squeeze=squeeze,
+                read_keys=read_keys,
+                time_dims=time_dims,
+                extra_coords=extra_coords,
+                coords_as_attributes=coords_as_attributes,
+                cache_geo_coords=cache_geo_coords,
+                values_dtype=values_dtype,
+                attribute_keys=attribute_keys,
+                scale_factor_by_id={
+                    mid: resolved_by_id[mid].scale_factor or 1.0
+                    for mid in selected_ids
+                    if resolved_by_id[mid].is_canonical
+                },
+                definition_dim=multi,
+            )
+        except DatasetBuildError as ex:
+            key = ex.args[1] if len(ex.args) > 1 else None
+            message = "multiple values for unique key, try re-open the file with one of:"
+            fbks = []
+            if key is not None:
+                for value in index.get(key, []):
+                    fbk = {key: value}
+                    fbk.update(index.filter_by_keys)
+                    fbks.append(fbk)
+                    message += "\n    filter_by_keys=%r" % fbk
+            raise DatasetBuildError(message, key, fbks)
+
+        _set_definition_attributes(data_var, group, resolutions[0], encode_cf)
+        if multi:
+            definition_coord = coord_vars.get("definition")
+            if definition_coord is not None:
+                data_var.attributes["GRIB_definitions"] = [
+                    str(label) for label in np.asarray(definition_coord.data).tolist()
+                ]
+            data_var.attributes["GRIB_originalDefinitions"] = [
+                _source_metadata(resolution) for resolution in resolutions
+            ]
+        try:
+            dict_merge(variables, coord_vars)
+            dict_merge(variables, {name: data_var})
+            dict_merge(dimensions, dims)
+        except ValueError:
+            if errors == "ignore":
+                pass
+            elif errors == "raise":
+                raise
+            else:
+                log.exception("skipping variable: %r", name)
+
+    encoding = {
+        "source": index.source(),
+        "filter_by_keys": index.filter_by_keys,
+        "encode_cf": encode_cf,
+        "parameter_table": True,
+    }
+    attributes = build_parametric_dataset_attributes(index, encoding)
+    return dimensions, variables, attributes, encoding
+
+
+def _annotate_definitions(index, resolved_by_id):
+    # type: (messages.FieldsetIndex, T.Dict[T.Any, T.Any]) -> messages.FieldsetIndex
+    """Attach a per-message ``definition`` header key to a message sub-index."""
+    index_message_ids = set(mid for _, ids in index.iter_index() for mid in ids)
+    identities = {
+        mid: _definition_identity(resolution)
+        for mid, resolution in resolved_by_id.items()
+        if mid in index_message_ids
+    }
+    labels = {}
+    used = set()
+    for identity in sorted({value for value in identities.values()}, key=repr):
+        resolution = next(
+            resolved_by_id[mid] for mid, value in identities.items() if value == identity
+        )
+        base_label = _definition_label(resolution)
+        label = base_label
+        counter = 1
+        while label in used:
+            counter += 1
+            label = "%s_%d" % (base_label, counter)
+        used.add(label)
+        labels[str(identity)] = label
+    index_keys = list(index.index_keys)
+    has_definition = "definition" in index.index_keys
+    if not has_definition:
+        index_keys.append("definition")
+    field_ids_index = []
+    for header_values, ids in index.iter_index():
+        if has_definition:
+            field_ids_index.append((header_values, ids))
+            continue
+        # Split a row whose messages carry different definitions.
+        by_definition = {}  # type: T.Dict[str, T.List[T.Any]]
+        for message_id in ids:
+            by_definition.setdefault(str(identities[message_id]), []).append(message_id)
+        for identity, sub_ids in by_definition.items():
+            field_ids_index.append((tuple(header_values) + (labels[identity],), sub_ids))
+    return type(index)(
+        fieldset=_DefinitionFieldset(index, labels, identities),
+        index_keys=index_keys,
+        field_ids_index=field_ids_index,
+        computed_keys={
+            "definition": (
+                lambda message: labels[str(identities[message["offset"]])],
+                lambda message, value: None,
+            )
+        },
+    )
+
+
+def build_parametric_dataset_attributes(index, encoding):
+    # type: (abc.Index[T.Any, abc.Field], T.Dict[str, T.Any]) -> T.Dict[str, T.Any]
+    attributes = {}
+    for key in GLOBAL_ATTRIBUTES_KEYS:
+        values = index.get(key, [])
+        values = [value for value in values if value not in ("undef", "unknown")]
+        if len(values) == 1:
+            attributes["GRIB_" + key] = values[0]
+        elif len(values) > 1:
+            attributes["GRIB_" + key + "s"] = values
+    attributes["Conventions"] = "CF-1.7"
+    centre_descriptions = attributes.get("GRIB_centreDescriptions")
+    if centre_descriptions:
+        attributes["institution"] = ", ".join(str(value) for value in centre_descriptions)
+    elif "GRIB_centreDescription" in attributes:
+        attributes["institution"] = attributes["GRIB_centreDescription"]
+    attributes_namespace = {
+        "cfgrib_version": __version__,
+        "cfgrib_open_kwargs": json.dumps(encoding),
+        "eccodes_version": messages.eccodes_version,
+        "timestamp": datetime.datetime.now().isoformat().partition(".")[0][:16],
+    }
+    attributes["history"] = (
+        "{timestamp} GRIB to CDM+CF via cfgrib-{cfgrib_version}/ecCodes-{eccodes_version} "
+        "with {cfgrib_open_kwargs}"
+    ).format(**attributes_namespace)
+    return attributes
+
+
+
 def build_dataset_components(
     index: abc.Index[T.Any, abc.Field],
     errors: str = "warn",
@@ -679,7 +1171,24 @@ def build_dataset_components(
     coords_as_attributes: T.Dict[str, str] = {},
     cache_geo_coords: bool = True,
     values_dtype: np.dtype = messages.DEFAULT_VALUES_DTYPE,
+    parameter_table: T.Any = None,
 ) -> T.Tuple[T.Dict[str, int], T.Dict[str, Variable], T.Dict[str, T.Any], T.Dict[str, T.Any]]:
+    table = paramtable.coerce_parameter_table(parameter_table)
+    if table is not None:
+        return _build_parametric_dataset_components(
+            index,
+            table,
+            errors=errors,
+            encode_cf=encode_cf,
+            squeeze=squeeze,
+            log=log,
+            read_keys=read_keys,
+            time_dims=time_dims,
+            extra_coords=extra_coords,
+            coords_as_attributes=coords_as_attributes,
+            cache_geo_coords=cache_geo_coords,
+            values_dtype=values_dtype,
+        )
     dimensions = {}  # type: T.Dict[str, int]
     variables = {}  # type: T.Dict[str, Variable]
     filter_by_keys = index.filter_by_keys
@@ -752,12 +1261,28 @@ class Dataset:
     encoding: T.Dict[str, T.Any]
 
 
+PARAMETER_TABLE_INDEX_KEYS = [
+    "centre",
+    "subCentre",
+    "tablesVersion",
+    "localTablesVersion",
+    "paramId",
+    "shortName",
+    "units",
+    "name",
+]
+
+
 def compute_index_keys(
     time_dims: T.Sequence[str] = ("time", "step"),
     extra_coords: T.Dict[str, str] = {},
     filter_by_keys: T.Dict[str, T.Any] = {},
+    parameter_table: T.Any = None,
 ) -> T.List[str]:
-    return sorted(set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords))
+    keys = set(INDEX_KEYS) | set(filter_by_keys) | set(time_dims) | set(extra_coords)
+    if parameter_table is not None:
+        keys |= set(PARAMETER_TABLE_INDEX_KEYS)
+    return sorted(keys)
 
 
 def open_from_index(
@@ -789,7 +1314,9 @@ def open_fieldset(
     if indexpath is not None and indexpath is not messages.DEFAULT_INDEXPATH:
         log.warning(f"indexpath value {indexpath} is ignored")
 
-    index_keys = compute_index_keys(time_dims, extra_coords, filter_by_keys)
+    index_keys = compute_index_keys(
+        time_dims, extra_coords, filter_by_keys, parameter_table=kwargs.get("parameter_table")
+    )
     index_keys = [key for key in index_keys if key not in ignore_keys]
     index = messages.FieldsetIndex.from_fieldset(fieldset, index_keys, computed_keys)
     filtered_index = index.subindex(filter_by_keys)
@@ -821,13 +1348,84 @@ def open_file(
     time_dims: T.Sequence[str] = ("time", "step"),
     extra_coords: T.Dict[str, str] = {},
     ignore_keys: T.Sequence[str] = [],
+    parameter_table: T.Any = None,
     **kwargs: T.Any,
 ) -> Dataset:
     """Open a GRIB file as a ``cfgrib.Dataset``."""
     path = os.fspath(path)
     stream = messages.FileStream(path, errors=errors)
-    index_keys = compute_index_keys(time_dims, extra_coords)
+    index_keys = compute_index_keys(
+        time_dims, extra_coords, filter_by_keys, parameter_table=parameter_table
+    )
     index = open_fileindex(
         stream, indexpath, index_keys, ignore_keys=ignore_keys, filter_by_keys=filter_by_keys
     )
-    return open_from_index(index, read_keys, time_dims, extra_coords, errors=errors, **kwargs)
+    return open_from_index(
+        index,
+        read_keys,
+        time_dims,
+        extra_coords,
+        errors=errors,
+        parameter_table=parameter_table,
+        **kwargs
+    )
+
+
+def open_file_groups(
+    path: T.Union[str, "os.PathLike[str]"],
+    parameter_table: T.Any,
+    errors: str = "warn",
+    indexpath: str = messages.DEFAULT_INDEXPATH,
+    filter_by_keys: T.Dict[str, T.Any] = {},
+    read_keys: T.Sequence[str] = (),
+    time_dims: T.Sequence[str] = ("time", "step"),
+    extra_coords: T.Dict[str, str] = {},
+    ignore_keys: T.Sequence[str] = [],
+    **kwargs: T.Any,
+) -> T.List[Dataset]:
+    """Open a GRIB file once per provenance group that cannot share dataset attributes.
+
+    A single ``Dataset`` can only carry one value for global attributes such as
+    ``centre``.  Operational feeds often mix centres while still contributing to the
+    same canonical quantity, so this helper returns one dataset per homogeneous
+    provenance group.  Fields that share a canonical quantity across groups remain
+    individually inspectable via their ``GRIB_original*`` attributes.
+    """
+    path = os.fspath(path)
+    stream = messages.FileStream(path, errors=errors)
+    index_keys = compute_index_keys(
+        time_dims, extra_coords, parameter_table=parameter_table
+    )
+    index = open_fileindex(
+        stream, indexpath, index_keys, ignore_keys=ignore_keys, filter_by_keys=filter_by_keys
+    )
+    table = paramtable.coerce_parameter_table(parameter_table)
+    assert table is not None
+    group_keys = ["centre", "subCentre", "tablesVersion", "localTablesVersion"]
+    available = [key for key in group_keys if key in index]
+    groups = []
+    seen = set()
+    for values in index.iter_index():
+        header = values[0]
+        signature = tuple(header[index.index_keys.index(key)] for key in available)
+        if signature in seen:
+            continue
+        seen.add(signature)
+        group_filter = dict(filter_by_keys)
+        for key, value in zip(available, signature):
+            group_filter[key] = value
+        groups.append(
+            open_file(
+                path,
+                errors=errors,
+                indexpath=indexpath,
+                filter_by_keys=group_filter,
+                read_keys=read_keys,
+                time_dims=time_dims,
+                extra_coords=extra_coords,
+                ignore_keys=ignore_keys,
+                parameter_table=table,
+                **kwargs
+            )
+        )
+    return groups

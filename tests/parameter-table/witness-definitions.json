@@ -1,0 +1,67 @@
+{
+  "definitions": [
+    {
+      "centre": "ecmf",
+      "subCentre": 0,
+      "tablesVersion": 4,
+      "localTablesVersion": 0,
+      "paramId": 999,
+      "units": "%",
+      "physicalQuantity": "rh",
+      "canonicalUnits": "1",
+      "cfName": "relative_humidity",
+      "cfVarName": "rh",
+      "verifiedConversions": {"%": {"to": "1", "factor": 0.01}},
+      "mergeWith": ["rh"],
+      "description": "Relative humidity",
+      "witness": "county-legacy"
+    },
+    {
+      "centre": "ecmf",
+      "subCentre": 10,
+      "tablesVersion": 4,
+      "localTablesVersion": 5,
+      "paramId": 500,
+      "units": "%",
+      "physicalQuantity": "rh",
+      "canonicalUnits": "1",
+      "cfName": "relative_humidity",
+      "cfVarName": "rh",
+      "verifiedConversions": {"%": {"to": "1", "factor": 0.01}},
+      "mergeWith": ["rh"],
+      "description": "Relative humidity (county local table revision)",
+      "witness": "county-legacy"
+    },
+    {
+      "centre": "ecmf",
+      "subCentre": 10,
+      "tablesVersion": 6,
+      "localTablesVersion": 5,
+      "paramId": 500,
+      "units": "m^3 m^-3",
+      "physicalQuantity": "swvl1",
+      "canonicalUnits": "m^3 m^-3",
+      "cfName": "soil_moisture",
+      "cfVarName": "swvl1",
+      "mergeWith": [],
+      "description": "Volumetric soil moisture, layer 1",
+      "witness": "county-legacy"
+    },
+    {
+      "centre": "egrr",
+      "subCentre": 0,
+      "tablesVersion": 4,
+      "localTablesVersion": 5,
+      "paramId": 750,
+      "units": "1",
+      "physicalQuantity": "rh",
+      "canonicalUnits": "1",
+      "cfName": "relative_humidity",
+      "cfVarName": "rh",
+      "verifiedConversions": {"1": {"to": "1", "factor": 1.0}},
+      "mergeWith": ["rh"],
+      "description": "Relative humidity as a ratio",
+      "witness": "other-office"
+    }
+  ]
+}

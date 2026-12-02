@@ -5,6 +5,15 @@ Changelog for cfgrib
 unreleased
 ----------
 
+- Added provenance-aware parameter definition tables through the optional
+  ``parameter_table`` argument to ``open_file``, ``open_fieldset`` and the
+  xarray ``cfgrib`` backend.  Local ``paramId``/``shortName`` collisions are
+  resolved only by an approved ``(centre, subCentre, tablesVersion,
+  localTablesVersion, paramId)`` row; incomplete provenance is marked
+  ``pending_review`` instead of inheriting a same-named field.  Added
+  ``ParameterTable``, ``ParameterDefinition``, ``ParameterResolution`` and
+  ``open_file_groups``.
+
 - Setup and apply linters via pre-commit.
   See `#439 <https://github.com/ecmwf/cfgrib/pull/439>`_.
 

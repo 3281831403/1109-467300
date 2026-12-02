@@ -24,9 +24,16 @@ from .dataset import (
     compute_index_keys,
     open_fieldset,
     open_file,
+    open_file_groups,
     open_from_index,
 )
 from .messages import FieldsetIndex, FileStream, Message
+from .paramtable import (
+    ParameterDefinition,
+    ParameterResolution,
+    ParameterTable,
+    coerce_parameter_table,
+)
 
 # NOTE: xarray is not a hard dependency, but let's provide helpers if it is available.
 try:

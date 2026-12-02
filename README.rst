@@ -782,6 +782,56 @@ an hypercube with the high level API in a Python interpreter:
     262.92133
 
 
+Provenance-aware parameter definitions
+-------------------------------------
+
+GRIB local parameter tables are not globally unique: the same ``paramId`` and
+``shortName`` may mean different physical quantities at different centres or
+table revisions.  Pass an approved definition table to make the reader resolve a
+field by the complete provenance tuple
+``(centre, subCentre, tablesVersion, localTablesVersion, paramId)``:
+
+.. code-block:: python
+
+    >>> table = cfgrib.ParameterTable.from_json_file("definitions.json")
+    >>> ds = cfgrib.open_file("daily.grib", parameter_table=table)
+    >>> ds.variables["rh"].attributes["GRIB_sourceUnits"]
+    '%'
+
+A table is a mapping with a ``definitions`` list.  Each row declares the
+provenance key, the physical quantity, its canonical units, the units in the
+message, and which other approved definitions may be merged:
+
+.. code-block:: json
+
+    {
+      "centre": "ecmf",
+      "subCentre": 10,
+      "tablesVersion": 4,
+      "localTablesVersion": 5,
+      "paramId": 500,
+      "units": "%",
+      "physicalQuantity": "rh",
+      "canonicalUnits": "1",
+      "verifiedConversions": {"%": {"to": "1", "factor": 0.01}},
+      "mergeWith": ["rh"]
+    }
+
+Fields covered by the table are converted only when an explicit verified
+conversion exists.  A field whose declared provenance is incomplete, or whose
+provenance tuple has no approved row, is marked
+``GRIB_definitionStatus = "pending_review"`` and is never folded into a
+neighbouring same-named field.  A declared but unverified unit is marked
+``"problem"``.  Standard-table messages (``localTablesVersion == 0``) keep the
+historical *cfgrib* behaviour and are marked ``"legacy"``.
+
+Different approved definitions of the same physical quantity are stacked along a
+``definition`` dimension; each slice keeps its original ``GRIB_original*``
+provenance attributes.  Definitions that the table forbids merging instead
+produce separate variables.  ``cfgrib.open_file_groups()`` returns one dataset
+per centre/provenance group when a file mixes origins that cannot share global
+attributes.
+
 GRIB index file
 ---------------
 
