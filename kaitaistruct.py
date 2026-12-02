@@ -167,6 +167,53 @@ class SubIO(BufferedIOBase):
         return res
 
 
+class TerminatorSearchResult:
+    """Outcome of a sliding multi-byte terminator search.
+
+    Produced by `KaitaiStream.read_bytes_term_multi()` when called with
+    `sliding=True`. All positions are absolute positions within the stream
+    being read, so for a bounded substream created by `substream()`, they are
+    relative to the start of that subpage (which begins at position 0).
+
+    Attributes:
+        found: whether the full terminator was matched inside the stream.
+        term: the terminator bytes that were searched for.
+        match_pos: position of the terminator's first byte, or `None` when
+            `found` is false.
+        match_end_pos: position immediately after the terminator's last byte,
+            or `None` when `found` is false.
+        start_pos: position where the search started.
+        scanned_end_pos: position up to which data was examined; equal to
+            `match_end_pos` on a match, otherwise the end of the stream.
+    """
+
+    def __init__(  # noqa: PLR0913
+        self,
+        found,
+        term,
+        match_pos,
+        match_end_pos,
+        start_pos,
+        scanned_end_pos,
+    ):
+        self.found = found
+        self.term = term
+        self.match_pos = match_pos
+        self.match_end_pos = match_end_pos
+        self.start_pos = start_pos
+        self.scanned_end_pos = scanned_end_pos
+
+    def __repr__(self):
+        return (
+            "TerminatorSearchResult("
+            f"found={self.found!r}, term={self.term!r}, "
+            f"match_pos={self.match_pos!r}, "
+            f"match_end_pos={self.match_end_pos!r}, "
+            f"start_pos={self.start_pos!r}, "
+            f"scanned_end_pos={self.scanned_end_pos!r})"
+        )
+
+
 class KaitaiStream:
     def __init__(self, io):
         self._io = io
@@ -177,6 +224,11 @@ class KaitaiStream:
 
         self.write_back_handler = None
         self.child_streams = []
+
+        # Result of the most recent read_bytes_term_multi() call done with
+        # `sliding=True`; `None` until such a read happens (fixed-stride
+        # terminator reads leave this untouched on purpose).
+        self.last_terminator_result = None
 
         # The size() method calls tell() and seek(), which will fail when called
         # on a non-seekable stream. Non-seekable streams are supported for
@@ -520,7 +572,14 @@ class KaitaiStream:
 
             r += c
 
-    def read_bytes_term_multi(self, term, include_term, consume_term, eos_error):
+    def read_bytes_term_multi(
+        self, term, include_term, consume_term, eos_error, *, sliding=False
+    ):
+        if sliding:
+            return self._read_bytes_term_multi_sliding(
+                term, include_term, consume_term, eos_error
+            )
+
         self.align_to_byte()
         unit_size = len(term)
         r = bytearray()
@@ -541,6 +600,86 @@ class KaitaiStream:
                 return bytes(r)
 
             r += c
+
+    def _read_bytes_term_multi_sliding(
+        self, term, include_term, consume_term, eos_error
+    ):
+        """Find a multi-byte terminator at any byte position (sliding search).
+
+        Unlike the default fixed-stride comparison (which only recognizes the
+        terminator at multiples of its length), this scans every byte, so the
+        terminator may start at an unaligned position. The search is strictly
+        bounded by the current stream: in a bounded substream it never reads
+        past the subpage, even if the parent volume contains the terminator's
+        final byte just beyond it.
+        """
+        self.align_to_byte()
+        unit_size = len(term)
+        start_pos = self.pos()
+
+        # Knuth-Morris-Pratt prefix table. Feeding the stream one byte at a
+        # time (rather than reading in `unit_size` chunks) lets a match span
+        # arbitrarily sized read blocks and even the boundary of a substream.
+        prefix = KaitaiStream._kmp_prefix_table(term)
+
+        r = bytearray()
+        matched_len = 0
+        while True:
+            c = self._io.read(1)
+            if not c:
+                end_pos = self.pos()
+                self.last_terminator_result = TerminatorSearchResult(
+                    found=False,
+                    term=term,
+                    match_pos=None,
+                    match_end_pos=None,
+                    start_pos=start_pos,
+                    scanned_end_pos=end_pos,
+                )
+                if eos_error:
+                    raise NoTerminatorFoundError(term, end_pos - start_pos)
+
+                return bytes(r)
+
+            byte = c[0]
+            r += c
+            while matched_len > 0 and byte != term[matched_len]:
+                matched_len = prefix[matched_len - 1]
+            if byte == term[matched_len]:
+                matched_len += 1
+
+            if matched_len == unit_size:
+                match_end_pos = self.pos()
+                match_pos = match_end_pos - unit_size
+                self.last_terminator_result = TerminatorSearchResult(
+                    found=True,
+                    term=term,
+                    match_pos=match_pos,
+                    match_end_pos=match_end_pos,
+                    start_pos=start_pos,
+                    scanned_end_pos=match_end_pos,
+                )
+
+                if not include_term:
+                    del r[match_pos - start_pos :]
+                if not consume_term:
+                    self._io.seek(match_pos, SEEK_SET)
+                return bytes(r)
+
+    @staticmethod
+    def _kmp_prefix_table(term):
+        # prefix[i] is the length of the longest proper prefix of term[:i+1]
+        # that is also its suffix, allowing the matcher to backtrack without
+        # re-reading bytes (which matters across substream block boundaries).
+        prefix = [0] * len(term)
+        matched_len = 0
+        for i in range(1, len(term)):
+            while matched_len > 0 and term[i] != term[matched_len]:
+                matched_len = prefix[matched_len - 1]
+            if term[i] == term[matched_len]:
+                matched_len += 1
+                prefix[i] = matched_len
+        return prefix
 
     def ensure_fixed_contents(self, expected):
         """Check that the `expected` bytes follow in the stream.

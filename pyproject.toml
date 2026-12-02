@@ -53,6 +53,12 @@ extend-select = [
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
 
+[tool.ruff.lint.per-file-ignores]
+# The test suite is built on the standard-library unittest framework and has
+# no pytest dependency, so pytest-specific and implicit-namespace-package lints
+# do not apply there.
+"tests/*" = ["INP001", "PT"]
+
 [tool.ruff.format]
 # Like Black, use double quotes for strings.
 quote-style = "double"
