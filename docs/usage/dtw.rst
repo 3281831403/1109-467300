@@ -97,6 +97,51 @@ A number of options are foreseen to tune how the cost is computed:
    psi-relaxation (for cyclical sequences) [2].
 
 
+Lower bounds for screening
+""""""""""""""""""""""""""
+
+``dtw.lb_keogh`` returns a lower bound that can be used to discard candidates
+before computing the full DTW distance. Without psi relaxation it follows the
+original LB_Keogh computation (including the C variant when available):
+
+::
+
+    from dtaidistance import dtw
+    lb = dtw.lb_keogh(query, candidate, window=2)
+
+With psi relaxation the bound only uses the points that cannot be skipped by
+psi. Relaxed readings at the beginning or end therefore do not inflate the
+bound, and a candidate whose true relaxed distance is below a threshold is not
+discarded because of a skipped outlier:
+
+::
+
+    s1 = [99, 1, 2, 3]
+    s2 = [1, 2, 3]
+    dtw.distance(s1, s2, psi=(1, 0, 0, 0))          # 0.0
+    dtw.lb_keogh(s1, s2, window=3, psi=(1, 0, 0, 0))  # 0.0
+
+The first series may ignore its first point ("begin series 1"), while the end
+may not be skipped. The window used for the bound is the window over the
+remaining three points.
+
+Not every combination of settings can be bounded tightly. In that case the
+function returns zero (a safe but loose bound) instead of an invented number.
+Use :func:`dtw.lb_keogh_details` to see whether a bound was proven and why a
+setting fell back to the conservative path:
+
+::
+
+    result = dtw.lb_keogh_details(query, candidate, window=0, psi=1)
+    result.value        # 0.0
+    result.proven       # False
+    result.reason       # explains the unsupported setting
+
+Settings that currently fall back to the conservative path are ``window=0``,
+end psi relaxation of the second series beyond the compact last-row width,
+multivariate series, custom inner distances, and ``use_pruning`` combined
+with psi relaxation.
+
 DTW and keep all warping paths
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -827,6 +827,114 @@ def test_lb1(use_c):
         assert lb == pytest.approx(2.23606797749979)
 
 
+@numpyonly
+def test_lb_psi_first_begin_ignored():
+    """The outlier 99 is the ignored first point of the first series."""
+    with util_numpy.test_uses_numpy() as np:
+        s1 = np.array([99., 1, 2, 3])
+        s2 = np.array([1., 2, 3])
+        psi = (1, 0, 0, 0)
+        for window in [None, 1, 2, 3]:
+            lb = dtw.lb_keogh(s1, s2, window=window, psi=psi, use_c=False)
+            dist = dtw.distance(s1, s2, window=window, psi=psi, use_c=False)
+            assert dist == pytest.approx(0.0)
+            assert lb == pytest.approx(0.0)
+            # The bound is not derived from the (ignored) 99 envelope.
+            assert dtw.lb_keogh(s1, s2, window=window, psi=psi, use_c=False) < 98
+
+
+@numpyonly
+def test_lb_psi_interior_deviation_not_zero():
+    """A non-zero psi must not simply turn every lower bound into zero."""
+    with util_numpy.test_uses_numpy() as np:
+        s1 = np.array([1., 5, 1])
+        s2 = np.array([1., 1, 1])
+        psi = (1, 1, 1, 1)
+        lb = dtw.lb_keogh(s1, s2, window=3, psi=psi, use_c=False)
+        dist = dtw.distance(s1, s2, window=3, psi=psi, use_c=False)
+        assert lb == pytest.approx(4.0)
+        assert lb == pytest.approx(dist)
+        assert lb > 0
+
+
+@numpyonly
+def test_lb_psi_asymmetric_relaxation():
+    """Different begin/end psi counts per series still yield a valid bound."""
+    with util_numpy.test_uses_numpy() as np:
+        s1 = np.array([9., 1, 5, 3, 8])
+        s2 = np.array([7., 1, 2, 3, 6])
+        psi = (1, 1, 2, 0)
+        dist = dtw.distance(s1, s2, window=2, psi=psi, use_c=False)
+        lb = dtw.lb_keogh(s1, s2, window=2, psi=psi, use_c=False)
+        assert lb <= dist
+        assert lb > 0
+
+
+@numpyonly
+def test_lb_psi_unbalanced_series_with_penalty():
+    """Unbalanced series are compared with the actual window and step penalty."""
+    with util_numpy.test_uses_numpy() as np:
+        s1 = np.array([0., 1, 2, 3, 4, 5])
+        s2 = np.array([9., 0, 1, 2])
+        kwargs = dict(window=2, psi=(0, 0, 1, 1), penalty=0.5, use_c=False)
+        dist = dtw.distance(s1, s2, **kwargs)
+        lb = dtw.lb_keogh(s1, s2, **kwargs)
+        assert lb <= dist
+        assert lb == pytest.approx(3.8078865529319543)
+        assert dist == pytest.approx(3.840572873934304)
+
+
+@numpyonly
+def test_lb_psi_matches_threshold_recall():
+    """Screening with the psi bound keeps the same threshold recall as distance."""
+    with util_numpy.test_uses_numpy() as np:
+        rng = np.random.default_rng(7)
+        query = rng.normal(size=8)
+        candidates = []
+        for idx in range(60):
+            start = rng.integers(0, 4)
+            candidate = query.copy()
+            candidate[start] += rng.normal(scale=3.0)
+            candidate = candidate + rng.normal(scale=0.05, size=len(query))
+            candidates.append(candidate)
+        psi = (1, 0, 1, 0)
+        threshold = 0.5
+        dist_hits = []
+        lb_hits = []
+        for idx, candidate in enumerate(candidates):
+            dist = dtw.distance(query, candidate, window=2, psi=psi, use_c=False)
+            lb = dtw.lb_keogh(query, candidate, window=2, psi=psi, use_c=False)
+            if dist <= threshold:
+                dist_hits.append(idx)
+            if lb <= threshold and dist <= threshold:
+                lb_hits.append(idx)
+            assert lb <= dist
+        # The bound does not drop any candidate that distance would keep.
+        assert lb_hits == dist_hits
+
+
+@numpyonly
+def test_lb_psi_unsupported_settings_are_conservative():
+    with util_numpy.test_uses_numpy() as np:
+        a = np.array([1., 2, 1, 3])
+        b = np.array([3., 4, 3, 0])
+        result = lb_keogh(a, b, window=2, psi=1, use_c=False, return_details=True)
+        assert result.proven
+        assert result.value >= 0
+
+        result = lb_keogh(a, b, window=0, psi=1, use_c=False, return_details=True)
+        assert not result.proven
+        assert result.value == 0.0
+        assert "window=0" in result.reason
+
+        # Last-row width of the compact distance row is 4 - (4 - 1) = 1.
+        result = lb_keogh(a, b, window=1, psi=(0, 1, 0, 2), use_c=False,
+                          return_details=True)
+        assert not result.proven
+        assert result.value == 0.0
+        assert "last-row width" in result.reason
+
+
 if __name__ == "__main__":
     directory = Path(os.environ.get('TESTDIR', Path(__file__).parent))
     print("Saving files to {}".format(directory))

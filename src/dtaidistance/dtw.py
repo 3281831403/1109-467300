@@ -13,6 +13,9 @@ Dynamic Time Warping (DTW)
 import logging
 import array
 import math
+import numbers
+from dataclasses import dataclass
+from typing import Optional
 
 from . import ed
 from . import util
@@ -294,12 +297,64 @@ class DTWSettings:
         return r
 
 
-def lb_keogh(s1, s2, **kwargs):
-    """Lowerbound LB_KEOGH"""
-    s = DTWSettings(**kwargs)
-    if s.use_c:
-        return dtw_cc.lb_keogh(s1, s2, window=s.window, max_dist=s.max_dist,
-                               max_step=s.max_step, inner_dist=s.inner_dist)
+@dataclass(frozen=True)
+class LowerBoundResult:
+    """Result of a lower bound computation.
+
+    The :attr:`value` is always a safe lower bound for the DTW distance when
+    :attr:`proven` is true. When :attr:`proven` is false, no tight bound could
+    be derived for the requested settings and a conservative value (zero) is
+    returned instead. The :attr:`reason` explains why.
+    """
+    value: float
+    proven: bool
+    method: str
+    reason: Optional[str] = None
+
+    def __float__(self):
+        return self.value
+
+    @property
+    def lower_bound(self):
+        """Alias for :attr:`value`."""
+        return self.value
+
+    @property
+    def status(self):
+        return "proven" if self.proven else "conservative"
+
+
+def _psi_parts(psi):
+    """Normalise a psi setting to ``(1b, 1e, 2b, 2e)``.
+
+    Raises a ValueError for values that cannot be interpreted as four
+    non-negative integer counts.
+    """
+    if psi is None:
+        return 0, 0, 0, 0
+
+    def as_count(value):
+        if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+            raise ValueError(f"psi values should be integers, got {value!r}")
+        value = int(value)
+        if value < 0:
+            raise ValueError(f"psi values should be non-negative, got {value!r}")
+        return value
+
+    if isinstance(psi, numbers.Integral):
+        value = as_count(psi)
+        return value, value, value, value
+    if isinstance(psi, (tuple, list)):
+        if len(psi) == 1:
+            value = as_count(psi[0])
+            return value, value, value, value
+        if len(psi) == 4:
+            return tuple(as_count(value) for value in psi)
+    raise ValueError("psi should be an integer, a 1-tuple, or a 4-tuple")
+
+
+def _lb_keogh_no_psi(s, s1, s2):
+    """The existing LB_Keogh bound for queries without psi relaxation."""
     if s.window is None:
         s.window = max(len(s1), len(s2))
     idist_fn, result_fn, _ = innerdistance.inner_dist_fns(s.inner_dist, use_ndim=s.use_ndim)
@@ -320,6 +375,191 @@ def lb_keogh(s1, s2, **kwargs):
         else:
             pass
     return result_fn(t)
+
+
+def _lb_keogh_psi(s, s1, s2, psi):
+    """Lower bound that accounts for psi start/end relaxation and a band.
+
+    Only points that cannot be skipped by psi are used. Every such point (row
+    in the first series, column in the second series) must be visited by every
+    valid warping path. The cheapest allowed match for each such point is thus
+    a safe lower bound. The minimum possible number of non-diagonal steps is
+    added when a step penalty is configured.
+
+    This deliberately does not build an old-style envelope over the edge
+    values that psi can skip.
+    """
+    psi_1b, psi_1e, psi_2b, psi_2e = psi
+    r, c = len(s1), len(s2)
+    window = max(r, c) if s.window is None else s.window
+    idist_fn, result_fn, _ = innerdistance.inner_dist_fns(s.inner_dist, use_ndim=s.use_ndim)
+    max_step = s.adj_max_step
+
+    # If psi can skip every point of one series, the distance is zero.
+    if psi_1b + psi_1e >= r or psi_2b + psi_2e >= c:
+        return 0.0
+
+    row_min_diff = max(0, r - c) + window - 1
+    col_min_diff = max(0, c - r) + window - 1
+
+    def row_min(i):
+        imin = max(0, i - row_min_diff)
+        imax = min(c, i + max(0, c - r) + window)
+        if imin >= imax:
+            return inf
+        best = inf
+        for j in range(imin, imax):
+            cost = idist_fn(s1[i], s2[j])
+            if cost <= max_step and cost < best:
+                best = cost
+                if best == 0:
+                    break
+        return best
+
+    def col_min(j):
+        imin = max(0, j - col_min_diff)
+        imax = min(r, j + max(0, r - c) + window)
+        if imin >= imax:
+            return inf
+        best = inf
+        for i in range(imin, imax):
+            cost = idist_fn(s1[i], s2[j])
+            if cost <= max_step and cost < best:
+                best = cost
+                if best == 0:
+                    break
+        return best
+
+    row_total = 0
+    for i in range(psi_1b, r - psi_1e):
+        value = row_min(i)
+        if value == inf:
+            return inf
+        row_total += value
+
+    col_total = 0
+    for j in range(psi_2b, c - psi_2e):
+        value = col_min(j)
+        if value == inf:
+            return inf
+        col_total += value
+
+    total = max(row_total, col_total)
+
+    if s.adj_penalty != 0:
+        starts = [(i, 0) for i in range(0, min(psi_1b, r - 1) + 1)] + \
+                 [(0, j) for j in range(0, min(psi_2b, c - 1) + 1)]
+        ends = [(r, j) for j in range(max(0, c - psi_2e), c + 1)] + \
+               [(i, c) for i in range(max(0, r - psi_1e), r + 1)]
+        min_off_diagonal = min(abs((ei - si) - (ej - sj))
+                               for si, sj in starts for ei, ej in ends)
+        total += min_off_diagonal * s.adj_penalty
+
+    return result_fn(total)
+
+
+def lb_keogh_details(s1, s2, **kwargs):
+    """Compute a lower bound and explain which path was taken.
+
+    For queries without psi relaxation this follows the existing LB_Keogh
+    fast path. With psi relaxation a bound is returned that remains valid for
+    the relaxed DTW distance. Settings for which the current implementation
+    cannot prove a tight bound return ``value=0`` with ``proven=False`` and a
+    human-readable reason instead of an old-style edge envelope.
+
+    :param s1: First sequence
+    :param s2: Second sequence
+    :param kwargs: :class:`DTWSettings` arguments
+    :return: :class:`LowerBoundResult`
+    """
+    s = DTWSettings(**kwargs)
+
+    try:
+        psi = _psi_parts(s.psi)
+    except ValueError as exc:
+        return LowerBoundResult(0.0, False, "conservative", str(exc))
+    if s.window is not None and (isinstance(s.window, bool) or
+                                 not isinstance(s.window, numbers.Integral)):
+        return LowerBoundResult(
+            0.0, False, "conservative",
+            "window should be an integer or None")
+    if s.window is not None and s.window < 0:
+        return LowerBoundResult(
+            0.0, False, "conservative", "window should be non-negative")
+
+    if psi == (0, 0, 0, 0):
+        if s.window == 0:
+            return LowerBoundResult(
+                0.0, False, "conservative",
+                "window=0 has implementation-specific semantics; use window=None "
+                "for an unbounded window")
+        if s.use_c and dtw_cc is not None:
+            value = dtw_cc.lb_keogh(s1, s2, window=0 if s.window is None else s.window,
+                                    max_dist=s.max_dist, max_step=s.max_step,
+                                    inner_dist=s.inner_dist)
+        else:
+            if s.use_c:
+                logger.warning("C-library not available, using the Python version")
+            value = _lb_keogh_no_psi(s, s1, s2)
+        return LowerBoundResult(value, True, "keogh")
+
+    is_multivariate = s.use_ndim
+    if not is_multivariate and type(s1) is list and len(s1) > 0:
+        is_multivariate = isinstance(s1[0], (list, tuple))
+    if not is_multivariate and np is not None and isinstance(s1, np.ndarray):
+        is_multivariate = s1.ndim > 1
+    if is_multivariate:
+        return LowerBoundResult(
+            0.0, False, "conservative",
+            "the psi-aware lower bound is only implemented for univariate series")
+    if not isinstance(s.inner_dist, (str, numbers.Integral)):
+        return LowerBoundResult(
+            0.0, False, "conservative",
+            "the psi-aware lower bound is only implemented for the built-in "
+            "inner distances")
+    if s.window == 0:
+        return LowerBoundResult(
+            0.0, False, "conservative",
+            "window=0 has implementation-specific semantics; use window=None "
+            "for an unbounded window")
+    if psi[1] != 0 or psi[3] != 0:
+        r, c = len(s1), len(s2)
+        window = max(r, c) if s.window is None else s.window
+        # The end relaxation reads within the compact last row of the
+        # distance implementation. Beyond that row width the requested
+        # settings are not proven against the computed distance.
+        last_row_width = c - max(0, min(r, c) - window)
+        if psi[3] > last_row_width:
+            return LowerBoundResult(
+                0.0, False, "conservative",
+                "end psi relaxation of the second series exceeds the compact "
+                "last-row width; use window=None for an unbounded window")
+    if s.use_pruning:
+        return LowerBoundResult(
+            0.0, False, "conservative",
+            "use_pruning derives its threshold from the Euclidean distance and is "
+            "not proven in combination with psi relaxation")
+
+    value = _lb_keogh_psi(s, s1, s2, psi)
+    return LowerBoundResult(value, True, "psi-core", None)
+
+
+def lb_keogh(s1, s2, **kwargs):
+    """Lower bound for the DTW distance.
+
+    Without psi relaxation this is the original LB_Keogh implementation and
+    keeps using the fast C variant when requested (and available). With psi
+    relaxation the bound only sums costs of points that cannot be skipped by
+    psi, so relaxed beginnings/endings do not inflate the bound.
+
+    Use :func:`lb_keogh_details` to obtain the reason when a setting cannot
+    be handled by the tight psi-aware bound.
+    """
+    return_details = kwargs.pop("return_details", False)
+    result = lb_keogh_details(s1, s2, **kwargs)
+    if return_details:
+        return result
+    return result.value
 
 
 def ub_euclidean(s1, s2, inner_dist=innerdistance.default, use_ndim=False):
