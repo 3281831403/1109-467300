@@ -1,0 +1,180 @@
+{
+  "base_image_warnings": [
+    "CompoundFileDirSizeWarning: length (512) of stream at sector 1 exceeds max (192)"
+  ],
+  "firmware_image_warnings": [
+    "CompoundFileDirSizeWarning: length (7680) of stream at sector 3 exceeds bounds (4608-5120)",
+    "CompoundFileDirSizeWarning: length (512) of stream at sector 1 exceeds max (192)"
+  ],
+  "firmware_variant": {
+    "directory_size_overwritten_with": 7680,
+    "expected_normal_reader_fallback": 5120,
+    "file": "acceptance_sample_firmware.cfb",
+    "meaning": "volume capacity written into the stream length cell",
+    "patched_stream": "BigStream"
+  },
+  "reader_port_cross_check": {
+    "big_normal_fallback_firmware": 5120,
+    "mini_port_allocation_unit": 64,
+    "normal_port_allocation_unit": 512,
+    "small_mini_fallback": 192
+  },
+  "sample": "acceptance_sample.cfb",
+  "streams": [
+    {
+      "kind": "normal",
+      "lengths": {
+        "chain_capacity": {
+          "basis": "FAT_CHAIN",
+          "value": 5120
+        },
+        "directory_size": {
+          "basis": "DIRECTORY",
+          "value": 5000
+        },
+        "reader_effective_length": {
+          "allocation_unit": 512,
+          "basis": "READER_FALLBACK",
+          "value": 5000
+        },
+        "receipt_a_legacy_length": {
+          "allocation_unit": 512,
+          "basis": "RECEIPT_A",
+          "value": 4608
+        },
+        "receipt_b_body_length": {
+          "basis": "RECEIPT_B",
+          "value": 4450
+        }
+      },
+      "receipt_b_platter_match": true,
+      "stream": "BigStream",
+      "tail": {
+        "logical_occurrences": [
+          4446,
+          4604
+        ],
+        "marker_hex": "5aa31c7e",
+        "physical_locations": [
+          {
+            "chain_index": 8,
+            "file_offset": 6494,
+            "logical_offset": 4446,
+            "sector_id": 11,
+            "sector_offset": 350
+          },
+          {
+            "chain_index": 8,
+            "file_offset": 6652,
+            "logical_offset": 4604,
+            "sector_id": 11,
+            "sector_offset": 508
+          }
+        ],
+        "tail_only_candidate_ends": [
+          {
+            "basis": "PLATTER_TAIL",
+            "candidate_end": 4450,
+            "location": {
+              "chain_index": 8,
+              "file_offset": 6494,
+              "logical_offset": 4446,
+              "sector_id": 11,
+              "sector_offset": 350
+            }
+          },
+          {
+            "basis": "PLATTER_TAIL",
+            "candidate_end": 4608,
+            "location": {
+              "chain_index": 8,
+              "file_offset": 6652,
+              "logical_offset": 4604,
+              "sector_id": 11,
+              "sector_offset": 508
+            }
+          }
+        ]
+      },
+      "verdict": {
+        "tail_only": {
+          "candidate_ends": [
+            4450,
+            4608
+          ],
+          "decision": "AMBIGUOUS_HOLD",
+          "note": "no body length supplied; directory is not rewritten"
+        },
+        "with_receipt_b": {
+          "note": "legacy tail segment is readable for review but is not stamped",
+          "release_basis": "RECEIPT_B + PLATTER_TAIL",
+          "release_cut": 4450,
+          "review_only_ranges": [
+            [
+              4450,
+              4608
+            ],
+            [
+              4608,
+              5000
+            ]
+          ],
+          "stamped_range": [
+            0,
+            4450
+          ]
+        }
+      }
+    },
+    {
+      "kind": "mini",
+      "lengths": {
+        "chain_capacity": {
+          "basis": "MINIFAT_CHAIN",
+          "value": 192
+        },
+        "directory_size": {
+          "basis": "DIRECTORY",
+          "value": 512
+        },
+        "reader_effective_length": {
+          "allocation_unit": 64,
+          "basis": "READER_FALLBACK",
+          "value": 192
+        }
+      },
+      "stream": "SmallStream",
+      "tail": {
+        "logical_occurrences": [
+          96,
+          150
+        ],
+        "marker_hex": "3d8b07c4",
+        "physical_locations": [
+          {
+            "backing_normal_sector": 2,
+            "file_offset": 1696,
+            "logical_offset": 96,
+            "mini_chain_index": 1,
+            "mini_sector_id": 2,
+            "root_container_logical_offset": 160
+          },
+          {
+            "backing_normal_sector": 2,
+            "file_offset": 1750,
+            "logical_offset": 150,
+            "mini_chain_index": 2,
+            "mini_sector_id": 3,
+            "root_container_logical_offset": 214
+          }
+        ]
+      },
+      "verdict": {
+        "decision": "HOLD_REVIEW",
+        "directory_rewritten": false,
+        "note": "mini port clamps to its own 64-byte allocation unit; a normal port would clamp on 512-byte units",
+        "reason": "directory length is overstated and there is no compatible body-length receipt"
+      }
+    }
+  ]
+}

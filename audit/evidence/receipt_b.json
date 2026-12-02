@@ -1,0 +1,18 @@
+{
+  "basis": "delivery_manifest",
+  "body_length": 4450,
+  "note": "tail marker is known to repeat inside the chain slack",
+  "receipt": "B",
+  "start_sector": 3,
+  "stream": "BigStream",
+  "tail_location": {
+    "chain_index": 8,
+    "file_offset": 6494,
+    "logical_offset": 4446,
+    "sector_id": 11,
+    "sector_offset": 350
+  },
+  "tail_logical_end": 4450,
+  "tail_logical_offset": 4446,
+  "tail_marker_hex": "5aa31c7e"
+}

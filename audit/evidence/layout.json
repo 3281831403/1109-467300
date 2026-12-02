@@ -1,0 +1,79 @@
+{
+  "directory_sector": 1,
+  "fat_sector": 0,
+  "file": "acceptance_sample.cfb",
+  "file_size": 7680,
+  "firmware_variant": {
+    "directory_size_overwritten_with": 7680,
+    "expected_normal_reader_fallback": 5120,
+    "file": "acceptance_sample_firmware.cfb",
+    "meaning": "volume capacity written into the stream length cell",
+    "patched_stream": "BigStream"
+  },
+  "header_size": 512,
+  "mini_sector_size": 64,
+  "minifat_sector": 13,
+  "normal_sector_size": 512,
+  "root_container_sector": 2,
+  "streams": {
+    "BigStream": {
+      "authentic_body_length": 4450,
+      "authentic_tail_location": {
+        "chain_index": 8,
+        "file_offset": 6494,
+        "logical_offset": 4446,
+        "sector_id": 11,
+        "sector_offset": 350
+      },
+      "chain_bounds_max": 5120,
+      "chain_bounds_min": 4608,
+      "chain_capacity": 5120,
+      "directory_size": 5000,
+      "fat_chain": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "kind": "normal",
+      "legacy_reader_length": 4608,
+      "start_sector": 3,
+      "tail_marker_hex": "5aa31c7e",
+      "tail_occurrences": [
+        4446,
+        4604
+      ],
+      "tail_only_candidate_ends": [
+        4450,
+        4608
+      ]
+    },
+    "SmallStream": {
+      "authentic_body_length": 100,
+      "chain_capacity": 192,
+      "directory_size": 512,
+      "kind": "mini",
+      "minifat_chain": [
+        1,
+        2,
+        3
+      ],
+      "start_mini_sector": 1,
+      "tail_marker_hex": "3d8b07c4",
+      "tail_occurrences": [
+        96,
+        150
+      ],
+      "tail_only_candidate_ends": [
+        100,
+        154
+      ]
+    }
+  }
+}

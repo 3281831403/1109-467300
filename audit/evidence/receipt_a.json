@@ -1,0 +1,10 @@
+{
+  "allocation_unit": 512,
+  "basis": "legacy_reader",
+  "length_unit": "byte",
+  "note": "length the old read port returned; no body tail recorded",
+  "receipt": "A",
+  "reported_length": 4608,
+  "start_sector": 3,
+  "stream": "BigStream"
+}
