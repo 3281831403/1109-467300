@@ -1,0 +1,88 @@
+#!/usr/bin/env python
+
+import argparse
+import sys
+
+import fitparse
+from fitparse.antimeridian import (
+    DEFAULT_MAX_GAP_S, analyze_fit, write_csv,
+)
+
+
+def parse_args(args=None):
+    parser = argparse.ArgumentParser(
+        description='Build an anti-meridian crossing table from a .FIT file '
+                    'using original record semicircle positions.',
+        epilog='python-fitparse version %s' % fitparse.__version__,
+    )
+    parser.add_argument(
+        'infile', metavar='FITFILE',
+        help='Input .FIT file',
+    )
+    parser.add_argument(
+        '-r', '--rows-output', default='-',
+        help='Original-position table output path (defaults to stdout)',
+    )
+    parser.add_argument(
+        '-e', '--events-output',
+        help='Optional separate output path for crossing/contact/review events',
+    )
+    parser.add_argument(
+        '--max-gap-seconds', type=float, default=DEFAULT_MAX_GAP_S,
+        help='Timestamp gap that breaks a continuous segment (default: %(default)s)',
+    )
+    parser.add_argument(
+        '--ignore-crc', action='store_true',
+        help="Ignore CRC errors from devices that write invalid CRCs",
+    )
+    return parser.parse_args(args)
+
+
+def main(args=None):
+    options = parse_args(args)
+    report = analyze_fit(
+        options.infile,
+        max_gap_s=options.max_gap_seconds,
+        check_crc=not options.ignore_crc,
+    )
+
+    if options.rows_output == '-':
+        row_fileobj = sys.stdout
+        close_rows = False
+    else:
+        row_fileobj = open(options.rows_output, 'w', encoding='utf-8', newline='')
+        close_rows = True
+
+    event_fileobj = None
+    close_events = False
+    if options.events_output:
+        event_fileobj = open(options.events_output, 'w', encoding='utf-8', newline='')
+        close_events = True
+
+    try:
+        write_csv(report, row_fileobj, event_fileobj)
+    finally:
+        if close_rows:
+            row_fileobj.close()
+        if close_events:
+            event_fileobj.close()
+
+    print(
+        "segments={segments} rows={rows} unknown={unknown} "
+        "crossings={crossings} contacts={contacts} review={review}".format(
+            segments=len(report.segments),
+            rows=len(report.rows),
+            unknown=len(report.unknown_record_indexes),
+            crossings=len(report.crossings),
+            contacts=len(report.contacts),
+            review=len(report.reviews),
+        ),
+        file=sys.stderr,
+    )
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except BrokenPipeError:
+        pass

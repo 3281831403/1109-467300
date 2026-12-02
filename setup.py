@@ -18,6 +18,6 @@ setup(
     url='https://www.github.com/dtcooper/python-fitparse',
     license=open('LICENSE').read(),
     packages=['fitparse'],
-    scripts=['scripts/fitdump'],  # Don't include generate_profile.py
+    scripts=['scripts/fitdump', 'scripts/antimeridian_report'],  # Don't include generate_profile.py
     install_requires=requires,
 )

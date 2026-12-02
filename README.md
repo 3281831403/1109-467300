@@ -83,6 +83,47 @@ optional arguments:
 See the documentation for more: http://dtcooper.github.io/python-fitparse
 
 
+Anti-meridian crossing audits
+-----------------------------
+Vehicle inspection devices store longitude as signed 32-bit semicircles in the
+`position_long` field; the 180th meridian is encoded as `-2**31` and may show
+up as either `+180` or `-180` degrees in older export tables. A display sign
+change is therefore not evidence of a crossing. The `fitparse.antimeridian`
+module decides crossings purely on the original semicircle values:
+
+```python
+from fitparse.antimeridian import analyze_fit
+
+report = analyze_fit("inspection.fit")
+for event in report.events:
+    print(event.kind, event)               # crossing / contact / review
+print(report.row(7).position_long_raw)     # original semicircle of a record
+```
+
+Rules implemented:
+- Only continuous segments are audited. Missing latitude/longitude and
+  timestamp gaps break segments; unknown records stay in the table and no
+  positions are interpolated.
+- The shortest signed turn between adjacent records (less than half a circle)
+  determines the crossing and its direction.
+- Points recorded exactly on the meridian count as one crossing only when the
+  path ends on the opposite side; walking the meridian and returning to the
+  same side is registered as a `contact`, not a crossing.
+- An exact half-circle turn between antipodal longitudes with no navigation
+  evidence is emitted as `review` instead of a crossing.
+- Display degrees use the same formula as `StandardUnitsDataProcessor`
+  (`raw * 180 / 2**31`), so raw values and conventional library degrees line
+  up row by row.
+
+A command line table builder is provided:
+```
+python scripts/antimeridian_report inspection.fit -r rows.csv -e events.csv
+```
+`rows.csv` contains one row per original `record` message (raw semicircles and
+display degrees, including unknown rows); `events.csv` lists crossings,
+contacts and review items with the record indexes that decide each direction.
+
+
 Major Changes From Original Version
 -----------------------------------
 
