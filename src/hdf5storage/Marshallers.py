@@ -63,6 +63,31 @@ else:
     from typing import Callable, Sequence
 
 
+#: HDF5 Attribute holding the discernible on-disk format version.
+#:
+#: It complements ``Python.Type``: several format versions may share the
+#: same Python type string while storing different fields.
+FORMAT_VERSION_ATTRIBUTE: str = "Python.FormatVersion"
+
+#: Read mode for accurate reading with full acceptance checks.
+READ_MODE_EXACT: str = "exact"
+
+#: Read mode for browse-only, approximate reading that never verifies.
+READ_MODE_BROWSE: str = "browse"
+
+#: Verification state for variables that passed the acceptance checks.
+STATE_VERIFIED: str = "verified"
+
+#: Verification state for variables that could not be accepted.
+STATE_UNVERIFIED: str = "unverified"
+
+#: Name of the accurate marshaller read method.
+METHOD_READ: str = "read"
+
+#: Name of the approximate marshaller read method.
+METHOD_READ_APPROXIMATE: str = "read_approximate"
+
+
 class TypeMarshaller:
     """Base class for marshallers of Python types.
 
@@ -156,6 +181,11 @@ class TypeMarshaller:
         Type strings of readable types.
     matlab_classes : tuple of str
         Readable MATLAB classes.
+    format_version_readers : dict of str to str
+        Format versions (values of :data:`FORMAT_VERSION_ATTRIBUTE`)
+        this marshaller is approved to read, mapped to the read mode
+        (:data:`READ_MODE_EXACT` or :data:`READ_MODE_BROWSE`). An empty
+        ``dict`` means no versioned format is declared.
     type_to_typestring: dict
         Lookup using the types in ``types`` as keys and the matching
         entries in ``python_type_strings`` as values. Set using
@@ -250,6 +280,23 @@ class TypeMarshaller:
         #: ``tuple`` of the MATLAB class ``str`` that the marshaller can
         #: read into Python objects. Default value is ``[]``.
         self.matlab_classes: Tuple[str, ...] = ()
+
+        #: Format versions this marshaller is approved to read and the
+        #: read mode each version is approved for.
+        #:
+        #: dict of str to str
+        #:
+        #: Maps the format version stored in the
+        #: :data:`FORMAT_VERSION_ATTRIBUTE` HDF5 Attribute to the highest
+        #: read mode the marshaller is approved for on that version,
+        #: either :data:`READ_MODE_EXACT` or :data:`READ_MODE_BROWSE`.
+        #: An exact approval also covers browse-only reads. The default
+        #: is an empty ``dict``, meaning no versioned format is declared
+        #: and the marshaller is only selected through the original,
+        #: priority based read path.
+        #:
+        #: .. versionadded:: 0.2
+        self.format_version_readers: Dict[str, str] = {}
 
         #: Type to typestring lookup.
         #:

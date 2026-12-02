@@ -155,6 +155,8 @@ class Options:
         See Attributes.
     uncompressed_fletcher32_filter : bool, optional
         See Attributes.
+    browse_only_reads : bool, optional
+        See Attributes.
     marshaller_collection : MarshallerCollection, optional
         See Attributes.
     **keywords :
@@ -187,6 +189,9 @@ class Options:
     shuffle_filter : bool
     compressed_fletcher32_filter : bool
     uncompressed_fletcher32_filter : bool
+    browse_only_reads : bool
+        When ``True``, reads are browse-only: approximate readers may be
+        used, but read results are never accepted as verified.
     marshaller_collection : MarshallerCollection
         Collection of marshallers to disk.
 
@@ -218,6 +223,7 @@ class Options:
         shuffle_filter: bool = True,
         compressed_fletcher32_filter: bool = True,
         uncompressed_fletcher32_filter: bool = False,
+        browse_only_reads: bool = False,
         marshaller_collection: Optional["MarshallerCollection"] = None,
         **keywords: Any,
     ) -> None:
@@ -246,6 +252,7 @@ class Options:
         self._shuffle_filter: bool = True
         self._compressed_fletcher32_filter: bool = True
         self._uncompressed_fletcher32_filter: bool = False
+        self._browse_only_reads: bool = False
         self._matlab_compatible: bool = True
 
         # Apply all the given options using the setters, making sure to
@@ -275,6 +282,7 @@ class Options:
         self.shuffle_filter = shuffle_filter
         self.compressed_fletcher32_filter = compressed_fletcher32_filter
         self.uncompressed_fletcher32_filter = uncompressed_fletcher32_filter
+        self.browse_only_reads = browse_only_reads
         self.matlab_compatible = matlab_compatible
 
         # Use the given marshaller collection if it was
@@ -1004,6 +1012,33 @@ class Options:
         if isinstance(value, bool):
             self._uncompressed_fletcher32_filter = value
 
+    @property
+    def browse_only_reads(self: "Options") -> bool:
+        """Whether reads are restricted to browse-only access.
+
+        bool
+
+        If ``False`` (default), accurate readers are used and variables
+        passing their acceptance checks are marked as verified. If
+        ``True``, only browsing is done: approximate readers
+        (``TypeMarshaller.read_approximate``) may be used and the results
+        are never accepted as verified, even when an accurate reader is
+        available.
+
+        See Also
+        --------
+        hdf5storage.verification.verify_read
+
+        """
+        return self._browse_only_reads
+
+    @browse_only_reads.setter
+    def browse_only_reads(self: "Options", value: bool) -> None:
+        # Check that it is a bool, and then set it. This option does not
+        # affect MATLAB compatibility.
+        if isinstance(value, bool):
+            self._browse_only_reads = value
+
 
 class MarshallerCollection:
     """Represents, maintains, and retreives a set of marshallers.
@@ -1514,6 +1549,116 @@ class MarshallerCollection:
             self._imported_required_modules[index] = success
             return m, success
         return None, False
+
+    def query_versioned_marshaller(
+        self: "MarshallerCollection",
+        type_string: str,
+        format_version: str,
+        read_mode: str,
+    ) -> Tuple[Optional[Marshallers.TypeMarshaller], bool, str]:
+        """Gets an approved marshaller for a type string and format version.
+
+        Unlike :meth:`get_marshaller_for_type_string`, every marshaller
+        in the collection that lists `type_string` in its
+        ``python_type_strings`` is considered, not just the first one in
+        priority order. A marshaller is only eligible when its
+        ``format_version_readers`` explicitly declares `format_version`
+        with a read mode covering `read_mode`:
+        :data:`~hdf5storage.Marshallers.READ_MODE_EXACT` approvals cover
+        both exact and browse reads, while
+        :data:`~hdf5storage.Marshallers.READ_MODE_BROWSE` approvals only
+        cover browse reads.
+
+        When several marshallers are eligible for a browse read, those
+        declaring the browse read mode are preferred over those only
+        approved for exact reads; collection priority breaks ties within
+        each group. Exact reads only consider exact-approved
+        marshallers, again in collection priority order.
+
+        Parameters
+        ----------
+        type_string : str
+            Type string stored in the ``Python.Type`` Attribute.
+        format_version : str
+            Format version stored in the
+            :data:`~hdf5storage.Marshallers.FORMAT_VERSION_ATTRIBUTE`
+            Attribute.
+        read_mode : str
+            The requested read mode, either
+            :data:`~hdf5storage.Marshallers.READ_MODE_EXACT` or
+            :data:`~hdf5storage.Marshallers.READ_MODE_BROWSE`.
+
+        Returns
+        -------
+        marshaller : marshaller or None
+            The highest priority eligible marshaller, or ``None`` if no
+            marshaller declares an approved reader for the type string,
+            format version, and read mode combination.
+        has_required_modules : bool
+            Whether the required modules for reading with the returned
+            marshaller are present. ``False`` when no marshaller was
+            found.
+        declared_mode : str
+            The read mode the returned marshaller declares for
+            `format_version`. Equals `read_mode` when no marshaller was
+            found.
+
+        Raises
+        ------
+        ValueError
+            If `read_mode` is not a valid read mode.
+
+        See Also
+        --------
+        hdf5storage.Marshallers.TypeMarshaller.format_version_readers
+        hdf5storage.verification.verify_read
+
+        """
+        if read_mode not in (
+            Marshallers.READ_MODE_EXACT,
+            Marshallers.READ_MODE_BROWSE,
+        ):
+            raise ValueError("read_mode must be 'exact' or 'browse'.")
+
+        browse_candidates: List[Tuple[int, str]] = []
+        exact_candidates: List[Tuple[int, str]] = []
+        for index, m in enumerate(self._marshallers):
+            if (
+                type_string in m.python_type_strings
+                and format_version in m.format_version_readers
+            ):
+                declared = m.format_version_readers[format_version]
+                if read_mode == Marshallers.READ_MODE_EXACT:
+                    if declared == Marshallers.READ_MODE_EXACT:
+                        exact_candidates.append((index, declared))
+                elif declared == Marshallers.READ_MODE_BROWSE:
+                    browse_candidates.append((index, declared))
+                elif declared == Marshallers.READ_MODE_EXACT:
+                    exact_candidates.append((index, declared))
+
+        # Browse reads prefer the least-privileged (browse-only) port;
+        # exact reads can only use exact-approved marshallers. The
+        # collection order already reflects the configured priority, so
+        # the first candidate in each group has highest priority.
+        if read_mode == Marshallers.READ_MODE_BROWSE:
+            candidates = browse_candidates + exact_candidates
+        else:
+            candidates = exact_candidates
+
+        if len(candidates) == 0:
+            return None, False, read_mode
+
+        index, declared_mode = candidates[0]
+        m = self._marshallers[index]
+        if self._imported_required_modules[index]:
+            has_modules = True
+        elif not self._has_required_modules[index]:
+            has_modules = False
+        else:
+            has_modules = self._import_marshaller_modules(m)
+            self._has_required_modules[index] = has_modules
+            self._imported_required_modules[index] = has_modules
+        return m, has_modules, declared_mode
 
 
 class File(collections.abc.MutableMapping):
