@@ -54,3 +54,33 @@ IterQueryResult
 .. autoclass:: clickhouse_driver.result.IterQueryResult
    :members:
    :inherited-members:
+
+
+.. _offline-archive-api:
+
+Offline archives
+----------------
+
+.. autoclass:: clickhouse_driver.offline.OfflineArchiveReader
+   :members:
+   :inherited-members:
+
+.. autoclass:: clickhouse_driver.offline.OfflineQueryResult
+   :members:
+   :inherited-members:
+
+.. autoclass:: clickhouse_driver.offline.OfflineNodeResult
+   :members:
+   :inherited-members:
+
+.. autoclass:: clickhouse_driver.offline.OfflineRecord
+   :members:
+   :inherited-members:
+
+.. autoclass:: clickhouse_driver.offline.OuterIndex
+   :members:
+   :inherited-members:
+
+.. autoclass:: clickhouse_driver.offline.OuterPacket
+   :members:
+   :inherited-members:

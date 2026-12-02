@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- Opt-in offline native-packet archive reader (`clickhouse_driver.offline`). A separately saved, independently verifiable outer index supplies each packet's query id, node, absolute start and length; packets are decoded within their verified range, so a corrupt inner packet is reported and skipped at the next trusted start without guessing packet boundaries from raw bytes. Per-node `DATA`, `TOTALS`, `EXTREMES`, progress and `END_OF_STREAM` state stay queryable through `OfflineArchiveReader`.
+
 ## [0.2.11] - 2026-07-17
 ### Added
 - PyArrow support. Install with `pip install clickhouse-driver[arrow]`. Solves issue [#375](https://github.com/mymarilyn/clickhouse-driver/issues/375).

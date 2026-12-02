@@ -742,3 +742,59 @@ You can also specify custom keepalive settings with tuple
         For Mac OS only the second parameter ``interval_sec`` can be changed
         for socket. ``idle_time_sec``, ``probes`` are not used, but should be
         specified for uniformity.
+
+
+.. _offline-archive:
+
+Offline native-packet archives
+------------------------------
+
+A capture station can store several native server responses in one flat
+binary archive. Packet boundaries are not guessed from the bytes: a
+separately saved outer index records the query id, originating node,
+absolute start offset and length of every original packet. The index is
+checked independently against the archive before any offset is trusted.
+
+The offline reader is an opt-in side path. The regular client keeps using
+its connection-driven results unless an archive is explicitly opened.
+
+    .. code-block:: python
+
+        >>> from clickhouse_driver.offline import OfflineArchiveReader
+        >>> reader = OfflineArchiveReader.open(
+        ...     'capture.bin', 'capture.bin.index.json'
+        ... )
+        >>> result = reader.read_query('query-id')
+        >>> result.is_complete
+        True
+        >>> result.node('node-a').data_rows
+        [(1,), (2,), (3,)]
+        >>> result.node('node-a').totals_rows
+        [(3,)]
+        >>> result.node('node-b').extremes_rows
+        [(1,), (3,)]
+
+``DATA``, ``TOTALS`` and ``EXTREMES`` rows stay separated by node even when
+their contents are identical, and empty ``DATA`` blocks produce no rows.
+Progress is accumulated per node and is observable before business columns
+arrive:
+
+    .. code-block:: python
+
+        >>> for record in reader.stream('query-id'):
+        ...     partial = reader.query('query-id')
+        ...     if record.kind == 'progress':
+        ...         print(partial.node(record.node).progress.rows)
+
+Each packet is decoded from a reader bounded to its own verified
+``[start, start + length)`` range. If an inner packet is corrupt the failure
+is recorded on that node and decoding resumes at the next trusted outer
+start; raw bytes of the corrupt packet are never used to locate another
+packet. A node missing its ``END_OF_STREAM`` terminator, or carrying a
+corrupt packet, is reported as incomplete and the whole query is never
+marked complete:
+
+    .. code-block:: python
+
+        >>> result.issues()
+        ["node 'node-b': corrupt packet at offset 160: Unexpected EOF ..."]

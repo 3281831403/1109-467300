@@ -451,3 +451,7 @@ class PartiallyConsumedQueryError(Error):
 
     def __str__(self):
         return 'Simultaneous queries on single connection detected'
+
+
+class OfflineArchiveError(Error):
+    code = -1
