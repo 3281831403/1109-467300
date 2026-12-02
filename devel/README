@@ -24,6 +24,25 @@ patch.py
     Pure Python implementation of the BSDIFF4 patch-application loop.
 
 
+inplace.py
+    Bounded-scratch in-place patch application for equal-length source and
+    destination volumes.  Expands control tuples into byte-sized orders,
+    builds the read/write dependency graph, and schedules tree edges with
+    no scratch and each dependency cycle with exactly one scratch byte.
+    Plans are produced in a dry run before any write, infeasible budgets
+    fail up front, and the ledger traces every source read back to its
+    control tuple.
+
+
+inplace_demo.py
+    Walk-through of the four-byte swap work order: the explicit-backjump
+    patch (zero-scratch swap fails, one scratch byte rotates two disjoint
+    cycles), out-of-range diffs with native zero contribution, an extra
+    segment overwriting a still-needed old byte (including when the bytes
+    coincide), and cross-checks against bsdiff4.core.patch, devel/patch.py
+    and the on-disk bspatch4 entry point.
+
+
 shuffle.py
     Demonstration of BSDIFF’s handling of moved data.
 
