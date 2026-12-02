@@ -73,3 +73,40 @@ can use all the HyperLogLog functions in HyperLogLog++.
     hpp = HyperLogLogPlusPlus()
     # Everything else is the same as HyperLogLog
 
+Auditing archived register snapshots
+=====================================
+
+Old partitions sometimes survive as nothing but an imported register array.
+Because importing a register array intentionally trusts its contents, the
+:mod:`datasketch.hyperloglog_audit` module provides a separate, read-only
+verification entry point that never mutates the registers and never converts
+them into a different estimator.
+
+A snapshot may carry the mode declaration recovered next to the archive
+(``HLLMode.HLL32`` for the 32-bit HyperLogLog or ``HLLMode.HLL64`` for
+HyperLogLog++). Every register is first checked against the ranks reachable
+in that mode. A register outside the reachable range is reported as corrupt
+(or as unverified when no mode is declared); the data is never silently
+reinterpreted under another estimator.
+
+For snapshots whose registers are all reachable, the raw harmonic-mean
+estimate is classified against the intervals the existing estimator defines:
+``normal``, ``near_boundary``, or ``saturated`` for 32-bit snapshots driven
+past the hash-space boundary. A comparable value is only returned when the
+raw estimate lies inside an interval the existing algorithm actually serves,
+and it is computed by the unmodified estimator on a defensive copy. The
+report also carries the first bad position and a linear-counting lower bound
+derived solely from the observed zero registers.
+
+.. code:: python
+
+    import numpy as np
+    from datasketch.hyperloglog_audit import HLLMode, audit_register, audit_snapshots
+
+    audit = audit_register(np.array(reg, dtype=np.int16), mode=HLLMode.HLL32)
+    print(audit.status, audit.usable_estimate, audit.observed_lower_bound)
+
+    # Batch read: bare arrays fall back to default_mode, or stay unverified.
+    report = audit_snapshots([(reg_a, HLLMode.HLL32), reg_b], default_mode=None)
+    print(report.usable_estimates, report.first_bad_location, report.observed_lower_bounds)
+
