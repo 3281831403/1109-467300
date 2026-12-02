@@ -95,7 +95,7 @@ class DevFieldDefinition(RecordBase):
 
 
 class DataMessage(RecordBase):
-    __slots__ = ('header', 'def_mesg', 'fields')
+    __slots__ = ('header', 'def_mesg', 'fields', 'receipt')
     type = 'data'
 
     def get(self, field_name, as_dict=False):
@@ -103,6 +103,47 @@ class DataMessage(RecordBase):
         for field_data in self.fields:
             if field_data.is_named(field_name):
                 return field_data.as_dict() if as_dict else field_data
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if getattr(self, 'receipt', None) is None:
+            self.receipt = None
+
+    def get_receipt(self, field_name=None):
+        """Return the processing receipt for a field, or for this message."""
+        if self.receipt is None:
+            return None
+        if field_name is None:
+            return self.receipt
+        return self.receipt.get(field_name)
+
+    def get_field_receipt(self, field_name):
+        return self.get_receipt(field_name)
+
+    def get_message_receipt(self):
+        return self.receipt
+
+    @property
+    def processing_receipt(self):
+        return self.receipt
+
+    @property
+    def receipts(self):
+        if self.receipt is None:
+            return []
+        return self.receipt.field_receipts
+
+    @property
+    def field_receipts(self):
+        return None if self.receipt is None else self.receipt.fields
+
+    def get_receipts(self, field_name=None):
+        if self.receipt is None:
+            return []
+        if field_name is None:
+            return self.receipt.field_receipts
+        receipt = self.receipt.get(field_name)
+        return [] if receipt is None else [receipt]
 
     def get_raw_value(self, field_name):
         field_data = self.get(field_name)
@@ -157,14 +198,26 @@ class DataMessage(RecordBase):
 
 
 class FieldData(RecordBase):
-    __slots__ = ('field_def', 'field', 'parent_field', 'value', 'raw_value', 'units')
+    __slots__ = (
+        'field_def', 'field', 'parent_field', 'value', 'raw_value', 'units',
+        'receipt',
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(self, *args, **kwargs)
+        if getattr(self, 'receipt', None) is None:
+            self.receipt = None
         if not self.units and self.field:
             # Default to units on field, otherwise None.
             # NOTE:Not a property since you may want to override this in a data processor
             self.units = self.field.units
+
+    def get_receipt(self):
+        return self.receipt
+
+    @property
+    def processing_receipt(self):
+        return self.receipt
 
     @property
     def name(self):

@@ -583,22 +583,162 @@ class DataProcessorMixin:
 
     def __init__(self, *args, **kwargs):
         self._processor = kwargs.pop("data_processor", None) or FitFileDataProcessor()
+        collect = kwargs.pop("collect_receipts", False)
+        for alias in ('with_receipts', 'receipts', 'receipt',
+                      'enable_receipts', 'include_receipts',
+                      'read_receipts', 'processing_receipts'):
+            collect = kwargs.pop(alias, collect) or collect
+        self.collect_receipts = bool(collect)
+        self.report_config = kwargs.pop("report_config", None)
+        if self.report_config is None:
+            self.report_config = kwargs.pop("reporting_config", None)
+        self._receipts = []
         super().__init__(*args, **kwargs)
 
     def _parse_data_message(self, header):
         header, def_mesg, field_datas = self._parse_data_message_components(header)
 
-        # Apply data processors
-        for field_data in field_datas:
-            # Apply type name processor
-            self._processor.run_type_processor(field_data)
-            self._processor.run_field_processor(field_data)
-            self._processor.run_unit_processor(field_data)
+        field_receipts = []
+        if self.collect_receipts:
+            for field_data in field_datas:
+                field_data.receipt = self._processor.run_field_processors(
+                    field_data, collect_receipts=True,
+                )
+                field_receipts.append(field_data.receipt)
+        else:
+            for field_data in field_datas:
+                self._processor.run_field_processors(field_data)
 
         data_message = DataMessage(header=header, def_mesg=def_mesg, fields=field_datas)
-        self._processor.run_message_processor(data_message)
 
+        if not self.collect_receipts:
+            self._processor.run_message_processor(data_message)
+            return data_message
+
+        data_message.receipt = self._build_message_receipt(
+            data_message, field_receipts,
+        )
+        self._receipts.append(data_message.receipt)
         return data_message
+
+    def _build_message_receipt(self, data_message, field_receipts):
+        from fitparse.receipts import (
+            MessageProcessingReceipt, ReportConfig, build_reports,
+            resolve_receipt_config,
+        )
+
+        method_name = self._processor._scrub_method_name(
+            'process_message_%s' % data_message.def_mesg.name)
+
+        reports_spec, message_dependencies = resolve_receipt_config(
+            self._processor,
+            message_name=data_message.def_mesg.name,
+            method_name=method_name,
+        )
+        if self.report_config is not None:
+            config = self.report_config
+            if isinstance(config, ReportConfig):
+                config_reports = config.reports_for(
+                    data_message.def_mesg.name, method_name)
+                config_dependencies = config.dependencies_for(
+                    data_message.def_mesg.name, method_name)
+            else:
+                config_reports, config_dependencies = resolve_receipt_config(
+                    _ReportConfigProxy(config),
+                    message_name=data_message.def_mesg.name,
+                    method_name=method_name,
+                )
+            reports_spec.update(config_reports)
+            message_dependencies.extend(config_dependencies)
+
+        message_dependencies = list(dict.fromkeys(message_dependencies))
+
+        receipt = MessageProcessingReceipt(
+            message=data_message,
+            name=data_message.def_mesg.name,
+            mesg_num=data_message.def_mesg.mesg_num,
+            field_receipts=field_receipts,
+            dependencies=message_dependencies,
+            report_config=self.report_config,
+        )
+
+        dependency_failed = any(
+            receipt.field_receipts.get(name) is None
+            or receipt.field_receipts.get(name).failed
+            for name in message_dependencies
+        )
+
+        # Skip the message callback when a dependency field failed.  The
+        # receipt remains readable but is marked as not computed.  Individual
+        # reports are still built so a report depending only on healthy
+        # fields can still be signed.
+        if not dependency_failed:
+            previous_strict = self._processor._strict_processor_errors
+            self._processor._strict_processor_errors = True
+            try:
+                self._processor.run_message_processor(data_message)
+            except Exception as error:
+                receipt.error = error
+                receipt.failed_stage = 'message'
+            finally:
+                self._processor._strict_processor_errors = previous_strict
+
+        reports = build_reports(reports_spec, receipt.field_receipts, receipt)
+        receipt.reports = type(receipt.field_receipts)(reports)
+        return receipt
+
+    @property
+    def receipts(self):
+        return list(self._receipts)
+
+    @property
+    def processing_receipts(self):
+        return list(self._receipts)
+
+    def get_processing_receipts(self, name=None):
+        return self.get_receipts(name)
+
+    def get_receipts(self, name=None):
+        if name is None:
+            return list(self._receipts)
+        if hasattr(name, 'receipt'):
+            receipt = getattr(name, 'receipt', None)
+            return [] if receipt is None else [receipt]
+        names = self._make_set(name)
+        return [
+            receipt for receipt in self._receipts
+            if (receipt.name in names) or (receipt.mesg_num in names)
+        ]
+
+    def get_receipt(self, message_or_name=None, field_name=None):
+        """Look up a message receipt, optionally narrowed to one field.
+
+        ``message_or_name`` may be a :class:`DataMessage` already returned by
+        the parser (including one read from the cache) or a message name/number.
+        """
+        if message_or_name is None:
+            return self._receipts[-1] if self._receipts else None
+
+        if hasattr(message_or_name, 'receipt'):
+            receipt = getattr(message_or_name, 'receipt', None)
+        else:
+            receipts = self.get_receipts(message_or_name)
+            receipt = receipts[0] if receipts else None
+
+        if receipt is None:
+            return None
+        if field_name is None:
+            return receipt
+        return receipt.get(field_name)
+
+
+class _ReportConfigProxy:
+    """Wrap a plain report configuration for resolve_receipt_config."""
+
+    def __init__(self, config):
+        self.report_config = config
+        self.message_dependencies = {}
+
 
 
 class UncachedFitFile(DataProcessorMixin, FitFileDecoder):

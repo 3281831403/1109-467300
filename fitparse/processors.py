@@ -1,8 +1,25 @@
 import datetime
 from fitparse.utils import scrub_method_name, is_iterable
+from fitparse.receipts import (
+    FieldProcessingReceipt, ProcessingStage, StageResult,
+)
 
 # Datetimes (uint32) represent seconds since this UTC_REFERENCE
 UTC_REFERENCE = 631065600  # timestamp for UTC 00:00 Dec 31 1989
+
+
+class _FieldState:
+    __slots__ = ('value', 'units', 'raw_value')
+
+    def __init__(self, field_data):
+        self.value = field_data.value
+        self.units = field_data.units
+        self.raw_value = field_data.raw_value
+
+    def restore(self, field_data):
+        field_data.value = self.value
+        field_data.units = self.units
+        field_data.raw_value = self.raw_value
 
 
 class FitFileDataProcessor:
@@ -21,6 +38,10 @@ class FitFileDataProcessor:
 
     # Used to memoize scrubbed method names
     _scrubbed_method_names = {}
+
+    # When true, AttributeErrors raised inside an existing callback propagate
+    # instead of being treated like a missing callback.
+    _strict_processor_errors = False
 
     def _scrub_method_name(self, method_name):
         """Scrubs a method name, returning result from local cache if available.
@@ -58,10 +79,147 @@ class FitFileDataProcessor:
             'process_message_%s' % data_message.def_mesg.name), data_message)
 
     def _run_processor(self, processor_name, data):
+        # A missing callback is not a failure.  Historically an AttributeError
+        # raised inside an existing callback was also swallowed; keep that
+        # outside receipt collection, but let receipt collection see the real
+        # error.
         try:
-            getattr(self, processor_name)(data)
+            callback = getattr(self, processor_name)
         except AttributeError:
-            pass
+            return None
+        try:
+            callback(data)
+        except AttributeError:
+            if self._strict_processor_errors:
+                raise
+            return None
+        return callback
+
+    def _stage_method_name(self, stage, field_data):
+        if stage == ProcessingStage.TYPE:
+            return self._scrub_method_name(
+                'process_type_%s' % field_data.type.name)
+        if stage == ProcessingStage.FIELD:
+            return self._scrub_method_name(
+                'process_field_%s' % field_data.name)
+        if stage == ProcessingStage.UNIT and field_data.units:
+            return self._scrub_method_name(
+                'process_units_%s' % field_data.units)
+        return None
+
+    def _stage_has_callback(self, stage, field_data):
+        if stage == ProcessingStage.UNIT and not field_data.units:
+            return False
+
+        method_name = self._stage_method_name(stage, field_data)
+        if method_name and getattr(self, method_name, None) is not None:
+            return True
+
+        # A subclass may implement a whole stage in run_*_processor instead of
+        # via a process_* method (e.g. StandardUnitsDataProcessor for speeds).
+        if stage == ProcessingStage.TYPE:
+            override = type(self).run_type_processor
+            base = FitFileDataProcessor.run_type_processor
+        elif stage == ProcessingStage.FIELD:
+            override = type(self).run_field_processor
+            base = FitFileDataProcessor.run_field_processor
+        else:
+            override = type(self).run_unit_processor
+            base = FitFileDataProcessor.run_unit_processor
+
+        return override is not base
+
+    def _run_stage(self, stage, field_data):
+        if stage == ProcessingStage.TYPE:
+            self.run_type_processor(field_data)
+        elif stage == ProcessingStage.FIELD:
+            self.run_field_processor(field_data)
+        elif stage == ProcessingStage.UNIT and field_data.units:
+            self.run_unit_processor(field_data)
+
+    def run_field_processors(self, field_data, collect_receipts=False):
+        """Run the type, field and unit processors for one field.
+
+        Missing callbacks are skipped.  With ``collect_receipts`` enabled, a
+        real callback failure stops this field's pipeline, restores the last
+        fully completed field state, and is returned as a receipt.
+        """
+        if not collect_receipts:
+            self.run_type_processor(field_data)
+            self.run_field_processor(field_data)
+            self.run_unit_processor(field_data)
+            return None
+
+        stages = []
+        last_state = _FieldState(field_data)
+        last_completed_stage = None
+        all_stages = (ProcessingStage.TYPE, ProcessingStage.FIELD,
+                      ProcessingStage.UNIT)
+
+        for stage_index, stage in enumerate(all_stages):
+            method_name = self._stage_method_name(stage, field_data)
+            has_callback = self._stage_has_callback(stage, field_data)
+
+            if not has_callback:
+                stages.append(StageResult(
+                    stage=stage,
+                    method=method_name,
+                    ran=False,
+                    value=field_data.value,
+                    units=field_data.units,
+                    raw_value=field_data.raw_value,
+                ))
+                continue
+
+            previous_strict = self._strict_processor_errors
+            self._strict_processor_errors = True
+            try:
+                self._run_stage(stage, field_data)
+            except Exception as error:
+                last_state.restore(field_data)
+                stages.append(StageResult(
+                    stage=stage,
+                    method=method_name,
+                    ran=True,
+                    error=error,
+                ))
+                for later_stage in all_stages[stage_index + 1:]:
+                    stages.append(StageResult(
+                        stage=later_stage,
+                        method=self._stage_method_name(later_stage, field_data),
+                        ran=False,
+                        skipped=True,
+                        value=field_data.value,
+                        units=field_data.units,
+                        raw_value=field_data.raw_value,
+                    ))
+                return _make_field_receipt(
+                    field_data=field_data,
+                    stages=stages,
+                    failed_stage=stage,
+                    last_stage=last_completed_stage,
+                    error=error,
+                )
+            finally:
+                self._strict_processor_errors = previous_strict
+
+            stages.append(StageResult(
+                stage=stage,
+                method=method_name,
+                ran=True,
+                value=field_data.value,
+                units=field_data.units,
+                raw_value=field_data.raw_value,
+            ))
+            last_state = _FieldState(field_data)
+            last_completed_stage = stage
+
+        return _make_field_receipt(
+            field_data=field_data,
+            stages=stages,
+            failed_stage=None,
+            last_stage=last_completed_stage,
+        )
 
     def process_type_bool(self, field_data):
         if field_data.value is not None:
@@ -96,6 +254,22 @@ class FitFileDataProcessor:
                 h, m = divmod(m, 60)
                 field_data.value = datetime.time(h, m, s)
             field_data.units = None
+
+
+def _make_field_receipt(field_data, stages, failed_stage, last_stage,
+                        error=None):
+    return FieldProcessingReceipt(
+        field_data=field_data,
+        name=field_data.name,
+        def_num=field_data.def_num,
+        stages=stages,
+        value=field_data.value,
+        raw_value=field_data.raw_value,
+        units=field_data.units,
+        error=error,
+        failed_stage=failed_stage,
+        last_stage=last_stage,
+    )
 
 
 class StandardUnitsDataProcessor(FitFileDataProcessor):

@@ -42,6 +42,10 @@ The ``FitFile`` Object
         processor object to use. If one is not provided, an instance of
         :class:`FitFileDataProcessor` will be used.
 
+    :param collect_receipts: Set to ``True`` to collect per-field processing
+        receipts. Receipt collection is opt-in; without it, data processing
+        behaves exactly as before.
+
     :raises: Creating a :class:`FitFile` may raise a :exc:`FitParseError`
         exception. See the :ref:`note on exceptions <exception_warning>`.
 
@@ -110,6 +114,24 @@ The ``FitFile`` Object
     .. attribute:: protocol_version
 
         The protocol version of the FIT data read (see ANT FIT SDK)
+
+    .. attribute:: receipts
+
+        When ``collect_receipts=True`` was passed, the list of
+        :class:`MessageProcessingReceipt` objects collected while parsing.
+        Each receipt records per-field results, the stage that actually
+        failed, and the real exception raised by a cleaning callback.
+
+    .. method:: get_receipt(message_or_name=None, field_name=None)
+
+        Return the receipt for a previously parsed message (identified by the
+        message object itself, its name, or its number), optionally narrowed
+        to one field. Cached messages are not re-processed by this lookup.
+
+    .. method:: get_receipts(name=None)
+
+        Return receipts for all messages matching ``name`` (or all receipts
+        when no name is given).
 
 
 Record Objects
@@ -193,3 +215,85 @@ Common Used Record Objects
 
         TODO: Document SDK profile and update link
 
+
+
+Processing Receipts
+-------------------
+
+Receipt collection is optional and only enabled by passing
+``collect_receipts=True`` (aliases ``with_receipts``, ``receipts``, and
+``receipt`` are also accepted). Without it, processing paths and results are
+unchanged.
+
+.. class:: FieldProcessingReceipt
+
+    The receipt for one field. A field callback that does not exist is skipped
+    (its raw value is kept), while an existing callback that raises is
+    recorded with its real exception. If a stage fails, the field is restored
+    to the value from the last completed stage, and later stages are not run.
+
+    .. attribute:: name
+
+        The field name.
+
+    .. attribute:: value
+
+        The last complete field value. For a failed field this is the value
+        from the last successful stage, not the half-cleaned value.
+
+    .. attribute:: stage
+
+        The stage where processing stopped: ``'type'``, ``'field'``,
+        ``'unit'``, or ``'complete'`` when no stage failed.
+
+    .. attribute:: last_stage
+
+        The last stage that completed successfully.
+
+    .. attribute:: error
+
+        The exception raised by the callback, or ``None``. A value explicitly
+        set to ``None`` by a successful callback is not an error.
+
+    .. attribute:: stages
+
+        A list of per-stage results (``ran``, ``status``, ``value``,
+        ``error``).
+
+.. class:: MessageProcessingReceipt
+
+    The receipt for a whole message, available as
+    ``DataMessage.receipt`` and via ``DataMessage.get_receipt()``.
+    It acts as an ordered collection of :class:`FieldProcessingReceipt` objects
+    addressable by field name.
+
+    .. attribute:: field_receipts
+
+        The ordered collection of field receipts. Fields that failed can be
+        read individually without hiding the successful fields that follow.
+
+    .. attribute:: computed
+
+        ``False`` when any declared message-callback dependency is missing or
+        failed. In that case the message callback is not run.
+
+    .. attribute:: signable
+
+        ``True`` when the message's declared dependencies all computed
+        successfully.
+
+    .. attribute:: reports
+
+        Named report receipts declared through ``report_config`` or the
+        processor's ``report_config`` / ``reports`` attribute.
+
+.. class:: ReportReceipt
+
+    A receipt whose dependencies are a set of fields. ``computed`` and
+    ``signable`` reflect those field receipts independently of other reports.
+
+.. class:: ReportConfig
+
+    Declarative report configuration with ``reports`` (report name to
+    dependency fields) and ``message_dependencies`` (message callback name to
+    dependency fields).
