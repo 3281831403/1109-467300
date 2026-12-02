@@ -325,6 +325,19 @@ class Schema(FancyValidator):
         result.extend(self.fields.values())
         return result
 
+    def staged_workstation(self, **kwargs):
+        """
+        Create a dependency-declared segmented validation workstation for
+        this Schema.
+
+        Staged mode is opt-in: calling the ordinary :meth:`to_python` keeps
+        the original one-pass Schema behaviour.  See
+        :mod:`formencode.staged` for the dependency declaration conventions
+        and the shift-by-shift session API.
+        """
+        from .staged import StagedWorkstation
+        return StagedWorkstation(self, **kwargs)
+
     def is_empty(self, value):
         # generally nothing is empty for us
         return False

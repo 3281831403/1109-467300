@@ -34,6 +34,7 @@ Documentation
    :maxdepth: 1
 
    Validator
+   staged
    htmlfill
    ToDo
    Design

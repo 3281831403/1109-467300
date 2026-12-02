@@ -1,0 +1,169 @@
+.. _staged-validation:
+
+Dependency-declared segmented validation
+========================================
+
+.. versionadded:: 2.1
+
+:class:`formencode.schema.Schema` validates a complete dictionary in one
+pass: ``pre_validators``, then one validator per field, then
+``chained_validators``.  Some workflows -- recording a maintenance order
+across two shifts, for example -- only know the applicable rules after the
+last shift arrives.  ``formencode.staged`` adds an opt-in *segmented* mode
+that runs the same existing Schema steps incrementally across partial
+submissions, with dependency-ordered scheduling and result caching.
+
+Staged mode never changes the ordinary Schema path.  Unless you create a
+:class:`~formencode.staged.StagedWorkstation` (or call
+:meth:`formencode.schema.Schema.staged_workstation`), ``Schema.to_python``
+behaves exactly as before, and dependency metadata attributes on validators
+are inert to the old path.
+
+Declaring dependencies
+----------------------
+
+Every step of a Schema -- a ``pre_validators`` entry, a ``fields`` value or a
+``chained_validators`` entry -- may declare the keys it reads and writes.
+The engine recognises several attribute names for convenience:
+
+* reads: ``staged_reads``, ``dependency_reads``, ``read_dependencies``,
+  ``declared_reads``, ``depends_on``, ``requires`` or ``reads``;
+* writes: ``staged_writes``, ``dependency_writes``, ``write_dependencies``,
+  ``declared_writes``, ``produces``, ``provides`` or ``writes``.
+
+A field validator always writes its own field key; its own raw input is
+part of its cache signature automatically.  For a pre or chained step the
+declared keys are the contract used to build the graph.  You can also attach
+metadata with :func:`~formencode.staged.declare_dependencies` or the
+:func:`~formencode.staged.depends_on` decorator::
+
+    from formencode.api import Validator, Invalid
+    from formencode.staged import DependencyWait, declare_dependencies
+
+    class TemperatureConversion(Validator):
+        staged_reads = ("temperature", "unit")
+        staged_writes = ("temperature_c",)
+
+        def to_python(self, value_dict, state=None):
+            unit = value_dict.get("unit")
+            if not unit:
+                # Not a validation failure: the dependency has not arrived.
+                raise DependencyWait("等待单位", missing=("unit",),
+                                     key="temperature_c")
+            temperature = float(value_dict["temperature"])
+            if unit == "F":
+                temperature = (temperature - 32) * 5 / 9
+            return dict(value_dict, temperature_c=temperature)
+
+    schema = MaintenanceSchema(
+        chained_validators=[
+            declare_dependencies(
+                TemperatureConversion(),
+                reads=("temperature", "unit"),
+                writes=("temperature_c",))])
+
+Only steps that declare dependencies are wired into cross-step dependency
+edges; the order of keys in any submitted dictionary never influences
+scheduling.
+
+Running segments
+----------------
+
+Create one workstation per record and feed it the partial dictionaries from
+each shift::
+
+    from formencode.staged import StagedWorkstation
+
+    workstation = StagedWorkstation(MaintenanceOrderSchema())
+
+    report = workstation.submit({"temperature": "32", "shift": "1"})
+    report.status            # 'pending'
+    str(report.values["temperature_c"])   # '等待单位'
+
+    report = workstation.submit({"unit": "F", "quantity": "10", "shift": "2"})
+    report.values["temperature_c"]        # 0  (32 F -> 0 C)
+
+    report = workstation.submit({"attachment_note": "corrected.pdf"})
+
+A :class:`~formencode.staged.StagedReport` keeps three outcomes apart:
+
+* ``report.values`` is the committed output view.  Columns still waiting on
+  dependencies hold a :class:`~formencode.staged.Pending` marker -- a ``str``
+  subclass carrying ``message``, ``missing`` and ``reason`` (``dependency``,
+  ``input`` or ``default``), so ``report.values["temperature_c"] == "等待单位"``
+  works directly;
+* ``report.pending`` maps each waiting key to its marker;
+* ``report.errors`` maps keys to the genuine :class:`formencode.Invalid`
+  failures raised by steps that actually received their input.
+
+``report.status`` is ``"invalid"`` when there are real errors, otherwise
+``"pending"`` when something is still waiting, otherwise ``"complete"``.
+Use ``report.raise_for_errors()`` to raise a compound ``Invalid`` for the
+real failures, or ``report.to_dict()`` for a JSON-friendly snapshot.
+
+Incremental reuse and invalidation
+----------------------------------
+
+Each step keeps a cache entry keyed by a fingerprint of its actual input
+(the field's original string, or the whole view for undeclared steps) and of
+every declared dependency value.  When the signature is unchanged the cached
+temporary value is reused and the validator is **not called** -- the
+``report.cached`` list names those steps.  When a submission changes a key
+that feeds a step (directly or through an upstream write), only that step
+and its downstream consumers get new signatures and re-run; unrelated
+columns stay cached (``report.executed`` lists the steps actually evaluated).
+
+In the maintenance scenario, correcting a field that only feeds the
+attachment hint re-runs just the attachment chained step; the metrology
+conversion's call counter stays at one.
+
+Defaults are gated
+------------------
+
+A validator's built-in ``if_missing`` default (or the Schema-level
+``if_key_missing``) is never materialised into the shared dependency view
+during incremental ``submit`` calls.  A missing defaulted field is reported
+as ``pending`` with ``reason="default"`` and its default value is kept in
+``Pending.default``; a dependent conversion therefore cannot silently use a
+guess such as Celsius.  The ordinary missing-value rules are applied by a
+final pass, ``workstation.finalize(data)`` or ``submit(data, final=True)``,
+which is the point where the accumulated dependency set is treated as
+complete.
+
+Cycle detection
+---------------
+
+The read/write graph is topologically sorted with a deterministic
+priority order.  If two preprocessors (or any declared steps) form a cycle,
+construction of the workstation raises
+:class:`~formencode.staged.DependencyCycleError` (or ``submit`` raises it on
+a workstation built with ``raise_on_cycle=False``).  The error names both
+steps with their labels, reads and writes and lists the concrete keys
+involved (``exc.keys`` and ``exc.steps``), so a station can report "no
+orderable sequence" instead of relying on the order of the input dict.
+Use :func:`~formencode.staged.build_dependency_plan` or
+:func:`~formencode.staged.assert_dependency_order` to inspect the plan
+without a session.
+
+Final ordinary re-validation
+---------------------------
+
+After the shifts are recorded, the complete table is validated with the same
+Schema through the normal path, exactly as in any FormEncode application::
+
+    MaintenanceOrderSchema().to_python(complete_table)
+
+Because the dependency-aware steps are ordinary Schema steps, the standard
+one-pass run produces the same final values (for example
+``temperature_c == 0`` after ``32`` Fahrenheit).
+
+See ``tests/test_staged.py`` for the complete two-shift scenario with
+assertions for every behaviour above and ``examples/staged_maintenance.py``
+for a runnable walkthrough (``.venv/bin/python examples/staged_maintenance.py``).
+
+API reference
+-------------
+
+.. automodule:: formencode.staged
+   :members:
+   :show-inheritance:
