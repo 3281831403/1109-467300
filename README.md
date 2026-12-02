@@ -456,6 +456,47 @@ Our fallback parser returns a **list** of matches, one per pair of metadata comm
 
 And that's it! Using these tricks you should be able to parse all the strange files you stumble into.
 
+## Parsing CoNLL-U Plus delivery segments
+
+A merged CoNLL-U Plus file can contain several delivery segments, each opened by a
+`# global.columns = ...` comment. The added columns of each segment are declared there,
+and a segment's declaration only governs the sentences until the next declaration.
+
+Two segments may reuse the same source column name with different meanings. The parser
+takes a `segment_manifest` (one dict per segment, in order) mapping each added column to
+its kind: `"confidence"` (a numeric score), `"review"` (only ordinary words carry it), or
+`"tag"` (an opaque label kept verbatim). A sensible default manifest ships with the
+library; pass `segment_manifest=` to override it.
+
+```text
+# global.columns = ID FORM ... MISC CONF REVIEW
+1   alpha  ...  0    ok1
+2   beta   ...  _    ok2
+2.1 node   ...  0    _
+
+# global.columns = ID FORM ... MISC REVIEW CONF
+1   alpha  ...  ok1  0
+```
+
+- The first segment's `CONF` is confidence, so `0` becomes the integer `0` under the
+  `confidence` table column. An explicit `_` stays present but empty: the token gets
+  `confidence = None` plus `confidence_reason = "missing"`.
+- The second segment has no confidence column. Its `CONF` is a source-annotator label, so
+  the value stays the string `"0"` under the `conf` column and is never merged with the
+  first segment's missing value.
+- `REVIEW` only applies to ordinary words. On an empty (decimal) node the token gets
+  `review = None` plus `review_reason = "not_applicable"` instead of a guessed value.
+- Standard columns keep their usual parsed types regardless of the segment.
+
+Malformed rows do not abort the file. Inside a declared segment a row whose column count
+differs from the declaration is quarantined — with its source line number, the verbatim
+line, the expected column count and a machine-readable reason — and the remaining valid
+rows are still returned. A broken `global.columns` declaration suspends parsing until the
+next valid segment. Read the cumulative audit trail from `sentences.errors` (for `parse`)
+or from the generator's `.errors` (for `parse_incr`); each sentence also exposes its own
+`.errors`. Plain CoNLL-U without any `global.columns` keeps using the explicit `fields`
+argument exactly as before.
+
 ## Develop locally and run the tests
 
 1. Make a fork of the repository to your own GitHub account.

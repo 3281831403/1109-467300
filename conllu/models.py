@@ -7,6 +7,21 @@ from conllu.serializer import serialize
 
 DEFAULT_EXCLUDE_FIELDS = ('id', 'deprel', 'xpos', 'feats', 'head', 'deps', 'misc')
 
+
+class QuarantineError(T.NamedTuple):
+    """A token line or a column declaration that could not be parsed.
+
+    line_no       1-based position of the line in the source file
+    line          the original source line, verbatim
+    expected_cols the number of columns the active delivery segment declares
+    reason        why the line was quarantined instead of parsed
+    """
+    line_no: int
+    line: str
+    expected_cols: T.Optional[int]
+    reason: str
+
+
 if T.TYPE_CHECKING:
     class SupportsIndex(T.Protocol):
         def __index__(self) -> int:
@@ -54,6 +69,7 @@ class TokenList(T.List[Token]):
         tokens: T.Optional[T.Iterable[Token]] = None,
         metadata: T.Optional[Metadata] = None,
         default_fields: T.Optional[T.Iterable[str]] = None,
+        errors: T.Optional[T.List['QuarantineError']] = None,
     ):
         tokens = tokens or []
 
@@ -67,6 +83,7 @@ class TokenList(T.List[Token]):
 
         self.metadata = metadata or Metadata()
         self.default_fields = default_fields
+        self.errors = errors if errors is not None else []
 
     def __repr__(self) -> str:
         tokens = ', '.join(str(token) for token in self)
@@ -89,10 +106,11 @@ class TokenList(T.List[Token]):
         super(TokenList, self).clear()
         self.metadata = Metadata()
         self.default_fields = None
+        self.errors = []
 
     def copy(self) -> 'TokenList':
         tokens_copy = super().copy()
-        return TokenList(tokens_copy, self.metadata, self.default_fields)
+        return TokenList(tokens_copy, self.metadata, self.default_fields, self.errors)
 
     def extend(self, iterable: T.Union['TokenList', T.Iterable[Token]]) -> None:
         if not hasattr(self, "metadata"):
@@ -314,6 +332,7 @@ class SentenceList(T.List[TokenList]):
         self,
         sentences: T.Optional[T.Iterable[TokenList]] = None,
         metadata: T.Optional[Metadata] = None,
+        errors: T.Optional[T.List['QuarantineError']] = None,
     ):
         sentences = sentences or []
 
@@ -326,6 +345,7 @@ class SentenceList(T.List[TokenList]):
         super(SentenceList, self).__init__(sentences)
 
         self.metadata = metadata or Metadata()
+        self.errors = errors if errors is not None else []
 
     def __repr__(self) -> str:
         sentences = ', '.join(str(sentence) for sentence in self)
@@ -362,10 +382,11 @@ class SentenceList(T.List[TokenList]):
     def clear(self) -> None:
         super(SentenceList, self).clear()
         self.metadata = Metadata()
+        self.errors = []
 
     def copy(self) -> 'SentenceList':
         sentences_copy = super().copy()
-        return SentenceList(sentences_copy, self.metadata)
+        return SentenceList(sentences_copy, self.metadata, self.errors)
 
     def extend(self, iterable: T.Union['SentenceList', T.Iterable[TokenList]]) -> None:
         if not hasattr(self, "metadata"):
@@ -383,6 +404,7 @@ class SentenceGenerator(T.Iterable[TokenList]):
         self,
         sentences: T.Iterator[TokenList],
         metadata: T.Optional[Metadata] = None,
+        errors: T.Optional[T.List['QuarantineError']] = None,
     ):
         if isinstance(sentences, T.List):
             sentences = iter(sentences)
@@ -392,6 +414,7 @@ class SentenceGenerator(T.Iterable[TokenList]):
 
         self.sentences = sentences
         self.metadata = metadata or Metadata()
+        self.errors = errors if errors is not None else []
 
     def __iter__(self) -> T.Iterator[TokenList]:
         return self.sentences.__iter__()
