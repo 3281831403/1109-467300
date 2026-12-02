@@ -25,7 +25,10 @@ Usage:
           [-p PROCESSES] [-qwz --api-tokens]
           [[-c CONFIG] [-u USER] | -r SITE_URL [-a APIKEY] [-g] [--insecure]]
   ckanapi load datasets
-          [--upload-resources] [-I JSONL_INPUT] [-s START] [-m MAX]
+          [--upload-resources]
+          [--resource-id-map=FILE | --resource-map=FILE | --id-map=FILE
+           | --resource-id-mapping=FILE | --old-resource-ids=FILE]
+          [-I JSONL_INPUT] [-s START] [-m MAX]
           [-p PROCESSES] [-l LOG_FILE] [-n | -o] [-qwz --datastore-fields --resource-views]
           [[-c CONFIG] [-u USER] | -r SITE_URL [-a APIKEY] [--insecure]]
   ckanapi load (groups | organizations)
@@ -76,6 +79,16 @@ Options:
   -n --create-only          create new records, don't update existing records
   --insecure                ignore verifying the SSL certificate for sites
                             using https
+  --resource-id-map=FILE    JSON file mapping the source resource ids in the
+                            JSONL to the resource ids in the target CKAN.
+                            Enables the two-phase view migration: all datasets
+                            and Datastore tables are loaded first, then views
+                            are installed once their dependencies are
+                            queryable.  --resource-map, --id-map,
+                            --resource-id-mapping and --old-resource-ids are
+                            accepted aliases.  Without this option load
+                            datasets keeps its existing single-phase
+                            behaviour.
   -o --update-only          update existing records, don't create new records
   -O --output=JSONL_OUTPUT  output to json lines file instead of stdout
   -p --processes=PROCESSES  set the number of worker processes [default: 1]

@@ -198,6 +198,35 @@ records returned.
 $ ckanapi load datasets -I datasets.jsonl.gz -z -p 3 -c /etc/ckan/production.ini
 ```
 
+#### 🔧 Migrate resource ids and resource views between sites
+
+When the target site assigns its own resource ids, pass a JSON mapping of
+source resource ids to target ids with `--resource-id-map`.  The mapped
+resources are updated in place instead of being recreated, so a source
+resource that already exists on the target is recognised by the map rather
+than by name.  Datasets and Datastore tables are loaded first; resource
+views are installed afterwards, waiting for any `join` target whose
+Datastore fields are not queryable yet.
+
+```json
+{"old-resource-id": "target-resource-id"}
+```
+
+```
+$ ckanapi dump datasets --all -O datasets.jsonl.gz -z --datastore-fields \
+     --resource-views -r https://source.example.com
+$ ckanapi load datasets -I datasets.jsonl.gz -z --datastore-fields \
+     --resource-views --resource-id-map=resource-ids.json \
+     -r https://target.example.com -a APIKEY
+```
+
+Only explicitly declared `join` settings (`resource_id`/`resource` and
+`column`/`column`) in a view config are remapped; other config values are
+left unchanged.  A view whose join target or column cannot be confirmed is
+skipped with the missing resource or column named in
+`skipped_resource_views`.  Datasets loaded without this option keep using
+the normal single-phase import.
+
 
 ### Bulk Delete
 

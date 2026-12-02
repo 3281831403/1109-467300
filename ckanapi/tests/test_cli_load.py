@@ -887,3 +887,476 @@ class TestCLILoad(unittest.TestCase):
             jname = json.loads(j.decode('UTF-8'))
             yield [[], i, json.dumps(['some-date', None, None, {'id':jname}]
                 ).encode('UTF-8') + b'\n']
+
+
+MIGRATION_ARGUMENTS = {
+    '--quiet': False,
+    '--ckan-user': None,
+    '--config': None,
+    '--remote': None,
+    '--apikey': None,
+    '--worker': False,
+    '--log': None,
+    '--gzip': False,
+    '--processes': '1',
+    '--input': None,
+    '--create-only': False,
+    '--update-only': False,
+    '--start-record': '1',
+    '--max-records': None,
+    '--upload-resources': False,
+    '--upload-logo': False,
+    '--insecure': False,
+    '--api-tokens': False,
+    '--resource-views': True,
+    '--datastore-fields': True,
+    '--resource-id-map': None,
+}
+
+
+class MigrationCKAN(object):
+    """
+    A stateful local CKAN stand-in that assigns its own ids to new
+    resources and answers Datastore/Resource View calls.
+    """
+
+    def __init__(self):
+        self.datasets = {}
+        self.datastore = {}
+        self.views = {}
+        self.calls = []
+        self.next_id = 1000
+
+    def new_id(self, prefix):
+        self.next_id += 1
+        return '%s-%s' % (prefix, self.next_id)
+
+    def call_action(self, name, data_dict, requests_kwargs=None):
+        self.calls.append((name, data_dict))
+        if name == 'package_show':
+            pkg = self.datasets.get(data_dict['id'])
+            if not pkg:
+                raise NotFound()
+            return json.loads(json.dumps(pkg))
+        if name == 'package_create':
+            if data_dict.get('name') and data_dict['name'] in self.datasets:
+                raise ValidationError({'name': 'already in use'})
+            return self._save_package(data_dict)
+        if name == 'package_update':
+            if data_dict['id'] not in self.datasets and \
+                    data_dict.get('name') not in self.datasets:
+                raise NotFound()
+            return self._save_package(data_dict)
+        if name == 'datastore_create':
+            rid = data_dict['resource_id']
+            self.datastore[rid] = data_dict['fields']
+            return {'resource_id': rid, 'fields': data_dict['fields']}
+        if name == 'datastore_search':
+            rid = data_dict['resource_id']
+            if rid not in self.datastore:
+                raise NotFound()
+            return {'fields': self.datastore[rid]}
+        if name == 'resource_view_show':
+            view = self.views.get(data_dict['id'])
+            if not view:
+                raise NotFound()
+            return view
+        if name == 'resource_view_create':
+            missing = [d for d in self._view_join_ids(data_dict)
+                       if d not in self.datastore]
+            if missing:
+                raise ValidationError({'resource_id': 'no datastore'})
+            vid = self.new_id('view')
+            view = dict(data_dict, id=vid,
+                        package_id=self._package_of(data_dict['resource_id']))
+            self.views[vid] = view
+            return view
+        if name == 'resource_view_update':
+            view = dict(data_dict)
+            self.views[data_dict['id']] = view
+            return view
+        raise NotFound()
+
+    def _view_join_ids(self, view):
+        ids = []
+        for container in ('view_config', 'config', 'options', 'settings'):
+            cfg = view.get(container)
+            if not isinstance(cfg, dict):
+                continue
+            join = cfg.get('join')
+            joins = join if isinstance(join, list) else [join]
+            for j in joins:
+                if isinstance(j, dict):
+                    rid = j.get('resource_id') or j.get('resource')
+                    if rid:
+                        ids.append(rid)
+            rid = cfg.get('join_resource') or cfg.get('join_resource_id')
+            if rid:
+                ids.append(rid)
+        return ids
+
+    def _package_of(self, rid):
+        for pkg in self.datasets.values():
+            for res in pkg.get('resources', []):
+                if res.get('id') == rid:
+                    return pkg.get('id')
+        return None
+
+    def _save_package(self, data):
+        pkg = dict(data)
+        existing = self.datasets.get(pkg.get('id')) or \
+            self.datasets.get(pkg.get('name')) or {}
+        if existing:
+            pkg['id'] = existing.get('id', pkg.get('id'))
+        pkg['id'] = pkg.get('id') or self.new_id('pkg')
+        returned = []
+        for res in pkg.get('resources', []):
+            if res.get('id') and res['id'] in self._known_resource_ids():
+                returned.append(dict(res))
+                continue
+            new_res = dict(res)
+            new_res['id'] = self.new_id('res')
+            returned.append(new_res)
+        pkg['resources'] = returned
+        if existing:
+            pkg['id'] = existing['id']
+        self.datasets[pkg['id']] = pkg
+        if pkg.get('name'):
+            self.datasets[pkg['name']] = pkg
+        return json.loads(json.dumps(pkg))
+
+    def _known_resource_ids(self):
+        ids = set()
+        for pkg in self.datasets.values():
+            for res in pkg.get('resources', []):
+                ids.add(res.get('id'))
+        return ids
+
+
+class TestCLILoadMigration(unittest.TestCase):
+    def setUp(self):
+        self.ckan = MigrationCKAN()
+        self.stdout = BytesIO()
+        self.stderr = BytesIO()
+        self.args = dict(MIGRATION_ARGUMENTS)
+
+    def run_load(self, records, mapping):
+        self.args['--resource-id-map'] = mapping
+        load_things(self.ckan, 'datasets', self.args,
+            stdin=BytesIO(b'\n'.join(json.dumps(r).encode() for r in records)),
+            stdout=self.stdout, stderr=self.stderr)
+        return [json.loads(line) for line in
+                self.stdout.getvalue().splitlines() if line]
+
+    def view(self, vid, own, join_resource, join_column):
+        return {
+            'id': vid,
+            'title': vid,
+            'view_type': 'data_explorer',
+            'view_config': {
+                'resource_id': own,
+                'join': {'resource_id': join_resource,
+                         'column': join_column},
+            },
+        }
+
+    def test_cross_dataset_views_resolve_after_datastore(self):
+        a = {
+            'name': 'a',
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'datastore_fields': [
+                    {'id': 'col_a', 'type': 'text'},
+                    {'id': 'col_b', 'type': 'text'},
+                ],
+                'resource_views': [self.view('view-a', 'a-src',
+                                             'b-src', 'col_b')],
+            }],
+        }
+        b = {
+            'name': 'b',
+            'resources': [{
+                'id': 'b-src', 'name': 'b.csv', 'format': 'csv',
+                'url': 'http://example/b.csv',
+                'datastore_fields': [
+                    {'id': 'col_a', 'type': 'text'},
+                    {'id': 'col_b', 'type': 'text'},
+                ],
+                'resource_views': [self.view('view-b', 'b-src', 'a-src', 'col_a')],
+            }],
+        }
+        mapping = {'a-src': 'target-a', 'b-src': 'target-b'}
+        results = self.run_load([a, b], mapping)
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0][1], 'create')
+        self.assertEqual(results[1][1], 'create')
+        self.assertEqual(results[0][3]['created_resource_views'], ['view-a'])
+        self.assertEqual(results[1][3]['created_resource_views'], ['view-b'])
+
+        view_a = next(v for v in self.ckan.views.values()
+                      if v['title'] == 'view-a')
+        view_b = next(v for v in self.ckan.views.values()
+                      if v['title'] == 'view-b')
+        self.assertEqual(view_a['resource_id'], 'target-a')
+        self.assertEqual(view_a['view_config']['resource_id'], 'target-a')
+        self.assertEqual(view_a['view_config']['join']['resource_id'],
+                         'target-b')
+        self.assertEqual(view_b['view_config']['join']['resource_id'],
+                         'target-a')
+
+    def test_same_name_dataset_not_in_map_is_preserved(self):
+        existing = {
+            'id': 'existing-b',
+            'name': 'b',
+            'title': 'Pre-existing b',
+            'resources': [{
+                'id': 'legacy-dash', 'name': 'legacy.csv',
+                'format': 'csv', 'url': 'http://example/legacy.csv',
+                'resource_views': [{
+                    'id': 'legacy-dash-view', 'title': 'dashboard',
+                    'view_type': 'dashboard',
+                }],
+            }],
+        }
+        self.ckan.datasets['b'] = existing
+        self.ckan.datasets['existing-b'] = existing
+        self.ckan.datastore['legacy-dash'] = [{'id': 'x', 'type': 'text'}]
+
+        source = {
+            'name': 'a',
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'datastore_fields': [{'id': 'x', 'type': 'text'}],
+                'resource_views': [self.view('view-a', 'a-src',
+                                             'a-src', 'x')],
+            }],
+        }
+        results = self.run_load([source], {'a-src': 'target-a'})
+
+        self.assertEqual(results[0][1], 'create')
+        self.assertEqual(self.ckan.datasets['b']['resources'][0]['id'],
+                         'legacy-dash')
+        self.assertEqual(
+            [c[0] for c in self.ckan.calls].count('package_update'), 0)
+        view = next(v for v in self.ckan.views.values()
+                    if v['title'] == 'view-a')
+        self.assertEqual(view['resource_id'], 'target-a')
+
+    def test_missing_join_resource_and_column_report_both_sides(self):
+        good = {
+            'name': 'good',
+            'resources': [{
+                'id': 'good-src', 'name': 'good.csv', 'format': 'csv',
+                'url': 'http://example/good.csv',
+                'datastore_fields': [{'id': 'present', 'type': 'text'}],
+                'resource_views': [self.view('view-good', 'good-src',
+                                             'good-src', 'present')],
+            }],
+        }
+        bad = {
+            'name': 'bad',
+            'resources': [{
+                'id': 'bad-src', 'name': 'bad.csv', 'format': 'csv',
+                'url': 'http://example/bad.csv',
+                'resource_views': [
+                    self.view('view-bad-resource', 'bad-src',
+                              'absent-src', 'anything'),
+                    self.view('view-bad-column', 'bad-src',
+                              'good-src', 'absent_column'),
+                ],
+            }],
+        }
+        results = self.run_load([good, bad], {'good-src': 'target-good',
+                                               'bad-src': 'target-bad'})
+        self.assertEqual(results[0][3]['created_resource_views'],
+                         ['view-good'])
+        skipped = results[1][3]['skipped_resource_views']
+        reasons = {s['reason']: s for s in skipped}
+        self.assertEqual(set(reasons), {'missing_resource', 'missing_column'})
+        self.assertEqual(reasons['missing_resource']['missing']['resource'],
+                         'absent-src')
+        self.assertEqual(reasons['missing_column']['missing']['column'],
+                         'absent_column')
+        self.assertIn('absent-src',
+                      reasons['missing_resource']['message'])
+        self.assertIn('absent_column',
+                      reasons['missing_column']['message'])
+
+    def test_mapped_existing_resource_is_recognised(self):
+        self.ckan.datastore['kept-resource'] = [{'id': 'c', 'type': 'text'}]
+        a = {
+            'name': 'a',
+            'resources': [{
+                'id': 'old-resource', 'name': 'old.csv', 'format': 'csv',
+                'url': 'http://example/old.csv',
+                'resource_views': [self.view('view-a', 'old-resource',
+                                             'old-resource', 'c')],
+            }],
+        }
+        results = self.run_load([a], {'old-resource': 'kept-resource'})
+        self.assertEqual(results[0][3]['created_resource_views'], ['view-a'])
+        self.assertEqual(self.ckan.views['view-1003']['resource_id'],
+                         'kept-resource')
+
+    def test_record_level_mapping_is_used(self):
+        a = {
+            'name': 'a',
+            'resource_id_map': {'a-src': 'target-a'},
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'resource_views': [self.view('view-a', 'a-src',
+                                             'a-src', 'own_col')],
+                'datastore_fields': [{'id': 'own_col', 'type': 'text'}],
+            }],
+        }
+        results = self.run_load([a], {})
+        self.assertEqual(results[0][3]['created_resource_views'], ['view-a'])
+
+    def test_earlier_view_waits_for_later_dataset_datastore(self):
+        # A is first in the input and its view reads B's resource b.  B's
+        # Datastore fields only become queryable after B is loaded.
+        a = {
+            'name': 'a',
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'datastore_fields': [{'id': 'col_a', 'type': 'text'}],
+                'resource_views': [self.view('view-a', 'a-src',
+                                             'b-src', 'col_b')],
+            }],
+        }
+        b = {
+            'name': 'b',
+            'resources': [{
+                'id': 'b-src', 'name': 'shared.csv', 'format': 'csv',
+                'url': 'http://example/shared.csv',
+                'datastore_fields': [{'id': 'col_b', 'type': 'text'}],
+            }, {
+                'id': 'b-other', 'name': 'other.csv', 'format': 'csv',
+                'url': 'http://example/other.csv',
+                'datastore_fields': [{'id': 'col_c', 'type': 'text'}],
+                'resource_views': [self.view('view-b', 'b-other',
+                                             'a-src', 'col_a')],
+            }],
+        }
+        results = self.run_load([a, b], {'a-src': 'target-a',
+                                          'b-src': 'target-b',
+                                          'b-other': 'target-b-other'})
+        self.assertEqual(results[0][3]['created_resource_views'], ['view-a'])
+        self.assertEqual(results[1][3]['created_resource_views'], ['view-b'])
+        order = [c[0] for c in self.ckan.calls]
+        a_view = order.index('resource_view_create')
+        self.assertLess(order.index('package_create'), a_view)
+        self.assertLess(order.index('datastore_create'), a_view)
+        self.assertEqual(self.ckan.views['view-1006']['view_config']['join']
+                         ['resource_id'], 'target-b')
+
+    def test_legacy_worker_path_is_unchanged(self):
+        payload = {
+            'name': '46',
+            'resources': [{
+                'id': '456', 'name': 'resource1', 'format': 'csv',
+                'url': 'http://example.com',
+                'resource_views': [{
+                    'description': 'Test view', 'filterable': True,
+                    'id': '456', 'resource_id': '456',
+                    'responsive': True, 'show_fields': ['_id'],
+                }],
+            }],
+        }
+        load_things_worker(MockCKAN(), 'datasets', {
+                '--create-only': False, '--update-only': True,
+                '--upload-resources': False, '--insecure': False,
+                '--resource-views': True, '--datastore-fields': False,
+                },
+            stdin=BytesIO(json.dumps(payload).encode()),
+            stdout=self.stdout)
+        timestamp, action, error, data = json.loads(
+            self.stdout.getvalue().decode())
+        self.assertEqual(action, 'update')
+        self.assertEqual(error, None)
+        self.assertEqual(data['updated_resource_views'], ['456'])
+
+    def test_unrelated_config_is_not_rewritten(self):
+        a = {
+            'name': 'a',
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'datastore_fields': [{'id': 'col_a', 'type': 'text'}],
+                'resource_views': [{
+                    'id': 'view-a', 'title': 'view-a',
+                    'view_type': 'data_explorer',
+                    'view_config': {
+                        'resource_id': 'a-src',
+                        'join': {'resource_id': 'a-src', 'column': 'col_a'},
+                        'filters': [{'resource_id': 'a-src',
+                                     'column': 'col_a'}],
+                        'sort': 'col_a',
+                    },
+                }],
+            }],
+        }
+        self.run_load([a], {'a-src': 'target-a'})
+        stored = self.ckan.calls
+        create = [c for c in stored if c[0] == 'resource_view_create'][0]
+        config = create[1]['view_config']
+        self.assertEqual(config['resource_id'], 'target-a')
+        self.assertEqual(config['join']['resource_id'], 'target-a')
+        self.assertEqual(config['filters'][0]['resource_id'], 'a-src')
+        self.assertEqual(config['sort'], 'col_a')
+
+    def test_retained_dashboard_survives_mapped_update(self):
+        existing = {
+            'id': 'pkg-b',
+            'name': 'b',
+            'title': 'Existing b',
+            'resources': [{
+                'id': 'dash-resource', 'name': 'dashboard.csv',
+                'format': 'csv', 'url': 'http://example/dashboard.csv',
+                'resource_views': [{
+                    'id': 'dash-view', 'title': 'dashboard',
+                    'view_type': 'dashboard',
+                }],
+            }, {
+                'id': 'target-b', 'name': 'b.csv', 'format': 'csv',
+                'url': 'http://example/b.csv',
+            }],
+        }
+        self.ckan.datasets['b'] = existing
+        self.ckan.datasets['pkg-b'] = existing
+        self.ckan.datastore['dash-resource'] = [{'id': 'd', 'type': 'text'}]
+        self.ckan.views['dash-view'] = existing['resources'][0][
+            'resource_views'][0]
+
+        a = {
+            'name': 'a',
+            'resources': [{
+                'id': 'a-src', 'name': 'a.csv', 'format': 'csv',
+                'url': 'http://example/a.csv',
+                'datastore_fields': [{'id': 'col_a', 'type': 'text'}],
+                'resource_views': [self.view('view-a', 'a-src',
+                                             'b-src', 'col_b')],
+            }],
+        }
+        b = {
+            'name': 'b',
+            'resources': [{
+                'id': 'b-src', 'name': 'b.csv', 'format': 'csv',
+                'url': 'http://example/b.csv',
+                'datastore_fields': [{'id': 'col_b', 'type': 'text'}],
+            }],
+        }
+        results = self.run_load([a, b], {'a-src': 'target-a',
+                                          'b-src': 'target-b'})
+        self.assertEqual(results[0][3]['created_resource_views'], ['view-a'])
+        self.assertEqual(results[1][1], 'update')
+        resources = self.ckan.datasets['b']['resources']
+        self.assertEqual(sorted(r['id'] for r in resources),
+                         ['dash-resource', 'target-b'])
+        self.assertIn('dash-view', self.ckan.views)
+        self.assertEqual(self.ckan.views['dash-view']['title'], 'dashboard')
