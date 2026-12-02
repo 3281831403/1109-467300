@@ -4,6 +4,16 @@ from ._json_api import read_jsonl, write_jsonl
 from ._json_api import json_dumps, json_loads, is_json_serializable
 from ._msgpack_api import read_msgpack, write_msgpack, msgpack_dumps, msgpack_loads
 from ._msgpack_api import msgpack_encoders, msgpack_decoders
+from ._msgpack_selective import (
+    AuditEntry,
+    RawList,
+    RawMap,
+    SelectiveDecodeError,
+    SelectiveResult,
+    msgpack_dumps_selective,
+    msgpack_loads_selective,
+    read_msgpack_selective,
+)
 from ._pickle_api import pickle_dumps, pickle_loads
 from ._yaml_api import read_yaml, write_yaml, yaml_dumps, yaml_loads
 from ._yaml_api import is_yaml_serializable

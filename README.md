@@ -310,6 +310,64 @@ data = srsly.read_msgpack("/path/to/file.msg")
 | `use_list`  | bool         | Don't use tuples instead of lists. Can make deserialization slower. Defaults to `True`. |
 | **RETURNS** | -            | The loaded and deserialized content.                                                    |
 
+#### <kbd>function</kbd> `srsly.msgpack_loads_selective`
+
+Deserialize MessagePack while restricting registered decoders to explicit map
+paths. This is intended for relay services that may only explain branches they
+know about, while leaving other plugins' data untouched.
+
+```python
+result = srsly.msgpack_loads_selective(
+    msg,
+    {
+        ("sample", "label"): "complex",
+        ("sample", "device"): None,        # opaque boundary
+        ("sample", "device", "inner"): "numpy",
+    },
+)
+sample = result.value
+sample[b"batch"] = b"B-002"
+out = result.dumps()                       # untouched branches use original bytes
+assert result.verify(out) == []
+```
+
+A rule maps a path to one approved decoder name or a list of names. `None`
+marks a branch as an opaque boundary, so rules beneath it cannot decode through
+it. Only maps at an exact approved path are offered to those decoders; inner
+maps are visited first, matching the normal `msgpack_loads` hook order. Maps
+outside the rules are decoded without hooks and keep their original MessagePack
+bytes.
+
+Paths are tuples of map keys. Measures that traverse lists do not change the
+map path, so `("samples", "label")` applies to every item; an integer or `"*"`
+component can be used when a list index matters. String path components match
+binary keys with the same UTF-8 spelling.
+
+| Argument    | Type           | Description                                                              |
+| ----------- | -------------- | ------------------------------------------------------------------------ |
+| `data`      | bytes          | The MessagePack data.                                                    |
+| `rules`     | dict           | Map of `path` to approved decoder name(s), or `None` for an opaque path. |
+| `use_list`  | bool           | Don't use tuples instead of lists. Defaults to `True`.                   |
+| **RETURNS** | `SelectiveResult` | Proxies the decoded root; also exposes `value`, `audit`, `dumps()` and `verify()`. |
+
+`result.audit` records every path with a status: `decoded` for an approved
+decoder, `passthrough` for unselected or opaque bytes, `shadowed` for maps
+inside a passthrough branch, and `container`/`value` for ordinary traversed
+nodes. `result.raw_paths` maps passthrough paths to their original bytes, and
+`result.verify(new_bytes)` checks that passthrough branches still have those
+bytes.
+
+#### <kbd>function</kbd> `srsly.msgpack_dumps_selective`
+
+Write a `SelectiveResult`, emitting passthrough branches from their original
+wire bytes. An optional `transform(result.value)` callable may mutate the
+decoded tree or return a replacement. It cannot modify opaque branches.
+
+#### <kbd>function</kbd> `srsly.read_msgpack_selective`
+
+Read a MessagePack file with the same path-selective rules as
+`msgpack_loads_selective`.
+
 ### pickle
 
 #### <kbd>function</kbd> `srsly.pickle_dumps`
