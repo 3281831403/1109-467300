@@ -1448,10 +1448,21 @@ The default format of the string produced by strftime is controlled by self.form
             raise ValueError('illegal timespec')
 
     def __hash__(self):
+        # Instances that compare equal must hash equal.  An instance may be
+        # equal to a python datetime or to the same instant in another
+        # calendar (see __richcmp__), so reduce to the proleptic Gregorian
+        # date, which is also what python datetime hashes.
         try:
-            d = self._to_real_datetime()
-        except ValueError:
-            return hash(self.timetuple())
+            d = self.change_calendar('proleptic_gregorian',
+                                     has_year_zero=True)._to_real_datetime()
+        except (ValueError, TypeError):
+            # Outside the range of python datetime: hash the calendar-neutral
+            # instant so that equal cross-calendar instances still agree.
+            try:
+                return hash((self.toordinal(), self.hour, self.minute,
+                             self.second, self.microsecond))
+            except ValueError:
+                return hash(self.timetuple())
         return hash(d)
 
     def to_tuple(self):
@@ -1565,12 +1576,20 @@ The default format of the string produced by strftime is controlled by self.form
 
     def change_calendar(self,calendar,has_year_zero=None):
         cdef datetime dt
+        cdef long long microseconds
         """return a new cftime.datetime instance with a different 'real-world' calendar."""
         if calendar in _idealized_calendars or self.calendar in _idealized_calendars:
             raise ValueError('change_calendar only works for real-world calendars')
-        # fixed frame of reference is days since -4713-1-1 in the Julian calendar with no year zero
-        return self.fromordinal(self.toordinal(fractional=True),
-                                calendar=calendar,has_year_zero=has_year_zero)
+        # Keep the whole-day part of the fixed julian-day frame of reference
+        # (days since -4713-1-1 in the Julian calendar with no year zero) as an
+        # integer, and carry the time of day as microseconds.  Going through the
+        # fractional julian day as a float rounds away part or all of a
+        # microsecond near 2299160, and interpreting the fields in the target
+        # calendar would move the instant across the 1582 changeover.
+        microseconds = (<long long>self.hour * 3600 + self.minute * 60 + self.second) * 1000000 + self.microsecond
+        day = self.fromordinal(self.toordinal(),
+                               calendar=calendar, has_year_zero=has_year_zero)
+        return day + timedelta(microseconds=microseconds - 43200000000)
 
     def __add__(self, other):
         cdef datetime dt

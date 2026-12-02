@@ -2512,5 +2512,103 @@ def test_dayofyr_daysinmonth_across_gregorian_transition():
         assert cftime.datetime(1582, 10, 1, calendar=calendar).daysinmonth == 31
 
 
+@pytest.mark.parametrize(
+    'args',
+    [(0, 0, 0, 1), (0, 0, 0, 999999), (12, 34, 56, 789012),
+     (23, 59, 59, 999999)],
+    ids=['one-microsecond', 'last-microsecond', 'sub-second', 'end-of-day'])
+@pytest.mark.parametrize('calendar', ['standard', 'julian', 'proleptic_gregorian'])
+def test_change_calendar_preserves_microseconds(calendar, args):
+    # A whole-day julian ordinal plus a microsecond offset does not fit in a
+    # float64, so the round trip through change_calendar must carry the time of
+    # day separately.  Check both a modern date and the 1582 changeover.
+    hour, minute, second, microsecond = args
+    for year, month, day in [(2000, 1, 1), (1582, 10, 4), (1582, 10, 15)]:
+        if calendar == 'proleptic_gregorian' and (year, month, day) == (1582, 10, 4):
+            continue
+        date = cftime.datetime(year, month, day, hour, minute, second,
+                               microsecond, calendar=calendar)
+        target = 'proleptic_gregorian' if calendar != 'proleptic_gregorian' else 'standard'
+        converted = date.change_calendar(target, has_year_zero=date.has_year_zero)
+        restored = converted.change_calendar(calendar, has_year_zero=date.has_year_zero)
+        assert restored.to_tuple() == date.to_tuple()
+
+
+@pytest.mark.parametrize('args', [(0, 0, 0, 0), (0, 0, 0, 1),
+                                  (23, 59, 59, 999999)])
+def test_same_instant_across_1582_changeover(args):
+    # In the standard calendar 1582-10-04 is followed by 1582-10-15; that first
+    # day is 1582-10-14 in the proleptic Gregorian calendar.  The two instances
+    # denote the same absolute observation and must compare, hash and dedupe
+    # as one row, while keeping each calendar's own label.
+    hour, minute, second, microsecond = args
+    standard = cftime.datetime(1582, 10, 4, hour, minute, second, microsecond,
+                               calendar='standard')
+    proleptic = cftime.datetime(1582, 10, 14, hour, minute, second, microsecond,
+                                calendar='proleptic_gregorian')
+    assert standard == proleptic
+    assert hash(standard) == hash(proleptic)
+    assert standard.change_calendar('proleptic_gregorian').to_tuple() == \
+        (1582, 10, 14, hour, minute, second, microsecond)
+    assert proleptic.change_calendar('standard').to_tuple() == \
+        (1582, 10, 4, hour, minute, second, microsecond)
+    # The number is independent of the axis origin and of the reported calendar.
+    axis = {standard: 'standard-row'}
+    assert axis[proleptic] == 'standard-row'
+
+
+def test_displayed_date_alone_does_not_match():
+    # 1582-10-04 in the proleptic Gregorian calendar is a different real day
+    # (1582-09-24 Julian), so identical displayed fields are not the same row.
+    standard = cftime.datetime(1582, 10, 4, calendar='standard')
+    proleptic = cftime.datetime(1582, 10, 4, calendar='proleptic_gregorian')
+    assert standard != proleptic
+    assert standard.toordinal() != proleptic.toordinal()
+    assert standard.change_calendar('proleptic_gregorian').to_tuple()[:3] == (1582, 10, 14)
+
+
+def test_1582_real_day_gap():
+    # Real days are contiguous through the changeover: 10-04 then 10-15.  The
+    # ten skipped civil day numbers were never used, so a real observation
+    # window covering both ends has no gap and no skipped label is required.
+    last_julian = cftime.datetime(1582, 10, 4, calendar='standard')
+    first_gregorian = cftime.datetime(1582, 10, 15, calendar='standard')
+    assert (first_gregorian - last_julian) == timedelta(days=1)
+    real_days = [last_julian + timedelta(days=n)
+                 for n in range((first_gregorian - last_julian).days + 1)]
+    assert [d.isoformat(' ') for d in real_days] == \
+        ['1582-10-04 00:00:00', '1582-10-15 00:00:00']
+    for day in range(5, 15):
+        with pytest.raises(ValueError):
+            cftime.datetime(1582, 10, day, calendar='standard')
+
+
+@pytest.mark.parametrize('calendar', ['julian', 'standard', 'proleptic_gregorian'])
+def test_year_zero_conventions_are_distinct(calendar):
+    # Astronomical year numbering has a year 0; historical numbering has year 1
+    # immediately preceded by year -1.  Both must be read as their own explicit
+    # calendar convention, never inferred from a displayed year number.
+    astronomical = cftime.datetime(0, 1, 1, calendar=calendar, has_year_zero=True)
+    historical = cftime.datetime(-1, 1, 1, calendar=calendar, has_year_zero=False)
+    assert astronomical == historical
+    assert hash(astronomical) == hash(historical)
+    # ... but year 0 cannot silently be read as year 1 in the other convention.
+    with pytest.raises(ValueError):
+        cftime.datetime(0, 1, 1, calendar=calendar, has_year_zero=False)
+    assert astronomical.change_calendar(calendar, has_year_zero=False).year == -1
+
+
+@pytest.mark.parametrize('calendar', ['noleap', 'all_leap', '360_day'])
+def test_idealized_calendar_has_no_absolute_match(calendar):
+    # Idealized calendars have no real-world day mapping, so an identical
+    # displayed date is not evidence that the two rows are the same.
+    idealized = cftime.datetime(1582, 10, 4, calendar=calendar)
+    standard = cftime.datetime(1582, 10, 4, calendar='standard')
+    with pytest.raises(TypeError):
+        idealized == standard
+    with pytest.raises(ValueError):
+        idealized.change_calendar('standard')
+
+
 if __name__ == '__main__':
     unittest.main()
