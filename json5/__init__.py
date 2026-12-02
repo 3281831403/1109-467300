@@ -15,16 +15,36 @@
 """A pure Python implementation of the JSON5 configuration language."""
 
 from json5.lib import JSON5Encoder, QuoteStyle, dump, dumps, load, loads, parse
+from json5.source import (
+    SourceComment,
+    SourceEntry,
+    SourceReport,
+    import_sources,
+    load_with_sources,
+    loads_with_sources,
+    parse_sources,
+    pending_sources,
+    source_table,
+)
 from json5.version import VERSION, __version__
 
 __all__ = [
     'VERSION',
     'JSON5Encoder',
     'QuoteStyle',
+    'SourceComment',
+    'SourceEntry',
+    'SourceReport',
     '__version__',
     'dump',
     'dumps',
+    'import_sources',
     'load',
+    'load_with_sources',
     'loads',
+    'loads_with_sources',
     'parse',
+    'parse_sources',
+    'pending_sources',
+    'source_table',
 ]

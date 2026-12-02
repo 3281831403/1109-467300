@@ -27,6 +27,48 @@ There is one notable difference from the JSON api: the `load()` and
 object keys; pass `allow_duplicate_keys=False` to do so (duplicates are
 allowed by default).
 
+## Importing source annotations
+
+`json5.source` (also re-exported from the package root) provides a separate
+pass that reports which comment supplied the source for each object member,
+without changing what `load()`, `loads()`, or `parse()` return:
+
+```python
+>>> import json5
+>>> text = '''{
+...     amount: {
+...         amount: 1,
+...     }, // source=outer-first
+...     /* source=second-lead */
+...     "amount": 2,
+... }'''
+>>> report = json5.parse_sources(text)
+>>> report.value
+{'amount': 2}
+>>> for row in report.to_rows():
+...     print(row['path'], row['occurrence'], row['source'], row['position'])
+$.amount 1 outer-first trailing
+$.amount.amount 1 None None
+$.amount 2 second-lead preceding
+```
+
+A `/* source=A */` block comment immediately before a member supplies that
+member's source. A `// source=B` line comment after the member's value, on the
+same line and after the member's comma, supplies the source of the member that
+just ended. Annotations are scoped to one object: a comment outside, or in a
+nested object, never supplies an annotation for an enclosing member. Comment
+text inside a string, including text reached through a backslash-newline
+string continuation, is not a comment.
+
+`parse_sources()` returns a `SourceReport` with `value`, `entries`, and
+`pending`; `entries` lists attached members, and `pending` contains genuine
+`source=` comments that could not be attached to any member for review.
+`allow_duplicate_keys` retains its usual meaning: the regular value is
+produced by the normal decoder, so the caller still decides whether duplicate
+keys are allowed. Rows include the path, how many times that key has occurred
+in the object, the adopted comment's position, and whether the comment was
+`preceding` or `trailing`.
+
 This is an early release. It has been reasonably well-tested, but it is
 **SLOW**. It can be 1000-6000x slower than the C-optimized JSON module,
 and is 200x slower (or more) than the pure Python JSON module.
