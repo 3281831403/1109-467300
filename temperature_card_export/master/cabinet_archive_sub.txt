@@ -1,0 +1,25 @@
+<template name="cabinet_archive_sub">
+
+<doc>机柜归档子模板。其中 lookup "map" 是机柜编码 -> 归档柜位 的表，只供机柜归档卡使用，
+与温度卡子模板的探头 map 同名但内容完全不同。</doc>
+
+<vars name="cabinet_meta">
+archive_root = "/archive/cabinets"
+cabinet_vendor = "SHELTER-CO"
+</vars>
+
+<lookup name="map">
+{
+    "1": "ARCHIVE-RACK-01",
+    "2": "ARCHIVE-RACK-02",
+    "9": "ARCHIVE-RACK-09",
+}
+</lookup>
+
+<group name="cabinet_archive">
+机柜编号 {{ cabinet_code }}
+归档柜位 {{ cabinet_code | lookup("map", add_field="rack") }}
+归档根目录 {{ archive_path | set("archive_root") }}
+</group>
+
+</template>

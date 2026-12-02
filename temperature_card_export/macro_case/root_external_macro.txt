@@ -1,0 +1,22 @@
+<template name="macro_case_root">
+
+<doc>外部自定义宏依赖演示件。
+温度卡的一行使用了 probe_decoder 管道函数，该函数不在 TTP 内置注册表中，
+由现场验收程序通过 ttp.add_function(probe_decoder, scope="match") 或外部插件提供。
+导出工具必须指出是温度卡哪一行依赖它，并说明这部分不能按“纯模板文本随单”的办法独立交付。</doc>
+
+<lookup name="map">
+{
+    "1": "PT100 铂电阻(A级)",
+    "2": "K型热电偶"
+}
+</lookup>
+
+<group name="temperature_card">
+温度卡编号 {{ card_no }}
+探头编码 {{ probe_code | lookup("map", add_field="probe_model") }}
+探头解码 {{ decoded_code | probe_decoder }}
+温度读数 {{ temperature_value }}
+</group>
+
+</template>

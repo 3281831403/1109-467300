@@ -1,0 +1,38 @@
+<template name="naive_all_root_vars_trap">
+<vars name="root_meta">
+site_name = "ZH-Plant-07"
+acceptance_batch = "GSB1109-PERSONAL-59344"
+outsource_contact = "outsourcer@example.test"
+internal_ticket = "ACC-2026-116"
+</vars>
+
+
+<lookup name="map">
+{
+    "1": "PT100 铂电阻(A级)",
+    "2": "K型热电偶",
+    "3": "PT1000 铂电阻",
+}
+</lookup>
+
+
+<group name="temperature_card">
+温度卡编号 {{ card_no }}
+探头编码 {{ probe_code | lookup("map", add_field="probe_model") }}
+温度读数 {{ temperature_value }}
+<group name="probe_detail">
+探头序列号 {{ serial_no }}
+校准日期 {{ cal_date }}
+校准单位 {{ cal_lab }}
+<group name="probe_calibration">
+校准证书 {{ cert_no }}
+校准有效期至 {{ valid_until }}
+</group>
+
+</group>
+{{ card_designation | set("card_designation") }}
+{{ temperature_unit | set("unit_suffix") }}
+</group>
+
+
+</template>

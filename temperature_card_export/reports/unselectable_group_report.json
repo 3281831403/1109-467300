@@ -1,0 +1,29 @@
+{
+  "schema": "ttp-temperature-card-export/1",
+  "generated_at": "2026-12-02T20:33:10.410247+00:00",
+  "root_template": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/root_acceptance.txt",
+  "base_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export",
+  "target_group": "temperature_card_typo",
+  "approval_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/approval_list.json",
+  "export_path": null,
+  "status": "blocked_unselectable",
+  "required_declarations": [],
+  "usage_sites": [],
+  "rejections": [],
+  "external_dependencies": [],
+  "unselectable": [
+    {
+      "reason": "未在根模板的任何命名空间中找到名为 temperature_card_typo 的顶层组",
+      "available_groups": [
+        "temperature_card_sub :: temperature_card",
+        "temperature_card_sub :: temperature_card.probe_detail",
+        "temperature_card_sub :: temperature_card.probe_detail.probe_calibration",
+        "cabinet_archive_sub :: cabinet_archive"
+      ]
+    }
+  ],
+  "same_name_tables": [],
+  "lookup_aliases": {},
+  "warnings": [],
+  "summary_zh": "无法选择温度卡组 'temperature_card_typo'：根模板展开后没有该组。可用组见报告 unselectable.available_groups。"
+}

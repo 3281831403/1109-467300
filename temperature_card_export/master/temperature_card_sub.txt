@@ -1,0 +1,33 @@
+<template name="temperature_card_sub">
+
+<doc>温度卡子模板。其中 lookup "map" 是探头编码表：探头原件上的编码 -> 探头型号/分度号。
+该 map 与机柜归档子模板里同名的 map 是两张不同的表，靠各自的具名 template 块（template name 不同）做命名空间隔离。</doc>
+
+<vars name="temperature_card_meta">
+card_designation = "TEMP-CARD-ACCEPTANCE-V2"
+unit_suffix = "C"
+</vars>
+
+<lookup name="map">
+{
+    "1": "PT100 铂电阻(A级)",
+    "2": "K型热电偶",
+    "3": "PT1000 铂电阻",
+}
+</lookup>
+
+<group name="temperature_card">
+温度卡编号 {{ card_no }}
+探头编码 {{ probe_code | lookup("map", add_field="probe_model") }}
+温度读数 {{ temperature_value }}
+<group name="probe_detail">
+探头序列号 {{ serial_no }}
+校准日期 {{ cal_date }}
+校准单位 {{ cal_lab }}
+<extend template="./probe_parts.txt" groups="probe_calibration"/>
+</group>
+{{ card_designation | set("card_designation") }}
+{{ temperature_unit | set("unit_suffix") }}
+</group>
+
+</template>

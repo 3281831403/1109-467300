@@ -1,0 +1,78 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "check": "canonical_export_ok",
+      "ok": true,
+      "detail": "status=ok, export=delivery/standalone/temperature_card_export.txt"
+    },
+    {
+      "check": "delivery_without_original_tree",
+      "ok": true,
+      "detail": "delivery dir delivery/standalone contains no master/ or root template"
+    },
+    {
+      "check": "export_is_self_contained",
+      "ok": true,
+      "detail": "no <extend>/<include>/relative template references in delivery text (provenance ids in <doc> are documentation only)"
+    },
+    {
+      "check": "export_disambiguates_map",
+      "ok": true,
+      "detail": "temperature map renamed/rewritten; cabinet map data absent"
+    },
+    {
+      "check": "parity_type",
+      "ok": true,
+      "detail": "export plain-parse equals master temperature group; model=PT100 铂电阻(A级)"
+    },
+    {
+      "check": "parity_type",
+      "ok": true,
+      "detail": "export plain-parse equals master temperature group; model=K型热电偶"
+    },
+    {
+      "check": "reject_when_lookup_grant_removed",
+      "ok": true,
+      "detail": "status=rejected_unapproved; 导出被拒绝：1 条温度卡仍在使用的声明未获许可。"
+    },
+    {
+      "check": "reject_when_vars_grant_removed",
+      "ok": true,
+      "detail": "status=rejected_unapproved; usage sites reported for set() lines"
+    },
+    {
+      "check": "unselectable_group_reported",
+      "ok": true,
+      "detail": "无法选择温度卡组 'temperature_card_typo'：根模板展开后没有该组。可用组见报告 unselectable.available_groups。"
+    },
+    {
+      "check": "external_macro_blocked_with_location",
+      "ok": true,
+      "detail": "status=blocked_external_dependency; deps=['probe_decoder']"
+    },
+    {
+      "check": "macro_works_only_with_external_registration",
+      "ok": true,
+      "detail": "with add_function(probe_decoder): decoded_code='DECODED-1'"
+    },
+    {
+      "check": "trap_same_name_map_misidentifies",
+      "ok": true,
+      "detail": "naive by-name map merge yields cabinet rack codes for both probes"
+    },
+    {
+      "check": "trap_all_root_vars_leaks_unapproved_fields",
+      "ok": true,
+      "detail": "naive export emits root_meta=['acceptance_batch', 'internal_ticket', 'outsource_contact', 'site_name']; canonical delivery keys=['temperature_card', 'temperature_card_meta']"
+    }
+  ],
+  "artifacts": {
+    "export": "delivery/standalone/temperature_card_export.txt",
+    "export_report": "reports/export_report.json",
+    "rejection_lookup_report": "reports/rejection_lookup_report.json",
+    "rejection_vars_report": "reports/rejection_vars_report.json",
+    "macro_report": "reports/macro_report.json",
+    "trap_dir": "reports/trap_demo"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "probe_type_1_pt100.txt": {
+    "naive_probe_model": "ARCHIVE-RACK-01",
+    "correct": "PT100 铂电阻(A级)"
+  },
+  "probe_type_2_ktype.txt": {
+    "naive_probe_model": "ARCHIVE-RACK-02",
+    "correct": "K型热电偶"
+  }
+}

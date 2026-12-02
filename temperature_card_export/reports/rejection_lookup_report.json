@@ -1,0 +1,186 @@
+{
+  "schema": "ttp-temperature-card-export/1",
+  "generated_at": "2026-12-02T20:33:10.404675+00:00",
+  "root_template": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/root_acceptance.txt",
+  "base_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export",
+  "target_group": "temperature_card",
+  "approval_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/reports/approval_without_lookup.json",
+  "export_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/reports/should_not_exist_lookup.txt",
+  "status": "rejected_unapproved",
+  "required_declarations": [
+    {
+      "id": "master/temperature_card_sub.txt#lookup[map]",
+      "kind": "lookup",
+      "name": "map",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "occurrence": 0,
+      "usage": [
+        {
+          "kind": "lookup_ref",
+          "group_path": "temperature_card",
+          "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "ref_name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "lookup(\"map\")"
+        }
+      ]
+    },
+    {
+      "id": "master/temperature_card_sub.txt#vars[temperature_card_meta]",
+      "kind": "vars",
+      "name": "temperature_card_meta",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "occurrence": 0,
+      "usage": [
+        {
+          "kind": "var_ref",
+          "group_path": "temperature_card",
+          "line": "{{ card_designation | set(\"card_designation\") }}",
+          "expression": "{{ card_designation | set(\"card_designation\") }}",
+          "ref_name": "card_designation",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "set(\"card_designation\")"
+        },
+        {
+          "kind": "var_ref",
+          "group_path": "temperature_card",
+          "line": "{{ temperature_unit | set(\"unit_suffix\") }}",
+          "expression": "{{ temperature_unit | set(\"unit_suffix\") }}",
+          "ref_name": "unit_suffix",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "set(\"unit_suffix\")"
+        }
+      ]
+    },
+    {
+      "id": "master/temperature_card_sub.txt#group[temperature_card]",
+      "kind": "group",
+      "name": "temperature_card",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "usage": [
+        {
+          "kind": "lookup_ref",
+          "group_path": "temperature_card",
+          "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "ref_name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "lookup(\"map\")"
+        },
+        {
+          "kind": "var_ref",
+          "group_path": "temperature_card",
+          "line": "{{ card_designation | set(\"card_designation\") }}",
+          "expression": "{{ card_designation | set(\"card_designation\") }}",
+          "ref_name": "card_designation",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "set(\"card_designation\")"
+        },
+        {
+          "kind": "var_ref",
+          "group_path": "temperature_card",
+          "line": "{{ temperature_unit | set(\"unit_suffix\") }}",
+          "expression": "{{ temperature_unit | set(\"unit_suffix\") }}",
+          "ref_name": "unit_suffix",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "set(\"unit_suffix\")"
+        }
+      ]
+    },
+    {
+      "id": "master/temperature_card_sub.txt#group[probe_detail]",
+      "kind": "group",
+      "name": "probe_detail",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "usage": []
+    },
+    {
+      "id": "master/probe_parts.txt#group[probe_calibration]",
+      "kind": "group",
+      "name": "probe_calibration",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/probe_parts.txt",
+      "usage": []
+    }
+  ],
+  "usage_sites": [
+    {
+      "kind": "lookup_ref",
+      "group_path": "temperature_card",
+      "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+      "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+      "ref_name": "map",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "detail": "lookup(\"map\")"
+    },
+    {
+      "kind": "var_ref",
+      "group_path": "temperature_card",
+      "line": "{{ card_designation | set(\"card_designation\") }}",
+      "expression": "{{ card_designation | set(\"card_designation\") }}",
+      "ref_name": "card_designation",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "detail": "set(\"card_designation\")"
+    },
+    {
+      "kind": "var_ref",
+      "group_path": "temperature_card",
+      "line": "{{ temperature_unit | set(\"unit_suffix\") }}",
+      "expression": "{{ temperature_unit | set(\"unit_suffix\") }}",
+      "ref_name": "unit_suffix",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+      "detail": "set(\"unit_suffix\")"
+    }
+  ],
+  "rejections": [
+    {
+      "declaration_id": "master/temperature_card_sub.txt#lookup[map]",
+      "kind": "lookup",
+      "usage_sites": [
+        {
+          "kind": "lookup_ref",
+          "group_path": "temperature_card",
+          "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "ref_name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "detail": "lookup(\"map\")"
+        }
+      ]
+    }
+  ],
+  "external_dependencies": [],
+  "unselectable": [],
+  "same_name_tables": [
+    {
+      "name": "map",
+      "declarations": [
+        {
+          "id": "master/temperature_card_sub.txt#lookup[map]",
+          "kind": "lookup",
+          "name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/temperature_card_sub.txt",
+          "occurrence": 0
+        },
+        {
+          "id": "master/cabinet_archive_sub.txt#lookup[map]",
+          "kind": "lookup",
+          "name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/master/cabinet_archive_sub.txt",
+          "occurrence": 0
+        }
+      ],
+      "resolved_in_selected_namespace": [
+        "master/temperature_card_sub.txt#lookup[map]"
+      ]
+    }
+  ],
+  "lookup_aliases": {
+    "map": "temperature_card_map"
+  },
+  "warnings": [],
+  "summary_zh": "导出被拒绝：1 条温度卡仍在使用的声明未获许可。\n声明 master/temperature_card_sub.txt#lookup[map]（lookup）未在获准表中，但温度卡在此使用：组 temperature_card 行「探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}」({{ probe_code | lookup(\"map\", add_field=\"probe_model\") }})\n请把对应声明加入获准表后重新导出；工具不会生成交件文本。",
+  "selected_namespace": "temperature_card_sub",
+  "selected_group_path": "temperature_card",
+  "missing_extends": []
+}

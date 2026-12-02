@@ -1,0 +1,18 @@
+{
+  "schema": "ttp-temperature-card-approval/1",
+  "description": "随单批准表：只批准温度卡 temperature_card 导出所必需的模板内容声明。ID 由导出工具按 相对基目录路径#种类[名字] 生成；支持 fnmatch 通配（如 master/probe_parts.txt#group[*]）。",
+  "card": "temperature_card",
+  "root_template": "master/root_acceptance.txt",
+  "granted": [
+    "master/temperature_card_sub.txt#group[temperature_card]",
+    "master/temperature_card_sub.txt#group[probe_detail]",
+    "master/temperature_card_sub.txt#lookup[map]",
+    "master/probe_parts.txt#group[probe_calibration]"
+  ],
+  "not_granted_examples": [
+    "master/root_acceptance.txt#vars[root_meta]",
+    "master/cabinet_archive_sub.txt#lookup[map]",
+    "master/cabinet_archive_sub.txt#group[cabinet_archive]",
+    "master/probe_parts.txt#group[probe_accessory]"
+  ]
+}

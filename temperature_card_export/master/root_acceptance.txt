@@ -1,0 +1,21 @@
+<template name="acceptance_master">
+
+<doc>
+现场 TTP 验收大模板（随厂内验收环境保存，不随单发）。
+根模板只做装配：通过 extend 导入两个有名字的子模板——温度卡子模板与机柜归档子模板。
+两个子模板各自定义了一个同名 lookup map，但它们分属各自的具名 template 块
+（template name 不同），TTP 运行时按模板对象隔离，互不覆盖。
+根上的 root_meta vars 是装配级元数据，温度卡并不引用它们。
+</doc>
+
+<vars name="root_meta">
+site_name = "ZH-Plant-07"
+acceptance_batch = "GSB1109-PERSONAL-59344"
+outsource_contact = "outsourcer@example.test"
+internal_ticket = "ACC-2026-116"
+</vars>
+
+<extend template="./temperature_card_sub.txt"/>
+<extend template="./cabinet_archive_sub.txt"/>
+
+</template>

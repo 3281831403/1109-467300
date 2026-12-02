@@ -1,0 +1,9 @@
+{
+  "temperature_card": {
+    "temperature_value": "23.5",
+    "decoded_code": "DECODED-1",
+    "probe_code": "1",
+    "probe_model": "PT100 铂电阻(A级)",
+    "card_no": "MC-2026-001"
+  }
+}

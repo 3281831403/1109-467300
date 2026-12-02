@@ -1,0 +1,12 @@
+{
+  "naive_root_meta": {
+    "site_name": "ZH-Plant-07",
+    "acceptance_batch": "GSB1109-PERSONAL-59344",
+    "outsource_contact": "outsourcer@example.test",
+    "internal_ticket": "ACC-2026-116"
+  },
+  "canonical_keys": [
+    "temperature_card",
+    "temperature_card_meta"
+  ]
+}

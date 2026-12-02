@@ -1,0 +1,98 @@
+{
+  "probe_type_1_pt100.txt": {
+    "baseline": {
+      "temperature_card_meta": {
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "unit_suffix": "C"
+      },
+      "temperature_card": {
+        "temperature_value": "23.5",
+        "probe_code": "1",
+        "probe_model": "PT100 铂电阻(A级)",
+        "card_no": "TC-20261203-001",
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "temperature_unit": "C",
+        "probe_detail": {
+          "cal_lab": "CAL-LAB-SH",
+          "cal_date": "2026-11-01",
+          "serial_no": "SN-PT-0001",
+          "probe_calibration": {
+            "valid_until": "2027-11-01",
+            "cert_no": "CERT-SH-2026-0001"
+          }
+        }
+      }
+    },
+    "delivered": {
+      "temperature_card_meta": {
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "unit_suffix": "C"
+      },
+      "temperature_card": {
+        "temperature_value": "23.5",
+        "probe_code": "1",
+        "probe_model": "PT100 铂电阻(A级)",
+        "card_no": "TC-20261203-001",
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "temperature_unit": "C",
+        "probe_detail": {
+          "cal_lab": "CAL-LAB-SH",
+          "cal_date": "2026-11-01",
+          "serial_no": "SN-PT-0001",
+          "probe_calibration": {
+            "valid_until": "2027-11-01",
+            "cert_no": "CERT-SH-2026-0001"
+          }
+        }
+      }
+    }
+  },
+  "probe_type_2_ktype.txt": {
+    "baseline": {
+      "temperature_card_meta": {
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "unit_suffix": "C"
+      },
+      "temperature_card": {
+        "temperature_value": "412.0",
+        "probe_code": "2",
+        "probe_model": "K型热电偶",
+        "card_no": "TC-20261203-002",
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "temperature_unit": "C",
+        "probe_detail": {
+          "cal_lab": "CAL-LAB-BJ",
+          "cal_date": "2026-10-28",
+          "serial_no": "SN-KT-0002",
+          "probe_calibration": {
+            "valid_until": "2027-10-28",
+            "cert_no": "CERT-BJ-2026-0002"
+          }
+        }
+      }
+    },
+    "delivered": {
+      "temperature_card_meta": {
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "unit_suffix": "C"
+      },
+      "temperature_card": {
+        "temperature_value": "412.0",
+        "probe_code": "2",
+        "probe_model": "K型热电偶",
+        "card_no": "TC-20261203-002",
+        "card_designation": "TEMP-CARD-ACCEPTANCE-V2",
+        "temperature_unit": "C",
+        "probe_detail": {
+          "cal_lab": "CAL-LAB-BJ",
+          "cal_date": "2026-10-28",
+          "serial_no": "SN-KT-0002",
+          "probe_calibration": {
+            "valid_until": "2027-10-28",
+            "cert_no": "CERT-BJ-2026-0002"
+          }
+        }
+      }
+    }
+  }
+}

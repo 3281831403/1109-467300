@@ -1,0 +1,85 @@
+{
+  "schema": "ttp-temperature-card-export/1",
+  "generated_at": "2026-12-02T20:33:10.411768+00:00",
+  "root_template": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+  "base_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export",
+  "target_group": "temperature_card",
+  "approval_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/approval_macro.json",
+  "export_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/reports/macro_case_export.txt",
+  "status": "blocked_external_dependency",
+  "required_declarations": [
+    {
+      "id": "macro_case/root_external_macro.txt#lookup[map]",
+      "kind": "lookup",
+      "name": "map",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+      "occurrence": 0,
+      "usage": [
+        {
+          "kind": "lookup_ref",
+          "group_path": "temperature_card",
+          "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "ref_name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+          "detail": "lookup(\"map\")"
+        }
+      ]
+    },
+    {
+      "id": "macro_case/root_external_macro.txt#group[temperature_card]",
+      "kind": "group",
+      "name": "temperature_card",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+      "usage": [
+        {
+          "kind": "lookup_ref",
+          "group_path": "temperature_card",
+          "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+          "ref_name": "map",
+          "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+          "detail": "lookup(\"map\")"
+        }
+      ]
+    }
+  ],
+  "usage_sites": [
+    {
+      "kind": "lookup_ref",
+      "group_path": "temperature_card",
+      "line": "探头编码 {{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+      "expression": "{{ probe_code | lookup(\"map\", add_field=\"probe_model\") }}",
+      "ref_name": "map",
+      "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+      "detail": "lookup(\"map\")"
+    }
+  ],
+  "rejections": [],
+  "external_dependencies": [
+    {
+      "kind": "custom_function",
+      "name": "probe_decoder",
+      "reason": "管道函数 'probe_decoder' 不是 TTP 内置 match/group 函数，也不是字符串方法；它来自现场通过 add_function/插件注册的外部自定义宏，导出的纯模板文本在外包厂本机无法获得该函数，这一块不能按本办法独立交件。",
+      "used_at": {
+        "kind": "expression",
+        "group_path": "temperature_card",
+        "line": "探头解码 {{ decoded_code | probe_decoder }}",
+        "expression": "{{ decoded_code | probe_decoder }}",
+        "ref_name": "",
+        "source_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59344/retry-2/workspace/temperature_card_export/macro_case/root_external_macro.txt",
+        "detail": ""
+      }
+    }
+  ],
+  "unselectable": [],
+  "same_name_tables": [],
+  "lookup_aliases": {
+    "map": "temperature_card_map"
+  },
+  "warnings": [],
+  "summary_zh": "温度卡依赖外部自定义宏/运行时函数（probe_decoder），这些 Python 代码不属于模板文本，无法用本办法随单独立交付。使用位置：组 temperature_card 第「探头解码 {{ decoded_code | probe_decoder }}」行用了 custom_function probe_decoder。需要把函数源码与注册方式（ttp.add_function）作为单独的代码件一并交付，或改用 TTP 内置函数。",
+  "selected_namespace": "macro_case_root",
+  "selected_group_path": "temperature_card",
+  "missing_extends": []
+}

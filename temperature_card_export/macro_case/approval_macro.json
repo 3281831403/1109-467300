@@ -1,0 +1,6 @@
+{
+  "schema": "ttp-temperature-card-approval/1",
+  "description": "宏依赖演示用批准表：静态声明全部放行，用于证明导出被阻止的原因是外部自定义宏而非许可。",
+  "card": "temperature_card",
+  "granted": ["*"]
+}

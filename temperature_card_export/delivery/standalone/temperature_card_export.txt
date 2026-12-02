@@ -1,0 +1,41 @@
+<template name="temperature_card_outsource_delivery">
+<doc>
+本文件由 TTP 温度卡导出工具从验收大模板一次性导出，仅包含温度卡 （组 temperature_card）解析所必需的组、静态 vars 与 lookup，且所有 extend 已展开、所有外部文件内容已内联。
+外包厂可使用本机相同版本的 TTP 以普通 ttp(data=..., template=本文件).parse() 独立解析新到原件，不依赖原模板目录或任何 extend 路径。
+源 lookup map（声明 master/temperature_card_sub.txt#lookup[map]）在本交件中命名为 temperature_card_map；它与机柜归档子模板里同名的 map 是两张不同的表，导出时已按命名空间分开。
+</doc>
+<vars name="temperature_card_meta">
+card_designation = "TEMP-CARD-ACCEPTANCE-V2"
+unit_suffix = "C"
+</vars>
+
+
+<lookup name="temperature_card_map">
+{
+    "1": "PT100 铂电阻(A级)",
+    "2": "K型热电偶",
+    "3": "PT1000 铂电阻",
+}
+</lookup>
+
+
+<group name="temperature_card">
+温度卡编号 {{ card_no }}
+探头编码 {{ probe_code | lookup("temperature_card_map", add_field="probe_model") }}
+温度读数 {{ temperature_value }}
+<group name="probe_detail">
+探头序列号 {{ serial_no }}
+校准日期 {{ cal_date }}
+校准单位 {{ cal_lab }}
+<group name="probe_calibration">
+校准证书 {{ cert_no }}
+校准有效期至 {{ valid_until }}
+</group>
+
+</group>
+{{ card_designation | set("card_designation") }}
+{{ temperature_unit | set("unit_suffix") }}
+</group>
+
+
+</template>
