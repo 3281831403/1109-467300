@@ -22,7 +22,7 @@ module Groupdate
     end
 
     def validate_keywords
-      known_keywords = [:time_zone, :series, :format, :locale, :range, :expand_range, :reverse]
+      known_keywords = [:time_zone, :series, :format, :locale, :range, :expand_range, :reverse, :summary]
 
       if %i[week day_of_week].include?(period)
         known_keywords << :week_start
@@ -96,6 +96,10 @@ module Groupdate
 
     def time_range
       series_builder.time_range
+    end
+
+    def key_format
+      series_builder.key_format
     end
 
     def self.validate_period(period, permit)
@@ -213,7 +217,8 @@ module Groupdate
         column = resolve_column(relation, column)
 
         # generate ActiveRecord relation
-        relation =
+        declarations_before = relation.respond_to?(:groupdate_declarations) ? relation.groupdate_declarations : nil
+        adapter_instance =
           adapter.new(
             relation,
             column: column,
@@ -224,11 +229,33 @@ module Groupdate
             day_start: magic.day_start,
             n_seconds: magic.n_seconds,
             adapter_name: adapter_name
-          ).generate
+          )
+        previous_internal_group = Thread.current[:groupdate_internal_group]
+        Thread.current[:groupdate_internal_group] = true
+        begin
+          relation = adapter_instance.generate
+        ensure
+          Thread.current[:groupdate_internal_group] = previous_internal_group
+        end
+        relation.groupdate_declarations = declarations_before
 
         # add Groupdate info
-        magic.group_index = relation.group_values.size - 1
+        physical_key = adapter_instance.group_clause
+        group_index = relation.group_values.index(physical_key) || (relation.group_values.size - 1)
+        magic.group_index = group_index
         (relation.groupdate_values ||= []) << magic
+
+        declarations = (relation.groupdate_declarations || []).dup
+        declarations << {
+          kind: :groupdate,
+          field: field,
+          period: magic.period,
+          options: magic.options,
+          magic: magic,
+          physical_index: group_index,
+          physical_key: physical_key
+        }
+        relation.groupdate_declarations = declarations
 
         relation
       end
@@ -251,7 +278,7 @@ module Groupdate
         # need to convert both where_clause (easy)
         # and group_clause (not easy) if want to avoid this
         def resolve_column(relation, column)
-          node = relation.send(:relation).send(:arel_columns, [column]).first
+          node = (relation.respond_to?(:relation, true) ? relation.send(:relation) : relation).send(:arel_columns, [column]).first
           node = Arel::Nodes::SqlLiteral.new(node) if node.is_a?(String)
           relation.connection_pool.with_connection { |c| c.visitor.accept(node, Arel::Collectors::SQLString.new).value }
         end

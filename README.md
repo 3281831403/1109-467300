@@ -216,6 +216,38 @@ If grouping on date columns which don’t need time zone conversion, use:
 User.group_by_week(:created_on, time_zone: false).count
 ```
 
+### Summary Results
+
+To read grouped results in declaration order, use the `summary` option. It is currently supported for SQLite and returns each row with its displayed values, the real bucket key, and the aggregate.
+
+```ruby
+users = User
+  .group_by_day(:collected_at, format: "%d")
+  .group(:station)
+  .group_by_day(:collected_at, format: "%a")
+
+result = users.count(summary: true)
+result.first.display    # ["01", "N", "Tue"]
+result.first.bucket     # 2025-04-01 00:00:00 UTC
+result.first.raw_bucket # "2025-04-01"
+result.first.value      # 2
+
+users.sum(:amount, summary: true)
+```
+
+Declarations that resolve to the same database bucket share one `GROUP BY` expression but keep their own display labels. Declarations with a different bucket (for example, using `day_start`) produce a separate physical bucket and remain separate rows.
+
+Rows can be looked up by declaration index, field, or special key:
+
+```ruby
+result.first[:station]       # "N"
+result.first.bucket(0)       # first date declaration
+result.first.bucket_for(:collected_at) # buckets for both date declarations
+result.first[:value]         # aggregate
+```
+
+You can also call `summary_count`, `summary_sum`, or `groupdate_summary`.
+
 ### Default Scopes
 
 If you use Postgres and have a default scope that uses `order`, you may get a `column must appear in the GROUP BY clause` error (just like with Active Record’s `group` method). Remove the `order` scope with:

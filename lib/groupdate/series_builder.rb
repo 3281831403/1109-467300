@@ -272,6 +272,8 @@ module Groupdate
       end
     end
 
+    public :key_format
+
     def step
       if period == :quarter
         3.months

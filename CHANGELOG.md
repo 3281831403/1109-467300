@@ -1,3 +1,7 @@
+## 6.9.0 (unreleased)
+
+- Added summary results for SQLite with `summary: true`, `summary_count`, and `summary_sum`
+
 ## 6.8.0 (2026-04-04)
 
 - Dropped support for Ruby < 3.3 and Active Record < 7.2
