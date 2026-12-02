@@ -35,6 +35,17 @@ from .convert import (
     struct_time_to_jd,
     trim_struct_time,
 )
+from .recommend import (
+    ALL_OF,
+    Label,
+    Member,
+    ONE_OF,
+    Quantifier,
+    Recommendation,
+    differences_between,
+    parse_label,
+    recommend_shortest,
+)
 
 # public
 __all__ = [
@@ -48,6 +59,16 @@ __all__ = [
     "text_to_edtf",
     "parse_edtf",
     "is_valid_edtf",
+    # recommendation
+    "Label",
+    "Member",
+    "Quantifier",
+    "Recommendation",
+    "ONE_OF",
+    "ALL_OF",
+    "differences_between",
+    "parse_label",
+    "recommend_shortest",
     # parser_exceptions
     "EDTFParseException",
     # parser_classes

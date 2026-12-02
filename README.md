@@ -98,6 +98,31 @@ The `*Interval` instances have `upper` and `lower` properties that are themselve
 
 `OneOfASet` and `MultipleDates` instances have an `objects` property that is a list of all of the EDTF dates parsed in the set or list.
 
+## Recommending the shortest approved set expression
+
+`recommend_shortest()` picks the shortest approved EDTF expression that is equivalent to an archive label, where equivalence means the same set quantifier and the same exact members. `[...]` is a one-of set (the record is on one of the dates), `{...}` is an all-of set (the record occurs on every date).
+
+A consecutive range `a..b` covers the whole contiguous calendar segment, so it is only used when every day, month or year between the bounds is genuinely present. A discontinuous mask is never closed by a range. Per-member precision and uncertain (`?`) / approximate (`~` / `%`) qualifiers are preserved:
+
+```python
+>>> from edtf import recommend_shortest
+>>> # All three days are documented, so the contiguous range is equivalent.
+>>> recommend_shortest(
+...     "[2000-02-28, 2000-02-29, 2000-03-01]",
+...     ["[2000-02-28..2000-03-01]"],
+... ).expression
+'[2000-02-28..2000-03-01]'
+>>> # The leap day is not approved; the same end points must stay a discrete list.
+>>> result = recommend_shortest(
+...     "[2000-02-28, 2000-03-01]",
+...     ["[2000-02-28..2000-03-01]", "[2000-02-28, 2000-03-01]"],
+... )
+>>> result.expression
+'[2000-02-28, 2000-03-01]'
+```
+
+The returned `Recommendation` exposes the exact `members` covered, the expression's `byte_length`, and - when nothing approved is equivalent - a `distinguishing_difference` naming the legal date or quantifier mismatch plus a `canonical_expression` for the normalized label. `differences_between()` reports why two expressions are not equivalent.
+
 ## EDTF Specification Inclusions
 
 The library includes implementation of levels 0, 1 and 2 of the EDTF spec.
