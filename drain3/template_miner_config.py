@@ -28,6 +28,12 @@ class TemplateMinerConfig:
         self.mask_suffix = ">"
         self.parameter_extraction_cache_capacity = 3000
         self.parametrize_numeric_tokens = True
+        # Optional verified rejection audit sheet. May be a mapping, a JSON
+        # string or a path to a JSON file; see drain3.rejection.RejectionSheet.
+        self.rejection_sheet: Optional[object] = None
+        self.audit_sheet: Optional[object] = None
+        # Plain {cluster_id: [verified rejected raw messages]} evidence map.
+        self.rejection_examples: Optional[object] = None
 
     def load(self, config_filename: str) -> None:
         parser = configparser.ConfigParser()

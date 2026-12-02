@@ -1,0 +1,24 @@
+{
+  "sheet_name": "GSB1109-PERSONAL-59369 thermo connector audit",
+  "sim_th": 0.75,
+  "clusters": [
+    {
+      "cluster_id": 1,
+      "group": "thermo east stable normal",
+      "template": "thermo east stable 0",
+      "size": 1,
+      "heat": 1,
+      "rejection_examples": [
+        "thermo east broken 0"
+      ]
+    },
+    {
+      "cluster_id": 2,
+      "group": "thermo east other normal",
+      "template": "thermo east other <*>",
+      "size": 2,
+      "heat": 2,
+      "rejection_examples": []
+    }
+  ]
+}

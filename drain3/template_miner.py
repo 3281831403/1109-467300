@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: MIT
 
 import base64
+import json
 import logging
+import os
 import re
 import time
 import zlib
-from typing import Optional, Mapping, MutableMapping, NamedTuple, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Mapping, MutableMapping, NamedTuple, Sequence, Tuple, Union
 
 import jsonpickle  # type: ignore[import]
 from cachetools import LRUCache, cachedmethod
 
-from drain3.drain import Drain, DrainBase, LogCluster
+from drain3.drain import Drain, DrainBase, LogCluster, Node
 from drain3.masking import LogMasker
 from drain3.persistence_handler import PersistenceHandler
+from drain3.rejection import (
+    RejectionSheet,
+    TrainingReport,
+    coerce_rejection_sheet,
+    extract_audit_cluster_specs,
+)
 from drain3.simple_profiler import SimpleProfiler, NullProfiler, Profiler
 from drain3.template_miner_config import TemplateMinerConfig
 
@@ -28,11 +36,20 @@ class TemplateMiner:
 
     def __init__(self,
                  persistence_handler: Optional[PersistenceHandler] = None,
-                 config: Optional[TemplateMinerConfig] = None):
+                 config: Optional[TemplateMinerConfig] = None,
+                 rejection_sheet: Optional[Union[RejectionSheet, Mapping[str, Any], str]] = None,
+                 audit_sheet: Optional[Union[RejectionSheet, Mapping[str, Any], str]] = None):
         """
         Wrapper for Drain with persistence and masking support
         :param persistence_handler: The type of persistence to use. When None, no persistence is applied.
         :param config: Configuration object. When none, configuration is loaded from default .ini file (if exist)
+        :param rejection_sheet: optional audit sheet mapping designated cluster ids to verified
+            rejection original messages (raw strings). Accepts a ``RejectionSheet``, a plain
+            ``{cluster_id: [messages]}`` mapping, a rich audit-sheet mapping, a JSON string or a
+            path to a JSON file. Rejection examples are constraints only.
+        :param audit_sheet: optional rich audit sheet that additionally describes the ready-made
+            published groups (``cluster_id``/``template``/``size``); their state is installed into
+            the miner and their rejection lists are registered.
         """
         logger.info("Starting Drain3 template miner")
 
@@ -77,6 +94,209 @@ class TemplateMiner:
         if persistence_handler is not None:
             self.load_state()
 
+        # Rejection checks normalize raw counter-examples with the very same
+        # configured masking instructions and extra delimiters as training rows.
+        self._rejection_tokenizer = self._tokenize_rejection_raw
+
+        if audit_sheet is not None:
+            self.load_audit_sheet(audit_sheet)
+        elif getattr(self.config, "audit_sheet", None) is not None:
+            self.load_audit_sheet(self.config.audit_sheet)
+        if rejection_sheet is not None:
+            self.load_rejection_sheet(rejection_sheet)
+        elif getattr(self.config, "rejection_sheet", None) is not None:
+            self.load_rejection_sheet(self.config.rejection_sheet)
+        elif getattr(self.config, "rejection_examples", None) is not None:
+            self.load_rejection_sheet(self.config.rejection_examples)
+
+    def _tokenize_rejection_raw(self, raw_message: str) -> Sequence[str]:
+        masked_content = self.masker.mask(raw_message)
+        return self.drain.get_content_as_tokens(masked_content)
+
+    @property
+    def rejection_examples(self) -> MutableMapping[int, List[str]]:
+        """Raw verified rejection originals keyed by designated cluster id."""
+        return self.drain.rejection_examples
+
+    @rejection_examples.setter
+    def rejection_examples(self, value: Optional[Mapping[Any, Sequence[str]]]) -> None:
+        self.drain.rejection_examples = {
+            int(cluster_id): [str(example) for example in examples]
+            for cluster_id, examples in (value or {}).items()
+        }
+
+    def add_rejection_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        """Attach verified rejection counter-examples to a designated cluster.
+
+        The examples are raw log originals. They are only used as a hard
+        constraint on template widening; they are never trained on and never
+        change the cluster size or any count.
+        """
+        bucket = self.drain.rejection_examples.setdefault(int(cluster_id), [])
+        for example in examples:
+            text = str(example)
+            if text not in bucket:
+                bucket.append(text)
+
+    # Descriptive aliases for the audit-sheet registration API.
+    def register_rejection_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        self.add_rejection_examples(cluster_id, examples)
+
+    def add_rejection_rules(self, cluster_id: int, examples: Sequence[str]) -> None:
+        self.add_rejection_examples(cluster_id, examples)
+
+    def add_rejected_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        self.add_rejection_examples(cluster_id, examples)
+
+    def add_rejection_list(self, cluster_id: int, examples: Sequence[str]) -> None:
+        self.add_rejection_examples(cluster_id, examples)
+
+    def attach_rejection_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        self.add_rejection_examples(cluster_id, examples)
+
+    def set_rejection_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        """Replace the rejection evidence for one cluster (audit sheet edit)."""
+        self.drain.rejection_examples[int(cluster_id)] = [str(example) for example in examples]
+
+    def get_rejection_examples(self, cluster_id: int) -> Tuple[str, ...]:
+        """Return the registered raw rejection originals for a cluster."""
+        return tuple(self.drain.rejection_examples.get(int(cluster_id), ()))
+
+    def load_rejections(self, sheet: Union[RejectionSheet, Mapping[str, Any], str]) -> RejectionSheet:
+        """Alias for :meth:`load_rejection_sheet`."""
+        return self.load_rejection_sheet(sheet)
+
+    def load_audit_state(self, sheet: Union[RejectionSheet, Mapping[str, Any], str]) -> RejectionSheet:
+        """Alias for :meth:`load_audit_sheet`."""
+        return self.load_audit_sheet(sheet)
+
+    def load_rejection_sheet(self,
+                             sheet: Union[RejectionSheet, Mapping[str, Any], str]) -> RejectionSheet:
+        """Load a rejection audit sheet onto already-existing clusters.
+
+        See :class:`drain3.rejection.RejectionSheet` for accepted formats.
+        """
+        parsed = coerce_rejection_sheet(sheet)
+        for cluster_id, examples in parsed.mapping().items():
+            self.add_rejection_examples(cluster_id, examples)
+        logger.info(f"Loaded rejection audit sheet with {len(parsed)} counter-examples "
+                    f"for cluster(s) {parsed.cluster_ids()}")
+        return parsed
+
+    def load_audit_sheet(self,
+                         sheet: Union[RejectionSheet, Mapping[str, Any], str],
+                         install_state: bool = True) -> RejectionSheet:
+        """Load the ready-made state described by an audit sheet.
+
+        A rich audit sheet contains a ``clusters`` list with entries such as::
+
+            {"cluster_id": 1, "template": "thermo east stable 0", "size": 1,
+             "rejection_examples": ["thermo east broken 0"]}
+
+        When ``install_state`` is True (default), every entry carrying a
+        ``template`` is installed as the published cluster state (cluster
+        record, prefix-tree leaf and counter) before its rejection list is
+        registered. Plain rejection mappings / :class:`RejectionSheet` inputs
+        only register evidence against clusters that already exist.
+        """
+        payload = sheet
+        if isinstance(sheet, str):
+            if os.path.isfile(sheet):
+                with open(sheet, "r", encoding="utf-8") as handle:
+                    payload = json.load(handle)
+            else:
+                payload = json.loads(sheet)
+
+        specs = extract_audit_cluster_specs(payload)
+        if install_state and specs:
+            for spec in specs:
+                has_template = spec.get("template") is not None or spec.get("template_mined") is not None
+                if has_template:
+                    self._install_audit_cluster_spec(spec)
+                # Specs without a template only carry rejection evidence and
+                # are registered below against the clusters already in state.
+
+        parsed = coerce_rejection_sheet(payload)
+        for cluster_id, examples in parsed.mapping().items():
+            self.add_rejection_examples(cluster_id, examples)
+
+        logger.info(f"Loaded audit sheet: {len(specs)} ready cluster spec(s), "
+                    f"{len(parsed)} rejection counter-example(s)")
+        return parsed
+
+    def _install_audit_cluster_spec(self, spec: Mapping[str, Any]) -> LogCluster:
+        cluster_id = int(spec.get("cluster_id", spec.get("id")))
+        template_text = spec.get("template", spec.get("template_mined"))
+        if template_text is None:
+            existing = self.drain.id_to_cluster.get(cluster_id)
+            if existing is not None:
+                return existing
+            raise ValueError(f"Audit cluster spec {cluster_id} has no template and no existing cluster")
+
+        template_tokens = list(self.drain.get_content_as_tokens(str(template_text)))
+        cluster = LogCluster(template_tokens, cluster_id)
+
+        size_value = spec.get("size", spec.get("count", spec.get("heat", spec.get("messages"))))
+        if size_value is not None:
+            cluster.size = int(size_value)
+
+        self.drain.id_to_cluster[cluster_id] = cluster
+        self.drain.clusters_counter = max(self.drain.clusters_counter, cluster_id)
+        self._remove_cluster_from_tree(self.drain.root_node, cluster_id)
+        self.drain.add_seq_to_prefix_tree(self.drain.root_node, cluster)
+        return cluster
+
+    @staticmethod
+    def _remove_cluster_from_tree(root_node: Node, cluster_id: int) -> None:
+        def walk(node: Node) -> None:
+            if cluster_id in node.cluster_ids:
+                node.cluster_ids = [cid for cid in node.cluster_ids if cid != cluster_id]
+            for child in node.key_to_child_node.values():
+                walk(child)
+
+        walk(root_node)
+
+    def audit_rejection_sheet(self) -> List[Dict[str, Any]]:
+        """Audit the registered evidence against the current published templates.
+
+        For every cluster carrying rejection examples, report whether the
+        current template already covers any verified rejection original.
+        ``compliant`` is True when no registered counter-example is covered.
+        """
+        rows: List[Dict[str, Any]] = []
+        for cluster_id, examples in self.drain.rejection_examples.items():
+            cluster = self.drain.id_to_cluster.get(cluster_id)
+            covered: List[str] = []
+            if cluster is not None:
+                for raw_example in examples:
+                    rejection_tokens = self._tokenize_rejection_raw(raw_example)
+                    if self.drain.template_covers(cluster.log_template_tokens, rejection_tokens):
+                        covered.append(raw_example)
+            rows.append({
+                "cluster_id": cluster_id,
+                "template": cluster.get_template() if cluster is not None else None,
+                "cluster_size": cluster.size if cluster is not None else None,
+                "rejection_examples": list(examples),
+                "covered_by_current_template": covered,
+                "compliant": cluster is not None and not covered,
+            })
+        return rows
+
+    def check_rejection(self, cluster_id: int, log_message: str) -> Dict[str, Any]:
+        """Check one raw message against a cluster's registered rejection evidence."""
+        registered = log_message in self.get_rejection_examples(cluster_id)
+        cluster = self.drain.id_to_cluster.get(int(cluster_id))
+        covered = False
+        if cluster is not None:
+            message_tokens = self._tokenize_rejection_raw(log_message)
+            covered = self.drain.template_covers(cluster.log_template_tokens, message_tokens)
+        return {
+            "cluster_id": int(cluster_id),
+            "message": log_message,
+            "registered_rejection_example": registered,
+            "covered_by_template": covered,
+        }
+
     def load_state(self) -> None:
         logger.info("Checking for saved state")
 
@@ -106,6 +326,14 @@ class TemplateMiner:
         self.drain.clusters_counter = loaded_drain.clusters_counter
         self.drain.root_node = loaded_drain.root_node
 
+        # Restore the verified rejection audit sheet carried by the snapshot
+        # (older snapshots without the attribute simply yield an empty sheet).
+        loaded_rejections = getattr(loaded_drain, "rejection_examples", {}) or {}
+        self.drain.rejection_examples = {
+            int(cluster_id): [str(example) for example in examples]
+            for cluster_id, examples in loaded_rejections.items()
+        }
+
         logger.info(f"Restored {len(loaded_drain.clusters)} clusters "
                     f"built from {loaded_drain.get_total_cluster_size()} messages")
 
@@ -131,7 +359,25 @@ class TemplateMiner:
 
         return None
 
-    def add_log_message(self, log_message: str) -> Mapping[str, Union[str, int]]:
+    def add_log_message(self, log_message: str) -> Mapping[str, Any]:
+        result, _report = self._train_log_message(log_message)
+        return result
+
+    def add_log_message_with_report(self, log_message: str) -> Tuple[Mapping[str, Any], TrainingReport]:
+        """Train one row and return both the legacy result mapping and the
+        structured per-candidate rejection-aware ``TrainingReport``."""
+        return self._train_log_message(log_message)
+
+    def train_log_message(self, log_message: str) -> Mapping[str, Any]:
+        """Alias for :meth:`add_log_message` for callers using train terminology."""
+        return self.add_log_message(log_message)
+
+    def train_with_report(self, log_message: str) -> TrainingReport:
+        """Train one row and return only the structured ``TrainingReport``."""
+        _result, report = self._train_log_message(log_message)
+        return report
+
+    def _train_log_message(self, log_message: str) -> Tuple[Mapping[str, Any], TrainingReport]:
         self.profiler.start_section("total")
 
         self.profiler.start_section("mask")
@@ -139,19 +385,39 @@ class TemplateMiner:
         self.profiler.end_section()
 
         self.profiler.start_section("drain")
-        cluster, change_type = self.drain.add_log_message(masked_content)
+        report = self.drain.add_log_message_detailed(
+            masked_content, rejection_tokenizer=self._rejection_tokenizer)
         self.profiler.end_section("drain")
-        result: Mapping[str, Union[str, int]] = {
-            "change_type": change_type,
-            "cluster_id": cluster.cluster_id,
-            "cluster_size": cluster.size,
-            "template_mined": cluster.get_template(),
-            "cluster_count": len(self.drain.clusters)
+
+        cluster = report.cluster
+        report_dict = report.to_dict()
+
+        result: Dict[str, Any] = {
+            "change_type": report.change_type,
+            "cluster_id": report.cluster_id,
+            "cluster_size": report.cluster_size,
+            "template_mined": report.template_mined,
+            "cluster_count": report.cluster_count,
+            # Rejection-aware training report: every old candidate is classified
+            # as not_similar / rejection_blocked / accepted (with learned flag).
+            "candidates": report_dict["candidates"],
+            "candidate_reports": report_dict["candidate_reports"],
+            "candidate_summary": report_dict["candidate_summary"],
+            "training_report": report_dict,
+            "rejection_blocks": report_dict["rejection_blocks"],
+            "blocking_rejection_examples": report_dict["blocking_rejection_examples"],
+            "blocked_rejection_examples": report_dict["blocked_rejection_examples"],
+            "rejected_examples": report_dict["blocking_rejection_examples"],
+            "rejection_blocked": bool(report.blocked_candidate_ids),
+            "blocked_by_rejection": bool(report.blocked_candidate_ids),
+            "blocked_candidate_ids": report_dict["blocked_candidate_ids"],
+            "rejection_guard_active": report.rejection_guard_active,
+            "selected_cluster_id": report.selected_cluster_id,
         }
 
         if self.persistence_handler is not None:
             self.profiler.start_section("save_state")
-            snapshot_reason = self.get_snapshot_reason(change_type, cluster.cluster_id)
+            snapshot_reason = self.get_snapshot_reason(report.change_type, cluster.cluster_id)
             if snapshot_reason:
                 self.save_state(snapshot_reason)
                 self.last_save_time = time.time()
@@ -159,7 +425,7 @@ class TemplateMiner:
 
         self.profiler.end_section("total")
         self.profiler.report(self.config.profiling_report_sec)
-        return result
+        return result, report
 
     def match(self, log_message: str, full_search_strategy: str = "never") -> Optional[LogCluster]:
         """

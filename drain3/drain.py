@@ -3,11 +3,21 @@
 # Based on https://github.com/logpai/logparser/blob/master/logparser/Drain/Drain.py by LogPAI team
 
 from abc import ABC, abstractmethod
-from typing import cast, Collection, IO, Iterable, MutableMapping, MutableSequence, Optional, Sequence, Tuple, \
-    TYPE_CHECKING, TypeVar, Union
+from typing import cast, Callable, Collection, IO, Iterable, List, Mapping, MutableMapping, \
+    MutableSequence, NamedTuple, Optional, Sequence, Tuple, TYPE_CHECKING, TypeVar, Union
 
 from cachetools import LRUCache, Cache
 
+from drain3.rejection import (
+    CandidateReport,
+    TrainingReport,
+    DECISION_ACCEPTED,
+    DECISION_NOT_SIMILAR,
+    DECISION_REJECTION_BLOCKED,
+    CHANGE_CREATED,
+    CHANGE_TEMPLATE_CHANGED,
+    CHANGE_NONE,
+)
 from drain3.simple_profiler import Profiler, NullProfiler
 
 
@@ -24,6 +34,13 @@ class LogCluster:
 
     def __str__(self) -> str:
         return f"ID={str(self.cluster_id).ljust(5)} : size={str(self.size).ljust(10)}: {self.get_template()}"
+
+
+class _CandidateScore(NamedTuple):
+    cluster: LogCluster
+    similarity: float
+    param_count: int
+    order: int
 
 
 _T = TypeVar("_T")
@@ -68,7 +85,8 @@ class DrainBase(ABC):
                  extra_delimiters: Sequence[str] = (),
                  profiler: Profiler = NullProfiler(),
                  param_str: str = "<*>",
-                 parametrize_numeric_tokens: bool = True) -> None:
+                 parametrize_numeric_tokens: bool = True,
+                 rejection_examples: Optional[Mapping[int, Sequence[str]]] = None) -> None:
         """
         Create a new Drain instance.
 
@@ -86,6 +104,9 @@ class DrainBase(ABC):
         :param extra_delimiters: delimiters to apply when splitting log message into words (in addition to whitespace).
         :param parametrize_numeric_tokens: whether to treat tokens that contains at least one digit
             as template parameters.
+        :param rejection_examples: optional audit sheet mapping cluster id to verified rejected raw
+            log messages. These are hard constraints on template widening only; they are never
+            trained on and never change cluster sizes.
         """
         if depth < 3:
             raise ValueError("depth argument must be at least 3")
@@ -104,6 +125,26 @@ class DrainBase(ABC):
         self.id_to_cluster: MutableMapping[int, Optional[LogCluster]] = \
             {} if max_clusters is None else LogClusterCache(maxsize=max_clusters)
         self.clusters_counter = 0
+
+        # Verified rejection counter-examples per designated cluster id.
+        # Stored as raw log originals; normalization (masking/delimiters) is
+        # applied at check time by the caller-provided tokenizer.
+        self.rejection_examples: MutableMapping[int, List[str]] = {}
+        if rejection_examples:
+            for cluster_id, examples in rejection_examples.items():
+                self.rejection_examples[int(cluster_id)] = [str(example) for example in examples]
+
+    def add_rejection_examples(self, cluster_id: int, examples: Sequence[str]) -> None:
+        """Attach verified rejection originals to a designated cluster id."""
+        bucket = self.rejection_examples.setdefault(int(cluster_id), [])
+        for example in examples:
+            text = str(example)
+            if text not in bucket:
+                bucket.append(text)
+
+    def get_rejection_examples(self, cluster_id: int) -> Tuple[str, ...]:
+        """Return the registered raw rejection originals for a cluster id."""
+        return tuple(self.rejection_examples.get(int(cluster_id), ()))
 
     @property
     def clusters(self) -> Collection[LogCluster]:
@@ -185,45 +226,329 @@ class DrainBase(ABC):
         content_tokens = content.split()
         return content_tokens
 
-    def add_log_message(self, content: str) -> Tuple[LogCluster, str]:
-        content_tokens = self.get_content_as_tokens(content)
+    def resolve_search_leaf(self, root_node: Node, tokens: Sequence[str]) -> Optional[Node]:
+        """Resolve the prefix-tree leaf node that holds the candidate clusters
+        for ``tokens`` using the standard Drain traversal.
+
+        This is the node whose ``cluster_ids`` are evaluated by ``tree_search``
+        / ``fast_match``. Returns ``None`` when the tree has no compatible
+        prefix (which makes the original search return no match).
+        """
+        # at first level, children are grouped by token (word) count
+        token_count = len(tokens)
+        cur_node = root_node.key_to_child_node.get(str(token_count))
+
+        # no template with same token count yet
+        if cur_node is None:
+            return None
+
+        # find the leaf node for this log - a path of nodes matching the first N tokens (N=tree depth)
+        cur_node_depth = 1
+        for token in tokens:
+            # at max depth
+            if cur_node_depth >= self.max_node_depth:
+                break
+
+            # this is last token
+            if cur_node_depth == token_count:
+                break
+
+            key_to_child_node = cur_node.key_to_child_node
+            next_node = key_to_child_node.get(token)
+            if next_node is None:  # no exact next token exist, try wildcard node
+                next_node = key_to_child_node.get(self.param_str)
+            if next_node is None:  # no wildcard node exist
+                return None
+
+            cur_node = next_node
+            cur_node_depth += 1
+
+        return cur_node
+
+    def rank_leaf_candidates(self,
+                            cluster_ids: Collection[int],
+                            tokens: Sequence[str]) -> List[_CandidateScore]:
+        """Evaluate every leaf candidate with the original distance rule and
+        return them in the original ``fast_match`` selection order:
+        descending similarity, then descending wildcard-param count, with the
+        leaf ``cluster_ids`` order breaking exact ties.
+
+        No cluster is mutated and cache eviction state is not touched (the
+        cache ``get`` override bypasses LRU updates).
+        """
+        scores: List[_CandidateScore] = []
+        for order, cluster_id in enumerate(cluster_ids):
+            # Try to retrieve cluster from cache with bypassing eviction
+            # algorithm as we are only testing candidates for a match.
+            cluster = self.id_to_cluster.get(cluster_id)
+            if cluster is None:
+                continue
+            cur_sim, param_count = self.get_seq_distance(cluster.log_template_tokens, tokens,
+                                                          include_params=False)
+            scores.append(_CandidateScore(cluster=cluster,
+                                          similarity=float(cur_sim),
+                                          param_count=int(param_count),
+                                          order=order))
+        scores.sort(key=lambda score: (-score.similarity, -score.param_count, score.order))
+        return scores
+
+    def tokenize_rejection_example(self,
+                                  raw_example: str,
+                                  rejection_tokenizer: Optional[Callable[[str], Sequence[str]]]
+                                  = None) -> Sequence[str]:
+        """Normalize a verified rejection original with the same masking and
+        delimiter conventions used for training rows.
+
+        ``rejection_tokenizer`` is supplied by ``TemplateMiner`` so that the
+        configured masking instructions are applied; when absent (plain
+        ``Drain`` usage) only the configured extra delimiters are applied.
+        """
+        if rejection_tokenizer is not None:
+            return list(rejection_tokenizer(raw_example))
+        return self.get_content_as_tokens(raw_example)
+
+    def template_covers(self, template_tokens: Sequence[str], message_tokens: Sequence[str]) -> bool:
+        """Return True when ``template_tokens`` fully accepts ``message_tokens``:
+        equal length and every literal template token matches while wildcard
+        (``param_str``) positions absorb any token. This is the perfect-match
+        criterion used by template matching (similarity 1.0 with parameters
+        included).
+        """
+        if len(template_tokens) != len(message_tokens):
+            return False
+        sim, _ = self.get_seq_distance(template_tokens, message_tokens, include_params=True)
+        return sim >= 1.0
+
+    def find_blocking_rejection_examples(self,
+                                         cluster_id: int,
+                                         proposed_template_tokens: Sequence[str],
+                                         rejection_tokenizer: Optional[Callable[[str], Sequence[str]]]
+                                         = None) -> List[str]:
+        """Return the registered rejection originals that the *proposed*
+        template widening would newly cover for ``cluster_id``.
+
+        The returned texts are the raw audit-sheet originals, so the training
+        report can name the exact counter-example that blocks the update.
+        """
+        blocking: List[str] = []
+        for raw_example in self.rejection_examples.get(int(cluster_id), ()):
+            rejection_tokens = self.tokenize_rejection_example(raw_example, rejection_tokenizer)
+            if self.template_covers(proposed_template_tokens, rejection_tokens):
+                blocking.append(raw_example)
+        return blocking
+
+    def add_log_message_detailed(self,
+                                 content: str,
+                                 rejection_tokenizer: Optional[Callable[[str], Sequence[str]]]
+                                 = None) -> TrainingReport:
+        """Train one masked log row with rejection-evidence constraints.
+
+        Candidates are evaluated in the original similarity/ranking order.
+        A candidate that is below ``sim_th`` is reported as
+        ``not_similar``. A candidate above the threshold is tried as a dry
+        run: the widened template is computed but not committed; if it would
+        cover any rejection example registered for that cluster, the update
+        is skipped (``rejection_blocked``, with the specific counter-examples)
+        and the next ranked candidate is considered. The first safe candidate
+        is committed exactly like the original Drain update (template merge
+        and size increment). If no candidate accepts the row, a new cluster
+        is created as usual.
+
+        Rejection examples are never trained on and never modify counts.
+        """
+        content_tokens = list(self.get_content_as_tokens(content))
+        guard_active = bool(self.rejection_examples)
 
         if self.profiler:
             self.profiler.start_section("tree_search")
-        match_cluster = self.tree_search(self.root_node, content_tokens, self.sim_th, False)
+        leaf_node = self.resolve_search_leaf(self.root_node, content_tokens)
+        candidate_scores = self.rank_leaf_candidates(
+            leaf_node.cluster_ids if leaf_node is not None else (), content_tokens)
         if self.profiler:
             self.profiler.end_section()
 
-        # Match no existing log cluster
-        if match_cluster is None:
-            if self.profiler:
-                self.profiler.start_section("create_cluster")
-            self.clusters_counter += 1
-            cluster_id = self.clusters_counter
-            match_cluster = LogCluster(content_tokens, cluster_id)
-            self.id_to_cluster[cluster_id] = match_cluster
-            self.add_seq_to_prefix_tree(self.root_node, match_cluster)
-            update_type = "cluster_created"
+        candidate_reports: List[CandidateReport] = []
+        blocking_examples: List[str] = []
+        blocked_candidate_ids: List[int] = []
+        # Dry-run evaluation of every ranked candidate. Trials never mutate
+        # cluster state, so all candidates can be classified for the report
+        # before the single winning update is committed.
+        pending_accept: Optional[Tuple[_CandidateScore, Tuple[str, ...], Tuple[str, ...], int]] = None
+        rank = 0
 
-        # Add the new log message to the existing cluster
-        else:
+        for score in candidate_scores:
+            rank += 1
+            cluster = score.cluster
+            threshold_met = score.similarity >= self.sim_th
+            template_before = tuple(cluster.log_template_tokens)
+            template_before_str = cluster.get_template()
+
+            if not threshold_met:
+                candidate_reports.append(CandidateReport(
+                    cluster_id=cluster.cluster_id,
+                    rank=rank,
+                    similarity=score.similarity,
+                    param_count=score.param_count,
+                    threshold=self.sim_th,
+                    threshold_met=False,
+                    decision=DECISION_NOT_SIMILAR,
+                    change_type=None,
+                    template_before=template_before,
+                    template_after=template_before,
+                    proposed_template=template_before_str,
+                    blocking_examples=(),
+                    reason=(f"similarity {score.similarity:.4f} is below threshold "
+                            f"{self.sim_th:.4f}")))
+                continue
+
+            # Dry-run the template widening without mutating the cluster.
+            proposed_tokens = tuple(self.create_template(content_tokens,
+                                                          cluster.log_template_tokens))
+            proposed_template_str = ' '.join(proposed_tokens)
+            blockers = self.find_blocking_rejection_examples(
+                cluster.cluster_id, proposed_tokens, rejection_tokenizer)
+
+            if blockers:
+                blocked_candidate_ids.append(cluster.cluster_id)
+                blocking_examples.extend(blockers)
+                candidate_reports.append(CandidateReport(
+                    cluster_id=cluster.cluster_id,
+                    rank=rank,
+                    similarity=score.similarity,
+                    param_count=score.param_count,
+                    threshold=self.sim_th,
+                    threshold_met=True,
+                    decision=DECISION_REJECTION_BLOCKED,
+                    change_type=None,
+                    template_before=template_before,
+                    template_after=template_before,
+                    proposed_template=proposed_template_str,
+                    blocking_examples=tuple(blockers),
+                    reason=("proposed template widening would match verified rejection "
+                            f"example(s): {', '.join(blockers)}; update skipped")))
+                continue
+
+            if pending_accept is None:
+                report_index = len(candidate_reports)
+                pending_accept = (score, proposed_tokens, template_before, report_index)
+                candidate_reports.append(CandidateReport(
+                    cluster_id=cluster.cluster_id,
+                    rank=rank,
+                    similarity=score.similarity,
+                    param_count=score.param_count,
+                    threshold=self.sim_th,
+                    threshold_met=True,
+                    decision=DECISION_ACCEPTED,
+                    change_type=CHANGE_NONE,
+                    template_before=template_before,
+                    template_after=template_before,
+                    proposed_template=proposed_template_str,
+                    blocking_examples=(),
+                    reason="candidate passes threshold and rejection guard"))
+            else:
+                # A later candidate also qualifies but the earlier ranked one
+                # wins; record it as accepted-eligible but not selected.
+                candidate_reports.append(CandidateReport(
+                    cluster_id=cluster.cluster_id,
+                    rank=rank,
+                    similarity=score.similarity,
+                    param_count=score.param_count,
+                    threshold=self.sim_th,
+                    threshold_met=True,
+                    decision=DECISION_ACCEPTED,
+                    change_type=None,
+                    template_before=template_before,
+                    template_after=template_before,
+                    proposed_template=proposed_template_str,
+                    blocking_examples=(),
+                    reason="qualifies but an earlier ranked candidate was selected"))
+
+        if pending_accept is not None:
+            score, proposed_tokens, template_before, winning_report_index = pending_accept
+            cluster = score.cluster
+
+            # Commit the winning candidate's update exactly like the original Drain.
             if self.profiler:
                 self.profiler.start_section("cluster_exist")
-            new_template_tokens = self.create_template(content_tokens, match_cluster.log_template_tokens)
-            if tuple(new_template_tokens) == match_cluster.log_template_tokens:
-                update_type = "none"
+            if proposed_tokens == template_before:
+                update_type = CHANGE_NONE
+                template_after = template_before
+                reason = "matched and template unchanged"
             else:
-                match_cluster.log_template_tokens = tuple(new_template_tokens)
-                update_type = "cluster_template_changed"
-            match_cluster.size += 1
+                cluster.log_template_tokens = proposed_tokens
+                template_after = proposed_tokens
+                update_type = CHANGE_TEMPLATE_CHANGED
+                reason = "accepted; template widened with new content"
+            cluster.size += 1
             # Touch cluster to update its state in the cache.
             # noinspection PyStatementEffect
-            self.id_to_cluster[match_cluster.cluster_id]
+            self.id_to_cluster[cluster.cluster_id]
+            if self.profiler:
+                self.profiler.end_section()
 
+            winning = candidate_reports[winning_report_index]
+            candidate_reports[winning_report_index] = CandidateReport(
+                cluster_id=winning.cluster_id,
+                rank=winning.rank,
+                similarity=winning.similarity,
+                param_count=winning.param_count,
+                threshold=winning.threshold,
+                threshold_met=winning.threshold_met,
+                decision=DECISION_ACCEPTED,
+                change_type=update_type,
+                template_before=winning.template_before,
+                template_after=template_after,
+                proposed_template=winning.proposed_template,
+                blocking_examples=(),
+                reason=reason)
+
+            return TrainingReport(
+                cluster=cluster,
+                change_type=update_type,
+                cluster_id=cluster.cluster_id,
+                cluster_size=cluster.size,
+                template_mined=cluster.get_template(),
+                cluster_count=len(self.clusters),
+                created=False,
+                selected_cluster_id=cluster.cluster_id,
+                candidates=tuple(candidate_reports),
+                blocking_examples=tuple(blocking_examples),
+                blocked_candidate_ids=tuple(blocked_candidate_ids),
+                rejection_guard_active=guard_active,
+                tokens=tuple(content_tokens))
+
+        # No existing candidate accepted the row - create a new cluster as usual.
+        if self.profiler:
+            self.profiler.start_section("create_cluster")
+        self.clusters_counter += 1
+        cluster_id = self.clusters_counter
+        new_cluster = LogCluster(content_tokens, cluster_id)
+        self.id_to_cluster[cluster_id] = new_cluster
+        self.add_seq_to_prefix_tree(self.root_node, new_cluster)
         if self.profiler:
             self.profiler.end_section()
 
-        return match_cluster, update_type
+        return TrainingReport(
+            cluster=new_cluster,
+            change_type=CHANGE_CREATED,
+            cluster_id=cluster_id,
+            cluster_size=new_cluster.size,
+            template_mined=new_cluster.get_template(),
+            cluster_count=len(self.clusters),
+            created=True,
+            selected_cluster_id=cluster_id,
+            candidates=tuple(candidate_reports),
+            blocking_examples=tuple(blocking_examples),
+            blocked_candidate_ids=tuple(blocked_candidate_ids),
+            rejection_guard_active=guard_active,
+            tokens=tuple(content_tokens))
+
+    def add_log_message(self, content: str) -> Tuple[LogCluster, str]:
+        # The detailed implementation preserves the original Drain behavior
+        # (same search, ranking, template merge and count updates) and adds the
+        # rejection-evidence guard and per-candidate report.
+        report = self.add_log_message_detailed(content)
+        return report.cluster, report.change_type
 
     def get_total_cluster_size(self) -> int:
         size = 0

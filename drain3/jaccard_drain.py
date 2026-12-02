@@ -14,15 +14,9 @@ class JaccardDrain(DrainBase):
     Drain that uses Jaccard similarity to match log messages.
     """
 
-    def tree_search(self,
-                    root_node: Node,
-                    tokens: Sequence[str],
-                    sim_th: float,
-                    include_params: bool) -> Optional[LogCluster]:
-        # at first level, children are grouped by token (The first word in tokens)
-        token_count = len(tokens)
-        # cur_node = root_node.key_to_child_node.get(str(token_count))
-
+    def resolve_search_leaf(self, root_node: Node, tokens: Sequence[str]) -> Optional[Node]:
+        # At first level, children are grouped by the first word in tokens
+        # (unlike standard Drain which groups by token count).
         if not tokens:
             token_first = ""
             cur_node = root_node.key_to_child_node.get(token_first)
@@ -30,13 +24,8 @@ class JaccardDrain(DrainBase):
             token_first = tokens[0]
             cur_node = root_node.key_to_child_node.get(token_first)
 
-        # no template with same token count yet
         if cur_node is None:
             return None
-
-        # handle case of empty log string - return the single cluster in that group
-        if token_count == 0:
-            return self.id_to_cluster.get(cur_node.cluster_ids[0])
 
         # find the leaf node for this log - a path of nodes matching the first N tokens (N=tree depth)
         cur_node_depth = 1  # first level is 1 <root>
@@ -48,18 +37,36 @@ class JaccardDrain(DrainBase):
 
             # this is last token
             # It starts with the second word, so the sentence length -1
-            if cur_node_depth == token_count - 1:
+            if cur_node_depth == len(tokens) - 1:
                 break
 
             key_to_child_node = cur_node.key_to_child_node
-            cur_node = key_to_child_node.get(token)
+            next_node = key_to_child_node.get(token)
 
-            if cur_node is None:  # no exact next token exist, try wildcard node
-                cur_node = key_to_child_node.get(self.param_str)
-            if cur_node is None:  # no wildcard node exist
+            if next_node is None:  # no exact next token exist, try wildcard node
+                next_node = key_to_child_node.get(self.param_str)
+            if next_node is None:  # no wildcard node exist
                 return None
 
+            cur_node = next_node
             cur_node_depth += 1
+
+        return cur_node
+
+    def tree_search(self,
+                    root_node: Node,
+                    tokens: Sequence[str],
+                    sim_th: float,
+                    include_params: bool) -> Optional[LogCluster]:
+        cur_node = self.resolve_search_leaf(root_node, tokens)
+
+        # no template with same first token yet
+        if cur_node is None:
+            return None
+
+        # handle case of empty log string - return the single cluster in that group
+        if not tokens:
+            return self.id_to_cluster.get(cur_node.cluster_ids[0])
 
         # get best match among all clusters with same prefix, or None if no match is above sim_th
         cluster = self.fast_match(cur_node.cluster_ids, tokens, sim_th, include_params)

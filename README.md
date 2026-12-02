@@ -240,6 +240,51 @@ clusters only. No new clusters are created and templates of existing clusters ar
 has to be perfect, otherwise `None` is returned. You can use persistence option to load previously trained clusters
 before inference.
 
+## Rejection counter-examples (audit sheet)
+
+When a normal group and a bad-part prompt look very similar, ordinary template widening can absorb verified rejected lines
+into a published normal group after a few training rounds. Drain3 supports attaching a small set of **verified rejection
+counter-examples** (an audit sheet) to designated clusters. The counter-examples are hard constraints only: they are never
+fed into training and never change cluster sizes or counts.
+
+Register evidence for an existing cluster with `add_rejection_examples`, or load a ready-made audit sheet that installs
+both the published groups and their rejection lists via `audit_sheet` / `load_audit_sheet`:
+
+```python
+from drain3 import TemplateMiner
+from drain3.template_miner_config import TemplateMinerConfig
+
+config = TemplateMinerConfig()
+config.drain_sim_th = 0.75
+miner = TemplateMiner(None, config, audit_sheet={
+    "clusters": [
+        {"cluster_id": 1, "template": "thermo east stable 0", "size": 1,
+         "rejection_examples": ["thermo east broken 0"]},
+        {"cluster_id": 2, "template": "thermo east other <*>", "size": 2,
+         "rejection_examples": []},
+    ]
+})
+
+result = miner.add_log_message("thermo east transient 0")
+# result["change_type"] == "cluster_created"
+# result["blocked_rejection_examples"] == ["thermo east broken 0"]
+```
+
+For every training row, candidates keep the original similarity threshold and ranking order. Each candidate is
+dry-run with its proposed widened template: if the widening would fully cover one of that cluster's registered
+rejection originals (normalized with the configured masking instructions and extra delimiters), the update is skipped
+(`rejection_blocked`, naming the exact counter-example) and the next ranked candidate is considered. A safe candidate is
+committed exactly as in standard Drain; if none accepts the row, a new cluster is created as usual. Blocked trials never
+mutate the candidate's template, size or LRU heat.
+
+The returned training report classifies every old candidate as `not_similar` (below threshold),
+`rejection_blocked` (stopped by rejection evidence, with `blocking_rejection_examples`), or `accepted` (with
+`change_type`/`learned_new_content` showing whether new template content was actually learned). The structured report is
+also available from `miner.add_log_message_with_report(...)` / `miner.train_with_report(...)`, and
+`miner.audit_rejection_sheet()` checks the current templates against all registered evidence. Rejection sheets are
+serialized together with the Drain state, so a snapshot/restore round-trip keeps the constraints. See
+`examples/thermo_rejection_audit.py` and `tests/test_rejection_constraints.py` for the full thermo connector scenario.
+
 ## Memory efficiency
 
 This feature limits the max memory used by the model. It is particularly important for large and possibly unbounded log
