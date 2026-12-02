@@ -1,0 +1,545 @@
+{
+  "plan": 2,
+  "collisions": {
+    "station-a": {
+      "receiver_scale": 2,
+      "decimal_only_buckets": {
+        "<empty>": [
+          {
+            "row": 3,
+            "raw": "0",
+            "state": "missing:sentinel"
+          },
+          {
+            "row": 4,
+            "raw": "NA",
+            "state": "missing:placeholder"
+          },
+          {
+            "row": 5,
+            "raw": "",
+            "state": "absent"
+          }
+        ]
+      },
+      "forced_single_decimal_column": {
+        "0.00": [
+          {
+            "row": 2,
+            "raw": "0",
+            "state": "measured"
+          },
+          {
+            "row": 3,
+            "raw": "0",
+            "state": "missing:sentinel"
+          }
+        ],
+        "<null>": [
+          {
+            "row": 4,
+            "raw": "NA",
+            "state": "missing:placeholder"
+          },
+          {
+            "row": 5,
+            "raw": "",
+            "state": "absent"
+          }
+        ]
+      },
+      "signed_zero": [],
+      "what_if_scales": {
+        "0": {
+          "2": [
+            {
+              "row": 6,
+              "raw": "15",
+              "state": "measured"
+            },
+            {
+              "row": 8,
+              "raw": "17",
+              "state": "measured"
+            }
+          ]
+        },
+        "1": {},
+        "2": {}
+      }
+    },
+    "station-b": {
+      "receiver_scale": 2,
+      "decimal_only_buckets": {
+        "<empty>": [
+          {
+            "row": 3,
+            "raw": "-0.00",
+            "state": "instrument-status"
+          },
+          {
+            "row": 4,
+            "raw": "NA",
+            "state": "missing:placeholder"
+          },
+          {
+            "row": 5,
+            "raw": "",
+            "state": "absent"
+          }
+        ]
+      },
+      "forced_single_decimal_column": {
+        "0.00": [
+          {
+            "row": 2,
+            "raw": "0.00",
+            "state": "measured"
+          },
+          {
+            "row": 3,
+            "raw": "-0.00",
+            "state": "instrument-status"
+          }
+        ],
+        "<null>": [
+          {
+            "row": 4,
+            "raw": "NA",
+            "state": "missing:placeholder"
+          },
+          {
+            "row": 5,
+            "raw": "",
+            "state": "absent"
+          }
+        ]
+      },
+      "signed_zero": [
+        {
+          "row": 2,
+          "raw": "0.00",
+          "state": "measured",
+          "numeric_value": "0"
+        },
+        {
+          "row": 3,
+          "raw": "-0.00",
+          "state": "instrument-status",
+          "numeric_value": "0"
+        }
+      ],
+      "what_if_scales": {
+        "0": {
+          "2": [
+            {
+              "row": 6,
+              "raw": "1.50",
+              "state": "measured"
+            },
+            {
+              "row": 8,
+              "raw": "2.00",
+              "state": "measured"
+            }
+          ]
+        },
+        "1": {},
+        "2": {}
+      }
+    }
+  },
+  "domain_check": {
+    "station-a": {
+      "scale_2": {
+        "checked": true,
+        "scale": 2,
+        "domain_size": 1000,
+        "collision_count": 0,
+        "first_collisions": []
+      },
+      "by_scale": {
+        "0": {
+          "checked": true,
+          "scale": 0,
+          "domain_size": 1000,
+          "collision_count": 899,
+          "first_collisions": [
+            {
+              "first": "0",
+              "second": "1",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0",
+              "second": "2",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0",
+              "second": "3",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0",
+              "second": "4",
+              "receiver_value": "0"
+            },
+            {
+              "first": "5",
+              "second": "6",
+              "receiver_value": "1"
+            },
+            {
+              "first": "5",
+              "second": "7",
+              "receiver_value": "1"
+            },
+            {
+              "first": "5",
+              "second": "8",
+              "receiver_value": "1"
+            },
+            {
+              "first": "5",
+              "second": "9",
+              "receiver_value": "1"
+            },
+            {
+              "first": "5",
+              "second": "10",
+              "receiver_value": "1"
+            },
+            {
+              "first": "5",
+              "second": "11",
+              "receiver_value": "1"
+            }
+          ]
+        },
+        "1": {
+          "checked": true,
+          "scale": 1,
+          "domain_size": 1000,
+          "collision_count": 0,
+          "first_collisions": []
+        },
+        "2": {
+          "checked": true,
+          "scale": 2,
+          "domain_size": 1000,
+          "collision_count": 0,
+          "first_collisions": []
+        }
+      }
+    },
+    "station-b": {
+      "scale_2": {
+        "checked": true,
+        "scale": 2,
+        "domain_size": 10000,
+        "collision_count": 0,
+        "first_collisions": []
+      },
+      "by_scale": {
+        "0": {
+          "checked": true,
+          "scale": 0,
+          "domain_size": 10000,
+          "collision_count": 9899,
+          "first_collisions": [
+            {
+              "first": "0.00",
+              "second": "0.01",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.02",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.03",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.04",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.05",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.06",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.07",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.08",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.09",
+              "receiver_value": "0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.10",
+              "receiver_value": "0"
+            }
+          ]
+        },
+        "1": {
+          "checked": true,
+          "scale": 1,
+          "domain_size": 10000,
+          "collision_count": 8999,
+          "first_collisions": [
+            {
+              "first": "0.00",
+              "second": "0.01",
+              "receiver_value": "0.0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.02",
+              "receiver_value": "0.0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.03",
+              "receiver_value": "0.0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.04",
+              "receiver_value": "0.0"
+            },
+            {
+              "first": "0.00",
+              "second": "0.05",
+              "receiver_value": "0.0"
+            },
+            {
+              "first": "0.06",
+              "second": "0.07",
+              "receiver_value": "0.1"
+            },
+            {
+              "first": "0.06",
+              "second": "0.08",
+              "receiver_value": "0.1"
+            },
+            {
+              "first": "0.06",
+              "second": "0.09",
+              "receiver_value": "0.1"
+            },
+            {
+              "first": "0.06",
+              "second": "0.10",
+              "receiver_value": "0.1"
+            },
+            {
+              "first": "0.06",
+              "second": "0.11",
+              "receiver_value": "0.1"
+            }
+          ]
+        },
+        "2": {
+          "checked": true,
+          "scale": 2,
+          "domain_size": 10000,
+          "collision_count": 0,
+          "first_collisions": []
+        }
+      }
+    }
+  },
+  "roundtrip": {
+    "station-a": [
+      {
+        "row": 2,
+        "source_raw": "0",
+        "source_qflag": "OK",
+        "target_decimal": "0.00",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "0",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 3,
+        "source_raw": "0",
+        "source_qflag": "M",
+        "target_decimal": "",
+        "state_recovered": "missing:sentinel",
+        "state_expected": "missing:sentinel",
+        "reconstructed_raw": "0",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 4,
+        "source_raw": "NA",
+        "source_qflag": "M",
+        "target_decimal": "",
+        "state_recovered": "missing:placeholder",
+        "state_expected": "missing:placeholder",
+        "reconstructed_raw": "NA",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 5,
+        "source_raw": "",
+        "source_qflag": "",
+        "target_decimal": "",
+        "state_recovered": "absent",
+        "state_expected": "absent",
+        "reconstructed_raw": "",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 6,
+        "source_raw": "15",
+        "source_qflag": "OK",
+        "target_decimal": "1.50",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "15",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 7,
+        "source_raw": "12",
+        "source_qflag": "OK",
+        "target_decimal": "1.20",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "12",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 8,
+        "source_raw": "17",
+        "source_qflag": "OK",
+        "target_decimal": "1.70",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "17",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      }
+    ],
+    "station-b": [
+      {
+        "row": 2,
+        "source_raw": "0.00",
+        "source_qflag": "OK",
+        "target_decimal": "0.00",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "0.00",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 3,
+        "source_raw": "-0.00",
+        "source_qflag": "STATUS",
+        "target_decimal": "",
+        "state_recovered": "instrument-status",
+        "state_expected": "instrument-status",
+        "reconstructed_raw": "-0.00",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 4,
+        "source_raw": "NA",
+        "source_qflag": "M",
+        "target_decimal": "",
+        "state_recovered": "missing:placeholder",
+        "state_expected": "missing:placeholder",
+        "reconstructed_raw": "NA",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 5,
+        "source_raw": "",
+        "source_qflag": "",
+        "target_decimal": "",
+        "state_recovered": "absent",
+        "state_expected": "absent",
+        "reconstructed_raw": "",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 6,
+        "source_raw": "1.50",
+        "source_qflag": "OK",
+        "target_decimal": "1.50",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "1.50",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 7,
+        "source_raw": "1.25",
+        "source_qflag": "OK",
+        "target_decimal": "1.25",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "1.25",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      },
+      {
+        "row": 8,
+        "source_raw": "2.00",
+        "source_qflag": "OK",
+        "target_decimal": "2.00",
+        "state_recovered": "measured",
+        "state_expected": "measured",
+        "reconstructed_raw": "2.00",
+        "ambiguity": "",
+        "roundtrip_ok": true
+      }
+    ]
+  },
+  "held_back": [
+    {
+      "resource": "aux-log",
+      "held_back": true,
+      "reason": "Field 'reading' is optional and was populated in multiple units (point, yuan) on identically named physical columns; no single decimal conversion preserves every valid original value.",
+      "legacy_path": "data/aux-log.csv",
+      "legacy_declaration": {
+        "id": "DS-C-reading",
+        "version": "1",
+        "effective_from": "2025-11-15",
+        "source": "ckan://aux-log/datastore/reading"
+      }
+    }
+  ]
+}

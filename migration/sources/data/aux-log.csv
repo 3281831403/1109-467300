@@ -1,0 +1,6 @@
+timestamp,reading,unit
+2026-11-01T08:00Z,10,point
+2026-11-01T09:00Z,10.00,yuan
+2026-11-01T10:00Z,NA,point
+2026-11-01T11:00Z,,yuan
+2026-11-01T12:00Z,7,point

@@ -1,0 +1,311 @@
+{
+  "name": "readings-receiver",
+  "profile": "tabular-data-package",
+  "version": "2026.12.0",
+  "description": "Receiver format. Decimal-only 'reading' column (measured values, fixed two decimals); the pre-existing qflag keeps state and plan 2 adds one optional verbatim reading_raw. Resources that cannot be converted losslessly stay in the legacy package, see x-holdback.",
+  "resources": [
+    {
+      "name": "station-a",
+      "title": "Station A (points, integer)",
+      "path": "data/station-a.csv",
+      "format": "csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "timestamp",
+            "type": "datetime",
+            "x-lineage": {
+              "source_resource": "station-a",
+              "source_field": "timestamp",
+              "declaration_id": "DS-A-timestamp",
+              "declaration_version": "1",
+              "effective_from": "2025-11-15",
+              "source_ref": "ckan://station-a/datastore/timestamp",
+              "transform": "carried verbatim",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "reading",
+            "type": "number",
+            "format": "decimal",
+            "decimalChar": ".",
+            "title": "reading (receiver decimal, yuan, fixed 2 places)",
+            "description": "Measured values only, fixed two decimal places. Empty for absent cells, declared missing placeholders and status/sentinel tokens; state is carried by qflag and (plan 2) the verbatim reading_raw.",
+            "x-lineage": {
+              "source_resource": "station-a",
+              "source_field": "reading",
+              "declaration_id": "DS-A-reading",
+              "declaration_version": "3",
+              "effective_from": "2026-01-01",
+              "source_ref": "ckan://station-a/datastore/reading",
+              "transform": "factor 0.1 point->yuan, quantize scale 2 ROUND_HALF_UP",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "reading_raw",
+            "type": "string",
+            "constraints": {
+              "required": false
+            },
+            "title": "reading (original literal, optional)",
+            "description": "Verbatim original token exactly as received, including NA, the missing 0 sentinel and -0.00. Empty only for absent cells. Keeps the legacy field semantics recoverable.",
+            "x-lineage": {
+              "source_resource": "station-a",
+              "source_field": "reading",
+              "declaration_id": "DS-A-reading",
+              "declaration_version": "3",
+              "effective_from": "2026-01-01",
+              "source_ref": "ckan://station-a/datastore/reading",
+              "transform": "verbatim original literal",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "qflag",
+            "type": "string",
+            "description": "Legacy quality flag retained under its original name: OK measured, M explicit missing, STATUS instrument state, empty for absent.",
+            "x-lineage": {
+              "source_resource": "station-a",
+              "source_field": "qflag",
+              "declaration_id": "DS-A-qflag",
+              "declaration_version": "1",
+              "effective_from": "2025-11-15",
+              "source_ref": "ckan://station-a/datastore/qflag",
+              "transform": "carried verbatim",
+              "plan": "P2"
+            }
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      },
+      "x-station": {
+        "station_id": "A",
+        "display_name": "Station A",
+        "decimal_char": ".",
+        "missing_tokens": [
+          "NA"
+        ],
+        "scale_to_receiver": {
+          "factor": "0.1",
+          "from_unit": "point",
+          "to_unit": "yuan"
+        },
+        "rounding": "ROUND_HALF_UP",
+        "domain": {
+          "type": "integer-points",
+          "min": 0,
+          "max": 999
+        },
+        "sentinels": [
+          {
+            "token": "0",
+            "when": {
+              "qflag": "M"
+            },
+            "meaning": "explicit-missing: zero is used as the missing placeholder when qflag=M"
+          }
+        ]
+      },
+      "x-lineage": {
+        "source_package": "readings-legacy-v1",
+        "source_resource": "station-a",
+        "declarations": [
+          {
+            "source_resource": "station-a",
+            "source_field": "timestamp",
+            "declaration_id": "DS-A-timestamp",
+            "declaration_version": "1",
+            "effective_from": "2025-11-15",
+            "source_ref": "ckan://station-a/datastore/timestamp",
+            "transform": "carried verbatim",
+            "plan": "P2"
+          },
+          {
+            "source_resource": "station-a",
+            "source_field": "qflag",
+            "declaration_id": "DS-A-qflag",
+            "declaration_version": "1",
+            "effective_from": "2025-11-15",
+            "source_ref": "ckan://station-a/datastore/qflag",
+            "transform": "carried verbatim",
+            "plan": "P2"
+          },
+          {
+            "source_resource": "station-a",
+            "source_field": "reading",
+            "declaration_id": "DS-A-reading",
+            "declaration_version": "3",
+            "effective_from": "2026-01-01",
+            "source_ref": "ckan://station-a/datastore/reading",
+            "transform": "factor 0.1 point->yuan, quantize scale 2 ROUND_HALF_UP",
+            "plan": "P2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "station-b",
+      "title": "Station B (yuan, fixed two decimals)",
+      "path": "data/station-b.csv",
+      "format": "csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "timestamp",
+            "type": "datetime",
+            "x-lineage": {
+              "source_resource": "station-b",
+              "source_field": "timestamp",
+              "declaration_id": "DS-B-timestamp",
+              "declaration_version": "1",
+              "effective_from": "2025-11-15",
+              "source_ref": "ckan://station-b/datastore/timestamp",
+              "transform": "carried verbatim",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "reading",
+            "type": "number",
+            "format": "decimal",
+            "decimalChar": ".",
+            "title": "reading (receiver decimal, yuan, fixed 2 places)",
+            "description": "Measured values only, fixed two decimal places. Empty for absent cells, declared missing placeholders and status/sentinel tokens; state is carried by qflag and (plan 2) the verbatim reading_raw.",
+            "x-lineage": {
+              "source_resource": "station-b",
+              "source_field": "reading",
+              "declaration_id": "DS-B-reading",
+              "declaration_version": "2",
+              "effective_from": "2026-04-01",
+              "source_ref": "ckan://station-b/datastore/reading",
+              "transform": "factor 1 yuan->yuan, quantize scale 2 ROUND_HALF_EVEN",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "reading_raw",
+            "type": "string",
+            "constraints": {
+              "required": false
+            },
+            "title": "reading (original literal, optional)",
+            "description": "Verbatim original token exactly as received, including NA, the missing 0 sentinel and -0.00. Empty only for absent cells. Keeps the legacy field semantics recoverable.",
+            "x-lineage": {
+              "source_resource": "station-b",
+              "source_field": "reading",
+              "declaration_id": "DS-B-reading",
+              "declaration_version": "2",
+              "effective_from": "2026-04-01",
+              "source_ref": "ckan://station-b/datastore/reading",
+              "transform": "verbatim original literal",
+              "plan": "P2"
+            }
+          },
+          {
+            "name": "qflag",
+            "type": "string",
+            "description": "Legacy quality flag retained under its original name: OK measured, M explicit missing, STATUS instrument state, empty for absent.",
+            "x-lineage": {
+              "source_resource": "station-b",
+              "source_field": "qflag",
+              "declaration_id": "DS-B-qflag",
+              "declaration_version": "1",
+              "effective_from": "2025-11-15",
+              "source_ref": "ckan://station-b/datastore/qflag",
+              "transform": "carried verbatim",
+              "plan": "P2"
+            }
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      },
+      "x-station": {
+        "station_id": "B",
+        "display_name": "Station B",
+        "decimal_char": ".",
+        "missing_tokens": [
+          "NA"
+        ],
+        "scale_to_receiver": {
+          "factor": "1",
+          "from_unit": "yuan",
+          "to_unit": "yuan"
+        },
+        "fixed_decimal_places": 2,
+        "rounding": "ROUND_HALF_EVEN",
+        "domain": {
+          "type": "fixed-decimals",
+          "places": 2,
+          "min": "0.00",
+          "max": "99.99"
+        },
+        "sentinels": [
+          {
+            "token": "-0.00",
+            "when": {
+              "qflag": "STATUS"
+            },
+            "meaning": "instrument-status: business treats negative zero as an instrument state, not a measurement"
+          }
+        ]
+      },
+      "x-lineage": {
+        "source_package": "readings-legacy-v1",
+        "source_resource": "station-b",
+        "declarations": [
+          {
+            "source_resource": "station-b",
+            "source_field": "timestamp",
+            "declaration_id": "DS-B-timestamp",
+            "declaration_version": "1",
+            "effective_from": "2025-11-15",
+            "source_ref": "ckan://station-b/datastore/timestamp",
+            "transform": "carried verbatim",
+            "plan": "P2"
+          },
+          {
+            "source_resource": "station-b",
+            "source_field": "qflag",
+            "declaration_id": "DS-B-qflag",
+            "declaration_version": "1",
+            "effective_from": "2025-11-15",
+            "source_ref": "ckan://station-b/datastore/qflag",
+            "transform": "carried verbatim",
+            "plan": "P2"
+          },
+          {
+            "source_resource": "station-b",
+            "source_field": "reading",
+            "declaration_id": "DS-B-reading",
+            "declaration_version": "2",
+            "effective_from": "2026-04-01",
+            "source_ref": "ckan://station-b/datastore/reading",
+            "transform": "factor 1 yuan->yuan, quantize scale 2 ROUND_HALF_EVEN",
+            "plan": "P2"
+          }
+        ]
+      }
+    }
+  ],
+  "x-holdback": [
+    {
+      "resource": "aux-log",
+      "held_back": true,
+      "reason": "Field 'reading' is optional and was populated in multiple units (point, yuan) on identically named physical columns; no single decimal conversion preserves every valid original value.",
+      "legacy_path": "data/aux-log.csv",
+      "legacy_declaration": {
+        "id": "DS-C-reading",
+        "version": "1",
+        "effective_from": "2025-11-15",
+        "source": "ckan://aux-log/datastore/reading"
+      }
+    }
+  ],
+  "x-source-package": "readings-legacy-v1@2026.09.0"
+}

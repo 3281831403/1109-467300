@@ -1,0 +1,217 @@
+{
+  "name": "readings-legacy-v1",
+  "profile": "tabular-data-package",
+  "version": "2026.09.0",
+  "description": "Legacy package assembled from two CKAN sources. Both numeric columns are historically named 'reading' but carry different units and declarations.",
+  "resources": [
+    {
+      "name": "station-a",
+      "title": "Station A (points, integer)",
+      "path": "data/station-a.csv",
+      "format": "csv",
+      "x-station": {
+        "station_id": "A",
+        "display_name": "Station A",
+        "decimal_char": ".",
+        "missing_tokens": [
+          "NA"
+        ],
+        "scale_to_receiver": {
+          "factor": "0.1",
+          "from_unit": "point",
+          "to_unit": "yuan"
+        },
+        "rounding": "ROUND_HALF_UP",
+        "domain": {
+          "type": "integer-points",
+          "min": 0,
+          "max": 999
+        },
+        "sentinels": [
+          {
+            "token": "0",
+            "when": {
+              "qflag": "M"
+            },
+            "meaning": "explicit-missing: zero is used as the missing placeholder when qflag=M"
+          }
+        ]
+      },
+      "schema": {
+        "fields": [
+          {
+            "name": "timestamp",
+            "type": "datetime",
+            "x-declaration": {
+              "id": "DS-A-timestamp",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://station-a/datastore/timestamp"
+            }
+          },
+          {
+            "name": "reading",
+            "type": "integer",
+            "title": "reading (integer points)",
+            "description": "Whole points. A literal 0 is a real measurement only when qflag=OK; qflag=M with 0 means explicitly missing.",
+            "x-declaration": {
+              "id": "DS-A-reading",
+              "version": "3",
+              "effective_from": "2026-01-01",
+              "source": "ckan://station-a/datastore/reading"
+            }
+          },
+          {
+            "name": "qflag",
+            "type": "string",
+            "description": "OK = measured, M = explicitly missing, STATUS = instrument status",
+            "x-declaration": {
+              "id": "DS-A-qflag",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://station-a/datastore/qflag"
+            }
+          }
+        ],
+        "missingValues": [
+          "NA"
+        ]
+      }
+    },
+    {
+      "name": "station-b",
+      "title": "Station B (yuan, fixed two decimals)",
+      "path": "data/station-b.csv",
+      "format": "csv",
+      "x-station": {
+        "station_id": "B",
+        "display_name": "Station B",
+        "decimal_char": ".",
+        "missing_tokens": [
+          "NA"
+        ],
+        "scale_to_receiver": {
+          "factor": "1",
+          "from_unit": "yuan",
+          "to_unit": "yuan"
+        },
+        "fixed_decimal_places": 2,
+        "rounding": "ROUND_HALF_EVEN",
+        "domain": {
+          "type": "fixed-decimals",
+          "places": 2,
+          "min": "0.00",
+          "max": "99.99"
+        },
+        "sentinels": [
+          {
+            "token": "-0.00",
+            "when": {
+              "qflag": "STATUS"
+            },
+            "meaning": "instrument-status: business treats negative zero as an instrument state, not a measurement"
+          }
+        ]
+      },
+      "schema": {
+        "fields": [
+          {
+            "name": "timestamp",
+            "type": "datetime",
+            "x-declaration": {
+              "id": "DS-B-timestamp",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://station-b/datastore/timestamp"
+            }
+          },
+          {
+            "name": "reading",
+            "type": "number",
+            "format": "decimal",
+            "decimalChar": ".",
+            "title": "reading (yuan, fixed 2 decimals)",
+            "description": "Registered with exactly two decimal places. -0.00 is an instrument status sentinel, distinct from measured 0.00.",
+            "x-declaration": {
+              "id": "DS-B-reading",
+              "version": "2",
+              "effective_from": "2026-04-01",
+              "source": "ckan://station-b/datastore/reading"
+            }
+          },
+          {
+            "name": "qflag",
+            "type": "string",
+            "description": "OK = measured, M = explicitly missing, STATUS = instrument status",
+            "x-declaration": {
+              "id": "DS-B-qflag",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://station-b/datastore/qflag"
+            }
+          }
+        ],
+        "missingValues": [
+          "NA"
+        ]
+      }
+    },
+    {
+      "name": "aux-log",
+      "title": "Auxiliary log (same field name, per-row units)",
+      "path": "data/aux-log.csv",
+      "format": "csv",
+      "x-station": {
+        "station_id": "C",
+        "display_name": "Auxiliary log",
+        "decimal_char": ".",
+        "missing_tokens": [
+          "NA"
+        ],
+        "unit_policy": "unit is carried per row in the 'unit' column; the same legacy field name 'reading' has been populated in different units (point, yuan) across batches"
+      },
+      "schema": {
+        "fields": [
+          {
+            "name": "timestamp",
+            "type": "datetime",
+            "x-declaration": {
+              "id": "DS-C-timestamp",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://aux-log/datastore/timestamp"
+            }
+          },
+          {
+            "name": "reading",
+            "type": "string",
+            "title": "reading (optional, unit ambiguous)",
+            "description": "Declared optional. Historical physical columns reused this name with different units per batch, so no single decimal conversion is defensible.",
+            "x-declaration": {
+              "id": "DS-C-reading",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://aux-log/datastore/reading"
+            },
+            "constraints": {
+              "required": false
+            }
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "x-declaration": {
+              "id": "DS-C-unit",
+              "version": "1",
+              "effective_from": "2025-11-15",
+              "source": "ckan://aux-log/datastore/unit"
+            }
+          }
+        ],
+        "missingValues": [
+          "NA"
+        ]
+      }
+    }
+  ]
+}

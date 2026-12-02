@@ -1,0 +1,8 @@
+target_resource,target_field,source_resource,source_field,declaration_id,declaration_version,effective_from,source_ref,transform
+station-a,timestamp,station-a,timestamp,DS-A-timestamp,1,2025-11-15,ckan://station-a/datastore/timestamp,carried verbatim
+station-a,reading,station-a,reading,DS-A-reading,3,2026-01-01,ckan://station-a/datastore/reading,"factor 0.1 point->yuan, quantize scale 2 ROUND_HALF_UP"
+station-a,reading_raw,station-a,reading,DS-A-reading,3,2026-01-01,ckan://station-a/datastore/reading,verbatim original literal
+station-a,qflag,station-a,qflag,DS-A-qflag,1,2025-11-15,ckan://station-a/datastore/qflag,carried verbatim
+station-b,timestamp,station-b,timestamp,DS-B-timestamp,1,2025-11-15,ckan://station-b/datastore/timestamp,carried verbatim
+station-b,reading,station-b,reading,DS-B-reading,2,2026-04-01,ckan://station-b/datastore/reading,"factor 1 yuan->yuan, quantize scale 2 ROUND_HALF_EVEN"
+station-b,qflag,station-b,qflag,DS-B-qflag,1,2025-11-15,ckan://station-b/datastore/qflag,carried verbatim
