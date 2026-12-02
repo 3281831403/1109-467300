@@ -1,0 +1,11 @@
+# 修正版词表：把 Aktiengesellschaft 保回德文写法（不再从名称中删除）；
+# 缩写 ag 不再归并到公司形式，因为它在另一种语言里是正式名称用字。
+# 同页变动还包括给 gmbh 增补形式 mbh。
+types:
+  - main: gmbh
+    forms:
+      - gesellschaft mit beschränkter haftung
+      - mbh
+  - main: aktiengesellschaft
+    forms:
+      - aktiengesellschaft

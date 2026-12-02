@@ -1,0 +1,11 @@
+# 旧词表（问题版）：把某些公司形式从名称中整体删掉。
+# main 为空表示“从名称中删除这些形式”（strip）。
+# 相同缩写 ag 后来在另一种语言里被发现是正式名称用字。
+types:
+  - main: gmbh
+    forms:
+      - gesellschaft mit beschränkter haftung
+  - main:
+    forms:
+      - ag
+      - aktiengesellschaft

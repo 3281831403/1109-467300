@@ -40,3 +40,22 @@ Wikipedia also maintains an index of [types of business entity](https://en.wikip
 * List of Legal Forms from [AnaCredit dataset](https://www.ecb.europa.eu/stats/ecb_statistics/anacredit/html/index.en.html) by ECB (one of the Annexes).
 * [Transformer-based Entity Legal Form Classification](https://arxiv.org/pdf/2310.12766) by Arimond et al. (2023).
 
+## Tools: lexicon impact query
+
+`tools/impact_query.py` is a read-only impact query for company-type lexicon
+(`types.yml`) changes against a historical customer directory. Given a
+directory snapshot (organisation aliases with stored fingerprints, languages
+and signed same-organisation pairs) plus the old and the fixed lexicon, it
+reports which pending candidate relations would be added or invalidated, and
+which original name fields still support each kept relation. Only aliases
+whose cleaned text hits a changed token are re-fingerprinted (a token hit is
+verified against the actual fingerprint, so unchanged re-runs don't cost any
+relation its support), and signed entity IDs / confirmed alias pairs are
+never overwritten.
+
+```bash
+python tools/impact_query.py tools/examples/impact/directory.yml \
+    --lexicon-old tools/examples/impact/lexicon_old.yml \
+    --lexicon-new tools/examples/impact/lexicon_new.yml [--json]
+```
+

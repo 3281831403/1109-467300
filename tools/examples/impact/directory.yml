@@ -1,0 +1,83 @@
+# 历史客户目录快照（演示数据）。
+# fingerprint 列是旧词表（lexicon_old.yml）下已存储的指纹。
+# 影响查询只读此快照，绝不写回；已签署的实体 ID 不被覆盖。
+entities:
+  - {id: E-A, label: 甲}
+  - {id: E-B, label: 乙}
+  - {id: E-C, label: 丙}
+  - {id: E-D, label: 丁}
+  - {id: E-E, label: 戊}
+  - {id: E-F, label: 己}
+  - {id: E-G, label: 庚}
+aliases:
+  # 甲：德国公司，一份原名有多稿。a1 是改名记录，a2 是曾用名，
+  # 两者已签署确认为同一组织（不依赖指纹相同）。
+  - id: a1
+    entity: E-A
+    name: "Müller Aktiengesellschaft"
+    language: de
+    note: "改名记录"
+    fingerprint: "muller"
+  - id: a2
+    entity: E-A
+    name: "Müller GmbH"
+    language: de
+    note: "曾用名"
+    fingerprint: "gmbh muller"
+  # 乙：中文转写名称。b1 里的 Ag 是该语言里的正式名称用字，
+  # 不是德语公司形式缩写；旧词表把 ag 删掉后，b1 与 a1 同指纹。
+  - id: b1
+    entity: E-B
+    name: "Muller Ag"
+    language: zh
+    note: "中文转写；Ag 为正式名称用字"
+    fingerprint: "muller"
+  # 乙另有未受词表变动影响的别名，清理结果与丙的 c1 相同。
+  - id: b2
+    entity: E-B
+    name: "Muller Trading"
+    language: zh
+    note: "中文转写"
+    fingerprint: "muller trading"
+  # 丙：另一条清理结果。
+  - id: c1
+    entity: E-C
+    name: "MULLER TRADING"
+    language: en
+    fingerprint: "muller trading"
+  # 丁：多个别名正好模板相同。d1 括号里的 Aktiengesellschaft 命中
+  # 变动词，但括号文本在指纹化前被丢弃，所以重跑指纹不变。
+  - id: d1
+    entity: E-D
+    name: "Schulz Holding (Aktiengesellschaft) München"
+    language: de
+    fingerprint: "holding munchen schulz"
+  - id: d2
+    entity: E-D
+    name: "Schulz Holding München"
+    language: de
+    fingerprint: "holding munchen schulz"
+  - id: d3
+    entity: E-D
+    name: "SCHULZ HOLDING MÜNCHEN"
+    language: de
+    fingerprint: "holding munchen schulz"
+  - id: e1
+    entity: E-E
+    name: "Schulz Holding München"
+    language: de
+    fingerprint: "holding munchen schulz"
+  # 己/庚：仅在新词表下指纹相同（新增待核关系）。
+  - id: f1
+    entity: E-F
+    name: "Schulz Mbh"
+    language: de
+    fingerprint: "mbh schulz"
+  - id: g1
+    entity: E-G
+    name: "Schulz GmbH"
+    language: de
+    fingerprint: "gmbh schulz"
+confirmed:
+  # 已签署为同一组织的别名对；重算不撤销。
+  - [a1, a2]
