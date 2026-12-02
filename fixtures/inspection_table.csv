@@ -1,0 +1,11 @@
+row,record_id,record_path,field,value,path,verdict,status_label,checked,checked_declared,origin,origin_label,source_location,source_layer,source_stack_size,source_locator,source_metadata
+1,OBS-001,$[0],pressure,101.3,$[0].pressure,confirmed,已确认通过,true,True,own,读数自身,$[0].pressure,0,1,$[0].pressure,"{""checked"": true, ""verified-by"": ""calibration-2026-11""}"
+1,OBS-001,$[0],temperature,21.5,$[0].temperature,recheck,需复检,nil,True,record,条目级,$[0],0,1,$[0],"{""checked"": null, ""retracted"": ""container-default"", ""site"": ""field""}"
+1,OBS-001,$[0],humidity,45.0,$[0].humidity,recheck,需复检,nil,True,record,条目级,$[0],0,1,$[0],"{""checked"": null, ""retracted"": ""container-default"", ""site"": ""field""}"
+2,OBS-002,$[1],pressure,101.3,$[1].pressure,confirmed,已确认通过,true,True,container,容器默认,$,0,1,$,"{""batch"": ""GSB1109-PERSONAL-59373"", ""checked"": true, ""default-source"": ""batch-container""}"
+2,OBS-002,$[1],temperature,22.0,$[1].temperature,confirmed,已确认通过,true,True,container,容器默认,$,0,1,$,"{""batch"": ""GSB1109-PERSONAL-59373"", ""checked"": true, ""default-source"": ""batch-container""}"
+2,OBS-002,$[1],humidity,46.0,$[1].humidity,confirmed,已确认通过,true,True,container,容器默认,$,0,1,$,"{""batch"": ""GSB1109-PERSONAL-59373"", ""checked"": true, ""default-source"": ""batch-container""}"
+3,OBS-003,$[2],pressure,99.9,$[2].pressure,confirmed,已确认通过,true,True,own,读数自身,$[2].pressure,0,2,$[2].pressure,"{""checked"": true, ""layer"": ""nearest""}"
+3,OBS-003,$[2],temperature,23.1,$[2].temperature,confirmed,已确认通过,true,True,container,容器默认,$,0,1,$,"{""batch"": ""GSB1109-PERSONAL-59373"", ""checked"": true, ""default-source"": ""batch-container""}"
+3,OBS-003,$[2],humidity,47.5,$[2].humidity,confirmed,已确认通过,true,True,container,容器默认,$,0,1,$,"{""batch"": ""GSB1109-PERSONAL-59373"", ""checked"": true, ""default-source"": ""batch-container""}"
+

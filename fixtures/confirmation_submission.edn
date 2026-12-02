@@ -1,0 +1,43 @@
+; 送检批次 GSB1109-PERSONAL-59373 —— 压力采集 EDN
+;
+; 确认标记约定（本批资料的解释规则）：
+;   1. 容器上的 ^{:checked true} 给其下所有条目作默认确认；
+;   2. 条目级 ^ 元数据可以覆盖容器默认；
+;   3. 元数据里明写 :checked nil 表示收回这个默认，该读数转复检；
+;   4. 元数据地图缺 :checked 键时，继续沿用上一层的决定；
+;   5. 同一值上套多层 ^ 时，以离实际值最近的声明为准。
+;
+; 注意：OBS-001 与 OBS-002 的 pressure 报完全同一个读数 101.30，
+; 但仪器分别走了“现场撤默认”和“沿用父项默认”，它们是两条原观测，
+; 检验表必须按位置/凭据分两行保留确认来源，不能按值合并。
+
+^{:checked true
+  :default-source "batch-container"
+  :batch "GSB1109-PERSONAL-59373"}
+[
+  ; 第一条原观测：条目级明写 ^{:checked nil}，收回容器默认，整条观测交需复检。
+  ; 但它的 pressure 自身又明确已验（带核验来源），仅 pressure 这一列可单独过；
+  ; temperature / humidity 等其他列不得跟着 pressure 盖章。
+  ^{:checked nil
+    :site "field"
+    :retracted "container-default"}
+  {:observation "OBS-001"
+   :pressure ^{:checked true :verified-by "calibration-2026-11"} 101.30
+   :temperature 21.5
+   :humidity 45.0}
+
+  ; 第二条原观测：条目没有写 checked（也没有任何覆盖标记），
+  ; 三列全部沿用容器 ^{:checked true}，仍按父项审核通过。
+  {:observation "OBS-002"
+   :pressure 101.30
+   :temperature 22.0
+   :humidity 46.0}
+
+  ; 第三条原观测：pressure 上两次套同一值的元数据。
+  ; 文本中第二个 ^（内层）离 99.9 最近，其 :checked true 为准；
+  ; 第一个 ^（外层）的 :checked nil 被更近的声明覆盖。
+  {:observation "OBS-003"
+   :pressure ^{:checked nil :layer "outer"} ^{:checked true :layer "nearest"} 99.9
+   :temperature 23.1
+   :humidity 47.5}
+]

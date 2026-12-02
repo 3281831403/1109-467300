@@ -9,6 +9,25 @@ from .exceptions import EDNDecodeError
 from .immutable_dict import ImmutableDict
 from .immutable_list import ImmutableList
 from .char import Char
+from .inspection import (
+    CheckResolution,
+    InspectionRecord,
+    InspectionTable,
+    MetaSite,
+    Reading,
+    build_default_table,
+    build_table,
+    build_tables,
+    default_fixture_path,
+    locate_check,
+    resolve_path,
+    CONFIRMED,
+    RECHECK,
+    REJECTED,
+    UNMARKED,
+    VERDICT_LABELS,
+    VERDICT_ZH,
+)
 
 __all__ = (
     'ImmutableList',
@@ -25,4 +44,21 @@ __all__ = (
     'loads_all',
     'remove_tag',
     'tag',
+    'InspectionTable',
+    'InspectionRecord',
+    'Reading',
+    'CheckResolution',
+    'MetaSite',
+    'build_table',
+    'build_tables',
+    'build_default_table',
+    'resolve_path',
+    'locate_check',
+    'default_fixture_path',
+    'CONFIRMED',
+    'RECHECK',
+    'REJECTED',
+    'UNMARKED',
+    'VERDICT_LABELS',
+    'VERDICT_ZH',
 )
