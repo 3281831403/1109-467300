@@ -107,6 +107,33 @@ Timestamp('2022-01-03 07:59:00+0000', tz='UTC')
 ```
 Check out the [minutes tutorial](docs/tutorials/minutes.ipynb) for a deeper dive that includes an explanation of the concept of 'minutes' and how the "side" option determines which minutes are treated as trading minutes.
 
+### Working with **temporary session notices**
+A base calendar can be combined with exchange notices that amend individual sessions. Notices carry a publication sequence and a receipt time. A query supplies a receipt cutoff, so it admits only notices received at or before that cutoff. Notices for one exchange and one session label are ordered by sequence, not by the order in which they arrived.
+
+```python
+>>> from exchange_calendars import ArrangementNotice, NoticeLedger
+>>> ledger = NoticeLedger(xnys)
+>>> ledger.add(
+...     ArrangementNotice(
+...         exchange="XNYS",
+...         session="2022-01-03",
+...         sequence=12,
+...         received="2021-12-31 18:00",
+...         open="2022-01-03 14:30",
+...         close="2022-01-03 21:00",
+...     )
+... )
+>>> ledger.resolve("2022-01-03 14:45", "2021-12-31 17:00").source
+'base'
+>>> ledger.resolve("2022-01-03 14:45", "2021-12-31 19:00").source
+'notice'
+```
+
+A cancellation notice names one arrangement by sequence and cancels only that arrangement. If a cancellation suppresses the newest admitted arrangement, the ledger reverts to the next arrangement in force. If no admitted notice covers a session, the base calendar applies, including any intraday break defined for that session.
+
+Resolve many event times against one cutoff with `resolve_many`, or resolve one event time against several cutoffs with `resolve_with_cutoffs`. To replay a past observation, pass the archived notices returned by the `notices` property to a new ledger and query with the same cutoff.
+
+
 ## Tutorials
 * [sessions.ipynb](docs/tutorials/sessions.ipynb) - all things [sessions](#Working-with-sessions).
 * [minutes.ipynb](docs/tutorials/minutes.ipynb) - all things [minutes](#Working-with-minutes). Don't miss this one!
