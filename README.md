@@ -374,6 +374,14 @@ The time range could be specified as:
 1. DateTime - `DateTime.rfc3339('2019-03-03T04:05:06+07:00')`
 1. Time - `Time.utc(2015, 10, 16, 8, 20, 15)`
 
+The delete interval is half-open: `start` is inclusive and `stop` is exclusive.
+Fractional seconds are preserved at nanosecond resolution for `Time` and `DateTime`
+arguments (for example `Time.new(2026, 12, 3, 20, 0, Rational(4, 1_000_000_000), '+08:00')`
+is sent as `2026-12-03T20:00:00.000000004+08:00`); RFC3339 strings are sent as provided.
+Boundaries with sub-nanosecond precision (such as a rational `DateTime` at 4.5 ns) are
+rejected with an `ArgumentError` instead of being rounded, and an empty or inverted interval
+(`start >= stop`) is rejected before any request is sent.
+
 ### Management API
 
 The client supports following management API:

@@ -1,5 +1,8 @@
 ## 3.3.0 [unreleased]
 
+### Bug Fixes
+1. DeleteApi now preserves nanosecond precision in `start`/`stop` RFC3339 boundaries for `Time` and `DateTime` arguments (previously fractional seconds were dropped), keeps the original offset, and still emits whole seconds without a fractional part for whole-second values. Boundaries with sub-nanosecond precision are rejected with `ArgumentError` instead of being rounded, and empty/inverted intervals (`start >= stop`) are rejected before the request is sent.
+
 ### CI
 1. [152](https://github.com/influxdata/influxdb-client-ruby/pull/152):
 - Switches the JRuby jobs from jruby:9.3.1.0-jdk11 to jruby:9.4-dev-jdk11.

@@ -56,6 +56,10 @@ require 'minitest/autorun'
 require 'minitest/reporters'
 Minitest::Reporters.use! unless ENV['RM_INFO']
 
+# The legacy `MiniTest` constant was removed in minitest 5.26+; existing test
+# files still inherit from `MiniTest::Test`, so provide a compatibility alias.
+MiniTest = Minitest unless defined?(MiniTest)
+
 require 'webmock/minitest'
 
 class MockLogger
