@@ -202,6 +202,46 @@ hh["content-length"] = bytesize.to_s
 [200, hh, zip_body]
 ```
 
+## Planning member order for ZIP64-aware, ZIP32-only readers
+
+Some older archive terminals recognize the ZIP64 end-of-central-directory tail but can only
+read central directory entries that still use the ordinary 32-bit fields. A small report
+placed after a multi-gigabyte image can therefore be forced into a ZIP64 central directory
+entry purely because its local header offset crosses `0xFFFFFFFF` - even though its own data
+is tiny.
+
+`ZipKit::OrderPlanner` enumerates every order that satisfies your before/after constraints,
+replays each candidate through the same real `Streamer`/`SizeEstimator` byte-writing path
+(sizes can be simulated, so a 4 GiB member needs no real data), parses the actual central
+directory and EOCD bytes, and picks the order with the smallest final archive size. Ties are
+broken by the original work order. Members listed in `must_open` must keep classic (ZIP32)
+central entries; if no order works the result explains whether a member itself is out of the
+32-bit range or mandatory predecessors push it past the offset limit.
+
+```ruby
+result = ZipKit::OrderPlanner.plan(
+  members: [
+    { name: "report-a.txt",        uncompressed_size: 12, compressed_size: 12 },
+    { name: "original-image.img",  uncompressed_size: 4 * 1024**3 + 1,
+                                   compressed_size: 4 * 1024**3 + 1 },
+    { name: "report-b.txt",        uncompressed_size: 14, compressed_size: 20,
+                                   use_data_descriptor: true, method: :deflated }
+  ],
+  constraints: [{ before: "original-image.img", after: "report-b.txt" }],
+  must_open: %w[report-a.txt report-b.txt]
+)
+
+result.feasible?          #=> false: the image must precede B, so B's offset is over 0xFFFFFFFF
+result.diagnosis.kind     #=> :predecessor_offset_overflow
+puts result.render        # full report: winning/best-effort order, per-member CD format, tail format
+```
+
+With no constraint forcing the image before the reports, the planner moves both reports ahead
+of the image and the old terminal can open them. See `examples/order_planner.rb` for the
+walkthrough (including a before/after byte comparison at the boundary and a real small-ZIP
+cross-check), and `exe/zipkit-order-plan` for a JSON-manifest command line interface
+(`--json` emits the structured result; exit status `2` means the requirements are impossible).
+
 ## Writing ZIP files using the Streamer bypass
 
 You do not have to "feed" all the contents of the files you put in the archive through the Streamer object.

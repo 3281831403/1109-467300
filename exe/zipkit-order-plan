@@ -1,0 +1,66 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Pre-packaging member-order planner for ZipKit volumes.
+#
+# Reads a JSON work-order manifest from the file given as the first argument
+# (or from stdin) and prints the winning member order with the real central
+# directory / volume-tail formats. Exits 0 when a feasible order exists,
+# 2 when the legacy-terminal requirements cannot be satisfied, and 1 for
+# usage/input errors.
+#
+# Manifest example:
+#   {
+#     "members": [
+#       {"name": "report-a.txt", "uncompressed_size": 12, "compressed_size": 12},
+#       {"name": "image.img", "uncompressed_size": 4294967297, "compressed_size": 4294967297},
+#       {"name": "report-b.txt", "uncompressed_size": 14, "compressed_size": 20,
+#        "use_data_descriptor": true, "method": "deflated"}
+#     ],
+#     "constraints": [{"before": "image.img", "after": "report-b.txt"}],
+#     "must_open": ["report-a.txt", "report-b.txt"]
+#   }
+#
+# Pass --json to emit the full structured result instead of the text report.
+
+require_relative "../lib/zip_kit"
+require "json"
+
+json_output = ARGV.delete("--json")
+manifest_path = ARGV.first
+
+begin
+  raw = if manifest_path
+    File.read(manifest_path)
+  else
+    $stdin.read
+  end
+  manifest = JSON.parse(raw)
+rescue StandardError => e
+  warn "zipkit-order-plan: cannot read manifest: #{e.message}"
+  exit 1
+end
+
+unless manifest.is_a?(Hash) && manifest.key?("members")
+  warn "zipkit-order-plan: manifest must be a JSON object with a \"members\" array"
+  exit 1
+end
+
+begin
+  result = ZipKit::OrderPlanner.plan(
+    members: manifest.fetch("members"),
+    constraints: manifest.fetch("constraints", []),
+    must_open: manifest.fetch("must_open", [])
+  )
+rescue ArgumentError => e
+  warn "zipkit-order-plan: invalid plan input: #{e.message}"
+  exit 1
+end
+
+if json_output
+  puts JSON.pretty_generate(result.to_h)
+else
+  puts result.render
+end
+
+exit(result.feasible? ? 0 : 2)
