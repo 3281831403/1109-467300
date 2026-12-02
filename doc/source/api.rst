@@ -97,6 +97,19 @@ Recipes
    countby
    partitionby
 
+Ledger
+------
+
+.. currentmodule:: toolz.ledger
+
+.. autosummary::
+   build_ledger
+   query_ledger
+   safe_openings
+   replay_bin
+   Ledger
+   Outcome
+
 Sandbox
 -------
 
@@ -115,6 +128,9 @@ Definitions
    :members:
 
 .. automodule:: toolz.recipes
+   :members:
+
+.. automodule:: toolz.ledger
    :members:
 
 .. automodule:: toolz.functoolz

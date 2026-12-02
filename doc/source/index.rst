@@ -44,6 +44,7 @@ Contents
    control.rst
    curry.rst
    streaming-analytics.rst
+   ledger.rst
    parallelism.rst
    api.rst
    tips-and-tricks.rst
