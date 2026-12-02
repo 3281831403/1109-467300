@@ -53,7 +53,7 @@ from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 import h5py
 
-from . import Marshallers, pathesc, plugins, utilities
+from . import Marshallers, charrange, pathesc, plugins, utilities
 
 if sys.version_info >= (3, 9):
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -1926,22 +1926,42 @@ class File(collections.abc.MutableMapping):
                     None,
                 )
 
-    def read(self: "File", path: pathesc.Path = "/") -> Any:
+    def read(
+        self: "File",
+        path: pathesc.Path = "/",
+        rows: Optional[Union[int, slice, Sequence[int]]] = None,
+        columns: Optional[Union[int, slice, Sequence[int]]] = None,
+    ) -> Any:
         """Reads one piece of data from the file.
 
         A wrapper around the ``reads`` method to read a single piece of
         data at the   single location `path`.
+
+        When `path` holds MATLAB ``char`` data and `rows` and/or
+        `columns` are given, the logical character range is read instead
+        of the whole variable, and the return value is a
+        :py:class:`hdf5storage.charrange.CharMatrix`. Without them the whole variable
+        is read exactly as before.
+
+        .. versionchanged:: 0.2
+           Added the `rows` and `columns` arguments.
 
         Parameters
         ----------
         path : str or bytes or pathlib.PurePath or Iterable, optional
             The path to read from. ``str`` and ``bytes`` paths must be
             POSIX style. The default is ``'/'``.
+        rows : int or slice or sequence of int or None, optional
+            Logical character row indexes for ``char`` data. ``None``
+            reads all rows as part of the whole variable.
+        columns : int or slice or sequence of int or None, optional
+            Logical character column indexes for ``char`` data.
 
         Returns
         -------
         data : any
-            The data that is read.
+            The data that is read. When a logical range was requested,
+            this is a :py:class:`hdf5storage.charrange.CharMatrix`.
 
         Raises
         ------
@@ -1957,9 +1977,16 @@ class File(collections.abc.MutableMapping):
         See Also
         --------
         reads
+        char_range
 
         """
-        return self.reads((path,))[0]
+        if rows is None and columns is None:
+            return self.reads((path,))[0]
+        return self.char_range(
+            path,
+            rows=slice(None) if rows is None else rows,
+            columns=slice(None) if columns is None else columns,
+        )
 
     def reads(self: "File", paths: Iterable[pathesc.Path]) -> List[Any]:
         """Read pieces of data from the file.
@@ -2035,6 +2062,121 @@ class File(collections.abc.MutableMapping):
                 datas.append(self._file_wrapper.read_data(grp, targetname))
         # Return it all.
         return datas
+
+    @property
+    def char_reader(self: "File") -> charrange.CharRangeReader:
+        """A reader of logical character ranges from ``char`` data."""
+        with self._lock:
+            if self._file is None:
+                raise OSError("File is closed.")
+            return charrange.CharRangeReader(self._file, self._options)
+
+    def char_range(
+        self: "File",
+        path: pathesc.Path = "/",
+        rows: Union[int, slice, Sequence[int]] = slice(None),
+        columns: Union[int, slice, Sequence[int]] = slice(None),
+        variable: Any = None,
+    ) -> charrange.CharMatrix:
+        """Read one logical character range from a ``char`` variable.
+
+        Unlike ``read``, which decodes a ``char`` Dataset as a whole
+        (and flattens a MATLAB character matrix into a single row), this
+        reads a range of logical characters along the MATLAB logical
+        row and column axes. A UTF-16 surrogate doublet counts as one
+        character and is never split, and the code unit interval that
+        was actually read is returned with the text.
+
+        .. versionadded:: 0.2
+
+        Parameters
+        ----------
+        path : str or bytes or pathlib.PurePath or Sequence, optional
+            Path of the ``char`` Dataset. The default is ``'/'``.
+        rows : int or slice or sequence of int, optional
+            Logical row indexes (zero based, negative allowed).
+        columns : int or slice or sequence of int, optional
+            Logical column indexes (zero based, negative allowed).
+        variable : any, optional
+            The already read full original variable. When omitted, it
+            is read with the normal marshaller.
+
+        Returns
+        -------
+        result : charrange.CharMatrix
+            The original variable, logical rows and columns, text, and
+            the code unit intervals that were read.
+
+        Raises
+        ------
+        OSError
+            If the file is closed.
+        TypeError
+            If an argument has the wrong type or the Dataset is not a
+            ``char`` Dataset.
+        KeyError
+            If `path` cannot be found.
+
+        See Also
+        --------
+        char_ranges
+        charrange.CharRangeReader.read
+        read
+
+        """
+        with self._lock:
+            if self._file is None:
+                raise OSError("File is closed.")
+            reader = charrange.CharRangeReader(self._file, self._options)
+            return reader.read(path, rows=rows, columns=columns, variable=variable)
+
+    def char_ranges(
+        self: "File",
+        path: pathesc.Path = "/",
+        ranges: Iterable[Any] = (),
+    ) -> List[charrange.CharMatrix]:
+        """Read several logical character ranges from a ``char`` variable.
+
+        Each element of `ranges` may be a ``charrange.CharRangeSpec``, a
+        mapping with ``'rows'`` and/or ``'columns'`` keys, a
+        ``(rows, columns)`` pair, or a ``(row, column_start,
+        column_stop)`` triple.
+
+        .. versionadded:: 0.2
+
+        Parameters
+        ----------
+        path : str or bytes or pathlib.PurePath or Sequence, optional
+            Path of the ``char`` Dataset. The default is ``'/'``.
+        ranges : iterable, optional
+            The ranges to read.
+
+        Returns
+        -------
+        results : list of charrange.CharMatrix
+            One result per range, in the requested order.
+
+        Raises
+        ------
+        OSError
+            If the file is closed.
+        TypeError
+            If an argument has the wrong type or the Dataset is not a
+            ``char`` Dataset.
+        KeyError
+            If `path` cannot be found.
+
+        See Also
+        --------
+        char_range
+        charrange.CharRangeReader.read_ranges
+
+        """
+        with self._lock:
+            if self._file is None:
+                raise OSError("File is closed.")
+            reader = charrange.CharRangeReader(self._file, self._options)
+            return reader.read_ranges(path, ranges)
 
     def __len__(self: "File") -> int:
         """Get the number of objects stored in the file root.
@@ -2395,7 +2537,12 @@ def reads(paths: Iterable[pathesc.Path], **keywords: Any) -> List[Any]:
         return f.reads(paths)
 
 
-def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
+def read(
+    path: pathesc.Path = "/",
+    rows: Optional[Union[int, slice, Sequence[int]]] = None,
+    columns: Optional[Union[int, slice, Sequence[int]]] = None,
+    **keywords: Any,
+) -> Any:
     """Reads one piece of data from an HDF5 file.
 
     Wrapper around ``File`` and ``File.reads`` with the exception that
@@ -2406,18 +2553,32 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
         ...         'options' in keywords
         ...          and keywords['options'] is not None):
         >>>     extra_kws = dict()
-        >>> else:
-        >>>     extra_kws = {'matlab_compatible': False}
-        >>> with File(writable=False, **extra_kws, **keywords) as f:
-        >>>     f.read(path)
+
+    When `path` holds MATLAB ``char`` data and `rows` and/or `columns`
+    are given, the logical character range is read and a
+    :py:class:`hdf5storage.charrange.CharMatrix` is returned. Without them the whole
+    variable is read exactly as before.
+
+    .. versionchanged:: 0.2
+       Added the `rows` and `columns` arguments.
 
     Parameters
     ----------
     path : str or bytes or pathlib.PurePath or Iterable, optional
         The path to read from. ``str`` and ``bytes`` paths must be POSIX
         style. The default is ``'/'``.
+    rows : int or slice or sequence of int or None, optional
+        Logical character row indexes for ``char`` data.
+    columns : int or slice or sequence of int or None, optional
+        Logical character column indexes for ``char`` data.
     **keywords :
         Extra keyword arguments to pass to ``File``.
+
+    Returns
+    -------
+    data : any
+        The data that is read. When a logical range was requested, this
+        is a :py:class:`hdf5storage.charrange.CharMatrix`.
 
     Raises
     ------
@@ -2437,6 +2598,7 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
     --------
     File
     File.reads
+    char_range
 
     """
     extra_kws: Dict[str, bool]
@@ -2447,7 +2609,105 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
     else:
         extra_kws = {"matlab_compatible": False}
     with File(writable=False, **extra_kws, **keywords) as f:  # type: ignore[arg-type]
-        return f.read(path)
+        return f.read(path, rows=rows, columns=columns)
+
+
+def char_range(
+    path: pathesc.Path = "/",
+    rows: Union[int, slice, Sequence[int]] = slice(None),
+    columns: Union[int, slice, Sequence[int]] = slice(None),
+    **keywords: Any,
+) -> charrange.CharMatrix:
+    """Read a logical character range from a ``char`` variable in a file.
+
+    Wrapper around ``File`` and ``File.char_range``. It reads a range
+    of logical characters, so a UTF-16 surrogate doublet is never
+    split and a missing row or column is left empty rather than being
+    filled from a neighbor.
+
+    .. versionadded:: 0.2
+
+    Parameters
+    ----------
+    path : str or bytes or pathlib.PurePath or Sequence, optional
+        Path of the ``char`` Dataset. The default is ``'/'``.
+    rows : int or slice or sequence of int, optional
+        Logical row indexes.
+    columns : int or slice or sequence of int, optional
+        Logical column indexes.
+    **keywords :
+        Extra keyword arguments to pass to ``File``.
+
+    Returns
+    -------
+    result : charrange.CharMatrix
+        The original variable, logical rows and columns, text, and the
+        code unit intervals that were read.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an invalid type or the Dataset is not a
+        ``char`` Dataset.
+    KeyError
+        If `path` cannot be found.
+    OSError
+        If the file cannot be opened.
+
+    See Also
+    --------
+    File.char_range
+    char_ranges
+    read
+
+    """
+    with File(writable=False, **keywords) as f:
+        return f.char_range(path, rows=rows, columns=columns)
+
+
+def char_ranges(
+    path: pathesc.Path = "/",
+    ranges: Iterable[Any] = (),
+    **keywords: Any,
+) -> List[charrange.CharMatrix]:
+    """Read several logical character ranges from a ``char`` variable.
+
+    Wrapper around ``File`` and ``File.char_ranges``.
+
+    .. versionadded:: 0.2
+
+    Parameters
+    ----------
+    path : str or bytes or pathlib.PurePath or Sequence, optional
+        Path of the ``char`` Dataset. The default is ``'/'``.
+    ranges : iterable, optional
+        The ranges to read.
+    **keywords :
+        Extra keyword arguments to pass to ``File``.
+
+    Returns
+    -------
+    results : list of charrange.CharMatrix
+        One result per range, in the requested order.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an invalid type or the Dataset is not a
+        ``char`` Dataset.
+    KeyError
+        If `path` cannot be found.
+    OSError
+        If the file cannot be opened.
+
+    See Also
+    --------
+    File.char_ranges
+    char_range
+
+    """
+    with File(writable=False, **keywords) as f:
+        return f.char_ranges(path, ranges)
 
 
 def savemat(

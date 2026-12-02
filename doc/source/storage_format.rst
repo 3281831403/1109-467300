@@ -370,8 +370,58 @@ Then ``fs`` looks like::
          array([b'c', b'd'], dtype='|S1']), dtype=object)
 
 .. versionchanged:: 0.2
-   
+
    The field names are escaped as described in :ref:`Paths`.
+
+MATLAB_char_effective_lengths and MATLAB_char_lengths
+-----------------------------------------------------
+
+MATLAB Attributes
+
+``numpy.ndarray(dtype='int64')``
+
+.. versionadded:: 0.2
+
+For ``char`` Datasets written with
+:py:func:`hdf5storage.charrange.write_char_matrix`, these Attributes
+hold the number of effective logical characters of each logical row,
+excluding the trailing zero code units used as padding. A UTF-16
+surrogate doublet counts as one character. A zero code unit inside a
+row is business null text and is included in the count, so an explicit
+length can distinguish a final business null from padding.
+``MATLAB_char_lengths`` is an alias of
+``MATLAB_char_effective_lengths``.
+
+MATLAB_char_logical_axes
+------------------------
+
+MATLAB Attribute
+
+``numpy.ndarray(dtype='int64')``
+
+.. versionadded:: 0.2
+
+The MATLAB logical axes of the ``char`` Dataset. It is ``(1, 2)`` for a
+two dimensional character matrix (rows are axis 1 and columns axis 2)
+and ``(1,)`` for a single character row. The stored Dataset axes are
+the reverse, since MATLAB compatibility transposes arrays.
+
+MATLAB_char_row_encodings and MATLAB_char_encoding
+--------------------------------------------------
+
+MATLAB Attributes
+
+``numpy.ndarray(dtype='int64')`` and array of ``str``
+
+.. versionadded:: 0.2
+
+``MATLAB_char_row_encodings`` holds the code unit width of each logical
+row of a ``char`` Dataset: ``2`` for UTF-16 code units or ``4`` for
+UTF-32 code units. ``MATLAB_char_encoding`` holds the corresponding
+encoding name per row. These record the encoding of each source object
+when a Dataset combines rows from objects that were not all written in
+the same encoding. ``MATLAB_int_decode`` holds the width of the
+Dataset's code units.
 
 Python.dict.StoredAs
 --------------------
@@ -758,7 +808,9 @@ int8             0.1      np.int8
 int16            0.1      np.int16
 int32            0.1      np.int32
 int64            0.1      np.int64
-char             0.1      np.str\_
+char             0.1      np.str\_ (whole variable) or a
+                           :py:class:`hdf5storage.charrange.CharMatrix`
+                           for a logical character range [19]_
 struct           0.1      structured np.ndarray [18]_
 cell             0.1      np.object\_
 canonical empty  0.1      ``np.float64([])``
@@ -766,3 +818,10 @@ canonical empty  0.1      ``np.float64([])``
 
 .. [17] Depends on whether there is a complex part or not.
 .. [18] If the ``structs_as_dicts`` option is set then a dict will be used instead.
+.. [19] Reading a whole ``char`` variable returns the same type as before.
+       :py:func:`hdf5storage.char_range`,
+       :py:func:`hdf5storage.char_ranges`, and
+       :py:meth:`hdf5storage.File.char_range` read logical character
+       ranges instead and return a
+       :py:class:`hdf5storage.charrange.CharMatrix` that also carries the
+       logical indexes and the code unit intervals that were read.

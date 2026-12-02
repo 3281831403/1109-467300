@@ -551,6 +551,15 @@ Versions
        to raise ``TypeError`` when given types that cannot be converted.
      * Issue #118. Added type hints and configuration for
        `mypy <https://pypi.org/project/mypy>`_
+     * Added logical character range reading of MATLAB ``char`` data with
+       :py:func:`char_range`, :py:func:`char_ranges`,
+       :py:meth:`File.char_range`, and the new
+       :py:mod:`hdf5storage.charrange` module. A UTF-16 surrogate doublet
+       counts as one logical character and is never split, the code unit
+       interval that was read is returned with the text, and the effective
+       character count, MATLAB logical axes, and per-row encoding are
+       archived on the Dataset. Reading a whole ``char`` variable is
+       unchanged.
 
 0.1.19. Bugfix release.
         * Issue #122 and #124. Replaced use of deprecated ``numpy.asscalar``

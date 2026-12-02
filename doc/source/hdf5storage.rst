@@ -11,6 +11,8 @@ hdf5storage
    writes
    read
    reads
+   char_range
+   char_ranges
    savemat
    loadmat
    get_default_marshaller_collection
@@ -42,6 +44,18 @@ reads
 -----
 
 .. autofunction:: reads
+
+
+char_range
+----------
+
+.. autofunction:: char_range
+
+
+char_ranges
+-----------
+
+.. autofunction:: char_ranges
 
 
 savemat

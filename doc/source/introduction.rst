@@ -67,9 +67,48 @@ and :py:func:`read` are now wrappers around them. :py:func:`savemat`
 and :py:func:`loadmat` currently use them for the improved performance.
 
 .. versionadded:: 0.1.10
-   
+
    Ability to write and read more than one Python variable at a time
    without opening and closing the HDF5 file each time.
+
+Reading Logical Character Ranges from char Data
+===============================================
+
+A MATLAB ``char`` matrix stores code units, not logical characters. A
+character outside the Basic Multilingual Plane takes two UTF-16 code
+units (a surrogate doublet), so a range indexed by code unit can split
+a character. :py:func:`char_range`, :py:func:`char_ranges`, and
+:py:meth:`File.char_range` index by logical character instead. They
+read the same ``char`` variable as :py:func:`read` and return a
+:py:class:`hdf5storage.charrange.CharMatrix` holding the original
+variable, the logical row and column indexes, the text, and the code
+unit intervals that were actually read::
+
+    >>> rows = ['测𠀋A', '𠀋\\x00B']
+    >>> hdf5storage.charrange.write_char_matrix(
+    ...     'names.mat', '/names', rows, encoding='UTF-16',
+    ...     effective_lengths=[3, 3])
+    >>> result = hdf5storage.char_range(
+    ...     '/names', rows=[0, 1], columns=1, filename='names.mat',
+    ...     matlab_compatible=True)
+    >>> result.text
+    array(['𠀋', '\\x00'], dtype=object)
+
+The second logical character of the first row is the whole doublet and
+the second logical character of the second row is the business null.
+Passing the rows in reverse order reverses the returned rows without
+changing the character order inside each row. The same logical result
+is obtained from the UTF-16 and UTF-32 forms of the source.
+
+Each ``char`` Dataset written by
+:py:func:`hdf5storage.charrange.write_char_matrix` records the
+effective character count of every logical row, the MATLAB logical
+axes, and the code unit encoding of each row. The effective count
+excludes trailing zero padding, so an explicit count can preserve a
+business null at the end of a row. Without an explicit count, trailing
+zeros are ambiguous; a zero inside a row is always business null text
+and is never treated as whitespace or padding. Reading a whole
+``char`` variable with :py:func:`read` is unchanged.
 
 Main Options Controlling Writing/Reading Data
 =============================================
