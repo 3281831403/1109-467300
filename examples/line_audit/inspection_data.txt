@@ -1,0 +1,8 @@
+CAB=A
+SLOT BAD
+验机说明正文-第一柜卡槽说明
+CAB=A
+SLOT OK
+验机说明正文-槽体条码
+SLOT_CLOSE done
+验机说明正文-槽体条码

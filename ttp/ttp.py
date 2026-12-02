@@ -237,6 +237,11 @@ class ttp:
         # add reference to TTP object in _ttp_ dunder
         self._ttp_["ttp_object"] = self
         self._ttp_["dynamic_path_key_to_int"] = dynamic_path_key_to_int
+        # line audit (行查小单) recorders collected during the real parse pass
+        self._line_audit_recorders = []
+        self._ttp_.setdefault("formatters", {})["line_audit"] = (
+            self._line_audit_formatter
+        )
         # check if template given, if so - load it
         if template != "":
             self.add_template(template=template)
@@ -499,6 +504,7 @@ class ttp:
         against each template and results saved in results list
         """
         log.info("ttp.parse: parse using single process")
+        self._line_audit_recorders = []
         for template in self._templates:
             self._ttp_["macro"] = template.macro
             self._ttp_["template_obj"] = template
@@ -517,6 +523,7 @@ class ttp:
                         parserObj.parse(groups_indexes=input_obj.groups_indexes)
                         result = parserObj.main_results
                         template.form_results(result)
+                        self._register_line_audit(parserObj, template, input_name)
             elif template.results_method.lower() == "per_template":
                 results_data = {}
                 for input_name, input_obj in template.inputs.items():
@@ -528,7 +535,83 @@ class ttp:
                         )
                         parserObj.parse(groups_indexes=input_obj.groups_indexes)
                         results_data = parserObj.main_results
+                        self._register_line_audit(parserObj, template, input_name)
                 template.form_results(results_data)
+
+    def _register_line_audit(self, parser_obj, template, input_name):
+        """Keep the observation-only line audit recorder for later queries."""
+        recorder = getattr(parser_obj, "line_audit", None)
+        if recorder is None:
+            return
+        recorder.meta = {"template": template.name, "input": input_name}
+        self._line_audit_recorders.append(recorder)
+
+    def audit_line(
+        self,
+        line_number=None,
+        line_text=None,
+        template=None,
+        input_name=None,
+        as_text=False,
+    ):
+        """
+        Build the line audit ticket (行查小单) for one specified original line.
+
+        The ticket is assembled from decisions recorded during the single real
+        ``parse`` pass; calling this method never re-runs template regexes or
+        match/group callbacks. Normal ``result()`` output is unaffected.
+
+        :param line_number: 1-based line number in the supplied input text
+        :param line_text: original line text (exact match, else substring)
+        :param template: optional template name filter
+        :param input_name: optional input name filter
+        :param as_text: if True return the rendered Chinese ticket text
+        :returns: ticket dict for one matching datum, a list of tickets when
+            several datums match, rendered text when ``as_text`` is True, or
+            ``None`` when no recorded line matches
+        """
+        tickets = []
+        for recorder in getattr(self, "_line_audit_recorders", []):
+            if template is not None and recorder.meta.get("template") != template:
+                continue
+            if input_name is not None and recorder.meta.get("input") != input_name:
+                continue
+            ticket = recorder.ticket_for_line(
+                line_number=line_number, line_text=line_text
+            )
+            if ticket is not None:
+                tickets.append(ticket)
+        if not tickets:
+            return None
+        if as_text:
+            return "\n\n".join(render_line_audit_ticket(ticket) for ticket in tickets)
+        if len(tickets) == 1:
+            return tickets[0]
+        return tickets
+
+    def _line_audit_formatter(self, data, **kwargs):
+        """Formatter backing ``parser.result(format="line_audit", line_number=N)``."""
+        line_selector = kwargs.get("line_number", kwargs.get("line"))
+        ticket = self.audit_line(
+            line_number=line_selector,
+            line_text=kwargs.get("line_text"),
+            template=kwargs.get("template"),
+            input_name=kwargs.get("input_name"),
+        )
+        if ticket is None:
+            return (
+                "TTP line audit: no recorded decision for the requested original "
+                "line. Run parser.parse() first and pass line_number=<1-based "
+                "original line number>."
+            )
+        if isinstance(ticket, list):
+            return "\n\n".join(render_line_audit_ticket(item) for item in ticket)
+        return render_line_audit_ticket(ticket)
+
+    line_audit = audit_line
+    trace_line = audit_line
+    line_trace = audit_line
+    get_line_audit = audit_line
 
     def result(self, templates=None, structure="list", **kwargs):
         """Method to get parsing results, supports basic filtering based on
@@ -1806,7 +1889,7 @@ class _group_class:
         variables_matches = []  # list of dictionaries
         regexes = []
 
-        for line in data.splitlines():
+        for physical_line_no, line in enumerate(data.splitlines(), start=1):
             # skip empty lines and comments:
             if not line.strip():
                 continue
@@ -1821,7 +1904,9 @@ class _group_class:
                     "group.get_regexes: variable not found in line: '{}'".format(line)
                 )
                 continue
-            variables_matches.append({"variables": match, "line": line})
+            variables_matches.append(
+                {"variables": match, "line": line, "line_no": physical_line_no}
+            )
         for i in variables_matches:
             regex = ""
             variables = {}
@@ -1865,6 +1950,8 @@ class _group_class:
                     "ACTION": action,  # to indicate the save action
                     "GROUP": self,  # string contains current group object reference
                     "IS_LINE": is_line,  # boolean to indicate _line_ regex
+                    "LINE_NO": i["line_no"],  # physical line no in group template text
+                    "LINE": i["line"],  # original template line text
                 }
             )
         # form re, start re and end re lists:
@@ -2354,6 +2441,881 @@ class _variable_class:
 
 """
 ==============================================================================
+TTP LINE AUDIT RECORDER - 行查小单
+==============================================================================
+
+Observation-only recorder used by the optional per-source-line audit ticket.
+Every fact stored here is captured while the single real parsing pass runs:
+regex matches, match-variable chain decisions, cross-rule candidate selection
+in ``_results_class`` and real group start/end actions. The query/render path
+only reads this data; it never re-runs regexes or match/group callbacks, so
+counters maintained by callback functions are never incremented twice.
+"""
+
+
+def _audit_json_safe(value):
+    """Coerce match values into JSON-serializable, easy-to-inspect forms."""
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_audit_json_safe(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _audit_json_safe(item) for key, item in value.items()}
+    return repr(value)
+
+
+def _audit_gid_label(group_id):
+    if isinstance(group_id, tuple):
+        return str(group_id[0])
+    return str(group_id)
+
+
+class _LineAuditRecorder:
+    """
+    Recorder collecting the real decision trail for one input datum.
+
+    The recorder is created by ``_parser_class.set_data`` for every datum and
+    fed by hooks in ``check_matches``/``run_re`` and in ``_results_class``.
+    Use :meth:`ticket_for_line` to build the audit ticket for one original
+    source line after ``ttp.parse`` completed.
+    """
+
+    def __init__(self):
+        self.meta = {}
+        self.source_name = ""
+        self.source_text = ""
+        self.data_text = ""
+        self.vars = {}
+        self.match_events = []
+        self.decisions = []
+        self.instances = []
+        self.state_events = []
+        self.end_windows = []
+        self.boundary_purges = []
+        self.saves = []
+        self._event_seq = 0
+        self._instance_seq = 0
+        self._match_index = {}
+        self._current_decision = None
+        self._gid_current_instance = {}
+
+    def bind(self, source_text, data_text, source_name=""):
+        """Bind original source text and the final text fed to regexes."""
+        self.source_text = source_text or ""
+        self.data_text = data_text or ""
+        self.source_name = source_name or ""
+
+    def line_no_at(self, offset):
+        """
+        Map an absolute ``DATATEXT`` offset to a 1-based original line number.
+
+        Text inputs are wrapped as ``"\\n" + source + "\\n\\n"``; line-anchored
+        regexes start at the newline preceding the matched line, so counting
+        newlines before the anchor offset gives the source line number.
+        """
+        if self.data_text is None or offset is None:
+            return None
+        return self.data_text.count("\n", 0, max(0, int(offset))) + 1
+
+    def line_text(self, line_no):
+        if line_no is None:
+            return ""
+        source_lines = self.source_text.split("\n") if self.source_text else []
+        if 1 <= line_no <= len(source_lines):
+            return source_lines[line_no - 1]
+        data_lines = self.data_text.split("\n") if self.data_text else []
+        if 0 <= line_no < len(data_lines):
+            return data_lines[line_no]
+        return ""
+
+    def resolve_line(self, line_number=None, line_text=None):
+        """Resolve an int line number or a line text to a 1-based line no."""
+        if isinstance(line_number, bool):
+            line_number = int(line_number)
+        if isinstance(line_number, int):
+            return line_number
+        if line_number is not None and str(line_number).strip().isdigit():
+            return int(str(line_number).strip())
+        if line_text is not None:
+            wanted = str(line_text)
+            for index, source_line in enumerate(self.source_text.split("\n")):
+                if source_line == wanted:
+                    return index + 1
+            for index, source_line in enumerate(self.source_text.split("\n")):
+                if wanted in source_line:
+                    return index + 1
+            for index, data_line in enumerate(self.data_text.split("\n")):
+                if wanted in data_line:
+                    return max(1, index)
+        return None
+
+    @staticmethod
+    def rule_info(regex):
+        group = regex["GROUP"]
+        group_id = group.group_id
+        regex_obj = regex.get("REGEX")
+        return {
+            "group": group.name,
+            "group_path": list(group.path),
+            "group_index": group.grp_index,
+            "group_id": list(group_id) if isinstance(group_id, tuple) else group_id,
+            "template_line_no": regex.get("LINE_NO"),
+            "template_line": regex.get("LINE"),
+            "action": regex.get("ACTION"),
+            "is_line_capture": bool(regex.get("IS_LINE")),
+            "regex": regex_obj.pattern if regex_obj is not None else None,
+        }
+
+    def record_match(
+        self,
+        *,
+        span_start,
+        regex,
+        match,
+        raw_captured,
+        chain_steps,
+        rejected,
+        result,
+        result_is_false,
+        reached_results,
+    ):
+        """Record one regex match together with its real chain evaluation."""
+        self._event_seq += 1
+        line_no = self.line_no_at(span_start)
+        event = {
+            "seq": self._event_seq,
+            "line": line_no,
+            "line_text": self.line_text(line_no),
+            "span_start": span_start,
+            "rule": self.rule_info(regex),
+            "matched_text": (match.group(0) or "").strip("\n") if match else "",
+            "captured": _audit_json_safe(raw_captured or {}),
+            "chain": chain_steps,
+            "status": "condition_rejected" if rejected else "accepted",
+            "rejection": rejected,
+            "candidate_result": _audit_json_safe(result) if isinstance(result, dict) else None,
+            "result_is_false": bool(result_is_false),
+            "reached_results": bool(reached_results),
+        }
+        self.match_events.append(event)
+        self._match_index[(span_start, id(regex))] = event
+        return event
+
+    def snapshot_state(self, started_groups, ended_groups):
+        return {
+            "started_groups": [
+                {
+                    "group": _audit_gid_label(gid),
+                    "current_instance_id": self._gid_current_instance.get(gid),
+                }
+                for gid in (started_groups or [])
+            ],
+            "ended_groups": [_audit_gid_label(gid) for gid in (ended_groups or set())],
+        }
+
+    def begin_span(self, *, span_start, result_list, chosen_re, chosen_data, state_before):
+        """Record the cross-rule decision for one shared span (one line)."""
+        line_no = self.line_no_at(span_start)
+        candidates = []
+        for item in result_list:
+            regex = item[0]
+            data = item[1]
+            event = self._match_index.get((span_start, id(regex)))
+            candidates.append(
+                {
+                    "rule": self.rule_info(regex),
+                    "event_seq": event["seq"] if event else None,
+                    "match_status": event["status"] if event else None,
+                    "rejection": event["rejection"] if event else None,
+                    "payload_false": data is False,
+                    "payload": _audit_json_safe(data) if isinstance(data, dict) else None,
+                    "selected": regex is chosen_re,
+                }
+            )
+        decision = {
+            "line": line_no,
+            "line_text": self.line_text(line_no),
+            "span_start": span_start,
+            "candidates": candidates,
+            "selected_rule": self.rule_info(chosen_re) if chosen_re is not None else None,
+            "selected_payload_false": chosen_data is False,
+            "outcome": None,
+            "dispatched_action": None,
+            "instance_id": None,
+            "state_before": state_before,
+            "state_after": None,
+            "note": "",
+        }
+        self.decisions.append(decision)
+        self._current_decision = decision
+        return decision
+
+    def finish_span(self, outcome, state_after=None, note=""):
+        decision = self._current_decision
+        if decision is None:
+            return
+        decision["outcome"] = outcome
+        if state_after is not None:
+            decision["state_after"] = state_after
+        if note:
+            decision["note"] = note
+        self._current_decision = None
+
+    def mark_span_outcome(self, outcome, state_after=None, note=""):
+        """Set an intermediate outcome while the span still gets dispatched."""
+        decision = self._current_decision
+        if decision is None:
+            return
+        decision["outcome"] = outcome
+        if state_after is not None:
+            decision["state_after"] = state_after
+        if note:
+            decision["note"] = note
+
+    def after_dispatch(self, *, action, redict, state_after, record_instance_id=None):
+        """Mark the decision whose selected candidate was handed to a saver."""
+        decision = self._current_decision
+        if decision is None:
+            return
+        if decision["outcome"] is None:
+            decision["outcome"] = "dispatched"
+        decision["dispatched_action"] = action
+        decision["state_after"] = state_after
+        gid = redict["GROUP"].group_id
+        if record_instance_id is not None:
+            decision["instance_id"] = record_instance_id
+        elif action in ("start", "startempty"):
+            decision["instance_id"] = self._gid_current_instance.get(gid)
+        elif action == "end":
+            for instance in reversed(self.instances):
+                if instance["gid"] == gid and instance["status"] == "ended":
+                    decision["instance_id"] = instance["instance_id"]
+                    break
+        self._current_decision = None
+
+    def path_context(self, result, parent_instance_id):
+        """Merge template vars, ancestor captures and current match values."""
+        context = dict(self.vars or {})
+        ancestor = self.instance_by_id(parent_instance_id)
+        while ancestor is not None:
+            if isinstance(ancestor.get("captured"), dict):
+                context.update(ancestor["captured"])
+            ancestor = self.instance_by_id(ancestor.get("parent_instance_id"))
+        if isinstance(result, dict):
+            context.update(result)
+        return context
+
+    def resolve_path(self, path, context):
+        resolved = []
+        for path_item in path or []:
+            text = str(path_item)
+            for match in re.findall(r"{{\s*(\S+?)\s*}}", text):
+                value = context.get(match)
+                if value is not None:
+                    pattern = r"{{\s*" + re.escape(match) + r"\s*}}"
+                    text = re.sub(pattern, lambda _m, repl=str(value): repl, text)
+            resolved.append(text)
+        return resolved
+
+    def record_group_start(self, *, action, redict, span_start, result, path):
+        self._instance_seq += 1
+        instance_id = self._instance_seq
+        group = redict["GROUP"]
+        gid = group.group_id
+        parent_gid = group.parent_group_id
+        parent_instance_id = (
+            self._gid_current_instance.get(parent_gid) if parent_gid is not None else None
+        )
+        previous_instance_id = self._gid_current_instance.get(gid)
+        if previous_instance_id and previous_instance_id != instance_id:
+            previous = self.instance_by_id(previous_instance_id)
+            if previous is not None and previous["status"] == "open":
+                previous["status"] = "superseded"
+                previous["superseded_by"] = instance_id
+        line_no = self.line_no_at(span_start) if span_start is not None else None
+        context = self.path_context(result, parent_instance_id)
+        instance = {
+            "instance_id": instance_id,
+            "action": action,
+            "group": group.name,
+            "group_path_template": list(group.path),
+            "group_id": list(gid) if isinstance(gid, tuple) else gid,
+            "gid": gid,
+            "parent_instance_id": parent_instance_id,
+            "path_resolved": self.resolve_path(path, context),
+            "captured": _audit_json_safe(result) if isinstance(result, dict) else None,
+            "start_line": line_no,
+            "start_text": self.line_text(line_no),
+            "start_rule_template_line": redict.get("LINE"),
+            "start_rule_template_line_no": redict.get("LINE_NO"),
+            "status": "open",
+            "end_line": None,
+            "end_text": None,
+            "end_rule_template_line": None,
+            "end_rule_template_line_no": None,
+        }
+        self.instances.append(instance)
+        self._gid_current_instance[gid] = instance_id
+        self.state_events.append(
+            {
+                "kind": "instance_start",
+                "instance_id": instance_id,
+                "group": group.name,
+                "line": line_no,
+            }
+        )
+        return instance_id
+
+    def record_group_end(self, *, redict, span_start):
+        group = redict["GROUP"]
+        gid = group.group_id
+        line_no = self.line_no_at(span_start) if span_start is not None else None
+        target = None
+        for instance in reversed(self.instances):
+            if instance["gid"] == gid and instance["status"] == "open":
+                target = instance
+                break
+        if target is not None:
+            target["status"] = "ended"
+            target["end_line"] = line_no
+            target["end_text"] = self.line_text(line_no)
+            target["end_rule_template_line"] = redict.get("LINE")
+            target["end_rule_template_line_no"] = redict.get("LINE_NO")
+        self.state_events.append(
+            {
+                "kind": "instance_end",
+                "instance_id": target["instance_id"] if target else None,
+                "group": group.name,
+                "line": line_no,
+            }
+        )
+        return target["instance_id"] if target else None
+
+    def record_merge(self, *, redict, instance_id, action, span_start):
+        line_no = self.line_no_at(span_start) if span_start is not None else None
+        self.state_events.append(
+            {
+                "kind": "merge",
+                "instance_id": instance_id,
+                "group": redict["GROUP"].name,
+                "action": action,
+                "line": line_no,
+            }
+        )
+
+    def record_end_window(self, *, group, end_anchor_span, cut_offset, end_rule):
+        end_line = self.line_no_at(end_anchor_span)
+        event = {
+            "group": group.name,
+            "group_id": list(group.group_id)
+            if isinstance(group.group_id, tuple)
+            else group.group_id,
+            "end_line": end_line,
+            "end_text": self.line_text(end_line),
+            "end_rule_template_line": end_rule.get("LINE") if end_rule else None,
+            "end_rule_template_line_no": end_rule.get("LINE_NO") if end_rule else None,
+            "cut_offset": cut_offset,
+        }
+        self.end_windows.append(event)
+        return event
+
+    def record_boundary_purge(self, *, span_start, regex, data, cut_offset):
+        self.boundary_purges.append(
+            {
+                "line": self.line_no_at(span_start),
+                "line_text": self.line_text(self.line_no_at(span_start)),
+                "rule": self.rule_info(regex),
+                "payload_false": data is False,
+                "cut_offset": cut_offset,
+            }
+        )
+
+    def record_save(self, *, path, result_data, instance_id):
+        self.saves.append(
+            {
+                "path": [item[0] if isinstance(item, tuple) else item for item in (path or [])],
+                "instance_id": instance_id,
+                "keys": list(result_data.keys()) if isinstance(result_data, dict) else None,
+            }
+        )
+
+    def public_instance(self, instance):
+        if instance is None:
+            return None
+        return {key: value for key, value in instance.items() if key != "gid"}
+
+    def instance_by_id(self, instance_id):
+        for instance in self.instances:
+            if instance["instance_id"] == instance_id:
+                return instance
+        return None
+
+    def parent_instance(self, instance):
+        if instance is None or not instance.get("parent_instance_id"):
+            return None
+        return self.instance_by_id(instance["parent_instance_id"])
+
+    def _record_ref(self, instance):
+        if instance is None:
+            return None
+        return {
+            "instance_id": instance["instance_id"],
+            "group": instance["group"],
+            "path": ".".join(instance["path_resolved"]),
+            "start_line": instance["start_line"],
+            "start_text": instance["start_text"],
+            "status": instance["status"],
+            "end_line": instance["end_line"],
+        }
+
+    def _resolve_resolution(self, line_no, events, decision, purges, starts, ends):
+        if decision is not None:
+            outcome = decision.get("outcome")
+            selected = decision.get("selected_rule") or {}
+            selected_candidate = next(
+                (candidate for candidate in decision["candidates"] if candidate["selected"]),
+                None,
+            )
+            if outcome == "false_start_rejected":
+                rejection = (selected_candidate or {}).get("rejection")
+                return {
+                    "verdict": "rejected_by_match_condition",
+                    "deciding_rule": selected,
+                    "rejection": rejection,
+                    "record": None,
+                    "blocked_by": {
+                        "kind": "match_condition",
+                        "rule": selected,
+                        "rejection": rejection,
+                    },
+                }
+            if outcome in ("parent_ended_skipped", "group_ended_skipped"):
+                return {
+                    "verdict": "blocked_by_ended_group",
+                    "deciding_rule": selected,
+                    "record": None,
+                    "blocked_by": {
+                        "kind": outcome,
+                        "rule": selected,
+                        "state_after": decision.get("state_after"),
+                    },
+                }
+            if outcome == "ended_group_reopened":
+                instance = starts[0] if starts else self.instance_by_id(
+                    decision.get("instance_id")
+                )
+                return {
+                    "verdict": "merged_into_record",
+                    "action": "start",
+                    "record": self._record_ref(instance),
+                    "note": "successful start candidate removed the group from ended set",
+                    "blocked_by": None,
+                }
+            if outcome == "dispatched":
+                action = decision.get("dispatched_action")
+                if action == "end":
+                    instance = ends[0] if ends else self.instance_by_id(
+                        decision.get("instance_id")
+                    )
+                    return {
+                        "verdict": "group_end_recorded",
+                        "action": action,
+                        "record": self._record_ref(instance),
+                        "blocked_by": None,
+                    }
+                instance = self.instance_by_id(decision.get("instance_id"))
+                if instance is None and starts:
+                    instance = starts[0]
+                return {
+                    "verdict": "merged_into_record",
+                    "action": action,
+                    "record": self._record_ref(instance),
+                    "blocked_by": None,
+                }
+        if purges:
+            purge = purges[0]
+            return {
+                "verdict": "blocked_by_group_boundary",
+                "record": None,
+                "blocked_by": {
+                    "kind": "end_window_purge",
+                    "rule": purge.get("rule"),
+                    "cut_offset": purge.get("cut_offset"),
+                },
+            }
+        if events:
+            return {
+                "verdict": "rule_matched_without_result_decision",
+                "record": None,
+                "blocked_by": None,
+            }
+        earlier_windows = [
+            window
+            for window in self.end_windows
+            if window["end_line"] is not None and window["end_line"] < line_no
+        ]
+        if earlier_windows:
+            window = max(earlier_windows, key=lambda item: item["end_line"])
+            ended_instance = next(
+                (
+                    instance
+                    for instance in self.instances
+                    if instance["end_line"] == window["end_line"]
+                    and instance["group"] == window["group"]
+                ),
+                None,
+            )
+            cabinet_instance = self.parent_instance(ended_instance)
+            return {
+                "verdict": "blocked_by_group_boundary",
+                "record": None,
+                "blocked_by": {
+                    "kind": "end_window",
+                    "end_line": window["end_line"],
+                    "end_text": window["end_text"],
+                    "end_rule": window["end_rule_template_line"],
+                    "group": window["group"],
+                    "slot_instance": self._record_ref(ended_instance),
+                    "cabinet_instance": self._record_ref(cabinet_instance),
+                },
+            }
+        return {"verdict": "no_rule_match", "record": None, "blocked_by": None}
+
+    def _build_summary(self, ticket):
+        resolution = ticket["resolution"]
+        verdict = resolution["verdict"]
+        line_no = ticket["query"]["line_number"]
+        if verdict == "rejected_by_match_condition":
+            rule = resolution["deciding_rule"] or {}
+            rejection = resolution.get("rejection") or {}
+            func = rejection.get("function", "?")
+            return (
+                "原行 #{} 命中 {} 条模板规则；决定该行的是卡槽/组开头规则 "
+                "'{}'（模板第 {} 行），其捕获值未通过自身条件 {}（flag=False），"
+                "该 False 开头候选在多候选判定中胜出并把组标记为已结束，"
+                "同行的说明捕获候选未被派发，故未进入任何记录。".format(
+                    line_no,
+                    len(ticket["rule_events"]),
+                    rule.get("template_line", rule.get("group", "")),
+                    rule.get("template_line_no", "?"),
+                    func,
+                )
+            )
+        if verdict == "blocked_by_ended_group":
+            return (
+                "原行 #{} 的候选规则命中，但所属模板组已在之前的判定中进入 ended 集合"
+                "（组边界关闭），该行被跳过，未并入机柜/卡槽记录。".format(line_no)
+            )
+        if verdict == "blocked_by_group_boundary":
+            blocked = resolution.get("blocked_by") or {}
+            if blocked.get("kind") == "end_window":
+                cabinet = blocked.get("cabinet_instance") or {}
+                slot = blocked.get("slot_instance") or {}
+                return (
+                    "原行 #{} 位于结束行 #{}（'{}'）之后；它与槽说明规则同形，"
+                    "但该槽实例（{}，开始于原行 #{}；归属同名机柜第 {} 次真实开始，"
+                    "机柜开始于原行 #{}）已被 _end_ 规则关闭，规则求值窗口在结束行截断，"
+                    "真实解析的唯一一遍未对该行产出候选，故未入记录。".format(
+                        line_no,
+                        blocked.get("end_line"),
+                        blocked.get("end_text", ""),
+                        slot.get("path") or blocked.get("group", ""),
+                        slot.get("start_line"),
+                        cabinet.get("instance_id"),
+                        cabinet.get("start_line"),
+                    )
+                )
+            return "原行 #{} 被组结束窗口的边界清理移除，未进入结果。".format(line_no)
+        if verdict == "merged_into_record":
+            record = resolution.get("record") or {}
+            return "原行 #{} 按真实判定并入实际记录 {}（实例 #{}，开始于原行 #{}）。".format(
+                line_no,
+                record.get("path", ""),
+                record.get("instance_id"),
+                record.get("start_line"),
+            )
+        if verdict == "group_end_recorded":
+            record = resolution.get("record") or {}
+            return "原行 #{} 命中 _end_ 结束规则，关闭实例 #{}（{}，开始于原行 #{}）。".format(
+                line_no,
+                record.get("instance_id"),
+                record.get("path", ""),
+                record.get("start_line"),
+            )
+        if verdict == "no_rule_match":
+            return "原行 #{} 在真实解析中没有命中任何模板规则（不是落入已结束组）。".format(line_no)
+        return "原行 #{} 的审计判定：{}。".format(line_no, verdict)
+
+    def ticket_for_line(self, line_number=None, line_text=None):
+        """
+        Build the audit ticket (小单) for one specified original source line.
+
+        :param line_number: 1-based line number in the supplied input text
+        :param line_text: exact (or contained) original line text to locate
+        :returns: dict with the full decision trail, or ``None`` if the line
+            cannot be located in this datum
+        """
+        line_no = self.resolve_line(line_number=line_number, line_text=line_text)
+        if line_no is None:
+            return None
+        source_line_count = (
+            len(self.source_text.split("\n"))
+            if self.source_text
+            else len(self.data_text.split("\n"))
+        )
+        if isinstance(line_no, int) and line_no > source_line_count:
+            return None
+        events = [event for event in self.match_events if event["line"] == line_no]
+        decision = next(
+            (item for item in self.decisions if item["line"] == line_no), None
+        )
+        starts = [item for item in self.instances if item["start_line"] == line_no]
+        ends = [item for item in self.instances if item["end_line"] == line_no]
+        purges = [item for item in self.boundary_purges if item["line"] == line_no]
+        ticket = {
+            "query": {"line_number": line_no, "line_text": self.line_text(line_no)},
+            "source": {
+                "name": self.source_name,
+                "template": self.meta.get("template"),
+                "input": self.meta.get("input"),
+            },
+            "touched_rules": bool(events or decision or purges),
+            "rule_events": events,
+            "decision": decision,
+            "instances_started_at_line": [self.public_instance(item) for item in starts],
+            "instances_ended_at_line": [self.public_instance(item) for item in ends],
+            "boundary_purges_at_line": purges,
+            "instances": [self.public_instance(item) for item in self.instances],
+            "end_windows": self.end_windows,
+            "state_events": self.state_events,
+            "resolution": None,
+            "summary": "",
+        }
+        ticket["resolution"] = self._resolve_resolution(
+            line_no, events, decision, purges, starts, ends
+        )
+        ticket["summary"] = self._build_summary(ticket)
+        return ticket
+
+
+def render_line_audit_ticket(ticket):
+    """Render a line audit ticket dict as a human-readable Chinese 小单."""
+    if not ticket:
+        return "TTP 行查小单：未找到指定原行的审计记录。"
+    query = ticket.get("query") or {}
+    source = ticket.get("source") or {}
+    resolution = ticket.get("resolution") or {}
+    lines = []
+    lines.append("=" * 72)
+    lines.append("TTP 入库验机 · 原行查账小单（line audit ticket）")
+    lines.append("=" * 72)
+    source_ref = source.get("template") or "_root_template_"
+    input_ref = source.get("input") or "Default_Input"
+    lines.append(
+        "模板: {}  输入: {}  原行 #{}".format(
+            source_ref, input_ref, query.get("line_number")
+        )
+    )
+    lines.append("原文: {}".format(query.get("line_text", "")))
+    lines.append("结论: {}".format(ticket.get("summary", "")))
+    lines.append("-" * 72)
+    events = ticket.get("rule_events") or []
+    lines.append("一、模板规则命中与候选条件拒绝（{} 个匹配事件）".format(len(events)))
+    if not events:
+        lines.append("  该原行在真实解析的唯一一遍中没有产生任何规则匹配事件。")
+    for index, event in enumerate(events, start=1):
+        rule = event.get("rule") or {}
+        lines.append(
+            "  [候选 {}] 组 '{}' 模板第 {} 行 action={}{}".format(
+                index,
+                rule.get("group"),
+                rule.get("template_line_no"),
+                rule.get("action"),
+                "（_line_ 整行捕获）" if rule.get("is_line_capture") else "",
+            )
+        )
+        lines.append("    模板行: {}".format(rule.get("template_line", "")))
+        lines.append("    正则: {}".format(rule.get("regex", "")))
+        if event.get("captured"):
+            lines.append("    捕获原值: {}".format(_audit_json_safe(event["captured"])))
+        for step in event.get("chain") or []:
+            flag = step.get("flag")
+            flag_text = (
+                "False（条件拒绝）"
+                if flag is False
+                else ("True" if flag is True else repr(flag))
+            )
+            lines.append(
+                "    条件链 {} | {}({}) -> 输出={!r} flag={}".format(
+                    step.get("variable"),
+                    step.get("function"),
+                    ", ".join(repr(arg) for arg in (step.get("args") or [])),
+                    step.get("output"),
+                    flag_text,
+                )
+            )
+        rejection = event.get("rejection")
+        if rejection:
+            lines.append(
+                "    >> 遭匹配条件拒绝: 变量 '{}' 的 {}({}) 返回 flag=False，"
+                "该候选结果作废{}".format(
+                    rejection.get("variable"),
+                    rejection.get("function"),
+                    ", ".join(repr(arg) for arg in (rejection.get("args") or [])),
+                    "（start 候选保留为 False 并参与组判定）"
+                    if event.get("result_is_false")
+                    else "（非 start 候选不进入结果）",
+                )
+            )
+        elif event.get("status") == "accepted":
+            lines.append("    >> 匹配条件全部通过，候选进入同 span 判定。")
+    decision = ticket.get("decision")
+    lines.append("-" * 72)
+    lines.append("二、同一原行的多候选判定与当时组状态")
+    if not decision:
+        lines.append("  没有进入结果结构判定（候选可能在正则窗口/边界清理阶段被排除）。")
+    else:
+        lines.append("  判定结果: {}".format(decision.get("outcome")))
+        selected = decision.get("selected_rule") or {}
+        lines.append(
+            "  决定候选: 组 '{}' 模板第 {} 行 '{}' action={}".format(
+                selected.get("group"),
+                selected.get("template_line_no"),
+                selected.get("template_line", ""),
+                selected.get("action"),
+            )
+        )
+        for index, candidate in enumerate(decision.get("candidates") or [], start=1):
+            rule = candidate.get("rule") or {}
+            marker = " *选中*" if candidate.get("selected") else ""
+            lines.append(
+                "    候选{}: {} 模板#{} action={} 匹配状态={}{}".format(
+                    index,
+                    rule.get("group"),
+                    rule.get("template_line_no"),
+                    rule.get("action"),
+                    candidate.get("match_status"),
+                    marker,
+                )
+            )
+        before = decision.get("state_before") or {}
+        after = decision.get("state_after") or {}
+        lines.append("  判定前组栈: {}".format(before.get("started_groups")))
+        lines.append("  判定前 ended 集: {}".format(before.get("ended_groups")))
+        lines.append("  判定后组栈: {}".format(after.get("started_groups")))
+        lines.append("  判定后 ended 集: {}".format(after.get("ended_groups")))
+        if decision.get("note"):
+            lines.append("  说明: {}".format(decision["note"]))
+    lines.append("-" * 72)
+    lines.append("三、实际机柜/卡槽记录账（按真实开始行动，不按同名键合并）")
+    status_text = {
+        "open": "进行中",
+        "ended": "已被 _end_ 结束",
+        "superseded": "被后续同名开始接替",
+    }
+    instances = ticket.get("instances") or []
+    if not instances:
+        lines.append("  本次输入没有产生任何真实的组开始实例。")
+    for instance in instances:
+        parent = instance.get("parent_instance_id")
+        lines.append(
+            "  实例 #{} [{}] 路径={} 父实例={} 状态={}".format(
+                instance.get("instance_id"),
+                instance.get("group"),
+                ".".join(instance.get("path_resolved") or []),
+                parent,
+                status_text.get(instance.get("status"), instance.get("status")),
+            )
+        )
+        lines.append(
+            "    开始: 原行 #{} '{}'（模板规则第 {} 行: {}）".format(
+                instance.get("start_line"),
+                instance.get("start_text", ""),
+                instance.get("start_rule_template_line_no"),
+                instance.get("start_rule_template_line", ""),
+            )
+        )
+        if instance.get("end_line"):
+            lines.append(
+                "    结束: 原行 #{} '{}'（结束规则第 {} 行: {}）".format(
+                    instance.get("end_line"),
+                    instance.get("end_text", ""),
+                    instance.get("end_rule_template_line_no"),
+                    instance.get("end_rule_template_line", ""),
+                )
+            )
+    lines.append("-" * 72)
+    lines.append("四、最终去向")
+    lines.append("  判定类别: {}".format(resolution.get("verdict")))
+    record = resolution.get("record")
+    if record:
+        lines.append(
+            "  并入记录: 实例 #{} {}（开始原行 #{}，状态 {}）".format(
+                record.get("instance_id"),
+                record.get("path"),
+                record.get("start_line"),
+                status_text.get(record.get("status"), record.get("status")),
+            )
+        )
+    blocked = resolution.get("blocked_by")
+    if blocked:
+        kind = blocked.get("kind")
+        rule = blocked.get("rule") or {}
+        if kind == "match_condition":
+            rejection = blocked.get("rejection") or {}
+            lines.append(
+                "  挡住原因: 决定规则 '{}'（模板第 {} 行）的条件 {} 拒绝了捕获值 {!r}".format(
+                    rule.get("template_line", rule.get("group", "")),
+                    rule.get("template_line_no", "?"),
+                    rejection.get("function", "?"),
+                    rejection.get("value"),
+                )
+            )
+        elif kind == "end_window":
+            cabinet = blocked.get("cabinet_instance") or {}
+            slot = blocked.get("slot_instance") or {}
+            lines.append(
+                "  挡住原因: 结束行 #{} '{}' 之后的行超出槽规则匹配窗口；"
+                "槽实例 #{}（{}，开始 #{}，结束 #{}）归属机柜实例 #{}（{}，开始 #{}）".format(
+                    blocked.get("end_line"),
+                    blocked.get("end_text", ""),
+                    slot.get("instance_id"),
+                    slot.get("path", blocked.get("group", "")),
+                    slot.get("start_line"),
+                    slot.get("end_line"),
+                    cabinet.get("instance_id"),
+                    cabinet.get("path", ""),
+                    cabinet.get("start_line"),
+                )
+            )
+        elif kind == "end_window_purge":
+            lines.append(
+                "  挡住原因: 候选被结束窗口边界清理移除（规则 '{}'）".format(
+                    rule.get("template_line", rule.get("group", ""))
+                )
+            )
+        else:
+            lines.append(
+                "  挡住原因: {}；决定规则 '{}'（模板第 {} 行）".format(
+                    kind,
+                    rule.get("template_line", rule.get("group", "")),
+                    rule.get("template_line_no", "?"),
+                )
+            )
+    for window in ticket.get("end_windows") or []:
+        lines.append(
+            "  组窗口边界: '{}' 的结束规则在原行 #{} '{}' 处截断匹配窗口".format(
+                window.get("group"),
+                window.get("end_line"),
+                window.get("end_text", ""),
+            )
+        )
+    lines.append("=" * 72)
+    return "\n".join(lines)
+
+
+"""
+==============================================================================
 TTP PARSER OBJECT
 ==============================================================================
 """
@@ -2370,6 +3332,8 @@ class _parser_class:
         self.DATATEXT = ""
         self.DATANAME = ""
         self._ttp_ = _ttp_
+        self.line_audit = None
+        self._audit_source_text = ""
 
     def set_data(self, D, main_results=None, input_functions=None):
         """Method to load data:
@@ -2379,20 +3343,26 @@ class _parser_class:
         main_results = main_results or {}
         input_functions = input_functions or []
         self.main_results = main_results
+        self.line_audit = _LineAuditRecorder()
+        self._audit_source_text = ""
         if D[0] == "text_data":
             self.DATATEXT = "\n" + D[1] + "\n\n"
             self.DATANAME = "text_data"
+            self._audit_source_text = D[1]
         elif D[0] == "structured_data":
             self.DATATEXT = D[1]
             self.DATANAME = "structured_data"
+            self._audit_source_text = D[1] if isinstance(D[1], str) else ""
         else:
             data = self._ttp_["utils"]["load_files"](path=D[1], read=True)
             # data is a list of one tuple - [(data_type, data_text,)]
             self.DATATEXT = "\n" + data[0][1] + "\n\n"
             self.DATANAME = D[1]
+            self._audit_source_text = data[0][1]
         # set vars to original vars copy and run vars functions against DATATEXT
         self.vars = self.original_vars.copy()
         self._ttp_["vars"] = self.vars
+        self.line_audit.vars = self.vars
         self.run_var_functions()
         # create groups' runs dicts to hold copy of defaults to updated them with var values
         for G in self.groups:
@@ -2411,6 +3381,12 @@ class _parser_class:
             )
             if flags == False:
                 break
+        # bind line index after input functions so offsets match regex evaluation
+        self.line_audit.bind(
+            source_text=self._audit_source_text or self.DATATEXT,
+            data_text=self.DATATEXT,
+            source_name=self.DATANAME,
+        )
 
     def update_groups_runs(self, D):
         """Method to update groups runs dictionaries with new values derived
@@ -2448,9 +3424,12 @@ class _parser_class:
         grps_raw_results = []  # group specific sorted results
 
         def check_matches(regex, matches, results, start):
+            audit = self.line_audit
             for match in matches:
                 result = {}  # dict to store result
                 temp = {}
+                chain_steps = []
+                rejected = None
                 # check if groupdict present - means regex with no set variables been matchesd
                 if match.groupdict():
                     temp = match.groupdict()
@@ -2460,10 +3439,13 @@ class _parser_class:
                 # process matched values
                 for var_name, data in temp.items():
                     flags = {}
+                    var_obj = regex["VARIABLES"][var_name]
                     for item in regex["VARIABLES"][var_name].functions:
                         func_name = item["name"]
                         args = item["args"]
                         kwargs = item["kwargs"]
+                        step_input = data
+                        flag = None
                         try:  # try variable function
                             data, flag = self._ttp_["match"][func_name](
                                 data, *args, **kwargs
@@ -2498,10 +3480,28 @@ class _parser_class:
                                             ", ".join(similar_funcs)
                                         )
                                     )
+                        chain_steps.append(
+                            {
+                                "variable": var_obj.var_name_original,
+                                "function": func_name,
+                                "args": list(args) if isinstance(args, (tuple, list)) else args,
+                                "kwargs": dict(kwargs) if isinstance(kwargs, dict) else kwargs,
+                                "input": _audit_json_safe(step_input),
+                                "output": _audit_json_safe(data),
+                                "flag": flag if isinstance(flag, (bool, type(None), str, int, float)) else _audit_json_safe(flag),
+                            }
+                        )
                         if flag is False:
                             result = (
                                 False  # if flag False - checks produced negative result
                             )
+                            rejected = {
+                                "variable": var_obj.var_name_original,
+                                "function": func_name,
+                                "args": list(args) if isinstance(args, (tuple, list)) else args,
+                                "kwargs": dict(kwargs) if isinstance(kwargs, dict) else kwargs,
+                                "value": _audit_json_safe(step_input),
+                            }
                             break
                         elif isinstance(flag, dict):
                             # update new_field data preserving previously got new_field
@@ -2519,15 +3519,39 @@ class _parser_class:
                     # run flags
                     if "new_field" in flags:
                         result.update(flags["new_field"])
-                # skip not start regexes that evaluated to False
-                if result is False and not regex["ACTION"].startswith("start"):
-                    continue
                 # form result dictionary of dictionaries:
                 span_start = start + match.span()[0]
+                # skip not start regexes that evaluated to False
+                if result is False and not regex["ACTION"].startswith("start"):
+                    if audit is not None:
+                        audit.record_match(
+                            span_start=span_start,
+                            regex=regex,
+                            match=match,
+                            raw_captured=temp,
+                            chain_steps=chain_steps,
+                            rejected=rejected,
+                            result=None,
+                            result_is_false=True,
+                            reached_results=False,
+                        )
+                    continue
                 if span_start not in results:
                     results[span_start] = [(regex, result)]
                 else:
                     results[span_start].append((regex, result))
+                if audit is not None:
+                    audit.record_match(
+                        span_start=span_start,
+                        regex=regex,
+                        match=match,
+                        raw_captured=temp,
+                        chain_steps=chain_steps,
+                        rejected=rejected,
+                        result=result if isinstance(result, dict) else None,
+                        result_is_false=result is False,
+                        reached_results=True,
+                    )
 
         def run_re(group, results, start=0, end=-1):
             """Recursive function to run REs"""
@@ -2575,6 +3599,8 @@ class _parser_class:
                         run_re(child_group, results, start, end)
                 return results
             # run end REs:
+            end_window_rule = None
+            end_window_anchor = None
             for R in group.end_re:
                 end_matches = list(R["REGEX"].finditer(self.DATATEXT[start:end]))
                 if not end_matches:
@@ -2584,14 +3610,30 @@ class _parser_class:
                 # and last end match is bigger than last start match
                 if e < end_matches[-1].span()[1] and end_matches[-1].span()[1] > se:
                     e = end_matches[-1].span()[1]
+                    end_window_rule = R
+                    end_window_anchor = start + end_matches[-1].span()[0]
             if e != -1:
                 end = start + e
+                if self.line_audit is not None and end_window_rule is not None:
+                    self.line_audit.record_end_window(
+                        group=group,
+                        end_anchor_span=end_window_anchor,
+                        cut_offset=end,
+                        end_rule=end_window_rule,
+                    )
                 # clean up results beyond last _end_ match
                 # can happen if stat re is _line_
                 empty_matches_keys = []
                 for span_start, mathches in results.items():
                     for item in mathches:
                         if item[0]["GROUP"] is group and span_start > end:
+                            if self.line_audit is not None:
+                                self.line_audit.record_boundary_purge(
+                                    span_start=span_start,
+                                    regex=item[0],
+                                    data=item[1],
+                                    cut_offset=end,
+                                )
                             mathches.remove(item)
                     # if no matches left
                     if mathches == []:
@@ -2630,13 +3672,17 @@ class _parser_class:
         for group_result in unsort_rslts:
             if group_result:
                 raw_results.append(
-                    [group_result[key] for key in sorted(list(group_result.keys()))]
+                    [
+                        (key, group_result[key])
+                        for key in sorted(list(group_result.keys()))
+                    ]
                 )
 
         # import pprint; pprint.pprint(raw_results)
 
         # form results for global groups:
         RSLTSOBJ = _results_class(self._ttp_)
+        RSLTSOBJ.audit = self.line_audit
         RSLTSOBJ.make_results(self.vars, raw_results, main_results=self.main_results)
         self.main_results = RSLTSOBJ.results
 
@@ -2647,7 +3693,7 @@ class _parser_class:
                     # tuple item that contains group.outputs:
                     (
                         [
-                            group_result[0][key]
+                            (key, group_result[0][key])
                             for key in sorted(list(group_result[0].keys()))
                         ],
                         group_result[1],
@@ -2656,6 +3702,7 @@ class _parser_class:
         # form results for groups specific results with running groups through outputs:
         for grp_raw_result in grps_raw_results:
             RSLTSOBJ = _results_class(self._ttp_)
+            RSLTSOBJ.audit = self.line_audit
             RSLTSOBJ.make_results(self.vars, [grp_raw_result[0]], main_results={})
             grp_result = RSLTSOBJ.results
             for output in grp_raw_result[1]:
@@ -2701,7 +3748,14 @@ class _results_class:
             "GRP_ID": None,
         }
         self.dyn_path_cache = {}
+        self.audit = None
         self._ttp_["results_object"] = self
+
+    def _audit_snapshot(self):
+        """Snapshot of the group stack/ended set for the line audit trail."""
+        if self.audit is None:
+            return None
+        return self.audit.snapshot_state(self.started_groups, self.ended_groups)
 
     def make_results(self, variables, raw_results, main_results):
         self.results = main_results
@@ -2719,7 +3773,7 @@ class _results_class:
         # iterate over group results and form results structure:
         for group_results in raw_results:
             # iterate over each match result for the group
-            for result in group_results:
+            for span_start, result in group_results:
                 # if result been matched by one regex only
                 if len(result) == 1:
                     re_ = result[0][0]
@@ -2822,20 +3876,53 @@ class _results_class:
                             if re_["GROUP"].group_id == self.record["GRP_ID"]:
                                 break
 
+                if self.audit is not None:
+                    self.audit.begin_span(
+                        span_start=span_start,
+                        result_list=result,
+                        chosen_re=re_,
+                        chosen_data=result_data,
+                        state_before=self._audit_snapshot(),
+                    )
+
                 group = re_["GROUP"]
 
                 # check if result is false, add group to ended groups if so
                 if result_data == False:
                     self.ended_groups.add(re_["GROUP"].group_id)
+                    if self.audit is not None:
+                        self.audit.finish_span(
+                            "false_start_rejected",
+                            state_after=self._audit_snapshot(),
+                            note="selected candidate evaluated to False by its match conditions",
+                        )
                     continue
                 # if parent is ended skip this child group results
                 elif re_["GROUP"].parent_group_id in self.ended_groups:
+                    if self.audit is not None:
+                        self.audit.finish_span(
+                            "parent_ended_skipped",
+                            state_after=self._audit_snapshot(),
+                            note="parent group is in ended_groups",
+                        )
                     continue
                 # evaluate results to check if need to un-end ended group
                 elif re_["GROUP"].group_id in self.ended_groups:
                     if re_["ACTION"].startswith("start"):
                         self.ended_groups.remove(re_["GROUP"].group_id)
+                        if self.audit is not None:
+                            self.audit.mark_span_outcome(
+                                "ended_group_reopened",
+                                state_after=self._audit_snapshot(),
+                                note="successful start candidate reopens ended group",
+                            )
                     else:
+                        if self.audit is not None:
+                            self.audit.finish_span(
+                                "group_ended_skipped",
+                                state_after=self._audit_snapshot(),
+                                note="group is in ended_groups and candidate is not a start",
+                            )
                         continue
 
                 # Save results:
@@ -2845,7 +3932,15 @@ class _results_class:
                     DEFAULTS=group.runs,
                     FUNCTIONS=group.funcs,
                     REDICT=re_,
+                    SPAN_START=span_start,
                 )
+                if self.audit is not None:
+                    self.audit.after_dispatch(
+                        action=re_["ACTION"],
+                        redict=re_,
+                        state_after=self._audit_snapshot(),
+                        record_instance_id=self.record.get("AUDIT_INSTANCE_ID"),
+                    )
         # check the last group:
         if self.processgrp() is not False:
             self.save_curelements(
@@ -3042,6 +4137,12 @@ class _results_class:
                 )
             else:
                 E.update(result_data)
+        if self.audit is not None:
+            self.audit.record_save(
+                path=result_path,
+                result_data=result_data,
+                instance_id=self.record.get("AUDIT_INSTANCE_ID"),
+            )
 
     def reconstruct_last_element(self, result_data, result_path):
         """
@@ -3058,7 +4159,7 @@ class _results_class:
         copied.update(result_data)
         return copied
 
-    def start(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT=""):
+    def start(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT="", SPAN_START=None):
         DEFAULTS = DEFAULTS or {}
         FUNCTIONS = FUNCTIONS or []
         # perform group path tracing
@@ -3090,8 +4191,16 @@ class _results_class:
             "FUNCTIONS": FUNCTIONS,
             "GRP_ID": REDICT["GROUP"].group_id,
         }
+        if self.audit is not None:
+            self.record["AUDIT_INSTANCE_ID"] = self.audit.record_group_start(
+                action="start",
+                redict=REDICT,
+                span_start=SPAN_START,
+                result=result,
+                path=PATH,
+            )
 
-    def startempty(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT=""):
+    def startempty(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT="", SPAN_START=None):
         DEFAULTS = DEFAULTS or {}
         FUNCTIONS = FUNCTIONS or []
         # perform group path tracing
@@ -3123,14 +4232,29 @@ class _results_class:
             "FUNCTIONS": FUNCTIONS,
             "GRP_ID": REDICT["GROUP"].group_id,
         }
+        if self.audit is not None:
+            self.record["AUDIT_INSTANCE_ID"] = self.audit.record_group_start(
+                action="startempty",
+                redict=REDICT,
+                span_start=SPAN_START,
+                result=result,
+                path=PATH,
+            )
 
-    def add(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT=""):
+    def add(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT="", SPAN_START=None):
         DEFAULTS = DEFAULTS or {}
         FUNCTIONS = FUNCTIONS or []
         if self.record["PATH"] == PATH:  # if same path - save into self.record
             # update without overriding already existing values:
             result.update(self.record["result"])
             self.record["result"] = result
+            if self.audit is not None:
+                self.audit.record_merge(
+                    redict=REDICT,
+                    instance_id=self.record.get("AUDIT_INSTANCE_ID"),
+                    action="add",
+                    span_start=SPAN_START,
+                )
         # if different path - that can happen if we have group ended and result
         # actually belongs to another already started group, hence need to save
         # directly into results
@@ -3142,13 +4266,14 @@ class _results_class:
                 DEFAULTS=DEFAULTS,
                 FUNCTIONS=FUNCTIONS,
                 REDICT=REDICT,
+                SPAN_START=SPAN_START,
             )
             # mark new record as needed to be merged with last item in results
             self.record["merge_with_last"] = True
             # no need to add DEFAULTS for this record, DEFAULTS added by previous group
             self.record["DEFAULTS"] = {}
 
-    def join(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT=""):
+    def join(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT="", SPAN_START=None):
         DEFAULTS = DEFAULTS or {}
         FUNCTIONS = FUNCTIONS or []
         # if same path - save into self.record
@@ -3177,6 +4302,13 @@ class _results_class:
                         self.record["result"][k] = [self.record["result"][k], result[k]]
                 else:
                     self.record["result"][k] = result[k]  # if first result
+            if self.audit is not None:
+                self.audit.record_merge(
+                    redict=REDICT,
+                    instance_id=self.record.get("AUDIT_INSTANCE_ID"),
+                    action="join",
+                    span_start=SPAN_START,
+                )
         # if different path - that can happen if we have group ended and result
         # actually belongs to another already started group, hence need to save
         # directly into results
@@ -3188,13 +4320,14 @@ class _results_class:
                 DEFAULTS=DEFAULTS,
                 FUNCTIONS=FUNCTIONS,
                 REDICT=REDICT,
+                SPAN_START=SPAN_START,
             )
             # mark new record as needed to be merged with last item in results
             self.record["merge_with_last"] = True
             # no need to add DEFAULTS for this record as DEFAULTS processed already by previous group record
             self.record["DEFAULTS"] = {}
 
-    def end(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT=""):
+    def end(self, result, PATH, DEFAULTS=None, FUNCTIONS=None, REDICT="", SPAN_START=None):
         DEFAULTS = DEFAULTS or {}
         FUNCTIONS = FUNCTIONS or []
         # if path not the same and this is not child it means that
@@ -3208,6 +4341,8 @@ class _results_class:
             return
         # action to end current group by adding it to ended groups
         self.ended_groups.add(REDICT["GROUP"].group_id)
+        if self.audit is not None:
+            self.audit.record_group_end(redict=REDICT, span_start=SPAN_START)
 
     def form_path(self, path):
         """

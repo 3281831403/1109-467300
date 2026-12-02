@@ -1,0 +1,18 @@
+<template name="inbound_inspection" results="per_template">
+<doc>
+入库验机 TTP 小样：机柜 CAB 与卡槽 SLOT 分两层。
+同一份文件里两个 CAB=A 是两次真实的机柜开始；
+第一柜的 SLOT BAD 开头候选未通过自身条件 equal("OK")，
+第二柜的 SLOT OK 合格，随后 SLOT_CLOSE 命中 _end_，
+结束行之后重复出现的槽说明正文被组边界挡住。
+使用 parser.audit_line(line_number=N) 查看原行查账小单。
+</doc>
+<group name="cabinets.CAB-{{ cab }}">
+CAB={{ cab }}
+<group name="slots.SLOT-{{ slot }}">
+SLOT {{ slot | equal("OK") }}
+{{ note | _line_ }}
+SLOT_CLOSE {{ ignore }} {{ _end_ }}
+</group>
+</group>
+</template>

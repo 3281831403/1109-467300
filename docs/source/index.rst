@@ -21,6 +21,7 @@ Template Text Parser
    Extend Tag/Extend Tag
    Writing templates/index
    CLI tool
+   Line Audit
    TTP Templates Collection
    API reference
    Performance
