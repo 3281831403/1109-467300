@@ -11,6 +11,7 @@ hdf5storage
    writes
    read
    reads
+   read_tickets
    savemat
    loadmat
    get_default_marshaller_collection
@@ -42,6 +43,12 @@ reads
 -----
 
 .. autofunction:: reads
+
+
+read_tickets
+------------
+
+.. autofunction:: read_tickets
 
 
 savemat

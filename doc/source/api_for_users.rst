@@ -7,5 +7,6 @@ The external API meant for users of this package.
    :maxdepth: 2
 
    hdf5storage
+   hdf5storage.regions
    hdf5storage.exceptions
    hdf5storage.pathesc

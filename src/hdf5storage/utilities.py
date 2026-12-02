@@ -45,6 +45,7 @@ import h5py
 import numpy as np
 
 import hdf5storage.exceptions
+from . import regions
 
 if sys.version_info >= (3, 9):
     from collections.abc import MutableMapping
@@ -328,6 +329,17 @@ class LowLevelFile:
             dsetgrp = grp.get(name)
             if dsetgrp is None:
                 raise KeyError("Could not find " + posixpath.join(grp.name, name))
+
+        # A region reference is not a plain object reference: it also
+        # carries a selection. Reading it as an ordinary reference would
+        # return the whole target and lose both the selected values and
+        # their provenance. Numeric two dimensional targets are turned
+        # into ticket selections instead.
+        if (
+            isinstance(dsetgrp, h5py.Dataset)
+            and h5py.check_dtype(ref=dsetgrp.dtype) is h5py.RegionReference
+        ):
+            return regions.RegionTickets.from_dataset(self._f, dsetgrp)
 
         # Get all attributes with values, with the default being for any
         # unavailable ones being None.

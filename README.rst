@@ -423,6 +423,13 @@ Versions
      * Added a file object class :py:class:`hdf5storage.File` for
        opening a file and doing multiple read and/or write calls on the
        same file.
+     * Region references are read as ticket selections
+       (:py:class:`hdf5storage.regions.RegionTickets`) holding the
+       selected values, the original physical coordinates, and the
+       logical row/column coordinates. Only the selected points are
+       read. ``read_tickets`` and the ``revoke`` keyword of ``read``,
+       ``reads``, and ``File.read`` are available. Ordinary object
+       references are read as before.
      * ``reads``, ``read``, and ``loadmat`` now raise a ``KeyError`` if
        an object can't be found as opposed to a
        ``hdf5storage.exceptions.CantReadError``.

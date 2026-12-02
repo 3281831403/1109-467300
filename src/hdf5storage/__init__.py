@@ -53,7 +53,7 @@ from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 import h5py
 
-from . import Marshallers, pathesc, plugins, utilities
+from . import Marshallers, pathesc, plugins, regions, utilities
 
 if sys.version_info >= (3, 9):
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -1926,7 +1926,11 @@ class File(collections.abc.MutableMapping):
                     None,
                 )
 
-    def read(self: "File", path: pathesc.Path = "/") -> Any:
+    def read(
+        self: "File",
+        path: pathesc.Path = "/",
+        revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    ) -> Any:
         """Reads one piece of data from the file.
 
         A wrapper around the ``reads`` method to read a single piece of
@@ -1937,11 +1941,19 @@ class File(collections.abc.MutableMapping):
         path : str or bytes or pathlib.PurePath or Iterable, optional
             The path to read from. ``str`` and ``bytes`` paths must be
             POSIX style. The default is ``'/'``.
+        revoke : Mapping or None, optional
+            Mapping of ticket numbers to iterables of logical
+            ``(row, column)`` cells whose approval should be
+            revoked. Only used when the data read is a region reference
+            selection. The default is ``None``.
 
         Returns
         -------
         data : any
-            The data that is read.
+            The data that is read. A region reference dataset is
+            returned as a :py:class:`hdf5storage.regions.RegionTickets`
+            collection holding the selected values and their
+            provenance.
 
         Raises
         ------
@@ -1957,11 +1969,59 @@ class File(collections.abc.MutableMapping):
         See Also
         --------
         reads
+        read_tickets
 
         """
-        return self.reads((path,))[0]
+        return self.reads((path,), revoke=revoke)[0]
 
-    def reads(self: "File", paths: Iterable[pathesc.Path]) -> List[Any]:
+    def read_tickets(
+        self: "File",
+        path: pathesc.Path,
+        revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    ) -> regions.RegionTickets:
+        """Reads a region reference dataset as ticket selections.
+
+        Parameters
+        ----------
+        path : str or bytes or pathlib.PurePath or Iterable
+            The path of the region reference dataset.
+        revoke : Mapping or None, optional
+            Mapping of ticket numbers to iterables of logical
+            ``(row, column)`` cells whose approval should be
+            revoked. The default is ``None``.
+
+        Returns
+        -------
+        tickets : hdf5storage.regions.RegionTickets
+            The tickets in storage order.
+
+        Raises
+        ------
+        OSError
+            If the file is closed.
+        TypeError
+            If `path` is an invalid type or the data at `path` is not a
+            region reference dataset.
+        KeyError
+            If the `path` cannot be found.
+        exceptions.CantReadError
+            If reading the data can't be done.
+
+        See Also
+        --------
+        read
+
+        """
+        data = self.read(path)
+        if not isinstance(data, regions.RegionTickets):
+            raise TypeError(f"{path} is not a region reference dataset.")
+        return regions.apply_revocations(data, revoke)
+
+    def reads(
+        self: "File",
+        paths: Iterable[pathesc.Path],
+        revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    ) -> List[Any]:
         """Read pieces of data from the file.
 
         Parameters
@@ -1969,6 +2029,11 @@ class File(collections.abc.MutableMapping):
         paths : Iterable
             An iterable of paths to read data from. ``str`` and
             ``bytes`` paths must be POSIX style.
+        revoke : Mapping or None, optional
+            Mapping of ticket numbers to iterables of logical
+            ``(row, column)`` cells whose approval should be
+            revoked. Applied to region reference selections. The
+            default is ``None``.
 
         Returns
         -------
@@ -2032,7 +2097,12 @@ class File(collections.abc.MutableMapping):
                 if grp is None or not isinstance(grp, h5py.Group):
                     raise KeyError("Could not find containing Group " + groupname + ".")
                 # Hand off everything to the low level reader.
-                datas.append(self._file_wrapper.read_data(grp, targetname))
+                datas.append(
+                    regions.apply_revocations(
+                        self._file_wrapper.read_data(grp, targetname),
+                        revoke,
+                    ),
+                )
         # Return it all.
         return datas
 
@@ -2335,7 +2405,11 @@ def write(data: Any, path: pathesc.Path = "/", **keywords: Any) -> Any:
         f.write(data, path)
 
 
-def reads(paths: Iterable[pathesc.Path], **keywords: Any) -> List[Any]:
+def reads(
+    paths: Iterable[pathesc.Path],
+    revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    **keywords: Any,
+) -> List[Any]:
     """Reads pieces of data from an HDF5 file.
 
     Wrapper around ``File`` and ``File.reads`` with the exception that
@@ -2356,6 +2430,11 @@ def reads(paths: Iterable[pathesc.Path], **keywords: Any) -> List[Any]:
     paths : Iterable
         An iterable of paths to read data from. ``str`` and ``bytes``
         paths must be POSIX style.
+    revoke : Mapping or None, optional
+        Mapping of ticket numbers to iterables of logical
+        ``(row, column)`` cells whose approval should be revoked. Only
+        applied to region reference selections. The default is
+        ``None``.
     **keywords :
         Extra keyword arguments to pass to ``File``.
 
@@ -2392,10 +2471,14 @@ def reads(paths: Iterable[pathesc.Path], **keywords: Any) -> List[Any]:
     else:
         extra_kws = {"matlab_compatible": False}
     with File(writable=False, **extra_kws, **keywords) as f:  # type: ignore[arg-type]
-        return f.reads(paths)
+        return f.reads(paths, revoke=revoke)
 
 
-def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
+def read(
+    path: pathesc.Path = "/",
+    revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    **keywords: Any,
+) -> Any:
     """Reads one piece of data from an HDF5 file.
 
     Wrapper around ``File`` and ``File.reads`` with the exception that
@@ -2416,6 +2499,11 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
     path : str or bytes or pathlib.PurePath or Iterable, optional
         The path to read from. ``str`` and ``bytes`` paths must be POSIX
         style. The default is ``'/'``.
+    revoke : Mapping or None, optional
+        Mapping of ticket numbers to iterables of logical
+        ``(row, column)`` cells whose approval should be revoked. Only
+        applied to region reference selections. The default is
+        ``None``.
     **keywords :
         Extra keyword arguments to pass to ``File``.
 
@@ -2437,6 +2525,7 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
     --------
     File
     File.reads
+    read_tickets
 
     """
     extra_kws: Dict[str, bool]
@@ -2447,7 +2536,67 @@ def read(path: pathesc.Path = "/", **keywords: Any) -> Any:
     else:
         extra_kws = {"matlab_compatible": False}
     with File(writable=False, **extra_kws, **keywords) as f:  # type: ignore[arg-type]
-        return f.read(path)
+        return f.read(path, revoke=revoke)
+
+
+def read_tickets(
+    path: pathesc.Path,
+    revoke: Optional[Mapping[int, Iterable[Tuple[int, int]]]] = None,
+    **keywords: Any,
+) -> regions.RegionTickets:
+    """Reads region reference tickets from an HDF5 file.
+
+    Wrapper around ``File`` and ``File.read_tickets``. Region
+    references are read as the values they select, the original
+    physical coordinates, and the logical ``(row, column)``
+    coordinates, instead of dereferencing the whole target.
+
+    Parameters
+    ----------
+    path : str or bytes or pathlib.PurePath or Iterable
+        The path of the region reference dataset.
+    revoke : Mapping or None, optional
+        Mapping of ticket numbers to iterables of logical
+        ``(row, column)`` cells whose approval should be revoked. The
+        default is ``None``.
+    **keywords :
+        Extra keyword arguments to pass to ``File``.
+
+    Returns
+    -------
+    tickets : hdf5storage.regions.RegionTickets
+        The tickets in storage order.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an invalid type or the data at `path` is not
+        a region reference dataset.
+    ValueError
+        If an argument has an invalid value.
+    KeyError
+        If the `path` cannot be found.
+    OSError
+        If the file cannot be opened or some other file operation
+        failed.
+    exceptions.CantReadError
+        If reading the data can't be done.
+
+    See Also
+    --------
+    read
+    File.read_tickets
+
+    """
+    extra_kws: Dict[str, bool]
+    if "matlab_compatible" in keywords or (
+        "options" in keywords and keywords["options"] is not None
+    ):
+        extra_kws = {}
+    else:
+        extra_kws = {"matlab_compatible": False}
+    with File(writable=False, **extra_kws, **keywords) as f:  # type: ignore[arg-type]
+        return f.read_tickets(path, revoke=revoke)
 
 
 def savemat(

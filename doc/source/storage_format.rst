@@ -523,6 +523,66 @@ are stored in the Attribute ``'Python.dict.keys_values_names'``.
    ``str`` or can't be converted to them. If writing the values to
    individual datasets, the key names are escaped.
 
+HDF5 region references
+----------------------
+
+A region reference points at a dataset and at a selection inside it. It
+is stored as an HDF5 Reference whose target is a numeric two
+dimensional dataset. The selection may be a regular set of hyperslabs
+(for example, a strided row/column subarray) or an ordered list of
+points.
+
+Storage coordinates are in ``(column, row)`` order, which is the order
+HDF5 uses for the axes of the target dataset. On handover the
+coordinates are swapped to logical ``(row, column)`` order. Values are
+handed over in that logical orientation for regular selections, while a
+point selection keeps the order in which the points were registered.
+
+Reading a region reference dataset returns a
+:py:class:`hdf5storage.regions.RegionTickets` collection. Each
+:py:class:`hdf5storage.regions.RegionSelection` holds the selected
+values, the original physical coordinates, the logical coordinates, and
+per value provenance. Only the selected points are read from the target;
+the whole base map is not loaded.
+
+A ticket's approval can be revoked per logical cell. The revoked
+position becomes pending, keeps its physical origin in a
+:py:class:`hdf5storage.regions.PendingCell`, and the remaining values
+stay in their original arrangement. Other tickets are not affected,
+even when they select the same physical cell. Invalid references and
+valid selections with no points are reported separately:
+
+* :py:attr:`RegionTickets.invalid` holds null references, dangling
+  references, references to unsupported targets, and unreadable
+  selections.
+* :py:attr:`RegionTickets.empty` holds valid selections that contain no
+  points.
+
+Ordinary object references are not region references and are read as
+before.
+
+For example, with a base map stored in ``(column, row)`` order and the
+logical reading ``10 * row + column``::
+
+    >>> tickets = hdf5storage.read_tickets("/tickets", filename="map.h5")
+    >>> tickets[0].values
+    array([[ 1,  3],
+           [21, 23]])
+    >>> tickets[0].logical_coordinates
+    array([[[0, 1], [0, 3]],
+           [[2, 1], [2, 3]]])
+    >>> revoked = tickets.revoke(0, 2, 3)
+    >>> revoked[0].values
+    array([[1, 3], [21, None]], dtype=object)
+    >>> revoked[1].values
+    array([23,  1, 14])
+
+Revoking the same logical cell twice leaves one pending record. A
+ticket's :py:attr:`RegionSelection.status` is ``'delivered'``,
+``'pending'``, ``'empty'``, or ``'invalid'``.
+
+.. versionadded:: 0.2
+
 np.object\_
 -----------
 
