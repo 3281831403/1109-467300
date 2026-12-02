@@ -157,7 +157,8 @@ class DataMessage(RecordBase):
 
 
 class FieldData(RecordBase):
-    __slots__ = ('field_def', 'field', 'parent_field', 'value', 'raw_value', 'units')
+    __slots__ = ('field_def', 'field', 'parent_field', 'value', 'raw_value', 'units',
+                 'unit_audit')
 
     def __init__(self, *args, **kwargs):
         super().__init__(self, *args, **kwargs)
@@ -165,10 +166,38 @@ class FieldData(RecordBase):
             # Default to units on field, otherwise None.
             # NOTE:Not a property since you may want to override this in a data processor
             self.units = self.field.units
+        if self.unit_audit is None and 'unit_audit' not in kwargs:
+            # Audit record attached by unit-aware processors (see fitparse.units).
+            self.unit_audit = None
 
     @property
     def name(self):
         return self.field.name if self.field else 'unknown_%d' % self.def_num
+
+    @property
+    def speed_audit(self):
+        """The :class:`~fitparse.units.SpeedUnitAudit` for this field, if any."""
+        return self.unit_audit
+
+    @property
+    def unit_conversion(self):
+        """Alias for :attr:`unit_audit`."""
+        return self.unit_audit
+
+    @property
+    def conversion_audit(self):
+        """Alias for :attr:`unit_audit`."""
+        return self.unit_audit
+
+    @property
+    def unit_status(self):
+        """Audit status string for this field's unit handling, or None."""
+        return self.unit_audit.status if self.unit_audit is not None else None
+
+    @property
+    def unit_transformed(self):
+        """Whether a real unit transform was applied to this field's value."""
+        return self.unit_audit.transformed if self.unit_audit is not None else False
 
     # TODO: Some notion of flags
 
@@ -213,6 +242,7 @@ class FieldData(RecordBase):
             'name': self.name, 'def_num': self.def_num, 'base_type': self.base_type.name,
             'type': self.type.name, 'units': self.units, 'value': self.value,
             'raw_value': self.raw_value,
+            'unit_audit': self.unit_audit.as_dict() if self.unit_audit is not None else None,
         }
 
     def __repr__(self):

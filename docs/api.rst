@@ -193,3 +193,55 @@ Common Used Record Objects
 
         TODO: Document SDK profile and update link
 
+
+Unit Handling and Speed Audits
+------------------------------
+
+:class:`~fitparse.processors.StandardUnitsDataProcessor` converts standard
+FIT units to report units (for example distance ``m`` -> ``km`` and speed
+``m/s`` -> ``km/h``). Speed conversion is evidence-driven rather than based
+on the ``_speed`` name suffix alone:
+
+* a speed field whose registered source unit is ``m/s`` (standard profile
+  speed fields and developer fields whose ``field_description`` declares
+  ``m/s``) is multiplied by ``3.6``;
+* a field already registered or archived as ``km/h`` (for example a
+  professional developer field documented as km/h) is passed through
+  unchanged -- values that older scripts already converted through a legal
+  km/h entry point are never multiplied a second time;
+* a speed-like field with no source unit evidence keeps its original value
+  and is recorded with status ``unit_unverified``; no ``km/h`` label is
+  attached;
+* a field whose name is speed-like but which is registered as another
+  measurement (for example ``rpm``) is left untouched with status
+  ``other_unit``;
+* array values are converted element-wise and exact missing elements
+  (FIT invalid sentinels parsed as ``None``) keep their original array index
+  and remain ``None``; they are never treated as zero.
+
+Pass an explicit archival unit mapping when the FIT file itself does not
+describe a professional field::
+
+    processor = StandardUnitsDataProcessor(
+        speed_units={'left_speed': 'km/h'},
+    )
+    fitfile = FitFile('activity.fit', data_processor=processor)
+    fitfile.parse()
+
+Every speed decision produces a
+:class:`~fitparse.units.SpeedUnitAudit` attached to the
+:class:`FieldData` as ``unit_audit`` (and available as ``speed_audit``), and
+collected on the processor ledger (``processor.unit_audits``, also aliased
+``audit_records`` / ``speed_audits``). Each audit exposes ``source_units``,
+``target_units``, ``status``, ``transformed`` (whether a real transform
+happened), ``factor``, ``evidence``, ``element_indexes``, ``missing_indexes``
+and per-element :class:`~fitparse.units.SpeedElementAudit` records with the
+original array index and source/result values. ``FieldData.as_dict()``
+includes the audit under the ``unit_audit`` key.
+
+The low-level, unit-aware entry points in :mod:`fitparse.units` are
+:func:`~fitparse.units.speed_to_kmh` (idempotent for ``source_units='km/h'``),
+:func:`~fitparse.units.apply_speed_factor` and
+:class:`~fitparse.units.SpeedUnitRegistry`.
+
+
