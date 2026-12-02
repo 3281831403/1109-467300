@@ -1,0 +1,29 @@
+{
+  "order_format": "gprof2dot-json-distribution-order/1",
+  "order_id": "SIGN-59389-ALPHA",
+  "team": "alpha",
+  "team_title": "甲团队签单：入口 F 与可见处理器 R 均批准，按甲侧服务名外发",
+  "issued_by": "本机档案员",
+  "source_volume": "../source/sampling-volume.json",
+  "authorization": {
+    "scope": "同一采样卷的 F/R 调用链与全部样本总量",
+    "approved_original_names": ["F", "R"],
+    "redaction_policy": "连续不可见帧归并为一个占位节点；全不批准样本入已批准全隐节点",
+    "total_normalization": "外发卷 SAMPLES 总量必须等于源卷总成本 20，不得按可见部分归一化"
+  },
+  "service_names": {
+    "F": "alpha.service.entry",
+    "R": "alpha.service.handler"
+  },
+  "placeholder_names": {
+    "bridge:alpha.service.handler->alpha.service.entry": "alpha.placeholder.hidden-middle-bridge",
+    "leaf:alpha.service.entry": "alpha.placeholder.hidden-leaf"
+  },
+  "fully_hidden_service": "alpha.placeholder.fully-hidden",
+  "legend": {
+    "direct_edge": "F 与 R 真实直连的样本（成本 3）保留为 alpha.service.entry -> alpha.service.handler，权重 3",
+    "bridge_placeholder": "成本 5 样本中 F 与 R 之间两个不可见帧归并为 hidden-middle-bridge，两条边界边各权 5",
+    "leaf_placeholder": "成本 2 样本中 F 到不可见叶归并为 hidden-leaf，自耗时 2 记在占位节点，F 自耗时为 0",
+    "fully_hidden": "整栈全不批准的样本（成本 6）由批准的 fully-hidden 节点核入总量"
+  }
+}

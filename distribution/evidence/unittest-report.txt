@@ -1,0 +1,20 @@
+test_all_hidden_sample_routed_to_approved_full_hidden_node (tests.test_json_distribute.ScenarioFixtureTests.test_all_hidden_sample_routed_to_approved_full_hidden_node) ... ok
+test_alpha_cost_five_is_bridged_not_direct (tests.test_json_distribute.ScenarioFixtureTests.test_alpha_cost_five_is_bridged_not_direct) ... ok
+test_alpha_cost_two_books_to_leaf_placeholder_not_f (tests.test_json_distribute.ScenarioFixtureTests.test_alpha_cost_two_books_to_leaf_placeholder_not_f) ... ok
+test_alpha_r_self_is_eight_and_direct_edge_is_three (tests.test_json_distribute.ScenarioFixtureTests.test_alpha_r_self_is_eight_and_direct_edge_is_three) ... ok
+test_alpha_volume_has_no_hidden_original_keys (tests.test_json_distribute.ScenarioFixtureTests.test_alpha_volume_has_no_hidden_original_keys) ... ok
+test_beta_different_visibility_has_its_own_identities_and_ledger (tests.test_json_distribute.ScenarioFixtureTests.test_beta_different_visibility_has_its_own_identities_and_ledger) ... ok
+test_cli_distribute_writes_readable_volume (tests.test_json_distribute.ScenarioFixtureTests.test_cli_distribute_writes_readable_volume) ... ok
+test_placeholder_identity_rule_is_order_scoped (tests.test_json_distribute.ScenarioFixtureTests.test_placeholder_identity_rule_is_order_scoped) ... ok
+test_reconcile_command_passes_end_to_end (tests.test_json_distribute.ScenarioFixtureTests.test_reconcile_command_passes_end_to_end) ... ok
+test_recursion_same_name_r_kept_as_two_frames (tests.test_json_distribute.ScenarioFixtureTests.test_recursion_same_name_r_kept_as_two_frames) ... ok
+test_shipped_volumes_are_schema_conformant_and_fresh (tests.test_json_distribute.ScenarioFixtureTests.test_shipped_volumes_are_schema_conformant_and_fresh) ... ok
+test_source_contains_three_pinned_samples (tests.test_json_distribute.ScenarioFixtureTests.test_source_contains_three_pinned_samples) ... ok
+test_source_total_and_three_same_named_r_records (tests.test_json_distribute.ScenarioFixtureTests.test_source_total_and_three_same_named_r_records) ... ok
+test_totals_match_source_for_both_teams (tests.test_json_distribute.ScenarioFixtureTests.test_totals_match_source_for_both_teams) ... ok
+test_two_omission_segments_get_distinct_placeholder_nodes (tests.test_json_distribute.ScenarioFixtureTests.test_two_omission_segments_get_distinct_placeholder_nodes) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.235s
+
+OK

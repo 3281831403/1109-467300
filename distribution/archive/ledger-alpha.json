@@ -1,0 +1,326 @@
+{
+  "order": {
+    "order_format": "gprof2dot-json-distribution-order/1",
+    "order_id": "SIGN-59389-ALPHA",
+    "team": "alpha",
+    "team_title": "甲团队签单：入口 F 与可见处理器 R 均批准，按甲侧服务名外发"
+  },
+  "source_total_cost": 20,
+  "volume_total_cost": 20.0,
+  "functions": [
+    {
+      "output_index": 0,
+      "published_name": "alpha.service.entry",
+      "identity": "approved-service",
+      "signature": null,
+      "source_function_ids": [
+        0
+      ],
+      "original_names": [
+        "F"
+      ],
+      "self_cost": 0.0,
+      "called_events": 0
+    },
+    {
+      "output_index": 1,
+      "published_name": "alpha.service.handler",
+      "identity": "approved-service",
+      "signature": null,
+      "source_function_ids": [
+        1
+      ],
+      "original_names": [
+        "R"
+      ],
+      "self_cost": 8.0,
+      "called_events": 2
+    },
+    {
+      "output_index": 2,
+      "published_name": "alpha.service.handler",
+      "identity": "approved-service",
+      "signature": null,
+      "source_function_ids": [
+        5
+      ],
+      "original_names": [
+        "R"
+      ],
+      "self_cost": 0.0,
+      "called_events": 0
+    },
+    {
+      "output_index": 3,
+      "published_name": "alpha.service.handler",
+      "identity": "approved-service",
+      "signature": null,
+      "source_function_ids": [
+        6
+      ],
+      "original_names": [
+        "R"
+      ],
+      "self_cost": 4.0,
+      "called_events": 1
+    },
+    {
+      "output_index": 4,
+      "published_name": "alpha.placeholder.hidden-middle-bridge",
+      "identity": "placeholder",
+      "signature": "bridge:alpha.service.handler->alpha.service.entry",
+      "source_function_ids": [],
+      "original_names": [],
+      "self_cost": 0.0,
+      "called_events": 0
+    },
+    {
+      "output_index": 5,
+      "published_name": "alpha.placeholder.hidden-leaf",
+      "identity": "placeholder",
+      "signature": "leaf:alpha.service.entry",
+      "source_function_ids": [],
+      "original_names": [],
+      "self_cost": 2.0,
+      "called_events": 1
+    },
+    {
+      "output_index": 6,
+      "published_name": "alpha.placeholder.fully-hidden",
+      "identity": "placeholder",
+      "signature": "all-hidden",
+      "source_function_ids": [],
+      "original_names": [],
+      "self_cost": 6.0,
+      "called_events": 1
+    }
+  ],
+  "edges": [
+    {
+      "caller_index": 0,
+      "callee_index": 1,
+      "caller_published": "alpha.service.entry",
+      "callee_published": "alpha.service.handler",
+      "weight": 3.0
+    },
+    {
+      "caller_index": 0,
+      "callee_index": 2,
+      "caller_published": "alpha.service.entry",
+      "callee_published": "alpha.service.handler",
+      "weight": 4.0
+    },
+    {
+      "caller_index": 0,
+      "callee_index": 4,
+      "caller_published": "alpha.service.entry",
+      "callee_published": "alpha.placeholder.hidden-middle-bridge",
+      "weight": 5.0
+    },
+    {
+      "caller_index": 0,
+      "callee_index": 5,
+      "caller_published": "alpha.service.entry",
+      "callee_published": "alpha.placeholder.hidden-leaf",
+      "weight": 2.0
+    },
+    {
+      "caller_index": 2,
+      "callee_index": 3,
+      "caller_published": "alpha.service.handler",
+      "callee_published": "alpha.service.handler",
+      "weight": 4.0
+    },
+    {
+      "caller_index": 4,
+      "callee_index": 1,
+      "caller_published": "alpha.placeholder.hidden-middle-bridge",
+      "callee_published": "alpha.service.handler",
+      "weight": 5.0
+    }
+  ],
+  "placeholder_identities": [
+    {
+      "signature": "bridge:alpha.service.handler->alpha.service.entry",
+      "kind": "bridge",
+      "node_index": 4,
+      "published_name": "alpha.placeholder.hidden-middle-bridge",
+      "reaches_leaf": false,
+      "adjacent_callee_service": "alpha.service.handler",
+      "adjacent_caller_service": "alpha.service.entry"
+    },
+    {
+      "signature": "leaf:alpha.service.entry",
+      "kind": "leaf",
+      "node_index": 5,
+      "published_name": "alpha.placeholder.hidden-leaf",
+      "reaches_leaf": true,
+      "adjacent_callee_service": null,
+      "adjacent_caller_service": "alpha.service.entry"
+    },
+    {
+      "signature": "all-hidden",
+      "kind": "all-hidden",
+      "node_index": 6,
+      "published_name": "alpha.placeholder.fully-hidden",
+      "reaches_leaf": true,
+      "adjacent_callee_service": null,
+      "adjacent_caller_service": null
+    }
+  ],
+  "event_rewrites": [
+    {
+      "event_index": 0,
+      "cost": 3,
+      "source_callchain": [
+        1,
+        0
+      ],
+      "source_call_direction": [
+        "F#0",
+        "R#1"
+      ],
+      "rewritten_callchain": [
+        1,
+        0
+      ],
+      "runs": []
+    },
+    {
+      "event_index": 1,
+      "cost": 5,
+      "source_callchain": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "source_call_direction": [
+        "F#0",
+        "redacted.middle.outer#2",
+        "redacted.middle.inner#3",
+        "R#1"
+      ],
+      "rewritten_callchain": [
+        1,
+        4,
+        0
+      ],
+      "runs": [
+        {
+          "signature": "bridge:alpha.service.handler->alpha.service.entry",
+          "kind": "bridge",
+          "node_index": 4,
+          "chain_positions": [
+            1,
+            2
+          ],
+          "source_function_ids": [
+            3,
+            2
+          ],
+          "original_names": [
+            "redacted.middle.inner",
+            "redacted.middle.outer"
+          ],
+          "reaches_leaf": false,
+          "adjacent_callee_service": "alpha.service.handler",
+          "adjacent_caller_service": "alpha.service.entry"
+        }
+      ]
+    },
+    {
+      "event_index": 2,
+      "cost": 2,
+      "source_callchain": [
+        4,
+        0
+      ],
+      "source_call_direction": [
+        "F#0",
+        "redacted.leaf.cache#4"
+      ],
+      "rewritten_callchain": [
+        5,
+        0
+      ],
+      "runs": [
+        {
+          "signature": "leaf:alpha.service.entry",
+          "kind": "leaf",
+          "node_index": 5,
+          "chain_positions": [
+            0,
+            0
+          ],
+          "source_function_ids": [
+            4
+          ],
+          "original_names": [
+            "redacted.leaf.cache"
+          ],
+          "reaches_leaf": true,
+          "adjacent_callee_service": null,
+          "adjacent_caller_service": "alpha.service.entry"
+        }
+      ]
+    },
+    {
+      "event_index": 3,
+      "cost": 4,
+      "source_callchain": [
+        6,
+        5,
+        0
+      ],
+      "source_call_direction": [
+        "F#0",
+        "R#5",
+        "R#6"
+      ],
+      "rewritten_callchain": [
+        3,
+        2,
+        0
+      ],
+      "runs": []
+    },
+    {
+      "event_index": 4,
+      "cost": 6,
+      "source_callchain": [
+        8,
+        7
+      ],
+      "source_call_direction": [
+        "background.scrub.dispatch#7",
+        "background.scrub.work#8"
+      ],
+      "rewritten_callchain": [
+        6
+      ],
+      "runs": [
+        {
+          "signature": "all-hidden",
+          "kind": "all-hidden",
+          "node_index": 6,
+          "chain_positions": [
+            0,
+            1
+          ],
+          "source_function_ids": [
+            8,
+            7
+          ],
+          "original_names": [
+            "background.scrub.work",
+            "background.scrub.dispatch"
+          ],
+          "reaches_leaf": true,
+          "adjacent_callee_service": null,
+          "adjacent_caller_service": null
+        }
+      ]
+    }
+  ]
+}

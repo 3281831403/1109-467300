@@ -1,0 +1,1060 @@
+{
+  "document": "original-sample-reconciliation",
+  "classification": "ARCHIVIST-ONLY - do not distribute",
+  "generated_at": "2026-12-02T19:54:03Z",
+  "tool": "gprof2dot_json_distribute.py",
+  "source": {
+    "path": "source/sampling-volume.json",
+    "total_cost": 20.0,
+    "cost_unit": "samples",
+    "event_count": 5,
+    "function_count": 9,
+    "functions": [
+      {
+        "id": 0,
+        "name": "F"
+      },
+      {
+        "id": 1,
+        "name": "R"
+      },
+      {
+        "id": 2,
+        "name": "redacted.middle.outer"
+      },
+      {
+        "id": 3,
+        "name": "redacted.middle.inner"
+      },
+      {
+        "id": 4,
+        "name": "redacted.leaf.cache"
+      },
+      {
+        "id": 5,
+        "name": "R"
+      },
+      {
+        "id": 6,
+        "name": "R"
+      },
+      {
+        "id": 7,
+        "name": "background.scrub.dispatch"
+      },
+      {
+        "id": 8,
+        "name": "background.scrub.work"
+      }
+    ],
+    "events": [
+      {
+        "index": 0,
+        "cost": 3,
+        "callchain_indices": [
+          1,
+          0
+        ],
+        "call_direction": [
+          "F#0",
+          "R#1"
+        ],
+        "leaf_frame": "R#1",
+        "self_charge": {
+          "frame": "R#1",
+          "cost": 3
+        },
+        "edges": [
+          {
+            "caller": "F#0",
+            "callee": "R#1",
+            "weight": 3
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "cost": 5,
+        "callchain_indices": [
+          1,
+          3,
+          2,
+          0
+        ],
+        "call_direction": [
+          "F#0",
+          "redacted.middle.outer#2",
+          "redacted.middle.inner#3",
+          "R#1"
+        ],
+        "leaf_frame": "R#1",
+        "self_charge": {
+          "frame": "R#1",
+          "cost": 5
+        },
+        "edges": [
+          {
+            "caller": "redacted.middle.inner#3",
+            "callee": "R#1",
+            "weight": 5
+          },
+          {
+            "caller": "redacted.middle.outer#2",
+            "callee": "redacted.middle.inner#3",
+            "weight": 5
+          },
+          {
+            "caller": "F#0",
+            "callee": "redacted.middle.outer#2",
+            "weight": 5
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "cost": 2,
+        "callchain_indices": [
+          4,
+          0
+        ],
+        "call_direction": [
+          "F#0",
+          "redacted.leaf.cache#4"
+        ],
+        "leaf_frame": "redacted.leaf.cache#4",
+        "self_charge": {
+          "frame": "redacted.leaf.cache#4",
+          "cost": 2
+        },
+        "edges": [
+          {
+            "caller": "F#0",
+            "callee": "redacted.leaf.cache#4",
+            "weight": 2
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "cost": 4,
+        "callchain_indices": [
+          6,
+          5,
+          0
+        ],
+        "call_direction": [
+          "F#0",
+          "R#5",
+          "R#6"
+        ],
+        "leaf_frame": "R#6",
+        "self_charge": {
+          "frame": "R#6",
+          "cost": 4
+        },
+        "edges": [
+          {
+            "caller": "R#5",
+            "callee": "R#6",
+            "weight": 4
+          },
+          {
+            "caller": "F#0",
+            "callee": "R#5",
+            "weight": 4
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "cost": 6,
+        "callchain_indices": [
+          8,
+          7
+        ],
+        "call_direction": [
+          "background.scrub.dispatch#7",
+          "background.scrub.work#8"
+        ],
+        "leaf_frame": "background.scrub.work#8",
+        "self_charge": {
+          "frame": "background.scrub.work#8",
+          "cost": 6
+        },
+        "edges": [
+          {
+            "caller": "background.scrub.dispatch#7",
+            "callee": "background.scrub.work#8",
+            "weight": 6
+          }
+        ]
+      }
+    ]
+  },
+  "distributions": [
+    {
+      "order": {
+        "order_format": "gprof2dot-json-distribution-order/1",
+        "order_id": "SIGN-59389-ALPHA",
+        "team": "alpha",
+        "team_title": "甲团队签单：入口 F 与可见处理器 R 均批准，按甲侧服务名外发"
+      },
+      "order_id": "SIGN-59389-ALPHA",
+      "team": "alpha",
+      "team_title": "甲团队签单：入口 F 与可见处理器 R 均批准，按甲侧服务名外发",
+      "order_path": "orders/order-alpha.json",
+      "volume_path": "volumes/alpha.json",
+      "source_total": 20,
+      "volume_event_total": 20.0,
+      "gprof_total": 20,
+      "totals_match": true,
+      "fresh_build_matches_shipped": true,
+      "schema_valid": true,
+      "gprof_readable": true,
+      "hidden_keys_leaked": [],
+      "nodes": [
+        {
+          "output_index": 0,
+          "published_name": "alpha.service.entry",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            0
+          ],
+          "original_names": [
+            "F"
+          ],
+          "self_cost": 0.0,
+          "called_events": 0
+        },
+        {
+          "output_index": 1,
+          "published_name": "alpha.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            1
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 8.0,
+          "called_events": 2
+        },
+        {
+          "output_index": 2,
+          "published_name": "alpha.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            5
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 0.0,
+          "called_events": 0
+        },
+        {
+          "output_index": 3,
+          "published_name": "alpha.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            6
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 4.0,
+          "called_events": 1
+        },
+        {
+          "output_index": 4,
+          "published_name": "alpha.placeholder.hidden-middle-bridge",
+          "identity": "placeholder",
+          "signature": "bridge:alpha.service.handler->alpha.service.entry",
+          "source_function_ids": [],
+          "original_names": [],
+          "self_cost": 0.0,
+          "called_events": 0
+        },
+        {
+          "output_index": 5,
+          "published_name": "alpha.placeholder.hidden-leaf",
+          "identity": "placeholder",
+          "signature": "leaf:alpha.service.entry",
+          "source_function_ids": [],
+          "original_names": [],
+          "self_cost": 2.0,
+          "called_events": 1
+        },
+        {
+          "output_index": 6,
+          "published_name": "alpha.placeholder.fully-hidden",
+          "identity": "placeholder",
+          "signature": "all-hidden",
+          "source_function_ids": [],
+          "original_names": [],
+          "self_cost": 6.0,
+          "called_events": 1
+        }
+      ],
+      "edges": [
+        {
+          "caller_index": 0,
+          "callee_index": 1,
+          "caller_published": "alpha.service.entry",
+          "callee_published": "alpha.service.handler",
+          "weight": 3.0
+        },
+        {
+          "caller_index": 0,
+          "callee_index": 2,
+          "caller_published": "alpha.service.entry",
+          "callee_published": "alpha.service.handler",
+          "weight": 4.0
+        },
+        {
+          "caller_index": 0,
+          "callee_index": 4,
+          "caller_published": "alpha.service.entry",
+          "callee_published": "alpha.placeholder.hidden-middle-bridge",
+          "weight": 5.0
+        },
+        {
+          "caller_index": 0,
+          "callee_index": 5,
+          "caller_published": "alpha.service.entry",
+          "callee_published": "alpha.placeholder.hidden-leaf",
+          "weight": 2.0
+        },
+        {
+          "caller_index": 2,
+          "callee_index": 3,
+          "caller_published": "alpha.service.handler",
+          "callee_published": "alpha.service.handler",
+          "weight": 4.0
+        },
+        {
+          "caller_index": 4,
+          "callee_index": 1,
+          "caller_published": "alpha.placeholder.hidden-middle-bridge",
+          "callee_published": "alpha.service.handler",
+          "weight": 5.0
+        }
+      ],
+      "placeholder_identities": [
+        {
+          "signature": "bridge:alpha.service.handler->alpha.service.entry",
+          "kind": "bridge",
+          "node_index": 4,
+          "published_name": "alpha.placeholder.hidden-middle-bridge",
+          "reaches_leaf": false,
+          "adjacent_callee_service": "alpha.service.handler",
+          "adjacent_caller_service": "alpha.service.entry"
+        },
+        {
+          "signature": "leaf:alpha.service.entry",
+          "kind": "leaf",
+          "node_index": 5,
+          "published_name": "alpha.placeholder.hidden-leaf",
+          "reaches_leaf": true,
+          "adjacent_callee_service": null,
+          "adjacent_caller_service": "alpha.service.entry"
+        },
+        {
+          "signature": "all-hidden",
+          "kind": "all-hidden",
+          "node_index": 6,
+          "published_name": "alpha.placeholder.fully-hidden",
+          "reaches_leaf": true,
+          "adjacent_callee_service": null,
+          "adjacent_caller_service": null
+        }
+      ],
+      "event_rewrites": [
+        {
+          "event_index": 0,
+          "cost": 3,
+          "source_callchain": [
+            1,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "R#1"
+          ],
+          "rewritten_callchain": [
+            1,
+            0
+          ],
+          "runs": []
+        },
+        {
+          "event_index": 1,
+          "cost": 5,
+          "source_callchain": [
+            1,
+            3,
+            2,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "redacted.middle.outer#2",
+            "redacted.middle.inner#3",
+            "R#1"
+          ],
+          "rewritten_callchain": [
+            1,
+            4,
+            0
+          ],
+          "runs": [
+            {
+              "signature": "bridge:alpha.service.handler->alpha.service.entry",
+              "kind": "bridge",
+              "node_index": 4,
+              "chain_positions": [
+                1,
+                2
+              ],
+              "source_function_ids": [
+                3,
+                2
+              ],
+              "original_names": [
+                "redacted.middle.inner",
+                "redacted.middle.outer"
+              ],
+              "reaches_leaf": false,
+              "adjacent_callee_service": "alpha.service.handler",
+              "adjacent_caller_service": "alpha.service.entry"
+            }
+          ]
+        },
+        {
+          "event_index": 2,
+          "cost": 2,
+          "source_callchain": [
+            4,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "redacted.leaf.cache#4"
+          ],
+          "rewritten_callchain": [
+            5,
+            0
+          ],
+          "runs": [
+            {
+              "signature": "leaf:alpha.service.entry",
+              "kind": "leaf",
+              "node_index": 5,
+              "chain_positions": [
+                0,
+                0
+              ],
+              "source_function_ids": [
+                4
+              ],
+              "original_names": [
+                "redacted.leaf.cache"
+              ],
+              "reaches_leaf": true,
+              "adjacent_callee_service": null,
+              "adjacent_caller_service": "alpha.service.entry"
+            }
+          ]
+        },
+        {
+          "event_index": 3,
+          "cost": 4,
+          "source_callchain": [
+            6,
+            5,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "R#5",
+            "R#6"
+          ],
+          "rewritten_callchain": [
+            3,
+            2,
+            0
+          ],
+          "runs": []
+        },
+        {
+          "event_index": 4,
+          "cost": 6,
+          "source_callchain": [
+            8,
+            7
+          ],
+          "source_call_direction": [
+            "background.scrub.dispatch#7",
+            "background.scrub.work#8"
+          ],
+          "rewritten_callchain": [
+            6
+          ],
+          "runs": [
+            {
+              "signature": "all-hidden",
+              "kind": "all-hidden",
+              "node_index": 6,
+              "chain_positions": [
+                0,
+                1
+              ],
+              "source_function_ids": [
+                8,
+                7
+              ],
+              "original_names": [
+                "background.scrub.work",
+                "background.scrub.dispatch"
+              ],
+              "reaches_leaf": true,
+              "adjacent_callee_service": null,
+              "adjacent_caller_service": null
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "外发卷符合 schema.json 结构",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "按签单重跑生成的卷与已交付卷一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "外发卷不含被隐去的原始函数键",
+          "ok": true,
+          "detail": "5 hidden keys withheld"
+        },
+        {
+          "name": "卷内所有服务名均由签单授权",
+          "ok": true,
+          "detail": "7 published nodes"
+        },
+        {
+          "name": "每条样本成本只记一次且总量等于源总成本",
+          "ok": true,
+          "detail": "volume total=20 source total=20"
+        },
+        {
+          "name": "普通 gprof2dot -f json 可重读且账目一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "占位身份与节点一一对应（不同签单身份分节点）",
+          "ok": true,
+          "detail": "3 distinct placeholder identities -> 3 placeholder nodes"
+        },
+        {
+          "name": "同名递归符号保留为不同栈帧（不按名并帧）",
+          "ok": true,
+          "detail": "symbol 'R' source records [1, 5, 6] -> output frames [1, 2, 3]"
+        },
+        {
+          "name": "gprof2dot 导出全量 DOT 证据 (alpha.full.dot)",
+          "ok": true,
+          "detail": "returncode=0, 7 nodes / 5 edges"
+        },
+        {
+          "name": "gprof2dot 默认参数普通打开成功 (alpha.default.dot)",
+          "ok": true,
+          "detail": "default thresholds"
+        }
+      ]
+    },
+    {
+      "order": {
+        "order_format": "gprof2dot-json-distribution-order/1",
+        "order_id": "SIGN-59389-BETA",
+        "team": "beta",
+        "team_title": "乙团队签单：仅批准可见处理器 R；入口键 F 及其余帧全部隐去"
+      },
+      "order_id": "SIGN-59389-BETA",
+      "team": "beta",
+      "team_title": "乙团队签单：仅批准可见处理器 R；入口键 F 及其余帧全部隐去",
+      "order_path": "orders/order-beta.json",
+      "volume_path": "volumes/beta.json",
+      "source_total": 20,
+      "volume_event_total": 20.0,
+      "gprof_total": 20,
+      "totals_match": true,
+      "fresh_build_matches_shipped": true,
+      "schema_valid": true,
+      "gprof_readable": true,
+      "hidden_keys_leaked": [],
+      "nodes": [
+        {
+          "output_index": 0,
+          "published_name": "beta.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            1
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 8.0,
+          "called_events": 2
+        },
+        {
+          "output_index": 1,
+          "published_name": "beta.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            5
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 0.0,
+          "called_events": 0
+        },
+        {
+          "output_index": 2,
+          "published_name": "beta.service.handler",
+          "identity": "approved-service",
+          "signature": null,
+          "source_function_ids": [
+            6
+          ],
+          "original_names": [
+            "R"
+          ],
+          "self_cost": 4.0,
+          "called_events": 1
+        },
+        {
+          "output_index": 3,
+          "published_name": "beta.placeholder.entry-side-opaque",
+          "identity": "placeholder",
+          "signature": "tail:beta.service.handler",
+          "source_function_ids": [],
+          "original_names": [],
+          "self_cost": 0.0,
+          "called_events": 0
+        },
+        {
+          "output_index": 4,
+          "published_name": "beta.placeholder.fully-hidden",
+          "identity": "placeholder",
+          "signature": "all-hidden",
+          "source_function_ids": [],
+          "original_names": [],
+          "self_cost": 8.0,
+          "called_events": 2
+        }
+      ],
+      "edges": [
+        {
+          "caller_index": 1,
+          "callee_index": 2,
+          "caller_published": "beta.service.handler",
+          "callee_published": "beta.service.handler",
+          "weight": 4.0
+        },
+        {
+          "caller_index": 3,
+          "callee_index": 0,
+          "caller_published": "beta.placeholder.entry-side-opaque",
+          "callee_published": "beta.service.handler",
+          "weight": 8.0
+        },
+        {
+          "caller_index": 3,
+          "callee_index": 1,
+          "caller_published": "beta.placeholder.entry-side-opaque",
+          "callee_published": "beta.service.handler",
+          "weight": 4.0
+        }
+      ],
+      "placeholder_identities": [
+        {
+          "signature": "tail:beta.service.handler",
+          "kind": "tail",
+          "node_index": 3,
+          "published_name": "beta.placeholder.entry-side-opaque",
+          "reaches_leaf": false,
+          "adjacent_callee_service": "beta.service.handler",
+          "adjacent_caller_service": null
+        },
+        {
+          "signature": "all-hidden",
+          "kind": "all-hidden",
+          "node_index": 4,
+          "published_name": "beta.placeholder.fully-hidden",
+          "reaches_leaf": true,
+          "adjacent_callee_service": null,
+          "adjacent_caller_service": null
+        }
+      ],
+      "event_rewrites": [
+        {
+          "event_index": 0,
+          "cost": 3,
+          "source_callchain": [
+            1,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "R#1"
+          ],
+          "rewritten_callchain": [
+            0,
+            3
+          ],
+          "runs": [
+            {
+              "signature": "tail:beta.service.handler",
+              "kind": "tail",
+              "node_index": 3,
+              "chain_positions": [
+                1,
+                1
+              ],
+              "source_function_ids": [
+                0
+              ],
+              "original_names": [
+                "F"
+              ],
+              "reaches_leaf": false,
+              "adjacent_callee_service": "beta.service.handler",
+              "adjacent_caller_service": null
+            }
+          ]
+        },
+        {
+          "event_index": 1,
+          "cost": 5,
+          "source_callchain": [
+            1,
+            3,
+            2,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "redacted.middle.outer#2",
+            "redacted.middle.inner#3",
+            "R#1"
+          ],
+          "rewritten_callchain": [
+            0,
+            3
+          ],
+          "runs": [
+            {
+              "signature": "tail:beta.service.handler",
+              "kind": "tail",
+              "node_index": 3,
+              "chain_positions": [
+                1,
+                3
+              ],
+              "source_function_ids": [
+                3,
+                2,
+                0
+              ],
+              "original_names": [
+                "redacted.middle.inner",
+                "redacted.middle.outer",
+                "F"
+              ],
+              "reaches_leaf": false,
+              "adjacent_callee_service": "beta.service.handler",
+              "adjacent_caller_service": null
+            }
+          ]
+        },
+        {
+          "event_index": 2,
+          "cost": 2,
+          "source_callchain": [
+            4,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "redacted.leaf.cache#4"
+          ],
+          "rewritten_callchain": [
+            4
+          ],
+          "runs": [
+            {
+              "signature": "all-hidden",
+              "kind": "all-hidden",
+              "node_index": 4,
+              "chain_positions": [
+                0,
+                1
+              ],
+              "source_function_ids": [
+                4,
+                0
+              ],
+              "original_names": [
+                "redacted.leaf.cache",
+                "F"
+              ],
+              "reaches_leaf": true,
+              "adjacent_callee_service": null,
+              "adjacent_caller_service": null
+            }
+          ]
+        },
+        {
+          "event_index": 3,
+          "cost": 4,
+          "source_callchain": [
+            6,
+            5,
+            0
+          ],
+          "source_call_direction": [
+            "F#0",
+            "R#5",
+            "R#6"
+          ],
+          "rewritten_callchain": [
+            2,
+            1,
+            3
+          ],
+          "runs": [
+            {
+              "signature": "tail:beta.service.handler",
+              "kind": "tail",
+              "node_index": 3,
+              "chain_positions": [
+                2,
+                2
+              ],
+              "source_function_ids": [
+                0
+              ],
+              "original_names": [
+                "F"
+              ],
+              "reaches_leaf": false,
+              "adjacent_callee_service": "beta.service.handler",
+              "adjacent_caller_service": null
+            }
+          ]
+        },
+        {
+          "event_index": 4,
+          "cost": 6,
+          "source_callchain": [
+            8,
+            7
+          ],
+          "source_call_direction": [
+            "background.scrub.dispatch#7",
+            "background.scrub.work#8"
+          ],
+          "rewritten_callchain": [
+            4
+          ],
+          "runs": [
+            {
+              "signature": "all-hidden",
+              "kind": "all-hidden",
+              "node_index": 4,
+              "chain_positions": [
+                0,
+                1
+              ],
+              "source_function_ids": [
+                8,
+                7
+              ],
+              "original_names": [
+                "background.scrub.work",
+                "background.scrub.dispatch"
+              ],
+              "reaches_leaf": true,
+              "adjacent_callee_service": null,
+              "adjacent_caller_service": null
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "外发卷符合 schema.json 结构",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "按签单重跑生成的卷与已交付卷一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "外发卷不含被隐去的原始函数键",
+          "ok": true,
+          "detail": "6 hidden keys withheld"
+        },
+        {
+          "name": "卷内所有服务名均由签单授权",
+          "ok": true,
+          "detail": "5 published nodes"
+        },
+        {
+          "name": "每条样本成本只记一次且总量等于源总成本",
+          "ok": true,
+          "detail": "volume total=20 source total=20"
+        },
+        {
+          "name": "普通 gprof2dot -f json 可重读且账目一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "占位身份与节点一一对应（不同签单身份分节点）",
+          "ok": true,
+          "detail": "2 distinct placeholder identities -> 2 placeholder nodes"
+        },
+        {
+          "name": "同名递归符号保留为不同栈帧（不按名并帧）",
+          "ok": true,
+          "detail": "symbol 'R' source records [1, 5, 6] -> output frames [0, 1, 2]"
+        },
+        {
+          "name": "gprof2dot 导出全量 DOT 证据 (beta.full.dot)",
+          "ok": true,
+          "detail": "returncode=0, 5 nodes / 5 edges"
+        },
+        {
+          "name": "gprof2dot 默认参数普通打开成功 (beta.default.dot)",
+          "ok": true,
+          "detail": "default thresholds"
+        }
+      ]
+    }
+  ],
+  "global_checks": [
+    {
+      "name": "源卷 gprof2dot 导出基线 DOT (source.full.dot)",
+      "ok": true,
+      "detail": "source baseline"
+    },
+    {
+      "name": "锚点: 成本 3 的样本 F 直连 R，直连边权重恰为 3",
+      "ok": true,
+      "detail": "F→R weight=3.0"
+    },
+    {
+      "name": "锚点: 成本 3+5 两份样本计入 R 自耗时 = 8",
+      "ok": true,
+      "detail": "R core self=8.0"
+    },
+    {
+      "name": "锚点: 成本 5 的两不可见帧归并为桥接占位，F→占位 与 占位→R 各 5",
+      "ok": true,
+      "detail": "F→P=5.0, P→R=5.0"
+    },
+    {
+      "name": "锚点: 成本 2 的不可见叶归并为叶占位，其自耗时=2，F 自耗时=0",
+      "ok": true,
+      "detail": "leaf P self=2.0, F self=0.0"
+    },
+    {
+      "name": "锚点: 桥接占位与叶占位身份不同、节点不同",
+      "ok": true,
+      "detail": "bridge node=4 leaf node=5"
+    },
+    {
+      "name": "锚点: 递归：两个同名 R 源帧保留为两个不同服务节点并有同名边",
+      "ok": true,
+      "detail": "same-name recursion edge weight=4.0"
+    },
+    {
+      "name": "锚点: 甲卷总量等于源总成本 20（含递归 4 与全隐样本 6）",
+      "ok": true,
+      "detail": "alpha gprof total=20"
+    },
+    {
+      "name": "两份外发卷与源卷归一化总量一致（全隐样本经全隐节点核入）",
+      "ok": true,
+      "detail": "source=20; volumes={'alpha': '20', 'beta': '20'}"
+    }
+  ],
+  "anchor_checks": [
+    {
+      "name": "成本 3 的样本 F 直连 R，直连边权重恰为 3",
+      "ok": true,
+      "detail": "F→R weight=3.0"
+    },
+    {
+      "name": "成本 3+5 两份样本计入 R 自耗时 = 8",
+      "ok": true,
+      "detail": "R core self=8.0"
+    },
+    {
+      "name": "成本 5 的两不可见帧归并为桥接占位，F→占位 与 占位→R 各 5",
+      "ok": true,
+      "detail": "F→P=5.0, P→R=5.0"
+    },
+    {
+      "name": "成本 2 的不可见叶归并为叶占位，其自耗时=2，F 自耗时=0",
+      "ok": true,
+      "detail": "leaf P self=2.0, F self=0.0"
+    },
+    {
+      "name": "桥接占位与叶占位身份不同、节点不同",
+      "ok": true,
+      "detail": "bridge node=4 leaf node=5"
+    },
+    {
+      "name": "递归：两个同名 R 源帧保留为两个不同服务节点并有同名边",
+      "ok": true,
+      "detail": "same-name recursion edge weight=4.0"
+    },
+    {
+      "name": "甲卷总量等于源总成本 20（含递归 4 与全隐样本 6）",
+      "ok": true,
+      "detail": "alpha gprof total=20"
+    }
+  ],
+  "cross_team_totals": {
+    "source": 20.0,
+    "alpha": 20,
+    "beta": 20,
+    "all_match": true
+  },
+  "anchor_order_id": "SIGN-59389-ALPHA",
+  "anchor_lines": [
+    "PASS 成本 3 的样本 F 直连 R，直连边权重恰为 3（F→R weight=3.0）",
+    "PASS 成本 3+5 两份样本计入 R 自耗时 = 8（R core self=8.0）",
+    "PASS 成本 5 的两不可见帧归并为桥接占位，F→占位 与 占位→R 各 5（F→P=5.0, P→R=5.0）",
+    "PASS 成本 2 的不可见叶归并为叶占位，其自耗时=2，F 自耗时=0（leaf P self=2.0, F self=0.0）",
+    "PASS 桥接占位与叶占位身份不同、节点不同（bridge node=4 leaf node=5）",
+    "PASS 递归：两个同名 R 源帧保留为两个不同服务节点并有同名边（same-name recursion edge weight=4.0）",
+    "PASS 甲卷总量等于源总成本 20（含递归 4 与全隐样本 6）（alpha gprof total=20）"
+  ]
+}

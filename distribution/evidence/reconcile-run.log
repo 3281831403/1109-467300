@@ -1,0 +1,49 @@
+== gprof2dot JSON distribution reconcile ==
+root: /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59389/workspace/distribution
+time (UTC): 2026-12-02T19:52:18Z
+source volume: distribution/source/sampling-volume.json
+source total cost: 20; events: 5; functions: 9
+
+-- order SIGN-59389-ALPHA (team=alpha) --
+order: distribution/orders/order-alpha.json
+volume: distribution/volumes/alpha.json
+[PASS] 外发卷符合 schema.json 结构
+[PASS] 按签单重跑生成的卷与已交付卷一致
+[PASS] 外发卷不含被隐去的原始函数键 — 5 hidden keys withheld
+[PASS] 卷内所有服务名均由签单授权 — 7 published nodes
+[PASS] 每条样本成本只记一次且总量等于源总成本 — volume total=20 source total=20
+[PASS] 普通 gprof2dot -f json 可重读且账目一致
+[PASS] 占位身份与节点一一对应（不同签单身份分节点） — 3 distinct placeholder identities -> 3 placeholder nodes
+[PASS] 同名递归符号保留为不同栈帧（不按名并帧） — symbol 'R' source records [1, 5, 6] -> output frames [1, 2, 3]
+[PASS] gprof2dot 导出全量 DOT 证据 (alpha.full.dot) — returncode=0, 7 nodes / 5 edges
+[PASS] gprof2dot 默认参数普通打开成功 (alpha.default.dot) — default thresholds
+
+-- order SIGN-59389-BETA (team=beta) --
+order: distribution/orders/order-beta.json
+volume: distribution/volumes/beta.json
+[PASS] 外发卷符合 schema.json 结构
+[PASS] 按签单重跑生成的卷与已交付卷一致
+[PASS] 外发卷不含被隐去的原始函数键 — 6 hidden keys withheld
+[PASS] 卷内所有服务名均由签单授权 — 5 published nodes
+[PASS] 每条样本成本只记一次且总量等于源总成本 — volume total=20 source total=20
+[PASS] 普通 gprof2dot -f json 可重读且账目一致
+[PASS] 占位身份与节点一一对应（不同签单身份分节点） — 2 distinct placeholder identities -> 2 placeholder nodes
+[PASS] 同名递归符号保留为不同栈帧（不按名并帧） — symbol 'R' source records [1, 5, 6] -> output frames [0, 1, 2]
+[PASS] gprof2dot 导出全量 DOT 证据 (beta.full.dot) — returncode=0, 5 nodes / 5 edges
+[PASS] gprof2dot 默认参数普通打开成功 (beta.default.dot) — default thresholds
+[PASS] 源卷 gprof2dot 导出基线 DOT (source.full.dot) — source baseline
+[PASS] 锚点: 成本 3 的样本 F 直连 R，直连边权重恰为 3 — F→R weight=3.0
+[PASS] 锚点: 成本 3+5 两份样本计入 R 自耗时 = 8 — R core self=8.0
+[PASS] 锚点: 成本 5 的两不可见帧归并为桥接占位，F→占位 与 占位→R 各 5 — F→P=5.0, P→R=5.0
+[PASS] 锚点: 成本 2 的不可见叶归并为叶占位，其自耗时=2，F 自耗时=0 — leaf P self=2.0, F self=0.0
+[PASS] 锚点: 桥接占位与叶占位身份不同、节点不同 — bridge node=4 leaf node=5
+[PASS] 锚点: 递归：两个同名 R 源帧保留为两个不同服务节点并有同名边 — same-name recursion edge weight=4.0
+[PASS] 锚点: 甲卷总量等于源总成本 20（含递归 4 与全隐样本 6） — alpha gprof total=20
+[PASS] 两份外发卷与源卷归一化总量一致（全隐样本经全隐节点核入） — source=20; volumes={'alpha': '20', 'beta': '20'}
+
+archivist reconciliation written:
+  distribution/archive/original-reconciliation.json
+  distribution/archive/original-reconciliation.md
+
+report: distribution/evidence/verification-report.txt
+RESULT: ALL CHECKS PASSED

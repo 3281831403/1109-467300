@@ -1,0 +1,28 @@
+{
+  "order_format": "gprof2dot-json-distribution-order/1",
+  "order_id": "SIGN-59389-BETA",
+  "team": "beta",
+  "team_title": "乙团队签单：仅批准可见处理器 R；入口键 F 及其余帧全部隐去",
+  "issued_by": "本机档案员",
+  "source_volume": "../source/sampling-volume.json",
+  "authorization": {
+    "scope": "同一采样卷中所有名为 R 的帧记录（含递归两个不同栈深的同名 R）",
+    "approved_original_names": ["R"],
+    "redaction_policy": "R 保留为 beta.service.handler；F 等不可见段按签单身份归并占位；整栈全隐样本入全隐节点",
+    "total_normalization": "外发卷 SAMPLES 总量必须等于源卷总成本 20，不得按可见部分归一化"
+  },
+  "service_names": {
+    "R": "beta.service.handler"
+  },
+  "placeholder_names": {
+    "tail:beta.service.handler": "beta.placeholder.entry-side-opaque"
+  },
+  "fully_hidden_service": "beta.placeholder.fully-hidden",
+  "legend": {
+    "view": "乙团队看不到入口 F：凡 F 参与的调用，F 所在的外侧连续隐段归并为 entry-side-opaque 占位",
+    "r_self": "成本 3 与成本 5 两份样本的链首都是 R，R 自耗时仍为 8",
+    "no_direct_f_r": "乙卷不出现 F 键，也不存在伪造的 F->R 直连边；R 的入边来自占位节点",
+    "recursion": "递归样本中两个同名 R 是两条不同源帧记录，外发为两个同标签 beta.service.handler 节点及一条同名边",
+    "fully_hidden": "成本 2 样本对乙签单而言 F 与不可见叶均未批准，与成本 6 的全隐样本一并计入 beta.placeholder.fully-hidden（自耗时 8）"
+  }
+}

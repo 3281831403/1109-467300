@@ -1,0 +1,72 @@
+{
+  "version": 0,
+  "costs": [
+    {
+      "description": "采样栈成本，单位为样本计数；每条事件成本只记一次",
+      "unit": "samples"
+    }
+  ],
+  "functions": [
+    {
+      "name": "beta.service.handler"
+    },
+    {
+      "name": "beta.service.handler"
+    },
+    {
+      "name": "beta.service.handler"
+    },
+    {
+      "name": "beta.placeholder.entry-side-opaque"
+    },
+    {
+      "name": "beta.placeholder.fully-hidden"
+    }
+  ],
+  "events": [
+    {
+      "callchain": [
+        0,
+        3
+      ],
+      "cost": [
+        3
+      ]
+    },
+    {
+      "callchain": [
+        0,
+        3
+      ],
+      "cost": [
+        5
+      ]
+    },
+    {
+      "callchain": [
+        4
+      ],
+      "cost": [
+        2
+      ]
+    },
+    {
+      "callchain": [
+        2,
+        1,
+        3
+      ],
+      "cost": [
+        4
+      ]
+    },
+    {
+      "callchain": [
+        4
+      ],
+      "cost": [
+        6
+      ]
+    }
+  ]
+}

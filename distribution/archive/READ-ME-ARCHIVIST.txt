@@ -1,0 +1,17 @@
+本目录（distribution/archive/）为【本机档案员专用】，严禁随任何团队签单外发。
+
+Contents / 内容：
+- original-reconciliation.json / .md
+    原样本核对总账：每条原始样本（含全部被隐去函数键与真实栈深）、
+    每张签单的改写链、节点自耗时、边权重、占位身份、全部核对项结果。
+- ledger-alpha.json / ledger-beta.json
+    分发口单次转换的逐事件账本（原始函数名 ↔ 外发服务名映射）。
+
+外发物只有：
+- ../volumes/alpha.json   （甲团队签单 SIGN-59389-ALPHA）
+- ../volumes/beta.json    （乙团队签单 SIGN-59389-BETA）
+- ../legend/              （直调与占位图例，不含原始隐函数键）
+- ../evidence/*.dot/.txt  （用普通 gprof2dot 重开的证据；DOT 仅含外发名）
+
+源母本 ../source/sampling-volume.json 同样只留在本机。
+任何外发包不得包含本目录或 source/ 目录。

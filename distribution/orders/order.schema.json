@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signed distribution order (签单) for gprof2dot JSON stack volumes",
+  "type": "object",
+  "required": ["order_format", "order_id", "team", "service_names"],
+  "properties": {
+    "order_format": {
+      "type": "string",
+      "const": "gprof2dot-json-distribution-order/1"
+    },
+    "order_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique signed-order identifier."
+    },
+    "team": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Team slug; the outgoing volume is volumes/<team>.json by convention."
+    },
+    "team_title": {
+      "type": "string"
+    },
+    "issued_by": {
+      "type": "string"
+    },
+    "source_volume": {
+      "type": "string"
+    },
+    "authorization": {
+      "type": "object"
+    },
+    "service_names": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Maps every approved original function name (the hidden function key) to the publishable service name emitted in the outgoing volume.",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "placeholder_names": {
+      "type": "object",
+      "description": "Maps canonical segment signatures to approved placeholder service names. Signatures: 'bridge:<callee-service>-><caller-service>', 'leaf:<caller-service>', 'tail:<callee-service>', or 'all-hidden'.",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "fully_hidden_service": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Approved fully-hidden node that absorbs samples whose every frame is unapproved, keeping the normalized total equal to the source total."
+    },
+    "volume": {
+      "type": "string",
+      "description": "Optional override for the output volume path relative to the reconcile root."
+    },
+    "legend": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": true
+}
