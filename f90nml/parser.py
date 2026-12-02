@@ -16,14 +16,29 @@ import itertools
 from f90nml.findex import FIndex
 from f90nml.fpy import pyfloat, pycomplex, pybool, pystr
 from f90nml.namelist import Namelist
+from f90nml.regional import (
+    STANDARD_DIALECT,
+    WEST_DIALECT,
+    Dialect,
+    RegionalNamelistError,
+    normalize_source,
+    resolve_dialect,
+)
 from f90nml.scanner import scan
 
 
 class Parser(object):
     """Fortran namelist parser."""
 
-    def __init__(self):
-        """Create the parser object."""
+    def __init__(self, dialect=None, decimal_comma=None, **dialect_options):
+        """Create the parser object.
+
+        The ``dialect`` argument explicitly selects the lexical notation of
+        the input tables, e.g. ``dialect='west'`` for the West District
+        decimal-comma/semicolon convention (or ``decimal_comma=True``).
+        The default ``'standard'`` dialect is the traditional dot/comma
+        Fortran notation.
+        """
         # Token management
         self.tokens = None
         self.token = None
@@ -39,6 +54,14 @@ class Parser(object):
         self._sparse_arrays = False
         self._row_major = False
         self._strict_logical = True
+
+        # Regional notation configuration (explicitly selected per table)
+        self._dialect = resolve_dialect(
+            dialect=dialect, decimal_comma=decimal_comma,
+            **dialect_options)
+
+        # Name of the variable currently being parsed, for diagnostics
+        self._current_field = None
 
     @property
     def comment_tokens(self):
@@ -246,7 +269,121 @@ class Parser(object):
             else:
                 self._strict_logical = value
 
-    def read(self, nml_fname, nml_patch_in=None, patch_fname=None):
+    @property
+    def dialect(self):
+        """Lexical dialect used to read the namelist.
+
+        :type: ``f90nml.regional.Dialect``
+
+        The default ``standard`` dialect uses the traditional dot decimal
+        mark and comma item separators.  The ``west`` dialect (also selected
+        via ``decimal_comma = True``) uses a comma decimal mark and
+        semicolon separators, as used by the West District test benches.
+
+        The dialect is chosen explicitly from the table's handoff marker;
+        it is never inferred from the numeric values.
+
+        >>> parser = f90nml.Parser()
+        >>> parser.dialect = 'west'
+        >>> nml = parser.reads('&c gain=1,25 /')
+        >>> nml['c']['gain']
+        1.25
+        """
+        return self._dialect
+
+    @dialect.setter
+    def dialect(self, value):
+        """Set the dialect from a ``Dialect``, name or boolean."""
+        self._dialect = resolve_dialect(value)
+
+    @property
+    def decimal_comma(self):
+        """Use the West District notation (comma decimal, semicolon entries).
+
+        :type: ``bool``
+        :default: ``False``
+
+        When enabled, ``1,25`` is parsed as the single floating-point value
+        ``1.25`` and ``;`` separates entries and array items.  When
+        disabled (the default), the traditional dot/comma Fortran notation
+        is used unchanged.
+        """
+        return self._dialect.decimal_comma \
+            and self._dialect.separator == ';'
+
+    @decimal_comma.setter
+    def decimal_comma(self, value):
+        """Validate and set the decimal-comma regional switch."""
+        if not isinstance(value, bool):
+            raise TypeError('decimal_comma attribute must be a logical type.')
+        self._dialect = (
+            resolve_dialect('west') if value else STANDARD_DIALECT)
+
+    @property
+    def regional(self):
+        """Alias for :attr:`dialect`, accepting a regional marker/name."""
+        return self._dialect
+
+    @regional.setter
+    def regional(self, value):
+        """Set the regional dialect from a marker, name or boolean."""
+        self._dialect = resolve_dialect(value)
+
+    @property
+    def locale(self):
+        """Alias for :attr:`dialect` using a locale-style marker."""
+        return self._dialect
+
+    @locale.setter
+    def locale(self, value):
+        """Set the dialect from a locale/marker name (e.g. ``'de'``)."""
+        self._dialect = resolve_dialect(value)
+
+    @property
+    def decimal_point(self):
+        """Decimal mark character of the active dialect (``'.'`` or ``','``)."""
+        return self._dialect.decimal_point
+
+    @decimal_point.setter
+    def decimal_point(self, value):
+        """Set the decimal mark, keeping the current separator."""
+        self._dialect = Dialect(
+            self._dialect.name + '-custom', value, self._dialect.separator)
+
+    @property
+    def separator(self):
+        """Entry/value separator character of the active dialect."""
+        return self._dialect.separator
+
+    @separator.setter
+    def separator(self, value):
+        """Set the entry separator, keeping the current decimal mark."""
+        self._dialect = Dialect(
+            self._dialect.name + '-custom', self._dialect.decimal_point,
+            value)
+
+    def _active_dialect(self, dialect=None, decimal_comma=None,
+                        **dialect_options):
+        """Return the dialect for a read/reads call.
+
+        Per-call dialect arguments override the parser's configured
+        dialect without mutating it.
+        """
+        if (dialect is None and decimal_comma is None
+                and not dialect_options):
+            return self._dialect
+        return resolve_dialect(
+            dialect=dialect, decimal_comma=decimal_comma,
+            **dialect_options)
+
+    def _normalize_input(self, nml_text, dialect):
+        """Rewrite regional input text to traditional dot/comma notation."""
+        if dialect is None or dialect.is_standard:
+            return nml_text
+        return normalize_source(nml_text, dialect)
+
+    def read(self, nml_fname, nml_patch_in=None, patch_fname=None,
+             dialect=None, decimal_comma=None, **dialect_options):
         """Parse a Fortran namelist file and store the contents.
 
         >>> parser = f90nml.Parser()
@@ -277,10 +414,23 @@ class Parser(object):
         else:
             nml_patch = Namelist()
 
+        active_dialect = self._active_dialect(
+            dialect=dialect, decimal_comma=decimal_comma,
+            **dialect_options)
+
         try:
             nml_file = open(nml_fname, 'r') if nml_is_path else nml_fname
             try:
-                return self._readstream(nml_file, nml_patch)
+                if active_dialect.is_standard:
+                    nml_stream = nml_file
+                else:
+                    # Rewrite the regional table into the traditional
+                    # dot/comma notation before the standard scan.
+                    nml_text = self._normalize_input(
+                        nml_file.read(), active_dialect)
+                    nml_stream = iter(nml_text.splitlines(True))
+
+                return self._readstream(nml_stream, nml_patch)
             except StopIteration:
                 raise ValueError('End-of-file reached before end of namelist.')
 
@@ -292,16 +442,43 @@ class Parser(object):
             if self.pfile and patch_is_path:
                 self.pfile.close()
 
-    def reads(self, nml_string):
+    def reads(self, nml_string, dialect=None, decimal_comma=None,
+              **dialect_options):
         """Parse a namelist string and return an equivalent Namelist object.
 
         >>> parser = f90nml.Parser()
         >>> data_nml = parser.reads('&data_nml x=1 y=2 /')
+
+        Regional notation can be selected per call or on the parser:
+
+        >>> parser = f90nml.Parser(decimal_comma=True)
+        >>> data_nml = parser.reads('&data_nml gain=1,25 /')
         """
+        active_dialect = self._active_dialect(
+            dialect=dialect, decimal_comma=decimal_comma,
+            **dialect_options)
+        nml_string = self._normalize_input(nml_string, active_dialect)
+
         try:
             return self._readstream(iter(nml_string.splitlines(True)))
         except StopIteration:
             raise ValueError('End-of-file reached before end of namelist.')
+
+    def read_west(self, nml_fname, **kwargs):
+        """Read a West District namelist file (comma decimal, semicolon entries).
+
+        This is a convenience wrapper around :meth:`read` with
+        ``dialect='west'``; the parser's configured dialect is unchanged.
+        """
+        return self.read(nml_fname, dialect=WEST_DIALECT, **kwargs)
+
+    def reads_west(self, nml_string, **kwargs):
+        """Read a West District namelist string (comma decimal, semicolon entries).
+
+        This is a convenience wrapper around :meth:`reads` with
+        ``dialect='west'``; the parser's configured dialect is unchanged.
+        """
+        return self.reads(nml_string, dialect=WEST_DIALECT, **kwargs)
 
     def _readstream(self, nml_file, nml_patch_in=None):
         """Parse an input stream containing a Fortran namelist."""
@@ -455,6 +632,7 @@ class Parser(object):
             patch_nml = Namelist()
 
         v_name = self.prior_token
+        self._current_field = v_name
         v_values = []
 
         # Patch state
@@ -881,6 +1059,15 @@ class Parser(object):
         idx_triplet = (i_start, i_end, i_stride)
         return idx_triplet
 
+    def _complex_parse_error(self, detail):
+        """Build a field-context error for a malformed complex value."""
+        field = self._current_field
+        message = ('Complex value for field \'{0}\' is invalid: {1}'
+                   ''.format(field, detail))
+        if self._dialect is not None and not self._dialect.is_standard:
+            return RegionalNamelistError(message, field=field)
+        return ValueError('f90nml: error: ' + message)
+
     def _parse_value(self, write_token=True, override=None):
         """Convert string repr of Fortran type to equivalent Python type."""
         v_str = self.prior_token
@@ -890,13 +1077,19 @@ class Parser(object):
             v_re = self.token
 
             self._update_tokens(write_token)
-            assert self.token == ','
+            if self.token != ',':
+                raise self._complex_parse_error(
+                    'missing the required separator between the real and '
+                    'imaginary halves')
 
             self._update_tokens(write_token)
             v_im = self.token
 
             self._update_tokens(write_token)
-            assert self.token == ')'
+            if self.token != ')':
+                raise self._complex_parse_error(
+                    'missing the closing parenthesis or the required '
+                    'imaginary half')
 
             self._update_tokens(write_token, override)
             v_str = '({0}, {1})'.format(v_re, v_im)

@@ -54,6 +54,17 @@ def parse():
     parser.add_argument('--format', '-f', action='store',
                         help="specify the output format (json, yaml, or nml)")
 
+    parser.add_argument('--dialect', action='store', default=None,
+                        help="input namelist notation dialect: 'standard' "
+                             "(dot decimal, comma separators) or 'west' "
+                             "(comma decimal, semicolon separators); "
+                             "defaults to 'standard'")
+    parser.add_argument('--decimal-comma', action='store_true',
+                        help="read the West District notation: comma is the "
+                             "decimal mark (1,25 -> 1.25) and ';' separates "
+                             "entries; namelist output is always the "
+                             "traditional dot/comma version")
+
     parser.add_argument('input', nargs='?')
     parser.add_argument('output', nargs='?')
 
@@ -126,7 +137,9 @@ def parse():
                 with open(input_fname) as input_file:
                     input_data = yaml.safe_load(input_file)
         else:
-            input_data = f90nml.read(input_fname)
+            input_data = f90nml.read(
+                input_fname, dialect=args.dialect,
+                decimal_comma=args.decimal_comma)
     else:
         input_data = {}
 

@@ -1,0 +1,6 @@
+! West District handoff table (handoff marker: west-district)
+! Regional notation: comma is the decimal mark and ';' separates entries.
+&west_bench
+gain=1,25; response=(1,5;-2,5); hold=1,5;;3,75; tag='C,7; O''BRIEN'
+channels=3;4 ! line-end annotation 8,5 is a comment and not a value
+/

@@ -26,3 +26,27 @@ Classes
 
 .. autoclass:: f90nml.namelist.Namelist(default_start_index=None, [items])
    :members:
+
+
+Regional (decimal-comma) notation
+----------------------------------
+
+Some tables use a regional notation in which the decimal mark is a comma
+(``1,25`` denotes ``1.25``) and entries are separated by semicolons
+(``a=3;4`` denotes the two integers ``[3, 4]``).  The dialect is selected
+explicitly from the table's handoff marker; it is never inferred from the
+values.
+
+.. autofunction:: f90nml.reads_west
+
+.. autofunction:: f90nml.read_west
+
+.. autofunction:: f90nml.west_to_dot
+
+.. autofunction:: f90nml.regional.normalize_source
+
+.. autoclass:: f90nml.regional.Dialect
+   :members:
+
+.. autoexception:: f90nml.regional.RegionalNamelistError
+   :members:

@@ -127,6 +127,72 @@ A command line tool is provided to manipulate namelist files within the shell:
 See the documentation for details.
 
 
+Regional decimal-comma notation
+-------------------------------
+
+Some regional test-bench tables (for example the West District convention)
+write the decimal mark as a comma and separate entries with semicolons:
+
+.. code-block:: fortran
+
+   &control
+      gain = 1,25
+      response = (1,5;-2,5)
+      hold = 1,5;;3,75
+      tag = 'C,7; O''BRIEN'
+      channels = 3;4 ! 8,5
+   /
+
+The dialect is selected explicitly from the handoff marker attached to each
+table; ``f90nml`` never guesses the notation from the values.  Enable it
+with ``dialect='west'`` (or ``decimal_comma=True``):
+
+.. code:: python
+
+   >>> import f90nml
+   >>> nml = f90nml.reads(west_text, dialect='west')
+   >>> nml['control']['gain']
+   1.25
+   >>> nml['control']['response']
+   (1.5-2.5j)
+   >>> nml['control']['hold']
+   [1.5, None, 3.75]
+   >>> nml['control']['tag']
+   "C,7; O'BRIEN"
+   >>> nml['control']['channels']
+   [3, 4]
+
+The same read is available through ``f90nml.read_west`` /
+``f90nml.reads_west``, ``f90nml.reads_regional`` or a configured
+``f90nml.Parser`` (``Parser(decimal_comma=True)``,
+``Parser(dialect='west')``, or ``parser.decimal_comma = True``).  Quoted
+strings and comments are protected, so commas and semicolons inside a
+character literal (and the ``8,5`` in a trailing comment) remain literal
+and are not registered as values.
+
+Writing the parsed ``Namelist`` with ``nml.write('control_dot.nml')`` -- or
+``f90nml.west_to_dot(west_text)`` for a direct lexical rewrite -- produces
+the ordinary dot/comma version.  The native ``f90nml.read`` entry point
+(and a standard Fortran reader) reopens that dot version with the same
+characters, complex values, empty items and array positions.  The
+traditional dot/comma format remains the default and is still accepted by
+every entry point.
+
+Malformed regional entries -- a decimal comma with no digits after it, or
+a complex value missing its required half -- raise
+``f90nml.RegionalNamelistError`` carrying the original table field and
+line/column position, instead of forcing the two fragments into a
+storable integer.
+
+The command line exposes the same switch; namelist output is always the
+traditional dot/comma form:
+
+.. code:: sh
+
+   $ f90nml --decimal-comma west_control.nml control_dot.nml
+   $ f90nml --dialect west west_control.nml control_dot.nml
+
+
 Installation
 ============
 

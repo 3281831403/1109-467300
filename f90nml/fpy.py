@@ -13,6 +13,11 @@ def pyfloat(v_str):
     """Convert string repr of Fortran floating point to Python double."""
     # NOTE: There is no loss of information from SP to DP floats
 
+    # Strip surrounding whitespace so that the exponent-sign rewrite below
+    # does not mistake a leading sign (e.g. the imaginary half in
+    # ``(1.5, -2.5)``) for an exponent marker preceded by a space.
+    v_str = v_str.strip()
+
     return float(re.sub('(?<=[^eEdD])(?=[+-])', 'e',
                         v_str.lower().replace('d', 'e')))
 
@@ -24,6 +29,8 @@ def pycomplex(v_str):
     if v_str[0] == '(' and v_str[-1] == ')' and len(v_str.split(',')) == 2:
         v_re, v_im = v_str[1:-1].split(',', 1)
 
+        # The parser rebuilds complex literals as ``(re, im)`` with a
+        # separator space; strip the halves before numeric conversion.
         # NOTE: Failed float(str) will raise ValueError
         return complex(pyfloat(v_re), pyfloat(v_im))
     else:
