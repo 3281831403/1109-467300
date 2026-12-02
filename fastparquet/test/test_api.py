@@ -1142,7 +1142,11 @@ def test_custom_row_filter(tempdir):
     pf2 = pf[2:]
     sel = np.array([False, False, True, True, True, True, True])
     df = pf2.to_pandas(row_filter=sel)
-    assert df.loc[0, 'value'] == 0.8
+    # The virtual RangeIndex keeps the original row labels rather than
+    # renumbering the filtered rows from zero; the first surviving value
+    # (0.8) was row 7 of the original frame.
+    assert df.index.tolist() == [7, 8, 9, 10, 11]
+    assert df.loc[7, 'value'] == 0.8
     # Checking exception raised in cased of mismatch between length of boolean
     # array, and total number of rows.
     with pytest.raises(ValueError, match='^Provided boolean array'):
@@ -1162,6 +1166,60 @@ def test_select(tempdir):
     assert pf[-1].to_pandas().val.tolist() == [76]
     assert pf[:].to_pandas().val.tolist() == val
     assert pf[::2].to_pandas().val.tolist() == val[::2]
+
+
+def test_range_index_labels_preserved(tempdir):
+    # Ledger-style virtual RangeIndex: starts at 100, decreases by 3, two
+    # rows per row group -> labels 100, 97 | 94, 91 | 88, 85.
+    fn = os.path.join(tempdir, 'ledger.parq')
+    df = pd.DataFrame(
+        {'v': list(range(6))},
+        index=pd.RangeIndex(start=100, stop=82, step=-3, name='book'))
+    write(fn, df, row_group_offsets=2)
+    pf = ParquetFile(fn)
+
+    # Whole read keeps the original labels and name.
+    full = pf.to_pandas()
+    assert full.index.tolist() == [100, 97, 94, 91, 88, 85]
+    assert full.index.name == 'book'
+    assert isinstance(full.index, pd.RangeIndex)
+
+    # Pick group 3 then group 1: labels follow the original rows, not 0..n.
+    view = pf[[2, 0]]
+    out = view.to_pandas()
+    assert out.index.tolist() == [88, 85, 100, 97]
+    assert out.index.name == 'book'
+
+    # Tuple and integer-array selections behave like the list selection.
+    assert pf[(2, 0)].to_pandas().index.tolist() == [88, 85, 100, 97]
+    assert pf[np.array([2, 0])].to_pandas().index.tolist() == [88, 85, 100, 97]
+
+    # Real row filtering on that view: keep the last row of group 3 (85) and
+    # the first row of group 1 (100).
+    sel = np.array([False, True, True, False])
+    filtered = view.to_pandas(row_filter=sel)
+    assert filtered.index.tolist() == [85, 100]
+    assert filtered.index.name == 'book'
+
+    # Slicing the read view again must not renumber from its visible rows.
+    nested = view[1:].to_pandas()
+    assert nested.index.tolist() == [100, 97]
+    assert nested.index.name == 'book'
+    assert isinstance(nested.index, pd.RangeIndex)
+
+    # index=False explicitly asks for plain sequential numbering.
+    sequential = view.to_pandas(index=False)
+    assert sequential.index.tolist() == [0, 1, 2, 3]
+    assert sequential.index.name is None
+
+    # A report carrying a real, stored index column is unaffected.
+    real_fn = os.path.join(tempdir, 'real.parq')
+    real = pd.DataFrame({'v': [1, 2, 3, 4]},
+                        index=pd.Index([10, 20, 30, 40], name='z'))
+    write(real_fn, real, row_group_offsets=2)
+    real_out = ParquetFile(real_fn)[[1, 0]].to_pandas()
+    assert real_out.index.tolist() == [30, 40, 10, 20]
+    assert real_out.index.name == 'z'
 
 
 def test_head(tempdir):

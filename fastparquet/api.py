@@ -316,21 +316,56 @@ class ParquetFile(object):
         return self[:i+1].to_pandas(**kwargs).head(nrows)
 
     def __getitem__(self, item):
-        """Select among the row-groups using integer/slicing"""
+        """Select among the row-groups using integer/slicing
+
+        A list, tuple or integer array of row-group positions is also
+        accepted, allowing row-groups to be picked in any order.
+        """
         import copy
-        new_rgs = self.row_groups[item]
-        if not isinstance(new_rgs, list):
-            new_rgs = [new_rgs]
+        parent_offsets = self._row_group_offsets()
+        if isinstance(item, np.ndarray) and item.dtype == bool:
+            if len(item) != len(self.row_groups):
+                raise IndexError(
+                    "boolean index did not match indexed ParquetFile; "
+                    f"dimension is {len(self.row_groups)} but corresponding "
+                    f"boolean dimension has {len(item)} elements")
+            positions = np.flatnonzero(item).tolist()
+        elif isinstance(item, (list, tuple, np.ndarray)):
+            positions = [int(i) for i in item]
+        elif isinstance(item, slice):
+            positions = list(range(len(self.row_groups)))[item]
+        else:
+            positions = [int(item)]
+        new_rgs = [self.row_groups[i] for i in positions]
+        new_offsets = [parent_offsets[i] for i in positions]
         new_pf = object.__new__(ParquetFile)
         fmd = copy.copy(self.fmd)
         fmd.row_groups = new_rgs
         new_pf.__setstate__(
             {"fn": self.fn, "open": self.open, "fmd": fmd,
              "pandas_nulls": self.pandas_nulls, "_base_dtype": self._base_dtype,
-             "tz": self.tz, "_columns_dtype": self._columns_dtype}
+             "tz": self.tz, "_columns_dtype": self._columns_dtype,
+             "_rg_offsets": new_offsets}
         )
         new_pf._set_attrs()
         return new_pf
+
+    def _row_group_offsets(self):
+        """Global starting row offset of each row group in the original file.
+
+        Row-group views created with ``__getitem__`` carry the offsets of
+        their parent, so the original position of a row group survives
+        repeated slicing and reordering.
+        """
+        stored = getattr(self, "_rg_offsets", None)
+        if stored is not None:
+            return stored
+        offsets = []
+        total = 0
+        for rg in self.row_groups:
+            offsets.append(total)
+            total += rg.num_rows
+        return offsets
 
     def __len__(self):
         """Return number of row groups."""
@@ -401,6 +436,17 @@ class ParquetFile(object):
             row_filter=row_filter, arrow_string_columns=arrow_string_columns,
         )
         if ret:
+            range_meta = self._range_index_meta(index)
+            if range_meta is not None:
+                offset_of = {id(g): off for g, off in
+                             zip(self.row_groups, self._row_group_offsets())}
+                offset = offset_of[id(rg)]
+                if isinstance(row_filter, np.ndarray):
+                    positions = [np.flatnonzero(row_filter) + offset]
+                else:
+                    positions = [np.arange(offset, offset + len(df),
+                                           dtype=np.int64)]
+                df.index = self._virtual_range_index(range_meta, positions)
             return df
 
     def iter_row_groups(self, filters=None, **kwargs):
@@ -657,6 +703,63 @@ scheme is 'simple'.")
             index = [index]
         return index
 
+    def _range_index_meta(self, index):
+        """Return the pandas RangeIndex descriptor, if one is in effect.
+
+        A virtual range index is only used when the caller did not request an
+        explicit index column (``index`` is empty or None) and the pandas
+        metadata describes a single ``kind == "range"`` index.  Such an index
+        is never stored as a parquet column.  ``index=False`` is an explicit
+        request for a plain sequential index and always returns None.
+        """
+        if index is False or index:
+            return None
+        index_columns = self.pandas_metadata.get('index_columns', [])
+        if len(index_columns) != 1:
+            return None
+        meta = index_columns[0]
+        if not isinstance(meta, dict) or meta.get('kind') != 'range':
+            return None
+        return meta
+
+    def _virtual_range_index(self, meta, global_positions):
+        """Rebuild the original RangeIndex labels for the rows being read.
+
+        ``global_positions`` is a list of int64 arrays, one per contributing
+        row group, holding the positions of the read rows within the original
+        data frame (row filtering included).  Labels are therefore taken from
+        the original ledger rather than renumbered from the first visible row,
+        and no unselected column or row group has to be read.
+
+        A ``RangeIndex`` is returned whenever the surviving rows occupy a
+        contiguous span (full reads, single row groups, contiguous slices), so
+        the index type is unchanged for ordinary reads.  Reordered selections
+        and row-wise filters produce non-contiguous labels and are returned as
+        a concrete integer index carrying the original labels and name.
+        """
+        if global_positions:
+            positions = np.concatenate([
+                np.asarray(p, dtype=np.int64) for p in global_positions])
+        else:
+            positions = np.empty(0, dtype=np.int64)
+        name = meta.get('name')
+        if name is not None and re.match(r'__index_level_\d+__', name):
+            name = None
+        start = meta['start']
+        step = meta['step']
+        n = len(positions)
+        if n and np.array_equal(
+                positions,
+                np.arange(positions[0], positions[0] + n, dtype=np.int64)):
+            index = pd.RangeIndex(start + positions[0] * step,
+                                  start + (positions[0] + n) * step, step)
+        elif n:
+            index = pd.Index(start + positions * step)
+        else:
+            index = pd.RangeIndex(start, start, step)
+        index.name = name
+        return index
+
     def _columns_from_filters(self, filters):
         return [
             c for c in
@@ -745,6 +848,9 @@ scheme is 'simple'.")
         """
         rgs = filter_row_groups(self, filters) if filters else self.row_groups
         index = self._get_index(index)
+        range_meta = self._range_index_meta(index)
+        offset_of = {id(rg): off
+                     for rg, off in zip(self.row_groups, self._row_group_offsets())}
         if columns is not None:
             columns = columns[:]
         else:
@@ -823,6 +929,7 @@ selection does not match number of rows in DataFrame.')
             infile = self.open(self.fn, 'rb')
         else:
             infile = None
+        global_positions = []
         for rg, sel in zip(rgs, selected):
             thislen = sel.sum() if sel is not None else rg.num_rows
             if thislen == rg.num_rows:
@@ -831,6 +938,14 @@ selection does not match number of rows in DataFrame.')
             elif thislen == 0:
                 # no valid rows
                 continue
+            if range_meta is not None:
+                offset = offset_of[id(rg)]
+                if sel is None:
+                    group_positions = np.arange(offset, offset + rg.num_rows,
+                                                dtype=np.int64)
+                else:
+                    group_positions = np.flatnonzero(sel) + offset
+                global_positions.append(group_positions)
             parts = {name: (v if name.endswith('-catdef')
                             else v[start:start + thislen])
                      for (name, v) in views.items()}
@@ -839,6 +954,8 @@ selection does not match number of rows in DataFrame.')
                                      row_filter=sel, infile=infile,
                                      arrow_string_columns=arrow_string_columns)
             start += thislen
+        if range_meta is not None:
+            df.index = self._virtual_range_index(range_meta, global_positions)
 
         # Finalize arrow string columns: concatenate per-page arrays and assign.
         if _HAVE_ARROW and _USE_ARROW_STRINGS:
@@ -1077,9 +1194,12 @@ selection does not match number of rows in DataFrame.')
     def __getstate__(self):
         if self.fmd.row_groups is None:
             self.fmd.row_groups = []
-        return {"fn": self.fn, "open": self.open, "fmd": self.fmd,
-                "pandas_nulls": self.pandas_nulls, "_base_dtype": self._base_dtype,
-                "tz": self.tz}
+        state = {"fn": self.fn, "open": self.open, "fmd": self.fmd,
+                 "pandas_nulls": self.pandas_nulls, "_base_dtype": self._base_dtype,
+                 "tz": self.tz}
+        if getattr(self, "_rg_offsets", None) is not None:
+            state["_rg_offsets"] = self._rg_offsets
+        return state
 
     def __setstate__(self, state):
         self.__dict__.update(state)
