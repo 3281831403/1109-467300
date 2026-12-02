@@ -1,0 +1,22 @@
+{
+  "plain_bench": {
+    "mode": "calibrate",
+    "gain": 3.25,
+    "enabled": true,
+    "count": 7,
+    "zero_based_vec": [
+      10,
+      20,
+      30
+    ],
+    "nested_cfg": {
+      "offset": -0.5,
+      "channels": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  }
+}

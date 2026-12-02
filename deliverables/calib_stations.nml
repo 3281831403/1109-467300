@@ -1,0 +1,10 @@
+&calib
+    station(0)%response = (1.0, 0.0)
+    station(2)%response = 1.0, 0.0
+    cube(-1, 0) = (1.0, 2.0)
+    cube(0, 1) = (3.0, 4.0)
+    cube(1, 2) = (5.0, 6.0)
+    cube(-1, 2) = (7.0, 8.0)
+    gain = 2.5
+    label = "bench-A"
+/

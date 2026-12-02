@@ -1,0 +1,147 @@
+{
+  "schema": "f90nml-param-archive",
+  "format_version": 1,
+  "source": {
+    "kind": "f90nml-file",
+    "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/calib_stations.nml"
+  },
+  "groups": {
+    "calib": {
+      "start_index": {
+        "station": [
+          0
+        ],
+        "cube": [
+          -1,
+          0
+        ]
+      },
+      "positional": [],
+      "sliced_attrs": {},
+      "entries": {
+        "station": {
+          "@arc": "array",
+          "rank": 1,
+          "start": [
+            0
+          ],
+          "extent": [
+            3
+          ],
+          "cells": [
+            {
+              "i": [
+                0
+              ],
+              "v": {
+                "@arc": "derived",
+                "fields": {
+                  "response": {
+                    "@arc": "complex",
+                    "re": 1.0,
+                    "im": 0.0
+                  }
+                }
+              }
+            },
+            {
+              "i": [
+                2
+              ],
+              "v": {
+                "@arc": "derived",
+                "fields": {
+                  "response": {
+                    "@arc": "array",
+                    "rank": 1,
+                    "start": [
+                      null
+                    ],
+                    "extent": [
+                      2
+                    ],
+                    "cells": [
+                      {
+                        "i": [
+                          0
+                        ],
+                        "v": 1.0
+                      },
+                      {
+                        "i": [
+                          1
+                        ],
+                        "v": 0.0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "cube": {
+          "@arc": "array",
+          "rank": 2,
+          "start": [
+            -1,
+            0
+          ],
+          "extent": [
+            3,
+            3
+          ],
+          "cells": [
+            {
+              "i": [
+                -1,
+                0
+              ],
+              "v": {
+                "@arc": "complex",
+                "re": 1.0,
+                "im": 2.0
+              }
+            },
+            {
+              "i": [
+                -1,
+                2
+              ],
+              "v": {
+                "@arc": "complex",
+                "re": 7.0,
+                "im": 8.0
+              }
+            },
+            {
+              "i": [
+                0,
+                1
+              ],
+              "v": {
+                "@arc": "complex",
+                "re": 3.0,
+                "im": 4.0
+              }
+            },
+            {
+              "i": [
+                1,
+                2
+              ],
+              "v": {
+                "@arc": "complex",
+                "re": 5.0,
+                "im": 6.0
+              }
+            }
+          ]
+        },
+        "gain": 2.5,
+        "label": "bench-A"
+      }
+    }
+  },
+  "pending": []
+}

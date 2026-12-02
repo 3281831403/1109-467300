@@ -1,0 +1,44 @@
+[
+  {
+    "id": "P001",
+    "path": [
+      "vector_nml",
+      "v_implicit_merge"
+    ],
+    "dotted_path": "vector_nml.v_implicit_merge",
+    "raw": [
+      1,
+      2
+    ],
+    "dialect": "marked",
+    "reason": "Pair-shaped numeric value [a, b] in the todict complex-pair dialect without a '_complex' marker for this variable and without concrete physical-index (_start_index) evidence; it cannot be proven to be either a complex scalar (re, im) or a real 2-cell array.",
+    "candidates": [
+      "complex_scalar",
+      "real_array"
+    ],
+    "scope_complex_markers": [
+      "v_complex"
+    ]
+  },
+  {
+    "id": "P002",
+    "path": [
+      "vector_nml",
+      "v_explicit_merge"
+    ],
+    "dotted_path": "vector_nml.v_explicit_merge",
+    "raw": [
+      1,
+      2
+    ],
+    "dialect": "marked",
+    "reason": "Pair-shaped numeric value [a, b] in the todict complex-pair dialect without a '_complex' marker for this variable and without concrete physical-index (_start_index) evidence; it cannot be proven to be either a complex scalar (re, im) or a real 2-cell array.",
+    "candidates": [
+      "complex_scalar",
+      "real_array"
+    ],
+    "scope_complex_markers": [
+      "v_complex"
+    ]
+  }
+]

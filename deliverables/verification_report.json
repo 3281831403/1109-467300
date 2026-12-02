@@ -1,0 +1,195 @@
+{
+  "task": "GSB1109-PERSONAL-59377",
+  "schema": "f90nml-param-archive",
+  "total": 37,
+  "passed": 37,
+  "failed": 0,
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "archive-file-is-plain-json",
+      "ok": true,
+      "detail": "calib_archive.json loads with stdlib json"
+    },
+    {
+      "name": "archive-doc-is-json-native",
+      "ok": true,
+      "detail": "all envelopes/values survive json dumps/loads"
+    },
+    {
+      "name": "station-array-start-index-is-zero",
+      "ok": true,
+      "detail": "start_index=[0] envelope start=[0]"
+    },
+    {
+      "name": "station-records-are-0-and-2-only",
+      "ok": true,
+      "detail": "physical station indices=[(0,), (2,)]"
+    },
+    {
+      "name": "station-0-response-is-complex-1-plus-0i",
+      "ok": true,
+      "detail": "(1+0j)"
+    },
+    {
+      "name": "station-2-response-is-real-array-1-0",
+      "ok": true,
+      "detail": "[1.0, 0.0]"
+    },
+    {
+      "name": "station-1-has-no-record",
+      "ok": true,
+      "detail": "'Unassigned physical cell calib.station(1,)'"
+    },
+    {
+      "name": "reconstructed-namelist-keeps-station-hole",
+      "ok": true,
+      "detail": "tree=[{'response': (1+0j)}, None, {'response': [1.0, 0.0]}]"
+    },
+    {
+      "name": "archive-decode-encode-groups-lossless",
+      "ok": true,
+      "detail": "archive -> Namelist -> archive group nodes identical"
+    },
+    {
+      "name": "cube-declares-each-real-axis-start",
+      "ok": true,
+      "detail": "start=[-1, 0] extent=[3, 3]"
+    },
+    {
+      "name": "cube-assigned-physical-cells-and-complex-parts",
+      "ok": true,
+      "detail": "recovered={(-1, 0): (1.0, 2.0), (-1, 2): (7.0, 8.0), (0, 1): (3.0, 4.0), (1, 2): (5.0, 6.0)}"
+    },
+    {
+      "name": "cube-unassigned-grid-cells-match",
+      "ok": true,
+      "detail": "unassigned=[(-1, 1), (0, 0), (0, 2), (1, 0), (1, 1)]"
+    },
+    {
+      "name": "exported-nml-uses-explicit-physical-indices",
+      "ok": true,
+      "detail": "explicit station/cube index lines present"
+    },
+    {
+      "name": "explicit-nml-roundtrip-cube-cells-complex-holes",
+      "ok": true,
+      "detail": "rt start=[-1, 0] parts={(-1, 0): (1.0, 2.0), (-1, 2): (7.0, 8.0), (0, 1): (3.0, 4.0), (1, 2): (5.0, 6.0)}"
+    },
+    {
+      "name": "explicit-nml-roundtrip-station-three-cases",
+      "ok": true,
+      "detail": "indices=[(0,), (2,)]"
+    },
+    {
+      "name": "f90nml-writer-roundtrip-cube-and-stations",
+      "ok": true,
+      "detail": "f90nml writer preserves cells/holes/starts"
+    },
+    {
+      "name": "legacy-plain-dialect-detected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "legacy-plain-all-items-recovered-zero-based",
+      "ok": true,
+      "detail": "vec=[((0,), 10), ((1,), 20), ((2,), 30)] cfg=Namelist({'offset': -0.5, 'channels': [1, 2, 3, 4]})"
+    },
+    {
+      "name": "legacy-marked-dialect-detected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "legacy-marked-no-pending",
+      "ok": true,
+      "detail": "pending=[]"
+    },
+    {
+      "name": "legacy-marked-station-migrates-to-same-canonical-node",
+      "ok": true,
+      "detail": "marker+physical indices prove station0 complex / station2 real array"
+    },
+    {
+      "name": "legacy-marked-cube-migrates-cells-parts-holes-starts",
+      "ok": true,
+      "detail": "parts={(-1, 0): (1.0, 2.0), (-1, 2): (7.0, 8.0), (0, 1): (3.0, 4.0), (1, 2): (5.0, 6.0)}"
+    },
+    {
+      "name": "legacy-marked-scalar-complex-and-indexed-reals",
+      "ok": true,
+      "detail": "phase=(0.5+1.5j) rows=[((3,), 10), ((4,), 20)]"
+    },
+    {
+      "name": "migrated-marked-archive-reexports-to-native-nml",
+      "ok": true,
+      "detail": "legacy -> new archive -> nml -> f90nml verified"
+    },
+    {
+      "name": "quarantine-one-pending-record",
+      "ok": true,
+      "detail": "pending=[OrderedDict({'id': 'P001', 'path': ['bench_q', 'mystery'], 'dotted_path': 'bench_q.mystery', 'raw': [1, 0], 'dialect': 'marked', 'reason': \"Pair-shaped numeric value [a, b] in the todict complex-pair dialect without a '_complex' marker for this variable and without concrete physical-index (_start_index) evidence; it cannot be proven to be either a complex scalar (re, im) or a real 2-cell array.\", 'candidates': ['complex_scalar', 'real_array'], 'scope_complex_markers': ['ok_complex']})]"
+    },
+    {
+      "name": "quarantine-record-identifies-entry-and-reason",
+      "ok": true,
+      "detail": "{\"id\": \"P001\", \"path\": [\"bench_q\", \"mystery\"], \"dotted_path\": \"bench_q.mystery\", \"raw\": [1, 0], \"dialect\": \"marked\", \"reason\": \"Pair-shaped numeric value [a, b] in the todict complex-pair dialect without a '_complex' marker for this variable and without concrete physical-index (_start_index) evidence; it cannot be proven to be either a complex scalar (re, im) or a real 2-cell array.\", \"candidates\": [\"complex_scalar\", \"real_array\"], \"scope_complex_markers\": [\"ok_complex\"]}"
+    },
+    {
+      "name": "quarantine-preserves-all-other-recoverable-items",
+      "ok": true,
+      "detail": "recovered keys=['ok_array', 'ok_complex', 'ok_float', 'ok_param', 'tag']"
+    },
+    {
+      "name": "pending-evidence-resolution-as-complex",
+      "ok": true,
+      "detail": "mystery=(1+0j)"
+    },
+    {
+      "name": "resolved-entry-reexports-to-native-nml",
+      "ok": true,
+      "detail": "re-parsed mystery=(1+0j)"
+    },
+    {
+      "name": "resolve-pending-api-as-real-array",
+      "ok": true,
+      "detail": "mystery=[1, 0]"
+    },
+    {
+      "name": "upstream-tests-types-json-migrates",
+      "ok": true,
+      "detail": "v_complex=(1+2j)"
+    },
+    {
+      "name": "upstream-tests-vector-json-complex-array-migrates",
+      "ok": true,
+      "detail": "v_complex=[(1+2j), (3+4j), (5+6j)]"
+    },
+    {
+      "name": "upstream-vector-unmarked-pairs-listed-pending",
+      "ok": true,
+      "detail": "pending=['vector_nml.v_explicit_merge', 'vector_nml.v_implicit_merge']"
+    },
+    {
+      "name": "cli-pack-exit-zero",
+      "ok": true,
+      "detail": "Packed /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/calib_stations.nml -> /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/cli_pack.json\n"
+    },
+    {
+      "name": "cli-pack-archive-valid",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cli-info-cell-query",
+      "ok": true,
+      "detail": "{\n  \"@arc\": \"complex\",\n  \"re\": 1.0,\n  \"im\": 2.0\n}\n"
+    },
+    {
+      "name": "cli-migrate-with-decision",
+      "ok": true,
+      "detail": "Migrated /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/legacy/legacy_quarantine.json -> /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/cli_quarantine.json: dialect=marked, pending=0\n"
+    }
+  ]
+}

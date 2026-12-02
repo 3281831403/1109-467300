@@ -1,0 +1,73 @@
+{
+  "schema": "f90nml-param-archive",
+  "format_version": 1,
+  "source": {
+    "kind": "legacy-migration",
+    "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59377/workspace/deliverables/legacy/legacy_quarantine.json"
+  },
+  "groups": {
+    "bench_q": {
+      "start_index": {
+        "ok_array": [
+          0
+        ]
+      },
+      "positional": [],
+      "sliced_attrs": {},
+      "positional_row": null,
+      "entries": {
+        "ok_param": 42,
+        "ok_float": 1.5,
+        "ok_complex": {
+          "@arc": "complex",
+          "re": 1.0,
+          "im": 2.0
+        },
+        "ok_array": {
+          "@arc": "array",
+          "rank": 1,
+          "start": [
+            0
+          ],
+          "extent": [
+            3
+          ],
+          "cells": [
+            {
+              "i": [
+                0
+              ],
+              "v": 1
+            },
+            {
+              "i": [
+                1
+              ],
+              "v": 2
+            },
+            {
+              "i": [
+                2
+              ],
+              "v": 3
+            }
+          ]
+        },
+        "tag": "q-batch-001",
+        "mystery": {
+          "@arc": "complex",
+          "re": 1.0,
+          "im": 0.0
+        }
+      }
+    }
+  },
+  "pending": [],
+  "migration": {
+    "legacy_dialect": "marked",
+    "pending_evidence": 0,
+    "decisions": {
+      "bench_q.mystery": "complex"
+    }
+  }
+}

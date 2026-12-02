@@ -1,0 +1,8 @@
+&bench_q
+    ok_param = 42
+    ok_float = 1.5
+    ok_complex = (1.0, 2.0)
+    ok_array(0:2) = 1, 2, 3
+    tag = 'q-batch-001'
+    mystery = (1.0, 0.0)
+/

@@ -1,0 +1,75 @@
+{
+  "calib": {
+    "station": [
+      {
+        "response": [
+          1.0,
+          0.0
+        ],
+        "_complex": [
+          "response"
+        ]
+      },
+      null,
+      {
+        "response": [
+          1.0,
+          0.0
+        ]
+      }
+    ],
+    "cube": [
+      [
+        [
+          1.0,
+          2.0
+        ],
+        null,
+        null
+      ],
+      [
+        null,
+        [
+          3.0,
+          4.0
+        ],
+        null
+      ],
+      [
+        [
+          7.0,
+          8.0
+        ],
+        null,
+        [
+          5.0,
+          6.0
+        ]
+      ]
+    ],
+    "phase": [
+      0.5,
+      1.5
+    ],
+    "indexed_reals": [
+      10,
+      20
+    ],
+    "_complex": [
+      "cube",
+      "phase"
+    ],
+    "_start_index": {
+      "station": [
+        0
+      ],
+      "cube": [
+        -1,
+        0
+      ],
+      "indexed_reals": [
+        3
+      ]
+    }
+  }
+}
