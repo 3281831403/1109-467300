@@ -1,0 +1,13 @@
+{
+  "task_id": "GSB1109-PERSONAL-59346",
+  "version": "v1",
+  "manifest": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59346/workspace/data/GSB1109-PERSONAL-59346/manifest.json",
+  "base_legal_orders": 2,
+  "base_rejected_orders": 1,
+  "confirmed_legal_orders": 1,
+  "base_uncertain_shelves": [
+    4,
+    5
+  ],
+  "v8serialize": "0.4.0"
+}

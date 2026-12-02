@@ -1,0 +1,86 @@
+{
+  "task_id": "GSB1109-PERSONAL-59346",
+  "title": "V8 序列化稀疏库存双终端收口：长度声明与跨终端偏序",
+  "schema_version": "1.0",
+  "numbering": "题面格号 = V8 JSArray 的 0 基数组下标（下标即实物货架）",
+  "query": {
+    "range": [0, 6],
+    "label": "指定原格范围：原长度 6 的全部货架 格0..格5"
+  },
+  "snapshot": {
+    "id": "snapshot.original-length-6",
+    "payload": "fixtures/original.node.v8.bin",
+    "payload_python_crosscheck": "fixtures/original.py.v8.bin",
+    "format": "v8-serialized-jsarray（Node v8.serialize 真实线格式，由 v8serialize.loads 解码）",
+    "declared_length": 6,
+    "note": "原长度 6；格 1、4、5 有值（item-A1 / item-B4 / item-C5），格 0、2、3 为真洞。"
+  },
+  "terminals": {
+    "admin": {
+      "label": "管理员终端",
+      "local_order": [
+        "admin.length-shrink-6-to-3",
+        "admin.length-expand-3-to-6"
+      ],
+      "record": "管理员侧原记：先整张长度声明缩到 3，再整张长度声明扩回 6。"
+    },
+    "store": {
+      "label": "另一台终端",
+      "local_order": [
+        "store.increment-01"
+      ],
+      "record": "另一台终端原记：一份原子增量；另在期间收到普通数组属性 \"01\"（附在原件上）。"
+    }
+  },
+  "events": [
+    {
+      "id": "admin.length-shrink-6-to-3",
+      "type": "length_declaration",
+      "terminal": "admin",
+      "new_length": 3,
+      "expected_length_before": 6,
+      "citation": "管理员长度声明 #1：整张长度 6 -> 3",
+      "note": "变短时移去范围外（下标 >= 3）的旧格；格 4、5 的旧值因此被移走。"
+    },
+    {
+      "id": "admin.length-expand-3-to-6",
+      "type": "length_declaration",
+      "terminal": "admin",
+      "new_length": 6,
+      "expected_length_before": 3,
+      "citation": "管理员长度声明 #2：整张长度 3 -> 6（扩回不恢复）",
+      "note": "扩回只把启用长度恢复为 6，缩短时移去的格不恢复，下标 3、4、5 为洞。"
+    },
+    {
+      "id": "store.increment-01",
+      "type": "increment",
+      "terminal": "store",
+      "payload": "fixtures/increment-store-01.node.v8.bin",
+      "payload_python_crosscheck": "fixtures/increment-store-01.py.v8.bin",
+      "atomic": true,
+      "citation": "原增量 store.increment-01（fixtures/increment-store-01.node.v8.bin）",
+      "note": "整份增量同时生效：格 1 留洞=本次没写；格 4 显式 null=已检查无库存；格 5 显式 undefined=撤销；携带普通数组属性 \"01\"=named-property-01，仅附在原件对象上，不占格 1。"
+    }
+  ],
+  "handoff_pins": [],
+  "handoff_record_note": "现有先后交接记录只钉住部分跨终端顺序；对本情景，没有任何交接记录钉住 store.increment-01 与 admin.length-shrink/expand 之间的跨终端先后，因此缩短前与扩回后两套顺序都合法。各终端内部顺序由 terminals.*.local_order 钉住。",
+  "confirmations": [
+    {
+      "id": "confirm.increment-after-expand",
+      "before": "admin.length-expand-3-to-6",
+      "after": "store.increment-01",
+      "source": "确认记录（事后拿到的一条确认）",
+      "note": "确认这份增量在扩回后才生效；叠加后格 4、格 5 同时确认。"
+    }
+  ],
+  "rules": {
+    "hole_means_unwritten": true,
+    "explicit_undefined_means_revoked": true,
+    "null_means_checked_empty": true,
+    "shrink_removes_out_of_range": true,
+    "expand_does_not_restore": true,
+    "increment_atomic": true,
+    "write_to_disabled_shelf_invalid": true,
+    "non_canonical_string_key_not_index": ["01"]
+  }
+}

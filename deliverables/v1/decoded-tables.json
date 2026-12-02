@@ -1,0 +1,65 @@
+{
+  "snapshot": {
+    "source": "fixtures/original.node.v8.bin",
+    "sha256": "9448613c2cb4b92cfebae82b93567c6df8ce44ab7d34583496900f4411ed2373",
+    "length": 6,
+    "shelf_table": [
+      {
+        "index": 1,
+        "status": "stock",
+        "label_zh": "有库存 'item-A1'",
+        "source": null,
+        "value": "item-A1",
+        "raw_repr": "'item-A1'"
+      },
+      {
+        "index": 4,
+        "status": "stock",
+        "label_zh": "有库存 'item-B4'",
+        "source": null,
+        "value": "item-B4",
+        "raw_repr": "'item-B4'"
+      },
+      {
+        "index": 5,
+        "status": "stock",
+        "label_zh": "有库存 'item-C5'",
+        "source": null,
+        "value": "item-C5",
+        "raw_repr": "'item-C5'"
+      }
+    ],
+    "properties": []
+  },
+  "increments": [
+    {
+      "event_id": "store.increment-01",
+      "payload": "fixtures/increment-store-01.node.v8.bin",
+      "sha256": "1b3f3f8c58f403626d673f598e32126b5b89954dcac011ff3ca5048773447bad",
+      "length": 6,
+      "shelf_table": [
+        {
+          "index": 4,
+          "status": "checked_empty",
+          "label_zh": "已查空(null)",
+          "source": null,
+          "raw_repr": "None"
+        },
+        {
+          "index": 5,
+          "status": "revoked",
+          "label_zh": "已撤回(undefined)",
+          "source": null,
+          "raw_repr": "JSUndefined"
+        }
+      ],
+      "properties": [
+        {
+          "key": "01",
+          "value": "named-property-01",
+          "raw_repr": "'named-property-01'"
+        }
+      ]
+    }
+  ]
+}

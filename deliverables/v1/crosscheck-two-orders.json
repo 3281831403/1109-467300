@@ -1,0 +1,985 @@
+{
+  "base": {
+    "task_id": "GSB1109-PERSONAL-59346",
+    "variant": "base",
+    "range": [
+      0,
+      6
+    ],
+    "legal_order_count": 2,
+    "rejected_order_count": 1,
+    "legal_orders": [
+      {
+        "index": 0,
+        "label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+        "order": [
+          "store.increment-01",
+          "admin.length-shrink-6-to-3",
+          "admin.length-expand-3-to-6"
+        ],
+        "final_length": 6,
+        "final_regions": [
+          {
+            "start": 0,
+            "end": 1,
+            "label": "格0",
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          },
+          {
+            "start": 1,
+            "end": 2,
+            "label": "格1",
+            "status": "stock",
+            "label_zh": "有库存 'item-A1'",
+            "source": "snapshot.original",
+            "value": "item-A1"
+          },
+          {
+            "start": 2,
+            "end": 6,
+            "label": "格2..5",
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+        "order": [
+          "admin.length-shrink-6-to-3",
+          "admin.length-expand-3-to-6",
+          "store.increment-01"
+        ],
+        "final_length": 6,
+        "final_regions": [
+          {
+            "start": 0,
+            "end": 1,
+            "label": "格0",
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          },
+          {
+            "start": 1,
+            "end": 2,
+            "label": "格1",
+            "status": "stock",
+            "label_zh": "有库存 'item-A1'",
+            "source": "snapshot.original",
+            "value": "item-A1"
+          },
+          {
+            "start": 2,
+            "end": 4,
+            "label": "格2..3",
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          },
+          {
+            "start": 4,
+            "end": 5,
+            "label": "格4",
+            "status": "checked_empty",
+            "label_zh": "已查空(null)",
+            "source": "store.increment-01"
+          },
+          {
+            "start": 5,
+            "end": 6,
+            "label": "格5",
+            "status": "revoked",
+            "label_zh": "已撤回(undefined)",
+            "source": "store.increment-01"
+          }
+        ]
+      }
+    ],
+    "rejected_orders": [
+      {
+        "order": [
+          "admin.length-shrink-6-to-3",
+          "store.increment-01",
+          "admin.length-expand-3-to-6"
+        ],
+        "reason": "increment store.increment-01 writes disabled shelf(s) [4, 5] while enabled length is 3"
+      }
+    ],
+    "rows": [
+      {
+        "start": 0,
+        "end": 1,
+        "label": "格0",
+        "length": 1,
+        "guaranteed": true,
+        "state": {
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        },
+        "verdict": null
+      },
+      {
+        "start": 1,
+        "end": 2,
+        "label": "格1",
+        "length": 1,
+        "guaranteed": true,
+        "state": {
+          "status": "stock",
+          "label_zh": "有库存 'item-A1'",
+          "source": "snapshot.original",
+          "value": "item-A1"
+        },
+        "verdict": {
+          "index": 1,
+          "label": "格1",
+          "guaranteed": true,
+          "distinct_states": [
+            {
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            }
+          ],
+          "per_order": [
+            {
+              "order_index": 0,
+              "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+              "order": [
+                "store.increment-01",
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6"
+              ],
+              "state": {
+                "status": "stock",
+                "label_zh": "有库存 'item-A1'",
+                "source": "snapshot.original",
+                "value": "item-A1"
+              }
+            },
+            {
+              "order_index": 1,
+              "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+              "order": [
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6",
+                "store.increment-01"
+              ],
+              "state": {
+                "status": "stock",
+                "label_zh": "有库存 'item-A1'",
+                "source": "snapshot.original",
+                "value": "item-A1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": 2,
+        "end": 4,
+        "label": "格2..3（2 个货架）",
+        "length": 2,
+        "guaranteed": true,
+        "state": {
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        },
+        "verdict": null
+      },
+      {
+        "start": 4,
+        "end": 5,
+        "label": "格4",
+        "length": 1,
+        "guaranteed": false,
+        "state": null,
+        "verdict": {
+          "index": 4,
+          "label": "格4",
+          "guaranteed": false,
+          "distinct_states": [
+            {
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            }
+          ],
+          "per_order": [
+            {
+              "order_index": 0,
+              "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+              "order": [
+                "store.increment-01",
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6"
+              ],
+              "state": {
+                "status": "absent",
+                "label_zh": "无值(洞/移去)",
+                "source": null
+              }
+            },
+            {
+              "order_index": 1,
+              "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+              "order": [
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6",
+                "store.increment-01"
+              ],
+              "state": {
+                "status": "checked_empty",
+                "label_zh": "已查空(null)",
+                "source": "store.increment-01"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "start": 5,
+        "end": 6,
+        "label": "格5",
+        "length": 1,
+        "guaranteed": false,
+        "state": null,
+        "verdict": {
+          "index": 5,
+          "label": "格5",
+          "guaranteed": false,
+          "distinct_states": [
+            {
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          ],
+          "per_order": [
+            {
+              "order_index": 0,
+              "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+              "order": [
+                "store.increment-01",
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6"
+              ],
+              "state": {
+                "status": "absent",
+                "label_zh": "无值(洞/移去)",
+                "source": null
+              }
+            },
+            {
+              "order_index": 1,
+              "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+              "order": [
+                "admin.length-shrink-6-to-3",
+                "admin.length-expand-3-to-6",
+                "store.increment-01"
+              ],
+              "state": {
+                "status": "revoked",
+                "label_zh": "已撤回(undefined)",
+                "source": "store.increment-01"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "shelf_verdicts": {
+      "1": {
+        "index": 1,
+        "label": "格1",
+        "guaranteed": true,
+        "distinct_states": [
+          {
+            "status": "stock",
+            "label_zh": "有库存 'item-A1'",
+            "source": "snapshot.original",
+            "value": "item-A1"
+          }
+        ],
+        "per_order": [
+          {
+            "order_index": 0,
+            "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+            "order": [
+              "store.increment-01",
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6"
+            ],
+            "state": {
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            }
+          },
+          {
+            "order_index": 1,
+            "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+            "order": [
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6",
+              "store.increment-01"
+            ],
+            "state": {
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            }
+          }
+        ]
+      },
+      "4": {
+        "index": 4,
+        "label": "格4",
+        "guaranteed": false,
+        "distinct_states": [
+          {
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          },
+          {
+            "status": "checked_empty",
+            "label_zh": "已查空(null)",
+            "source": "store.increment-01"
+          }
+        ],
+        "per_order": [
+          {
+            "order_index": 0,
+            "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+            "order": [
+              "store.increment-01",
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6"
+            ],
+            "state": {
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          },
+          {
+            "order_index": 1,
+            "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+            "order": [
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6",
+              "store.increment-01"
+            ],
+            "state": {
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            }
+          }
+        ]
+      },
+      "5": {
+        "index": 5,
+        "label": "格5",
+        "guaranteed": false,
+        "distinct_states": [
+          {
+            "status": "absent",
+            "label_zh": "无值(洞/移去)",
+            "source": null
+          },
+          {
+            "status": "revoked",
+            "label_zh": "已撤回(undefined)",
+            "source": "store.increment-01"
+          }
+        ],
+        "per_order": [
+          {
+            "order_index": 0,
+            "order_label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+            "order": [
+              "store.increment-01",
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6"
+            ],
+            "state": {
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          },
+          {
+            "order_index": 1,
+            "order_label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+            "order": [
+              "admin.length-shrink-6-to-3",
+              "admin.length-expand-3-to-6",
+              "store.increment-01"
+            ],
+            "state": {
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          }
+        ]
+      }
+    },
+    "named_properties": [
+      {
+        "source": "store.increment-01:fixtures/increment-store-01.node.v8.bin",
+        "key": "01",
+        "value": "named-property-01",
+        "raw_repr": "'named-property-01'"
+      }
+    ]
+  },
+  "reference_orders": [
+    {
+      "order_index": 0,
+      "label": "增量 store.increment-01 在缩短声明 admin.length-shrink-6-to-3（长度 6→3）之前生效",
+      "order": [
+        "store.increment-01",
+        "admin.length-shrink-6-to-3",
+        "admin.length-expand-3-to-6"
+      ],
+      "valid": true,
+      "invalid_reason": null,
+      "final_regions": [
+        {
+          "start": 0,
+          "end": 1,
+          "label": "格0",
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "label": "格1",
+          "status": "stock",
+          "label_zh": "有库存 'item-A1'",
+          "source": "snapshot.original",
+          "value": "item-A1"
+        },
+        {
+          "start": 2,
+          "end": 6,
+          "label": "格2..5",
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        }
+      ],
+      "steps": [
+        {
+          "event_id": "snapshot.original",
+          "action": "snapshot",
+          "length_before": 0,
+          "length_after": 6,
+          "detail": "原长度 6；格 1、4、5 有值（item-A1 / item-B4 / item-C5），格 0、2、3 为真洞。",
+          "removed_spans": [],
+          "written": {
+            "1": {
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            "4": {
+              "status": "stock",
+              "label_zh": "有库存 'item-B4'",
+              "source": "snapshot.original",
+              "value": "item-B4"
+            },
+            "5": {
+              "status": "stock",
+              "label_zh": "有库存 'item-C5'",
+              "source": "snapshot.original",
+              "value": "item-C5"
+            }
+          },
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 4,
+              "label": "格2..3",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 4,
+              "end": 5,
+              "label": "格4",
+              "status": "stock",
+              "label_zh": "有库存 'item-B4'",
+              "source": "snapshot.original",
+              "value": "item-B4"
+            },
+            {
+              "start": 5,
+              "end": 6,
+              "label": "格5",
+              "status": "stock",
+              "label_zh": "有库存 'item-C5'",
+              "source": "snapshot.original",
+              "value": "item-C5"
+            }
+          ]
+        },
+        {
+          "event_id": "store.increment-01",
+          "action": "increment_apply",
+          "length_before": 6,
+          "length_after": 6,
+          "detail": "整份增量同时生效：显式写入 [4, 5]；洞格（本次没写）[0, 1, 2, 3]；命名属性不占货架。",
+          "removed_spans": [],
+          "written": {
+            "4": {
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            },
+            "5": {
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          },
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 4,
+              "label": "格2..3",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 4,
+              "end": 5,
+              "label": "格4",
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            },
+            {
+              "start": 5,
+              "end": 6,
+              "label": "格5",
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          ]
+        },
+        {
+          "event_id": "admin.length-shrink-6-to-3",
+          "action": "length_shrink",
+          "length_before": 6,
+          "length_after": 3,
+          "detail": "长度声明 6 -> 3；移去范围外旧格 ['格4..5']；之后扩回也不恢复。",
+          "removed_spans": [
+            {
+              "start": 4,
+              "end": 6,
+              "label": "格4..5"
+            }
+          ],
+          "written": {},
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 3,
+              "label": "格2",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          ]
+        },
+        {
+          "event_id": "admin.length-expand-3-to-6",
+          "action": "length_expand",
+          "length_before": 3,
+          "length_after": 6,
+          "detail": "长度声明 3 -> 6；新启用格均为洞，缩短时移去的旧格不恢复。",
+          "removed_spans": [],
+          "written": {},
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 6,
+              "label": "格2..5",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order_index": 1,
+      "label": "增量 store.increment-01 在扩回声明 admin.length-expand-3-to-6（长度 3→6，不恢复）之后生效",
+      "order": [
+        "admin.length-shrink-6-to-3",
+        "admin.length-expand-3-to-6",
+        "store.increment-01"
+      ],
+      "valid": true,
+      "invalid_reason": null,
+      "final_regions": [
+        {
+          "start": 0,
+          "end": 1,
+          "label": "格0",
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "label": "格1",
+          "status": "stock",
+          "label_zh": "有库存 'item-A1'",
+          "source": "snapshot.original",
+          "value": "item-A1"
+        },
+        {
+          "start": 2,
+          "end": 4,
+          "label": "格2..3",
+          "status": "absent",
+          "label_zh": "无值(洞/移去)",
+          "source": null
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "label": "格4",
+          "status": "checked_empty",
+          "label_zh": "已查空(null)",
+          "source": "store.increment-01"
+        },
+        {
+          "start": 5,
+          "end": 6,
+          "label": "格5",
+          "status": "revoked",
+          "label_zh": "已撤回(undefined)",
+          "source": "store.increment-01"
+        }
+      ],
+      "steps": [
+        {
+          "event_id": "snapshot.original",
+          "action": "snapshot",
+          "length_before": 0,
+          "length_after": 6,
+          "detail": "原长度 6；格 1、4、5 有值（item-A1 / item-B4 / item-C5），格 0、2、3 为真洞。",
+          "removed_spans": [],
+          "written": {
+            "1": {
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            "4": {
+              "status": "stock",
+              "label_zh": "有库存 'item-B4'",
+              "source": "snapshot.original",
+              "value": "item-B4"
+            },
+            "5": {
+              "status": "stock",
+              "label_zh": "有库存 'item-C5'",
+              "source": "snapshot.original",
+              "value": "item-C5"
+            }
+          },
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 4,
+              "label": "格2..3",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 4,
+              "end": 5,
+              "label": "格4",
+              "status": "stock",
+              "label_zh": "有库存 'item-B4'",
+              "source": "snapshot.original",
+              "value": "item-B4"
+            },
+            {
+              "start": 5,
+              "end": 6,
+              "label": "格5",
+              "status": "stock",
+              "label_zh": "有库存 'item-C5'",
+              "source": "snapshot.original",
+              "value": "item-C5"
+            }
+          ]
+        },
+        {
+          "event_id": "admin.length-shrink-6-to-3",
+          "action": "length_shrink",
+          "length_before": 6,
+          "length_after": 3,
+          "detail": "长度声明 6 -> 3；移去范围外旧格 ['格4..5']；之后扩回也不恢复。",
+          "removed_spans": [
+            {
+              "start": 4,
+              "end": 6,
+              "label": "格4..5"
+            }
+          ],
+          "written": {},
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 3,
+              "label": "格2",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          ]
+        },
+        {
+          "event_id": "admin.length-expand-3-to-6",
+          "action": "length_expand",
+          "length_before": 3,
+          "length_after": 6,
+          "detail": "长度声明 3 -> 6；新启用格均为洞，缩短时移去的旧格不恢复。",
+          "removed_spans": [],
+          "written": {},
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 6,
+              "label": "格2..5",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            }
+          ]
+        },
+        {
+          "event_id": "store.increment-01",
+          "action": "increment_apply",
+          "length_before": 6,
+          "length_after": 6,
+          "detail": "整份增量同时生效：显式写入 [4, 5]；洞格（本次没写）[0, 1, 2, 3]；命名属性不占货架。",
+          "removed_spans": [],
+          "written": {
+            "4": {
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            },
+            "5": {
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          },
+          "regions_after": [
+            {
+              "start": 0,
+              "end": 1,
+              "label": "格0",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 1,
+              "end": 2,
+              "label": "格1",
+              "status": "stock",
+              "label_zh": "有库存 'item-A1'",
+              "source": "snapshot.original",
+              "value": "item-A1"
+            },
+            {
+              "start": 2,
+              "end": 4,
+              "label": "格2..3",
+              "status": "absent",
+              "label_zh": "无值(洞/移去)",
+              "source": null
+            },
+            {
+              "start": 4,
+              "end": 5,
+              "label": "格4",
+              "status": "checked_empty",
+              "label_zh": "已查空(null)",
+              "source": "store.increment-01"
+            },
+            {
+              "start": 5,
+              "end": 6,
+              "label": "格5",
+              "status": "revoked",
+              "label_zh": "已撤回(undefined)",
+              "source": "store.increment-01"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
