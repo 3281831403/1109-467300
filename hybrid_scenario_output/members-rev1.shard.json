@@ -1,0 +1,10 @@
+{
+  "shard_id": "members-rev1.grib2",
+  "revision": 1,
+  "order": 1,
+  "kind": "full",
+  "member_labels": {
+    "1": "甲",
+    "2": "乙"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "shard_id": "ps-yi-rev2.grib2",
+  "revision": 2,
+  "order": 2,
+  "kind": "delta",
+  "member_labels": {
+    "1": "甲",
+    "2": "乙"
+  }
+}

@@ -1,0 +1,2337 @@
+{
+  "generated_files": {
+    "shard1": "hybrid_scenario_output/members-rev1.grib2",
+    "delta2": "hybrid_scenario_output/ps-yi-rev2.grib2",
+    "legacy": "hybrid_scenario_output/legacy-h4-h5.grib2"
+  },
+  "phase1_revision1": {
+    "jia_rev1": {
+      "status": "ok",
+      "valid": true,
+      "member": 1,
+      "member_label": "甲",
+      "run": {
+        "member": 1,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 5,
+      "formula": "P = A + B * Ps",
+      "pressure": 600.0,
+      "pressure_units": "Pa",
+      "inputs": {
+        "A": {
+          "value": 100.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": 0.5,
+          "units": "unknown"
+        },
+        "Ps": {
+          "value": 1000.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "a43a063d0923ddae",
+        "fingerprint": "a43a063d0923ddaea62d7d963952d3c0255a83615f0737ee15625a0fde2c2f32",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 100.0,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 2,
+            "offset": 1726,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 1726.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        },
+        "B": {
+          "role": "B",
+          "value": 0.5,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 3,
+            "offset": 1908,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 1908.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 1000.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "message_index": 4,
+          "offset": 2090,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 1,
+            "perturbationNumber": 1,
+            "dataDate": 20261203,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 2090.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 1,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      ],
+      "gaps": [],
+      "warnings": [],
+      "validity": {
+        "complete": true,
+        "formula": "P = A + B * Ps",
+        "half_level": 5,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "gap_codes": [],
+        "revision_filter": 1
+      }
+    },
+    "yi_rev1": {
+      "status": "ok",
+      "valid": true,
+      "member": 2,
+      "member_label": "乙",
+      "run": {
+        "member": 2,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 5,
+      "formula": "P = A + B * Ps",
+      "pressure": 600.0,
+      "pressure_units": "Pa",
+      "inputs": {
+        "A": {
+          "value": 200.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": 0.5,
+          "units": "unknown"
+        },
+        "Ps": {
+          "value": 800.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "6e401c32435d545e",
+        "fingerprint": "6e401c32435d545e65c23d1933227424ce30ce0220469602a39e07721bca4413",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 200.0,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 6,
+            "offset": 3998,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 2,
+              "perturbationNumber": 2,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 3998.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 2,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        },
+        "B": {
+          "role": "B",
+          "value": 0.5,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 7,
+            "offset": 4180,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 2,
+              "perturbationNumber": 2,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 4180.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 2,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 800.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "message_index": 8,
+          "offset": 4362,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 2,
+            "perturbationNumber": 2,
+            "dataDate": 20261203,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 4362.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 2,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      ],
+      "gaps": [],
+      "warnings": [],
+      "validity": {
+        "complete": true,
+        "formula": "P = A + B * Ps",
+        "half_level": 5,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "gap_codes": [],
+        "revision_filter": 1
+      }
+    }
+  },
+  "phase2_latest": {
+    "jia_latest": {
+      "status": "ok",
+      "valid": true,
+      "member": 1,
+      "member_label": "甲",
+      "run": {
+        "member": 1,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 5,
+      "formula": "P = A + B * Ps",
+      "pressure": 600.0,
+      "pressure_units": "Pa",
+      "inputs": {
+        "A": {
+          "value": 100.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": 0.5,
+          "units": "unknown"
+        },
+        "Ps": {
+          "value": 1000.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "a43a063d0923ddae",
+        "fingerprint": "a43a063d0923ddaea62d7d963952d3c0255a83615f0737ee15625a0fde2c2f32",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 100.0,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 2,
+            "offset": 1726,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 1726.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        },
+        "B": {
+          "role": "B",
+          "value": 0.5,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 3,
+            "offset": 1908,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 1908.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 1000.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "message_index": 4,
+          "offset": 2090,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 1,
+            "perturbationNumber": 1,
+            "dataDate": 20261203,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 2090.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 1,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      ],
+      "gaps": [],
+      "warnings": [],
+      "validity": {
+        "complete": true,
+        "formula": "P = A + B * Ps",
+        "half_level": 5,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "gap_codes": [],
+        "revision_filter": null
+      }
+    },
+    "yi_latest": {
+      "status": "ok",
+      "valid": true,
+      "member": 2,
+      "member_label": "乙",
+      "run": {
+        "member": 2,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 5,
+      "formula": "P = A + B * Ps",
+      "pressure": 650.0,
+      "pressure_units": "Pa",
+      "inputs": {
+        "A": {
+          "value": 200.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": 0.5,
+          "units": "unknown"
+        },
+        "Ps": {
+          "value": 900.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "6e401c32435d545e",
+        "fingerprint": "6e401c32435d545e65c23d1933227424ce30ce0220469602a39e07721bca4413",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 200.0,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 6,
+            "offset": 3998,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 2,
+              "perturbationNumber": 2,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 3998.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 2,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        },
+        "B": {
+          "role": "B",
+          "value": 0.5,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "message_index": 7,
+            "offset": 4180,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 2,
+              "perturbationNumber": 2,
+              "dataDate": 20261203,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 4180.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 2,
+            "data_date": 20261203,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "members",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 900.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.grib2",
+          "message_index": 1,
+          "offset": 0,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 2,
+            "perturbationNumber": 2,
+            "dataDate": 20261203,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 0.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 2,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "ps-delta",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.grib2",
+          "revision": 2,
+          "order": 2,
+          "kind": "delta",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.shard.json",
+          "precedence": [
+            2,
+            2
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "members",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+          "precedence": [
+            1,
+            1
+          ]
+        },
+        {
+          "shard_id": "ps-delta",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.grib2",
+          "revision": 2,
+          "order": 2,
+          "kind": "delta",
+          "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.shard.json",
+          "precedence": [
+            2,
+            2
+          ]
+        }
+      ],
+      "gaps": [],
+      "warnings": [],
+      "validity": {
+        "complete": true,
+        "formula": "P = A + B * Ps",
+        "half_level": 5,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "gap_codes": [],
+        "revision_filter": null
+      }
+    }
+  },
+  "legacy": {
+    "h4": {
+      "status": "ok",
+      "valid": true,
+      "member": 1,
+      "member_label": null,
+      "run": {
+        "member": 1,
+        "data_date": 20190101,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 4,
+      "formula": "P = A + B * Ps",
+      "pressure": 599.999988079071,
+      "pressure_units": "Pa",
+      "inputs": {
+        "A": {
+          "value": 400.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": 0.19999998807907104,
+          "units": "unknown"
+        },
+        "Ps": {
+          "value": 1000.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "44e54ba21e8eeb7b",
+        "fingerprint": "44e54ba21e8eeb7bc581a3e04c8f4e846b78c433fb69a206e31e6068a8c00b43",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 400.0,
+          "units": "unknown",
+          "level": 4,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "message_index": 1,
+            "offset": 0,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 4,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 4,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20190101,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 0.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20190101,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "legacy",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": null,
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        },
+        "B": {
+          "role": "B",
+          "value": 0.19999998807907104,
+          "units": "unknown",
+          "level": 4,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "message_index": 2,
+            "offset": 182,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 4,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 4,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20190101,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 182.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20190101,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "legacy",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": null,
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 1000.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "message_index": 5,
+          "offset": 728,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 1,
+            "perturbationNumber": 1,
+            "dataDate": 20190101,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 728.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 1,
+          "data_date": 20190101,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "legacy",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": null,
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "legacy",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": null,
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      ],
+      "gaps": [],
+      "warnings": [],
+      "validity": {
+        "complete": true,
+        "formula": "P = A + B * Ps",
+        "half_level": 4,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "gap_codes": [],
+        "revision_filter": null
+      }
+    },
+    "h5": {
+      "status": "incomplete",
+      "valid": false,
+      "member": 1,
+      "member_label": null,
+      "run": {
+        "member": 1,
+        "data_date": 20190101,
+        "data_time": 0,
+        "step": "0"
+      },
+      "half_level": 5,
+      "formula": "P = A + B * Ps",
+      "pressure": null,
+      "pressure_units": null,
+      "inputs": {
+        "A": {
+          "value": 100.0,
+          "units": "unknown"
+        },
+        "B": {
+          "value": null,
+          "units": null
+        },
+        "Ps": {
+          "value": 1000.0,
+          "units": "Pa"
+        }
+      },
+      "coefficient_table": {
+        "table_id": "44e54ba21e8eeb7b",
+        "fingerprint": "44e54ba21e8eeb7bc581a3e04c8f4e846b78c433fb69a206e31e6068a8c00b43",
+        "calibration_shared": false,
+        "shared_with": []
+      },
+      "coefficient_evidence": {
+        "A": {
+          "role": "A",
+          "value": 100.0,
+          "units": "unknown",
+          "level": 5,
+          "label_status": "labeled",
+          "matched_by": "parameterCode",
+          "value_count": 496,
+          "constant": true,
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "message_index": 3,
+            "offset": 364,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "240",
+              "parameterCategory": 3,
+              "parameterNumber": 240,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "240",
+              "typeOfLevel": "hybrid",
+              "level": 5,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 5,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20190101,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 364.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "run": {
+            "member": 1,
+            "data_date": 20190101,
+            "data_time": 0,
+            "step": "0"
+          },
+          "shard": {
+            "shard_id": "legacy",
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "revision": 1,
+            "order": 1,
+            "kind": "full",
+            "sidecar": null,
+            "precedence": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "surface_evidence": {
+        "role": "Ps",
+        "value": 1000.0,
+        "units": "Pa",
+        "level": 0,
+        "label_status": "labeled",
+        "matched_by": "paramId",
+        "value_count": 496,
+        "constant": true,
+        "location": {
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "message_index": 5,
+          "offset": 728,
+          "edition": 2,
+          "keys": {
+            "editionNumber": 2,
+            "centre": "ecmf",
+            "gridType": "regular_ll",
+            "paramId": 134,
+            "paramIdECMF": 134,
+            "shortName": "sp",
+            "name": "Surface pressure",
+            "parameterName": "Pressure",
+            "parameterCategory": 3,
+            "parameterNumber": 0,
+            "discipline": 0,
+            "units": "Pa",
+            "parameterUnits": "Pa",
+            "typeOfLevel": "surface",
+            "level": 0,
+            "typeOfFirstFixedSurface": "sfc",
+            "nameOfFirstFixedSurface": "Ground or water surface",
+            "scaledValueOfFirstFixedSurface": 0,
+            "scaleFactorOfFirstFixedSurface": 0,
+            "typeOfSecondFixedSurface": 255,
+            "number": 1,
+            "perturbationNumber": 1,
+            "dataDate": 20190101,
+            "dataTime": 0,
+            "stepRange": "0",
+            "step": 0,
+            "offset": 728.0,
+            "Ni": 16,
+            "Nj": 31,
+            "numberOfDataPoints": 496,
+            "bitmapPresent": 0,
+            "tablesVersion": 4
+          }
+        },
+        "run": {
+          "member": 1,
+          "data_date": 20190101,
+          "data_time": 0,
+          "step": "0"
+        },
+        "shard": {
+          "shard_id": "legacy",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": null,
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      },
+      "shards": [
+        {
+          "shard_id": "legacy",
+          "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+          "revision": 1,
+          "order": 1,
+          "kind": "full",
+          "sidecar": null,
+          "precedence": [
+            1,
+            1
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "code": "missing_coefficient_B",
+          "message": "missing usable B coefficient for member=1 run={'member': 1, 'data_date': 20190101, 'data_time': 0, 'step': '0'} half-level h=5",
+          "run": {
+            "member": 1,
+            "data_date": 20190101,
+            "data_time": 0,
+            "step": "0"
+          },
+          "level": 5,
+          "role": "B",
+          "location": null,
+          "detail": {}
+        },
+        {
+          "code": "missing_level_label",
+          "message": "found B component message (value=0.5 at /Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2 message #4) but its half-level label is missing; it cannot be attached to h=5 and no other level's coefficients may be used in its place",
+          "run": {
+            "member": 1,
+            "data_date": 20190101,
+            "data_time": 0,
+            "step": "0"
+          },
+          "level": 5,
+          "role": "B",
+          "location": {
+            "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+            "message_index": 4,
+            "offset": 546,
+            "edition": 2,
+            "keys": {
+              "editionNumber": 2,
+              "centre": "ecmf",
+              "gridType": "regular_ll",
+              "paramId": 0,
+              "paramIdECMF": 0,
+              "shortName": "unknown",
+              "name": "unknown",
+              "parameterName": "241",
+              "parameterCategory": 3,
+              "parameterNumber": 241,
+              "discipline": 0,
+              "units": "unknown",
+              "parameterUnits": "241",
+              "typeOfLevel": "hybrid",
+              "level": 0,
+              "typeOfFirstFixedSurface": "ml",
+              "nameOfFirstFixedSurface": "Hybrid level",
+              "scaledValueOfFirstFixedSurface": 2147483647,
+              "scaleFactorOfFirstFixedSurface": 0,
+              "typeOfSecondFixedSurface": 255,
+              "number": 1,
+              "perturbationNumber": 1,
+              "dataDate": 20190101,
+              "dataTime": 0,
+              "stepRange": "0",
+              "step": 0,
+              "offset": 546.0,
+              "Ni": 16,
+              "Nj": 31,
+              "numberOfDataPoints": 496,
+              "bitmapPresent": 0,
+              "tablesVersion": 4
+            }
+          },
+          "detail": {
+            "value": 0.5,
+            "matched_by": "parameterCode"
+          }
+        }
+      ],
+      "warnings": [],
+      "validity": {
+        "complete": false,
+        "formula": "P = A + B * Ps",
+        "half_level": 5,
+        "roles_required": [
+          "A",
+          "B",
+          "Ps"
+        ],
+        "roles_confirmed": [
+          "A",
+          "Ps"
+        ],
+        "gap_codes": [
+          "missing_coefficient_B",
+          "missing_level_label"
+        ],
+        "revision_filter": null
+      }
+    }
+  },
+  "cfgrib_array_view": {
+    "members": [
+      1,
+      2
+    ],
+    "hybrid_level": 5.0,
+    "shape": [
+      2,
+      31,
+      16
+    ],
+    "nan_flat_indices": [
+      {
+        "member": 1,
+        "masked_flat_positions": [
+          3,
+          10
+        ]
+      },
+      {
+        "member": 2,
+        "masked_flat_positions": [
+          5,
+          495
+        ]
+      }
+    ]
+  },
+  "archive_manifest": {
+    "shards": [
+      {
+        "shard_id": "members",
+        "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+        "revision": 1,
+        "order": 1,
+        "kind": "full",
+        "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+        "precedence": [
+          1,
+          1
+        ]
+      },
+      {
+        "shard_id": "ps-delta",
+        "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.grib2",
+        "revision": 2,
+        "order": 2,
+        "kind": "delta",
+        "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/ps-yi-rev2.shard.json",
+        "precedence": [
+          2,
+          2
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "member": 1,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      },
+      {
+        "member": 2,
+        "data_date": 20261203,
+        "data_time": 0,
+        "step": "0"
+      }
+    ],
+    "member_labels": {
+      "1": "甲",
+      "2": "乙"
+    },
+    "evidence_counts": {
+      "A": 2,
+      "B": 2,
+      "Ps": 3
+    },
+    "coefficient_tables": [
+      {
+        "table_id": "6e401c32435d545e",
+        "fingerprint": "6e401c32435d545e65c23d1933227424ce30ce0220469602a39e07721bca4413",
+        "run": {
+          "member": 2,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "units": {
+          "A": "unknown",
+          "B": "unknown"
+        },
+        "levels": [
+          {
+            "level": 5,
+            "a": {
+              "role": "A",
+              "value": 200.0,
+              "units": "unknown",
+              "level": 5,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "message_index": 6,
+                "offset": 3998,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "240",
+                  "parameterCategory": 3,
+                  "parameterNumber": 240,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "240",
+                  "typeOfLevel": "hybrid",
+                  "level": 5,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 5,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 2,
+                  "perturbationNumber": 2,
+                  "dataDate": 20261203,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 3998.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 2,
+                "data_date": 20261203,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "members",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            },
+            "b": {
+              "role": "B",
+              "value": 0.5,
+              "units": "unknown",
+              "level": 5,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "message_index": 7,
+                "offset": 4180,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "241",
+                  "parameterCategory": 3,
+                  "parameterNumber": 241,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "241",
+                  "typeOfLevel": "hybrid",
+                  "level": 5,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 5,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 2,
+                  "perturbationNumber": 2,
+                  "dataDate": 20261203,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 4180.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 2,
+                "data_date": 20261203,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "members",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "table_id": "a43a063d0923ddae",
+        "fingerprint": "a43a063d0923ddaea62d7d963952d3c0255a83615f0737ee15625a0fde2c2f32",
+        "run": {
+          "member": 1,
+          "data_date": 20261203,
+          "data_time": 0,
+          "step": "0"
+        },
+        "units": {
+          "A": "unknown",
+          "B": "unknown"
+        },
+        "levels": [
+          {
+            "level": 5,
+            "a": {
+              "role": "A",
+              "value": 100.0,
+              "units": "unknown",
+              "level": 5,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "message_index": 2,
+                "offset": 1726,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "240",
+                  "parameterCategory": 3,
+                  "parameterNumber": 240,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "240",
+                  "typeOfLevel": "hybrid",
+                  "level": 5,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 5,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 1,
+                  "perturbationNumber": 1,
+                  "dataDate": 20261203,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 1726.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 1,
+                "data_date": 20261203,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "members",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            },
+            "b": {
+              "role": "B",
+              "value": 0.5,
+              "units": "unknown",
+              "level": 5,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "message_index": 3,
+                "offset": 1908,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "241",
+                  "parameterCategory": 3,
+                  "parameterNumber": 241,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "241",
+                  "typeOfLevel": "hybrid",
+                  "level": 5,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 5,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 1,
+                  "perturbationNumber": 1,
+                  "dataDate": 20261203,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 1908.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 1,
+                "data_date": 20261203,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "members",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/members-rev1.shard.json",
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "shared_calibration_fingerprints": [
+      "6e401c32435d545e65c23d1933227424ce30ce0220469602a39e07721bca4413",
+      "a43a063d0923ddaea62d7d963952d3c0255a83615f0737ee15625a0fde2c2f32"
+    ]
+  },
+  "legacy_manifest": {
+    "shards": [
+      {
+        "shard_id": "legacy",
+        "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+        "revision": 1,
+        "order": 1,
+        "kind": "full",
+        "sidecar": null,
+        "precedence": [
+          1,
+          1
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "member": 1,
+        "data_date": 20190101,
+        "data_time": 0,
+        "step": "0"
+      }
+    ],
+    "member_labels": {},
+    "evidence_counts": {
+      "A": 2,
+      "B": 2,
+      "Ps": 1
+    },
+    "coefficient_tables": [
+      {
+        "table_id": "44e54ba21e8eeb7b",
+        "fingerprint": "44e54ba21e8eeb7bc581a3e04c8f4e846b78c433fb69a206e31e6068a8c00b43",
+        "run": {
+          "member": 1,
+          "data_date": 20190101,
+          "data_time": 0,
+          "step": "0"
+        },
+        "units": {
+          "A": "unknown",
+          "B": "unknown"
+        },
+        "levels": [
+          {
+            "level": 4,
+            "a": {
+              "role": "A",
+              "value": 400.0,
+              "units": "unknown",
+              "level": 4,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "message_index": 1,
+                "offset": 0,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "240",
+                  "parameterCategory": 3,
+                  "parameterNumber": 240,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "240",
+                  "typeOfLevel": "hybrid",
+                  "level": 4,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 4,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 1,
+                  "perturbationNumber": 1,
+                  "dataDate": 20190101,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 0.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 1,
+                "data_date": 20190101,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "legacy",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": null,
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            },
+            "b": {
+              "role": "B",
+              "value": 0.19999998807907104,
+              "units": "unknown",
+              "level": 4,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "message_index": 2,
+                "offset": 182,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "241",
+                  "parameterCategory": 3,
+                  "parameterNumber": 241,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "241",
+                  "typeOfLevel": "hybrid",
+                  "level": 4,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 4,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 1,
+                  "perturbationNumber": 1,
+                  "dataDate": 20190101,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 182.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 1,
+                "data_date": 20190101,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "legacy",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": null,
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "level": 5,
+            "a": {
+              "role": "A",
+              "value": 100.0,
+              "units": "unknown",
+              "level": 5,
+              "label_status": "labeled",
+              "matched_by": "parameterCode",
+              "value_count": 496,
+              "constant": true,
+              "location": {
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "message_index": 3,
+                "offset": 364,
+                "edition": 2,
+                "keys": {
+                  "editionNumber": 2,
+                  "centre": "ecmf",
+                  "gridType": "regular_ll",
+                  "paramId": 0,
+                  "paramIdECMF": 0,
+                  "shortName": "unknown",
+                  "name": "unknown",
+                  "parameterName": "240",
+                  "parameterCategory": 3,
+                  "parameterNumber": 240,
+                  "discipline": 0,
+                  "units": "unknown",
+                  "parameterUnits": "240",
+                  "typeOfLevel": "hybrid",
+                  "level": 5,
+                  "typeOfFirstFixedSurface": "ml",
+                  "nameOfFirstFixedSurface": "Hybrid level",
+                  "scaledValueOfFirstFixedSurface": 5,
+                  "scaleFactorOfFirstFixedSurface": 0,
+                  "typeOfSecondFixedSurface": 255,
+                  "number": 1,
+                  "perturbationNumber": 1,
+                  "dataDate": 20190101,
+                  "dataTime": 0,
+                  "stepRange": "0",
+                  "step": 0,
+                  "offset": 364.0,
+                  "Ni": 16,
+                  "Nj": 31,
+                  "numberOfDataPoints": 496,
+                  "bitmapPresent": 0,
+                  "tablesVersion": 4
+                }
+              },
+              "run": {
+                "member": 1,
+                "data_date": 20190101,
+                "data_time": 0,
+                "step": "0"
+              },
+              "shard": {
+                "shard_id": "legacy",
+                "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261203/control/questions/GSB1109-PERSONAL-59353/workspace/hybrid_scenario_output/legacy-h4-h5.grib2",
+                "revision": 1,
+                "order": 1,
+                "kind": "full",
+                "sidecar": null,
+                "precedence": [
+                  1,
+                  1
+                ]
+              }
+            },
+            "b": null
+          }
+        ]
+      }
+    ],
+    "shared_calibration_fingerprints": [
+      "44e54ba21e8eeb7bc581a3e04c8f4e846b78c433fb69a206e31e6068a8c00b43"
+    ]
+  }
+}

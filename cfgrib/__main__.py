@@ -176,5 +176,83 @@ def dump(inpaths, variable, cdm, engine):
     print(ds_or_da)
 
 
+@cfgrib_cli.command("hybrid-pressure")
+@click.argument("path", type=click.Path(exists=True))
+@click.option("--member", "-m", required=True, help="Ensemble member number or label.")
+@click.option("--level", "-h", "level", required=True, type=int, help="Hybrid half-level number h.")
+@click.option("--date", type=int, default=None, help="Forecast reference date as YYYYMMDD.")
+@click.option("--time", "data_time", type=int, default=None, help="Forecast reference time as HHMM.")
+@click.option("--step", default=None, help="Forecast step range, e.g. 0 or 12.")
+@click.option("--revision", "-r", type=int, default=None, help="Restrict to one shard revision.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Print the full evidence ledger as JSON.")
+@click.option("--strict", is_flag=True, default=False, help="Exit with code 2 when evidence is incomplete.")
+def hybrid_pressure(path, member, level, date, data_time, step, revision, as_json, strict):
+    """Compute P = A + B*Ps for one hybrid half-level with full provenance."""
+    from .hybrid import HybridArchive
+
+    archive = HybridArchive.load(path)
+    member_arg = int(member) if str(member).isdigit() else member
+    reading = archive.query(
+        member=member_arg,
+        level=level,
+        data_date=date,
+        data_time=data_time,
+        step=step,
+        revision=revision,
+    )
+
+    if as_json:
+        click.echo(reading.to_json())
+    else:
+        member_text = reading.member_label or reading.member
+        click.echo("member=%s level=h%d status=%s" % (member_text, reading.level, reading.status))
+        if reading.valid:
+            click.echo(
+                "P = %s + %s * %s = %r %s"
+                % (reading.a, reading.b, reading.ps, reading.pressure, reading.pressure_units or "")
+            )
+        else:
+            click.echo("pressure: unavailable (evidence gaps)")
+        for role, evidence in sorted(reading.coefficient_evidence.items()):
+            click.echo(
+                "  coefficient %s: value=%r units=%s h=%s label=%s"
+                % (role, evidence.value, evidence.units, evidence.level, evidence.label_status)
+            )
+            click.echo(
+                "    table=%s message=%s #%d offset=%d shard=rev%s#order%s"
+                % (
+                    reading.coefficient_table_id,
+                    evidence.location.path,
+                    evidence.location.message_index,
+                    evidence.location.offset,
+                    evidence.shard.revision if evidence.shard is not None else "?",
+                    evidence.shard.order if evidence.shard is not None else "?",
+                )
+            )
+        if reading.surface_evidence is not None:
+            surface = reading.surface_evidence
+            click.echo("  surface Ps: value=%r units=%s" % (surface.value, surface.units))
+            click.echo(
+                "    location=%s message=#%d offset=%d shard=rev%s#order%s"
+                % (
+                    surface.location.path,
+                    surface.location.message_index,
+                    surface.location.offset,
+                    surface.shard.revision if surface.shard is not None else "?",
+                    surface.shard.order if surface.shard is not None else "?",
+                )
+            )
+        if reading.calibration_shared:
+            click.echo(
+                "  calibration shared with: %s"
+                % ", ".join(str(run.to_dict()) for run in reading.shared_with)
+            )
+        for gap in reading.gaps:
+            click.echo("  GAP [%s] %s" % (gap.code, gap.message))
+
+    if strict and not reading.valid:
+        raise SystemExit(2)
+
+
 if __name__ == "__main__":  # pragma: no cover
     cfgrib_cli()

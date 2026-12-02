@@ -27,6 +27,33 @@ from .dataset import (
     open_from_index,
 )
 from .messages import FieldsetIndex, FileStream, Message
+from .hybrid import (
+    CalibrationRegistry,
+    CalibrationTable,
+    CoefficientTable,
+    Evidence,
+    EvidenceGap,
+    EvidenceMissingError,
+    HybridArchive,
+    HybridCalibrationArchive,
+    HybridCalibrationTable,
+    HybridPressureError,
+    HybridPressureResult,
+    MessageLocation,
+    MissingEvidence,
+    PressureReading,
+    RoleProfile,
+    RoleRule,
+    RunKey,
+    ShardRef,
+    build_hybrid_pressure,
+    evaluate_hybrid_pressure,
+    hybrid_pressure,
+    open_hybrid_archive,
+    pressure_dataarray,
+    query_hybrid_pressure,
+    scan_shard,
+)
 
 # NOTE: xarray is not a hard dependency, but let's provide helpers if it is available.
 try:
