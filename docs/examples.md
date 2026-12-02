@@ -738,6 +738,101 @@ Generate `.ics` files with categories, language, and subdivisions.
 For advanced features and customization of the exported `.ics` output, consider using
 the [icalendar](https://github.com/collective/icalendar) package.
 
+### Incremental publication
+
+`generate()` keeps the legacy behavior: same-name consecutive dates are merged into one
+event, and the UID is derived from the name, start date and length. That is safe for a
+full refresh, but a rename or a reschedule creates a different UID.
+
+For subscription-safe incremental updates, publish [`Announcement`][holidays.ical.Announcement]
+objects instead. The announcement number is the stable identity: translating the text or
+moving the closure updates the same UID and increases `SEQUENCE`. Pass the previously
+delivered `.ics` content as the base so the exporter can decide what to update and what
+to cancel.
+
+```pycon
+>>> from datetime import date
+>>> from holidays import country_holidays
+>>> from holidays.ical import Announcement, ICalExporter, parse_published_events
+>>> exporter = ICalExporter(country_holidays("US", years=2024))
+>>> first = exporter.generate_incremental([
+...     Announcement(12, "Closed", date(2024, 1, 6)),
+...     Announcement(19, "Closed", date(2024, 1, 7)),
+... ])
+# Announcements 12 and 19 merged into one two-day event owned by 12 (earliest date).
+>>> [event] = parse_published_events(first)
+>>> event.duration_days, event.announcement
+(2, 12)
+# Announcement 19 moves to the 10th and the display text changes. The merged UID
+# stays with 12 and now covers only the 6th; 19 gets a new UID on the 10th.
+>>> second = exporter.generate_incremental([
+...     Announcement(12, "Closed (updated)", date(2024, 1, 6)),
+...     Announcement(19, "Closed (updated)", date(2024, 1, 10)),
+... ], first)
+>>> [event for event in parse_published_events(second) if event.status == "CONFIRMED"]
+2
+```
+
+Ownership rules:
+
+- A merged event is owned by the announcement with the earliest date; ties are broken by
+  the input order.
+- When a merged event splits, the original UID stays with its owner and the other
+  announcements receive new UIDs derived from their numbers.
+- Any previously delivered UID that is no longer represented in the update is emitted as
+  `STATUS:CANCELLED` with a higher `SEQUENCE`.
+- Announcements with the same dates and name but different `region` values remain
+  separate events with different UIDs.
+- Re-running the same batch against the preceding output is idempotent: `SEQUENCE` and
+  event content are unchanged.
+
+Each incremental event carries `X-HOLIDAYS-ANNOUNCEMENT` and `X-HOLIDAYS-ORDINAL`
+extension properties so a later run can reconstruct ownership even if the visual text
+changed. [`parse_published_events`][holidays.ical.parse_published_events] reads both
+legacy full exports and incremental files. Legacy events have no announcement metadata;
+they are matched by date overlap and keep their UID. Use
+[`save_incremental_ics`][holidays.ical.ICalExporter.save_incremental_ics] to write the
+result to a file.
+
+If the publisher supplies only a number per closure day, use
+[`generate_incremental_for_days`][holidays.ical.ICalExporter.generate_incremental_for_days]:
+
+```pycon
+>>> content = exporter.generate_incremental_for_days(
+...     [(date(2024, 1, 6), 12), (date(2024, 1, 7), 12)],
+...     "Closed",
+... )
+>>> [event] = parse_published_events(content)
+>>> event.duration_days, event.announcement
+(2, 12)
+```
+
+The optional `name` can be omitted when exactly one holiday name already exists in the
+`HolidayBase` object; if several names share the date, pass the intended one explicitly.
+A mapping of `{date: announcement_number}` is accepted as well.
+
+```pycon
+>>> content = exporter.generate_incremental_for_days({date(2024, 1, 6): 12}, "Closed")
+```
+
+Announcements with the same dates and name but different regions are published
+separately; pass `region=` to `generate_incremental_for_days` or set it on each
+[`Announcement`][holidays.ical.Announcement].
+
+```pycon
+>>> exporter.save_incremental_ics(
+...     "update.ics",
+...     [Announcement(12, "Closed", date(2024, 1, 6))],
+...     first,
+... )
+```
+
+A legacy full export for clients that still need the whole calendar remains available
+through `generate()` and `save_ics()` and is unchanged.
+
+For advanced features and customization of the exported `.ics` output, consider using
+the [icalendar](https://github.com/collective/icalendar) package.
+
 ## holidays-ics Tool
 
 For user convenience, the library includes `holidays-ics` tool for generating iCalendar (.ics)

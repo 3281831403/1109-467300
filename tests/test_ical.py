@@ -24,7 +24,9 @@ from holidays.ical import (
     CONTENT_LINE_DELIMITER,
     CONTENT_LINE_MAX_LENGTH,
     UID_DOMAIN,
+    Announcement,
     ICalExporter,
+    parse_published_events,
 )
 
 
@@ -675,3 +677,391 @@ class TestIcalExporter(TestCase):
         output = ICalExporter(multi_category_holidays).generate()
         self.assertNotIn("CATEGORIES:HALF_DAY", output)
         self.assertNotIn("CATEGORIES:UNOFFICIAL", output)
+
+
+class TestIncrementalExport(TestCase):
+    """Incremental publication with stable announcement ownership."""
+
+    @staticmethod
+    def _events(content):
+        return parse_published_events(content)
+
+    @staticmethod
+    def _without_dtstamp(content):
+        return [
+            line
+            for line in content.split(CONTENT_LINE_DELIMITER)
+            if not line.startswith("DTSTAMP")
+        ]
+
+    def setUp(self):
+        class IncrementalHolidays(HolidayBase):
+            def __init__(self):
+                super().__init__()
+                self.language = "en"
+                self.supported_languages = ("en",)
+
+        self.holidays = IncrementalHolidays()
+        self.exporter = ICalExporter(self.holidays)
+
+    def test_announcement_uid_independent_of_text_and_dates(self):
+        first = self.exporter.generate_incremental(
+            [Announcement(12, "Warehouse closed", date(2024, 1, 6))]
+        )
+        second = self.exporter.generate_incremental(
+            [Announcement(12, "Entrepôt fermé", date(2024, 1, 20))],
+            first,
+        )
+
+        self.assertEqual(self._events(first)[0].uid, self._events(second)[0].uid)
+        self.assertIn("SEQUENCE:1\r\n", second)
+
+    def test_merged_owner_and_split(self):
+        # The old full export published announcements 12 (Jan 6) and 19 (Jan 7)
+        # as one two-day event because their names matched.
+        self.holidays[date(2024, 1, 6)] = "Closed"
+        self.holidays[date(2024, 1, 7)] = "Closed"
+        legacy = self.exporter.generate()
+        [merged] = self._events(legacy)
+        merged_uid = merged.uid
+
+        # 19 moves to the 10th; 12 is renamed. The merged UID stays with 12
+        # and now covers only the 6th; 19 gets its own new UID on the 10th.
+        v2 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed (updated)", date(2024, 1, 6)),
+                Announcement(19, "Closed (updated)", date(2024, 1, 10)),
+            ],
+            legacy,
+        )
+        events = {event.start: event for event in self._events(v2)}
+
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[date(2024, 1, 6)].uid, merged_uid)
+        self.assertEqual(events[date(2024, 1, 6)].duration_days, 1)
+        self.assertEqual(events[date(2024, 1, 6)].announcement, 12)
+        self.assertEqual(events[date(2024, 1, 6)].sequence, 1)
+        self.assertNotEqual(events[date(2024, 1, 10)].uid, merged_uid)
+        self.assertEqual(events[date(2024, 1, 10)].announcement, 19)
+        self.assertEqual(events[date(2024, 1, 10)].sequence, 0)
+        self.assertNotIn(date(2024, 1, 7), events)
+        # The old two-day event must not survive as-is; the update narrows it.
+        self.assertEqual(legacy.count("DURATION:P2D\r\n"), 1)
+
+        # 19 moves back to the 7th and the names match again: the merged UID
+        # covers both days once more and the 10th UID is cancelled.
+        v3 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(19, "Closed", date(2024, 1, 7)),
+            ],
+            v2,
+        )
+        confirmed = [event for event in self._events(v3) if event.status == "CONFIRMED"]
+        cancelled = [event for event in self._events(v3) if event.status == "CANCELLED"]
+
+        self.assertEqual(len(confirmed), 1)
+        self.assertEqual(confirmed[0].uid, merged_uid)
+        self.assertEqual(confirmed[0].start, date(2024, 1, 6))
+        self.assertEqual(confirmed[0].duration_days, 2)
+        self.assertEqual(confirmed[0].sequence, 2)
+
+        self.assertEqual(len(cancelled), 1)
+        self.assertEqual(cancelled[0].uid, events[date(2024, 1, 10)].uid)
+        self.assertEqual(cancelled[0].start, date(2024, 1, 10))
+        self.assertEqual(cancelled[0].sequence, 1)
+
+        # Re-sending the exact same batch is idempotent.
+        v4 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(19, "Closed", date(2024, 1, 7)),
+            ],
+            v3,
+        )
+        self.assertEqual(self._without_dtstamp(v3), self._without_dtstamp(v4))
+
+    def test_region_scopes_are_separate_events(self):
+        v1 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6), region="WH-A"),
+                Announcement(19, "Closed", date(2024, 1, 6), region="WH-B"),
+            ]
+        )
+        events = self._events(v1)
+
+        self.assertEqual(len(events), 2)
+        self.assertEqual({event.region for event in events}, {"WH-A", "WH-B"})
+        self.assertEqual(len({event.uid for event in events}), 2)
+
+        # A change in one scope does not disturb the other scope's event.
+        v2 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed (new)", date(2024, 1, 6), region="WH-A"),
+                Announcement(19, "Closed", date(2024, 1, 6), region="WH-B"),
+            ],
+            v1,
+        )
+        updated = {event.region: event for event in self._events(v2)}
+
+        self.assertEqual(updated["WH-A"].sequence, 1)
+        self.assertEqual(updated["WH-A"].summary, "Closed (new)")
+        self.assertEqual(updated["WH-B"].sequence, 0)
+        self.assertEqual(updated["WH-B"].summary, "Closed")
+
+    def test_cancellation_of_removed_announcement(self):
+        v1 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(19, "Closed", date(2024, 1, 10)),
+            ]
+        )
+        v2 = self.exporter.generate_incremental(
+            [Announcement(12, "Closed", date(2024, 1, 6))],
+            v1,
+        )
+        removed = next(event for event in self._events(v1) if event.start == date(2024, 1, 10))
+        cancellation = next(event for event in self._events(v2) if event.status == "CANCELLED")
+
+        self.assertEqual(cancellation.uid, removed.uid)
+        self.assertEqual(cancellation.sequence, 1)
+        self.assertEqual(cancellation.start, date(2024, 1, 10))
+
+    def test_removing_merged_owner_cancels_its_uid(self):
+        # Announcement 12 owns the merged event; when it disappears, that UID
+        # must be cancelled rather than handed over to announcement 19.
+        v1 = self.exporter.generate_incremental(
+            [Announcement(12, "Closed", [date(2024, 1, 6), date(2024, 1, 7)])]
+        )
+        v2 = self.exporter.generate_incremental(
+            [Announcement(19, "Closed", date(2024, 1, 7))],
+            v1,
+        )
+        [old] = self._events(v1)
+        confirmed = [event for event in self._events(v2) if event.status == "CONFIRMED"]
+        cancelled = [event for event in self._events(v2) if event.status == "CANCELLED"]
+
+        self.assertEqual(len(confirmed), 1)
+        self.assertNotEqual(confirmed[0].uid, old.uid)
+        self.assertEqual(confirmed[0].start, date(2024, 1, 7))
+        self.assertEqual(len(cancelled), 1)
+        self.assertEqual(cancelled[0].uid, old.uid)
+
+    def test_legacy_full_export_is_unchanged(self):
+        self.holidays[date(2024, 1, 6)] = "Closed"
+        self.holidays[date(2024, 1, 7)] = "Closed"
+        legacy = self.exporter.generate()
+
+        self.assertNotIn("SEQUENCE:", legacy)
+        self.assertNotIn("X-HOLIDAYS-ANNOUNCEMENT", legacy)
+        self.assertEqual(legacy.count("SUMMARY:Closed\r\n"), 1)
+        self.assertIn("DURATION:P2D\r\n", legacy)
+
+        # A legacy event can seed an incremental run and keep its UID.
+        [published] = self._events(legacy)
+        output = self.exporter.generate_incremental(
+            [Announcement(12, "Closed", [date(2024, 1, 6), date(2024, 1, 7)])],
+            legacy,
+        )
+        [event] = self._events(output)
+
+        self.assertEqual(event.uid, published.uid)
+        self.assertEqual(event.sequence, 0)
+
+    def test_per_day_announcement_numbers(self):
+        output = self.exporter.generate_incremental_for_days(
+            [(date(2024, 1, 6), 12), (date(2024, 1, 7), 19)],
+            "Closed",
+        )
+        [event] = self._events(output)
+
+        self.assertEqual(event.start, date(2024, 1, 6))
+        self.assertEqual(event.duration_days, 2)
+        self.assertEqual(event.announcement, 12)
+
+        # Only announcement 19 remains on the 7th: the merged owner UID is
+        # cancelled and 19 keeps its own identity.
+        follow_up = self.exporter.generate_incremental_for_days(
+            [(date(2024, 1, 7), 19)],
+            "Closed",
+            published_events=output,
+        )
+        confirmed = [event for event in self._events(follow_up) if event.status == "CONFIRMED"]
+        cancelled = [event for event in self._events(follow_up) if event.status == "CANCELLED"]
+
+        self.assertEqual(len(confirmed), 1)
+        self.assertEqual(confirmed[0].announcement, 19)
+        self.assertEqual(len(cancelled), 1)
+        self.assertEqual(cancelled[0].uid, event.uid)
+
+    def test_sync_client_timeline(self):
+        """Apply the prompt's timeline to a minimal RFC 5545 client store."""
+
+        class Store:
+            def __init__(self):
+                self.events = {}
+
+            def apply(self, content):
+                for event in parse_published_events(content):
+                    previous = self.events.get(event.uid)
+                    if previous is None or (event.sequence, event.status == "CANCELLED") > (
+                        previous.sequence,
+                        previous.status == "CANCELLED",
+                    ):
+                        if event.status == "CANCELLED":
+                            self.events.pop(event.uid, None)
+                        else:
+                            self.events[event.uid] = event
+
+            def days(self):
+                from datetime import timedelta
+
+                return sorted(
+                    {
+                        event.start + timedelta(offset)
+                        for event in self.events.values()
+                        for offset in range(event.duration_days)
+                    }
+                )
+
+        self.holidays[date(2024, 1, 6)] = "Closed"
+        self.holidays[date(2024, 1, 7)] = "Closed"
+        legacy = self.exporter.generate()
+
+        store = Store()
+        store.apply(legacy)
+        self.assertEqual(store.days(), [date(2024, 1, 6), date(2024, 1, 7)])
+
+        # 19 moves to the 10th and 12 is renamed: the 7th disappears.
+        v2 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed (updated)", date(2024, 1, 6)),
+                Announcement(19, "Closed (updated)", date(2024, 1, 10)),
+            ],
+            legacy,
+        )
+        store.apply(v2)
+        self.assertEqual(store.days(), [date(2024, 1, 6), date(2024, 1, 10)])
+
+        # 19 moves back to the 7th: the 10th disappears and the merged event
+        # covers both days again.
+        v3 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(19, "Closed", date(2024, 1, 7)),
+            ],
+            v2,
+        )
+        store.apply(v3)
+        self.assertEqual(store.days(), [date(2024, 1, 6), date(2024, 1, 7)])
+
+        # The same batch again is a no-op.
+        v4 = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(19, "Closed", date(2024, 1, 7)),
+            ],
+            v3,
+        )
+        store.apply(v4)
+        self.assertEqual(store.days(), [date(2024, 1, 6), date(2024, 1, 7)])
+        self.assertEqual(len(store.events), 1)
+
+    def test_removing_an_earlier_run_keeps_later_run_uid(self):
+        # Announcement 12 covers Jan 6 and Jan 8 (two runs).
+        v1 = self.exporter.generate_incremental(
+            [Announcement(12, "Closed", [date(2024, 1, 6), date(2024, 1, 8)])]
+        )
+        by_start = {event.start: event for event in self._events(v1)}
+        self.assertEqual(by_start[date(2024, 1, 6)].ordinal, 0)
+        self.assertEqual(by_start[date(2024, 1, 8)].ordinal, 1)
+
+        # Removing the Jan 6 run must keep Jan 8's own UID and cancel Jan 6's,
+        # not renumber Jan 8 into the removed run's identity.
+        v2 = self.exporter.generate_incremental(
+            [Announcement(12, "Closed", date(2024, 1, 8))],
+            v1,
+        )
+        confirmed = [event for event in self._events(v2) if event.status == "CONFIRMED"]
+        cancelled = [event for event in self._events(v2) if event.status == "CANCELLED"]
+
+        self.assertEqual(len(confirmed), 1)
+        self.assertEqual(confirmed[0].start, date(2024, 1, 8))
+        self.assertEqual(confirmed[0].uid, by_start[date(2024, 1, 8)].uid)
+        self.assertEqual(len(cancelled), 1)
+        self.assertEqual(cancelled[0].uid, by_start[date(2024, 1, 6)].uid)
+
+    def test_sequence_is_monotonic_across_reschedules(self):
+        announcements = [Announcement(12, "Closed", date(2024, 1, 6))]
+        output = self.exporter.generate_incremental(announcements)
+        self.assertEqual(self._events(output)[0].sequence, 0)
+
+        for offset, expected in ((1, 1), (2, 2), (5, 3)):
+            output = self.exporter.generate_incremental(
+                [Announcement(12, "Closed", date(2024, 1, 6 + offset))],
+                output,
+            )
+            self.assertEqual(self._events(output)[0].sequence, expected)
+
+        # Deriving from the original output again is stable, not cumulative.
+        self.assertEqual(
+            self.exporter.generate_incremental(
+                [Announcement(12, "Closed", date(2024, 1, 7))],
+                self.exporter.generate_incremental(announcements),
+            ),
+            self.exporter.generate_incremental(
+                [Announcement(12, "Closed", date(2024, 1, 7))],
+                self.exporter.generate_incremental(announcements),
+            ),
+        )
+
+    def test_noncontiguous_runs_get_distinct_uids(self):
+        # One announcement number on two separate date ranges.
+        output = self.exporter.generate_incremental(
+            [
+                Announcement(12, "Closed", date(2024, 1, 6)),
+                Announcement(12, "Closed", date(2024, 1, 20)),
+            ]
+        )
+        events = self._events(output)
+
+        self.assertEqual(len(events), 2)
+        self.assertEqual(len({event.uid for event in events}), 2)
+        self.assertEqual({event.announcement for event in events}, {12})
+        self.assertEqual({event.ordinal for event in events}, {0, 1})
+
+    def test_parse_published_events_round_trip(self):
+        output = self.exporter.generate_incremental(
+            [Announcement(12, "Closed, really: yes", date(2024, 1, 6), region="WH-A")]
+        )
+        [event] = self._events(output)
+
+        self.assertEqual(event.summary, "Closed, really: yes")
+        self.assertEqual(event.region, "WH-A")
+        self.assertEqual(event.announcement, 12)
+
+    def test_invalid_announcements(self):
+        with self.assertRaises(ValueError):
+            self.exporter.generate_incremental([Announcement("", "Closed", date(2024, 1, 6))])
+        with self.assertRaises(ValueError):
+            self.exporter.generate_incremental(
+                [Announcement(12, "Closed", [])],
+            )
+        with self.assertRaises(ValueError):
+            self.exporter.generate_incremental(
+                [
+                    Announcement(12, "Closed", date(2024, 1, 6)),
+                    Announcement(12, "Other", date(2024, 1, 6)),
+                ]
+            )
+
+    def test_save_incremental_ics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "update.ics"
+            self.exporter.save_incremental_ics(
+                path,
+                [Announcement(12, "Closed", date(2024, 1, 6))],
+            )
+
+            self.assertTrue(path.exists())
+            self.assertIn(b"STATUS:CONFIRMED", path.read_bytes())

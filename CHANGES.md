@@ -2,6 +2,8 @@
 
 Released November 17, 2026
 
+- Add incremental iCalendar publication with announcement-based stable UIDs,
+  `SEQUENCE` updates and `STATUS:CANCELLED` handling.
 - Add Euronext holidays (#3959 by @shivam0897-i, @KJhellico)
 - Add Federal Reserve holidays (#3961 by @ahmershahdev)
 - Improve Eid al-Fitr holidays calculation (#4120 by @KJhellico)
