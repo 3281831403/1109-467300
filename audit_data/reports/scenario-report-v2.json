@@ -1,0 +1,223 @@
+{
+  "report_kind": "collection-first-publication-effective-date-audit",
+  "schema_version": 1,
+  "label": "scenario-v2",
+  "title": "年度馆藏生效日核对报告（第二版，含乙的补充应答）",
+  "report_date": "2026-05-25",
+  "generated_at": "2026-12-03T01:54:20+08:00",
+  "effective_date": "2026-05-15",
+  "effective_side_rule": "政策生效日当天计入生效一侧；同一作品 online/print 两类都声明时取更早一次首发；年月表示整月内有一天，年份表示全年内有一天。",
+  "version_rule": "同一 DOI 的多份保存应答按 Crossref message.deposited 时间（deposited.timestamp 毫秒，缺省回退 date-time）排序，较新 deposit 的日期修订原证据；局部 select 应答未请求在线/印版日期时沿用原证据；明确声明撤回的作品移出三类名单并单列备查。",
+  "inputs": [
+    "audit_data/scenario/batch-1",
+    "audit_data/scenario/batch-2"
+  ],
+  "saved_response_file_count": 4,
+  "counts": {
+    "effective_on_or_after": 2,
+    "before_effective": 1,
+    "undetermined": 0,
+    "withdrawn_removed": 0,
+    "total_in_three_lists": 3
+  },
+  "lists": {
+    "effective": [
+      {
+        "doi": "10.59367/gsb1109-59367-bing",
+        "title": "示例作品丙：只有 2026-05-15 印版（生效日当天）",
+        "category": "effective",
+        "category_label": "必在生效日或以后",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中印版的下界 2026-05-15 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：印版 2026-05-15（精确到日，区间 2026-05-15~2026-05-15）。",
+        "date_evidence": [
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/scenario/batch-1/10.59367-gsb1109-59367-bing.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-05-15",
+            "precision": "day",
+            "interval_start": "2026-05-15",
+            "interval_end": "2026-05-15"
+          }
+        ],
+        "decisive_forms": [
+          "print"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-05-15",
+          "latest_possible": "2026-05-15"
+        }
+      },
+      {
+        "doi": "10.59367/gsb1109-59367-yi",
+        "title": "示例作品乙（补充应答）：在线出版修订为 2026-05-23，印版仍为 2026-06-01",
+        "category": "effective",
+        "category_label": "必在生效日或以后",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中在线版的下界 2026-05-23 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：在线版 2026-05-23（精确到日，区间 2026-05-23~2026-05-23）；印版 2026-06-01（精确到日，区间 2026-06-01~2026-06-01）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/scenario/batch-2/10.59367-gsb1109-59367-yi-supplement.json",
+            "deposited_ms": 1779615000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-05-23",
+            "precision": "day",
+            "interval_start": "2026-05-23",
+            "interval_end": "2026-05-23"
+          },
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/scenario/batch-2/10.59367-gsb1109-59367-yi-supplement.json",
+            "deposited_ms": 1779615000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-06-01",
+            "precision": "day",
+            "interval_start": "2026-06-01",
+            "interval_end": "2026-06-01"
+          }
+        ],
+        "decisive_forms": [
+          "online"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-05-23",
+          "latest_possible": "2026-05-23"
+        }
+      }
+    ],
+    "before": [
+      {
+        "doi": "10.59367/gsb1109-59367-jia",
+        "title": "示例作品甲：在线版只记 2026-05，印版明确写 2026-05-09",
+        "category": "before",
+        "category_label": "必在生效日前",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。可判定更早首发的印版日期上界为 2026-05-09，严格早于生效日；按 online/print 取更早一次，该作品第一次可见出版必在生效日前。原日期表达：在线版 2026-05（只到年月，区间 2026-05-01~2026-05-31）；印版 2026-05-09（精确到日，区间 2026-05-09~2026-05-09）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/scenario/batch-1/10.59367-gsb1109-59367-jia.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-05",
+            "precision": "month",
+            "interval_start": "2026-05-01",
+            "interval_end": "2026-05-31"
+          },
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/scenario/batch-1/10.59367-gsb1109-59367-jia.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-05-09",
+            "precision": "day",
+            "interval_start": "2026-05-09",
+            "interval_end": "2026-05-09"
+          }
+        ],
+        "decisive_forms": [
+          "print"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-05-01",
+          "latest_possible": "2026-05-09"
+        }
+      }
+    ],
+    "pending": []
+  },
+  "withdrawn": [],
+  "ingest_errors": [],
+  "dataset_note": "第二批补充应答：乙的在线出版经更新 deposit 修订为 2026-05-23；v1 待核状态保留供回查。",
+  "previous_report": {
+    "label": "scenario-v1",
+    "title": "年度馆藏生效日核对报告（第一版）",
+    "report_date": "2026-05-16",
+    "counts": {
+      "effective_on_or_after": 1,
+      "before_effective": 1,
+      "undetermined": 1,
+      "withdrawn_removed": 0,
+      "total_in_three_lists": 3
+    },
+    "json_path": "audit_data/reports/scenario-report-v1.json"
+  },
+  "carry_forward": [
+    {
+      "doi": "10.59367/gsb1109-59367-yi",
+      "title": "示例作品乙（补充应答）：在线出版修订为 2026-05-23，印版仍为 2026-06-01",
+      "previous_category": "pending",
+      "previous_category_label": "现有日期还不能判断（待核）",
+      "previous_basis": "生效日为 2026-05-15（生效当日算生效一侧）。现有日期只能给出首发区间 2026-05-01~2026-05-31，区间跨越生效日，无法证明首发必在日前、也无法证明必在当天或以后；跨越生效日的原日期表达为：在线版 2026-05（粗粒度表达表示整月/全年中有一天）。需补充精确日期应答后再判，先列待核。全部原日期表达：在线版 2026-05（只到年月，区间 2026-05-01~2026-05-31）；印版 2026-06-01（精确到日，区间 2026-06-01~2026-06-01）。",
+      "previous_date_evidence": [
+        {
+          "form": "online",
+          "field": "published-online",
+          "source": "audit_data/scenario/batch-1/10.59367-gsb1109-59367-yi-v1.json",
+          "deposited_ms": 1778832000000,
+          "select_requested": true,
+          "inherited_from_prior_evidence": false,
+          "raw_expression": "2026-05",
+          "precision": "month",
+          "interval_start": "2026-05-01",
+          "interval_end": "2026-05-31"
+        },
+        {
+          "form": "print",
+          "field": "published-print",
+          "source": "audit_data/scenario/batch-1/10.59367-gsb1109-59367-yi-v1.json",
+          "deposited_ms": 1778832000000,
+          "select_requested": true,
+          "inherited_from_prior_evidence": false,
+          "raw_expression": "2026-06-01",
+          "precision": "day",
+          "interval_start": "2026-06-01",
+          "interval_end": "2026-06-01"
+        }
+      ],
+      "current_category": "effective",
+      "current_category_label": "必在生效日或以后",
+      "current_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中在线版的下界 2026-05-23 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：在线版 2026-05-23（精确到日，区间 2026-05-23~2026-05-23）；印版 2026-06-01（精确到日，区间 2026-06-01~2026-06-01）。",
+      "current_date_evidence": [
+        {
+          "form": "online",
+          "field": "published-online",
+          "source": "audit_data/scenario/batch-2/10.59367-gsb1109-59367-yi-supplement.json",
+          "deposited_ms": 1779615000000,
+          "select_requested": true,
+          "inherited_from_prior_evidence": false,
+          "raw_expression": "2026-05-23",
+          "precision": "day",
+          "interval_start": "2026-05-23",
+          "interval_end": "2026-05-23"
+        },
+        {
+          "form": "print",
+          "field": "published-print",
+          "source": "audit_data/scenario/batch-2/10.59367-gsb1109-59367-yi-supplement.json",
+          "deposited_ms": 1779615000000,
+          "select_requested": true,
+          "inherited_from_prior_evidence": false,
+          "raw_expression": "2026-06-01",
+          "precision": "day",
+          "interval_start": "2026-06-01",
+          "interval_end": "2026-06-01"
+        }
+      ],
+      "revision_detail": "在线版日期由 2026-05 修订为 2026-05-23（新版本 deposit 2026-05-24T09:30:00+00:00，来源 `audit_data/scenario/batch-2/10.59367-gsb1109-59367-yi-supplement.json`）",
+      "change_note": "保留上一报告的原判定状态与原日期表达供回查；本报告依据更新的 deposit 应答重新判定。"
+    }
+  ]
+}

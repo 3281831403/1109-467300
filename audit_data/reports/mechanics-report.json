@@ -1,0 +1,278 @@
+{
+  "report_kind": "collection-first-publication-effective-date-audit",
+  "schema_version": 1,
+  "label": "mechanics-demo",
+  "title": "机制样本报告：select 沿用、撤回与年月/年份粒度边界",
+  "report_date": "2026-05-25",
+  "generated_at": "2026-12-03T01:54:20+08:00",
+  "effective_date": "2026-05-15",
+  "effective_side_rule": "政策生效日当天计入生效一侧；同一作品 online/print 两类都声明时取更早一次首发；年月表示整月内有一天，年份表示全年内有一天。",
+  "version_rule": "同一 DOI 的多份保存应答按 Crossref message.deposited 时间（deposited.timestamp 毫秒，缺省回退 date-time）排序，较新 deposit 的日期修订原证据；局部 select 应答未请求在线/印版日期时沿用原证据；明确声明撤回的作品移出三类名单并单列备查。",
+  "inputs": [
+    "audit_data/mechanics/responses"
+  ],
+  "saved_response_file_count": 10,
+  "counts": {
+    "effective_on_or_after": 3,
+    "before_effective": 3,
+    "undetermined": 1,
+    "withdrawn_removed": 1,
+    "total_in_three_lists": 7
+  },
+  "lists": {
+    "effective": [
+      {
+        "doi": "10.59367/gsb1109-59367-ren",
+        "title": "机制样本壬：在线版精确日期 2026-05-15（恰为生效日，算生效一侧）",
+        "category": "effective",
+        "category_label": "必在生效日或以后",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中在线版的下界 2026-05-15 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：在线版 2026-05-15（精确到日，区间 2026-05-15~2026-05-15）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/mechanics/responses/ren-exact-effective-day.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-05-15",
+            "precision": "day",
+            "interval_start": "2026-05-15",
+            "interval_end": "2026-05-15"
+          }
+        ],
+        "decisive_forms": [
+          "online"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-05-15",
+          "latest_possible": "2026-05-15"
+        }
+      },
+      {
+        "doi": "10.59367/gsb1109-59367-xin",
+        "title": "机制样本辛：印版只记 2026-06（整月最早 6 月 1 日，必在生效后）",
+        "category": "effective",
+        "category_label": "必在生效日或以后",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中印版的下界 2026-06-01 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：印版 2026-06（只到年月，区间 2026-06-01~2026-06-30）。",
+        "date_evidence": [
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/mechanics/responses/xin-month-after.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-06",
+            "precision": "month",
+            "interval_start": "2026-06-01",
+            "interval_end": "2026-06-30"
+          }
+        ],
+        "decisive_forms": [
+          "print"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-06-01",
+          "latest_possible": "2026-06-30"
+        }
+      },
+      {
+        "doi": "10.59367/gsb1109-59367-zi",
+        "title": "机制样本子：在线版只记年份 2027（全年最早 2027-01-01，必在生效后）",
+        "category": "effective",
+        "category_label": "必在生效日或以后",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。所有已声明版型的日期下界均不早于生效日，其中在线版的下界 2027-01-01 为最早可能首发；按 online/print 取更早一次，该作品第一次可见出版必在生效日当天或以后。原日期表达：在线版 2027（只到年份，区间 2027-01-01~2027-12-31）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/mechanics/responses/zi-year-after.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2027",
+            "precision": "year",
+            "interval_start": "2027-01-01",
+            "interval_end": "2027-12-31"
+          }
+        ],
+        "decisive_forms": [
+          "online"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2027-01-01",
+          "latest_possible": "2027-12-31"
+        }
+      }
+    ],
+    "before": [
+      {
+        "doi": "10.59367/gsb1109-59367-ding",
+        "title": "机制样本丁：局部 select 补充应答（仅 DOI/title/deposited）",
+        "category": "before",
+        "category_label": "必在生效日前",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。可判定更早首发的印版日期上界为 2026-05-09，严格早于生效日；按 online/print 取更早一次，该作品第一次可见出版必在生效日前。原日期表达：在线版 2026-05（只到年月，区间 2026-05-01~2026-05-31）；印版 2026-05-09（精确到日，区间 2026-05-09~2026-05-09）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/mechanics/responses/ding-v1-full.json",
+            "deposited_ms": 1778400000000,
+            "select_requested": false,
+            "inherited_from_prior_evidence": true,
+            "raw_expression": "2026-05",
+            "precision": "month",
+            "interval_start": "2026-05-01",
+            "interval_end": "2026-05-31"
+          },
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/mechanics/responses/ding-v1-full.json",
+            "deposited_ms": 1778400000000,
+            "select_requested": false,
+            "inherited_from_prior_evidence": true,
+            "raw_expression": "2026-05-09",
+            "precision": "day",
+            "interval_start": "2026-05-09",
+            "interval_end": "2026-05-09"
+          }
+        ],
+        "decisive_forms": [
+          "print"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-05-01",
+          "latest_possible": "2026-05-09"
+        }
+      },
+      {
+        "doi": "10.59367/gsb1109-59367-geng",
+        "title": "机制样本庚：在线版只记 2026-04（整月最晚 4 月 30 日，必在日前）",
+        "category": "before",
+        "category_label": "必在生效日前",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。可判定更早首发的在线版日期上界为 2026-04-30，严格早于生效日；按 online/print 取更早一次，该作品第一次可见出版必在生效日前。原日期表达：在线版 2026-04（只到年月，区间 2026-04-01~2026-04-30）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/mechanics/responses/geng-month-before.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026-04",
+            "precision": "month",
+            "interval_start": "2026-04-01",
+            "interval_end": "2026-04-30"
+          }
+        ],
+        "decisive_forms": [
+          "online"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-04-01",
+          "latest_possible": "2026-04-30"
+        }
+      },
+      {
+        "doi": "10.59367/gsb1109-59367-gui",
+        "title": "机制样本癸：印版只记年份 2025（全年最晚 2025-12-31，必在日前）",
+        "category": "before",
+        "category_label": "必在生效日前",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。可判定更早首发的印版日期上界为 2025-12-31，严格早于生效日；按 online/print 取更早一次，该作品第一次可见出版必在生效日前。原日期表达：印版 2025（只到年份，区间 2025-01-01~2025-12-31）。",
+        "date_evidence": [
+          {
+            "form": "print",
+            "field": "published-print",
+            "source": "audit_data/mechanics/responses/gui-year-before.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2025",
+            "precision": "year",
+            "interval_start": "2025-01-01",
+            "interval_end": "2025-12-31"
+          }
+        ],
+        "decisive_forms": [
+          "print"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2025-01-01",
+          "latest_possible": "2025-12-31"
+        }
+      }
+    ],
+    "pending": [
+      {
+        "doi": "10.59367/gsb1109-59367-ji",
+        "title": "机制样本己：在线版只记年份 2026（全年区间跨越 5 月 15 日）",
+        "category": "pending",
+        "category_label": "现有日期还不能判断（待核）",
+        "effective_date": "2026-05-15",
+        "decision_basis": "生效日为 2026-05-15（生效当日算生效一侧）。现有日期只能给出首发区间 2026-01-01~2026-12-31，区间跨越生效日，无法证明首发必在日前、也无法证明必在当天或以后；跨越生效日的原日期表达为：在线版 2026（粗粒度表达表示整月/全年中有一天）。需补充精确日期应答后再判，先列待核。全部原日期表达：在线版 2026（只到年份，区间 2026-01-01~2026-12-31）。",
+        "date_evidence": [
+          {
+            "form": "online",
+            "field": "published-online",
+            "source": "audit_data/mechanics/responses/ji-year-crosses.json",
+            "deposited_ms": 1778832000000,
+            "select_requested": true,
+            "inherited_from_prior_evidence": false,
+            "raw_expression": "2026",
+            "precision": "year",
+            "interval_start": "2026-01-01",
+            "interval_end": "2026-12-31"
+          }
+        ],
+        "decisive_forms": [
+          "online"
+        ],
+        "first_publication_interval": {
+          "earliest_possible": "2026-01-01",
+          "latest_possible": "2026-12-31"
+        }
+      }
+    ]
+  },
+  "withdrawn": [
+    {
+      "doi": "10.59367/gsb1109-59367-wu",
+      "title": "机制样本戊：撤回声明应答（新版本）",
+      "category": "withdrawn",
+      "category_label": "已明确声明撤回（移出名单）",
+      "effective_date": "2026-05-15",
+      "decision_basis": "保存应答 audit_data/mechanics/responses/wu-v2-withdrawn.json 明确声明该作品撤回（出版方通过 Crossref 明确声明该作品撤回（withdrawn）；原因：重复发表，出版方撤回），按规则从三类名单中去掉，单列撤回备查。",
+      "date_evidence": [
+        {
+          "form": "print",
+          "field": "published-print",
+          "source": "audit_data/mechanics/responses/wu-v1-full.json",
+          "deposited_ms": 1778572800000,
+          "select_requested": true,
+          "inherited_from_prior_evidence": false,
+          "raw_expression": "2026-05-20",
+          "precision": "day",
+          "interval_start": "2026-05-20",
+          "interval_end": "2026-05-20"
+        }
+      ],
+      "decisive_forms": [],
+      "withdrawal": {
+        "source": "audit_data/mechanics/responses/wu-v2-withdrawn.json",
+        "deposited_ms": 1779354000000,
+        "statement": "出版方通过 Crossref 明确声明该作品撤回（withdrawn）",
+        "reason": "重复发表，出版方撤回"
+      }
+    }
+  ],
+  "ingest_errors": [],
+  "dataset_note": "用于验证特殊合并规则与粒度判定的独立样本集，不改变题面甲乙丙主报告。"
+}

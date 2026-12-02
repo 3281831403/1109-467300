@@ -1,0 +1,29 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+    "published-print": {
+      "date-parts": [[2026, 5, 20]]
+    },
+    "DOI": "10.59367/gsb1109-59367-wu",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [[2026, 5, 12]],
+      "date-time": "2026-05-12T08:00:00Z",
+      "timestamp": 1778572800000
+    },
+    "title": ["机制样本戊：原印版日期 2026-05-20（本应进入生效名单）"],
+    "prefix": "10.59367",
+    "deposited": {
+      "date-parts": [[2026, 5, 12]],
+      "date-time": "2026-05-12T08:00:00Z",
+      "timestamp": 1778572800000
+    },
+    "issued": {
+      "date-parts": [[2026, 5, 20]]
+    },
+    "container-title": ["GSB 年度馆藏核对专刊"]
+  }
+}

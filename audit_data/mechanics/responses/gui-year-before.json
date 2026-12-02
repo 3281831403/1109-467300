@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message": {
+    "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+    "DOI": "10.59367/gsb1109-59367-gui",
+    "type": "journal-article",
+    "title": ["机制样本癸：印版只记年份 2025（全年最晚 2025-12-31，必在日前）"],
+    "prefix": "10.59367",
+    "published-print": {"date-parts": [[2025]]},
+    "deposited": {
+      "date-parts": [[2026, 5, 15]],
+      "date-time": "2026-05-15T08:00:00Z",
+      "timestamp": 1778832000000
+    },
+    "issued": {"date-parts": [[2025]]},
+    "container-title": ["GSB 年度馆藏核对专刊"]
+  }
+}

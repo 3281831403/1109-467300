@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.crossref.org/works/10.59367/gsb1109-59367-ding?select=DOI,title,deposited",
+    "select": ["DOI", "title", "deposited"]
+  },
+  "saved_at": "2026-05-18T10:00:00Z",
+  "note": "局部 select 应答：本次没有请求 published-online / published-print，按规则沿用丁的原日期证据。",
+  "response": {
+    "status": "ok",
+    "message-type": "work",
+    "message-version": "1.0.0",
+    "message": {
+      "DOI": "10.59367/gsb1109-59367-ding",
+      "title": ["机制样本丁：局部 select 补充应答（仅 DOI/title/deposited）"],
+      "deposited": {
+        "date-parts": [[2026, 5, 18]],
+        "date-time": "2026-05-18T10:00:00Z",
+        "timestamp": 1779098400000
+      }
+    }
+  }
+}

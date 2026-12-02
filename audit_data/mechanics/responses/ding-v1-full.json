@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+    "published-print": {
+      "date-parts": [[2026, 5, 9]]
+    },
+    "DOI": "10.59367/gsb1109-59367-ding",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [[2026, 5, 10]],
+      "date-time": "2026-05-10T08:00:00Z",
+      "timestamp": 1778400000000
+    },
+    "title": ["机制样本丁：首份全字段应答（在线仅 2026-05，印版 2026-05-09）"],
+    "prefix": "10.59367",
+    "published-online": {
+      "date-parts": [[2026, 5]]
+    },
+    "deposited": {
+      "date-parts": [[2026, 5, 10]],
+      "date-time": "2026-05-10T08:00:00Z",
+      "timestamp": 1778400000000
+    },
+    "issued": {
+      "date-parts": [[2026, 5, 9]]
+    },
+    "container-title": ["GSB 年度馆藏核对专刊"]
+  }
+}

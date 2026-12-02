@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.crossref.org/works/10.59367/gsb1109-59367-wu",
+    "select": null
+  },
+  "saved_at": "2026-05-21T09:00:00Z",
+  "withdrawal": {
+    "statement": "出版方通过 Crossref 明确声明该作品撤回（withdrawn）",
+    "reason": "重复发表，出版方撤回",
+    "declared_at": "2026-05-21T09:00:00Z"
+  },
+  "response": {
+    "status": "ok",
+    "message-type": "work",
+    "message-version": "1.0.0",
+    "message": {
+      "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+      "published-print": {
+        "date-parts": [[2026, 5, 20]]
+      },
+      "DOI": "10.59367/gsb1109-59367-wu",
+      "type": "journal-article",
+      "title": ["机制样本戊：撤回声明应答（新版本）"],
+      "prefix": "10.59367",
+      "deposited": {
+        "date-parts": [[2026, 5, 21]],
+        "date-time": "2026-05-21T09:00:00Z",
+        "timestamp": 1779354000000
+      },
+      "issued": {
+        "date-parts": [[2026, 5, 20]]
+      },
+      "container-title": ["GSB 年度馆藏核对专刊"]
+    }
+  }
+}

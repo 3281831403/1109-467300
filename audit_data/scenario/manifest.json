@@ -1,0 +1,61 @@
+{
+  "question_id": "GSB1109-PERSONAL-59367",
+  "purpose": "题面给定的年度馆藏生效日核对场景：以 2026-05-15 为政策生效日，复现甲/乙/丙在两版报告中的判定与版本回查。",
+  "effective_date": "2026-05-15",
+  "rules": [
+    "同一作品第一次可见出版取 online(published-online) 与 print(published-print) 中更早一次；两类都声明才比较，未声明的版型不算另一次首发。",
+    "日期精确到日直接比较；YYYY-MM 表示整月中有一天（区间为首日~月末）；YYYY 表示全年中有一天（区间为 1 月 1 日~12 月 31 日）。",
+    "生效日当天算生效一侧：首发区间上界 < 生效日 => 必在日前；所有版型下界 >= 生效日 => 必在生效日或以后；区间跨越生效日 => 待核。",
+    "同一 DOI 多份应答按 Crossref message.deposited 时间（timestamp 毫秒）比对版本，较新 deposit 的日期修订原证据。",
+    "局部 select 应答未请求 online/print 日期时沿用原证据；明确声明撤回的作品移出三类名单并单列。"
+  ],
+  "batches": [
+    {
+      "batch": "batch-1",
+      "dir": "batch-1",
+      "report": "../../reports/scenario-report-v1.json",
+      "report_label": "scenario-v1",
+      "report_date": "2026-05-16",
+      "records": {
+        "10.59367/gsb1109-59367-jia": {
+          "online": "2026-05（仅年月）",
+          "print": "2026-05-09（精确到日）",
+          "expected_v1": "before",
+          "expected_reason": "印版 5 月 9 日明确早于 5 月 15 日，更早首发由印版确定"
+        },
+        "10.59367/gsb1109-59367-yi": {
+          "online": "2026-05（仅年月，区间跨越 5 月 15 日）",
+          "print": "2026-06-01",
+          "expected_v1": "pending",
+          "expected_reason": "在线版只记 5 月，可能在生效日前也可能在其后，应等补证"
+        },
+        "10.59367/gsb1109-59367-bing": {
+          "print": "2026-05-15（生效日当天）",
+          "online": "未声明",
+          "expected_v1": "effective",
+          "expected_reason": "只有 5 月 15 日印版，有效日算生效一侧"
+        }
+      }
+    },
+    {
+      "batch": "batch-2",
+      "dir": "batch-2",
+      "report": "../../reports/scenario-report-v2.json",
+      "report_label": "scenario-v2",
+      "report_date": "2026-05-25",
+      "supplements": {
+        "10.59367/gsb1109-59367-yi": {
+          "deposited": "2026-05-24T09:30:00Z",
+          "online_revised_to": "2026-05-23",
+          "print_unchanged": "2026-06-01",
+          "expected_v2": "effective",
+          "expected_reason": "在线修订为 5 月 23 日，早于印版 6 月 1 日且晚于/等于生效日；乙在 v1 的待核状态保留在 v1 报告与 v2 回查段中"
+        }
+      }
+    }
+  ],
+  "reproduce": [
+    ".venv/bin/python -m collection_audit report --effective-date 2026-05-15 --inputs audit_data/scenario/batch-1 --label scenario-v1 --title '年度馆藏生效日核对报告（第一版）' --report-date 2026-05-16 --out-prefix audit_data/reports/scenario-report-v1",
+    ".venv/bin/python -m collection_audit report --effective-date 2026-05-15 --inputs audit_data/scenario/batch-1 audit_data/scenario/batch-2 --label scenario-v2 --title '年度馆藏生效日核对报告（第二版，含乙的补充应答）' --report-date 2026-05-25 --previous audit_data/reports/scenario-report-v1.json --out-prefix audit_data/reports/scenario-report-v2"
+  ]
+}

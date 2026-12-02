@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message": {
+    "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+    "DOI": "10.59367/gsb1109-59367-ren",
+    "type": "journal-article",
+    "title": ["机制样本壬：在线版精确日期 2026-05-15（恰为生效日，算生效一侧）"],
+    "prefix": "10.59367",
+    "published-online": {"date-parts": [[2026, 5, 15]]},
+    "deposited": {
+      "date-parts": [[2026, 5, 15]],
+      "date-time": "2026-05-15T08:00:00Z",
+      "timestamp": 1778832000000
+    },
+    "issued": {"date-parts": [[2026, 5, 15]]},
+    "container-title": ["GSB 年度馆藏核对专刊"]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "message": {
+    "indexed": {
+      "date-parts": [[2026, 5, 24]],
+      "date-time": "2026-05-24T09:35:00Z",
+      "timestamp": 1779615300000
+    },
+    "reference-count": 0,
+    "publisher": "示例出版社（GSB1109-PERSONAL-59367 夹具）",
+    "issue": "3",
+    "license": [],
+    "content-domain": {
+      "domain": ["example.invalid"],
+      "crossmark-restriction": false
+    },
+    "short-container-title": ["年度馆藏核对样本"],
+    "published-print": {
+      "date-parts": [[2026, 6, 1]]
+    },
+    "DOI": "10.59367/gsb1109-59367-yi",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [[2026, 5, 15]],
+      "date-time": "2026-05-15T07:40:00Z",
+      "timestamp": 1778830800000
+    },
+    "page": "21-29",
+    "source": "Crossref saved response fixture（补充应答）",
+    "is-referenced-by-count": 0,
+    "title": ["示例作品乙（补充应答）：在线出版修订为 2026-05-23，印版仍为 2026-06-01"],
+    "prefix": "10.59367",
+    "volume": "7",
+    "member": "1",
+    "published-online": {
+      "date-parts": [[2026, 5, 23]]
+    },
+    "deposited": {
+      "date-parts": [[2026, 5, 24]],
+      "date-time": "2026-05-24T09:30:00Z",
+      "timestamp": 1779615000000
+    },
+    "score": 0.0,
+    "resource": {
+      "primary": {
+        "URL": "https://example.invalid/10.59367/gsb1109-59367-yi"
+      }
+    },
+    "issued": {
+      "date-parts": [[2026, 6, 1]]
+    },
+    "container-title": ["GSB 年度馆藏核对专刊"],
+    "link": []
+  }
+}
