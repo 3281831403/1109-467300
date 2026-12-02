@@ -17,6 +17,7 @@ Contents:
     cobs.cobs.rst
     cobs.cobsr.rst
     cobsr-intro.rst
+    cobs.planning.rst
 
 
 Indices and tables

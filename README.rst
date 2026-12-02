@@ -269,3 +269,100 @@ The decoder detects this variation on the encoding simply by detecting that the
 length code is greater than the number of remaining bytes. That situation would
 be a decoding error in regular COBS, but in COBS/R it is used to save one byte
 in the encoded message.
+
+
+---------------------------------
+Outbound frame and round planning
+---------------------------------
+
+The ``cobs.planning`` module measures the wire size of frames before they are
+built. It uses the same block structure as the frozen ``cobs.cobs`` and
+``cobs.cobsr`` encoders, including the COBS/R end-of-message saving. Each frame
+length includes one trailing zero delimiter.
+
+A frame body may be literal bytes, a repeated byte pattern, or a sequence of
+both. The repeated pattern is priced from its byte structure with its repeat
+count supplied separately, so long runs are not expanded.
+
+..  code-block:: python
+
+    from cobs import cobs, cobsr, planning
+
+    frames = [
+        planning.Frame('A', {
+            'jia': b'\x01\x02',
+            'yi':  b'\x01\x04',
+        }),
+        planning.Frame('B', {
+            'jia': b'\x01\x01\x04',
+            'yi':  b'\x01\x01\x02',
+        }),
+    ]
+    plan = planning.plan_round(frames, ['jia', 'yi'], variant=planning.COBSR)
+
+    plan.min_total_bytes        # 8 on the minimum allowed state
+    plan.max_total_bytes        # 8 on the maximum allowed state
+    plan.per_state['jia'].total_bytes   # 8
+    plan.per_state['yi'].total_bytes    # 8
+
+For this example, plain COBS gives 9 bytes for both states. COBS/R saves one
+byte from a different frame in each state, so the totals are 8 and 8. The
+per-frame lengths are 4 and 4 in state ``jia``, and 3 and 5 in state ``yi``.
+The round bounds are taken over the states, not by adding each frame's
+individual maximum: if both frames are controlled by the same state, their
+worst cases occur together.
+
+Measuring one body gives an itemised decomposition:
+
+..  code-block:: python
+
+    measurement = planning.measure_body(b'\xff' * 254, planning.COBSR)
+    measurement.body_bytes              # 254 source bytes
+    measurement.body_zeros              # 0 zero bytes inside the body
+    measurement.zero_code_bytes         # 0 length codes replacing those zeros
+    measurement.base_code_bytes         # 1 initial length code
+    measurement.extension_code_bytes    # 0 codes for additional 254-byte blocks
+    measurement.saved_bytes             # 1 byte omitted by COBS/R at the end
+    measurement.delimiter_bytes         # 1 trailing zero delimiter
+    measurement.encoded_bytes           # 254 (encode() output)
+    measurement.frame_bytes             # 255 on the wire
+
+For a 254-byte body whose bytes are 01 through FE, neither encoder can save the
+last byte: both emit 255 encoded bytes plus one delimiter, i.e. 256 wire bytes.
+Adding a zero byte to the body makes it 255 source bytes: the zero becomes a
+length code (+1) and closes the 254-byte block (+1), while COBS/R has no saving
+because the body ends in zero. Both encoders then emit 257 bytes plus the
+delimiter, i.e. 258 wire bytes.
+
+In the total, the body zero bytes disappear from the data stream and the length
+codes that replace them appear, so those two terms cancel. The frame overhead
+over the raw body is ``base_code_bytes + extension_code_bytes +
+delimiter_bytes - saved_bytes``. ``measure_body`` reports every term separately
+so a plan can show where each byte went.
+
+The length arithmetic is exact across 254-byte block boundaries, including for
+repeated patterns whose counts run into thousands or millions of bytes. The
+tests compare ``measure_body`` and ``plan_round`` against ``cobs.encode`` and
+``cobsr.encode`` on literal examples, repeated patterns, and complete rounds.
+
+The frame delimiter is an application convention: ``encode()`` itself returns
+no framing byte (see the package introduction). ``frame_bytes`` adds exactly
+one trailing zero for that delimiter. A body may contain zeros; each one
+becomes a length code in the encoded output, and the delimiter is never part
+of the encoded body.
+
+An optional budget reports every actual state that would exceed it, together
+with the frames in that state:
+
+..  code-block:: python
+
+    plan = planning.plan_round(
+        frames, ['jia', 'yi'], variant=planning.COBS, budget=8
+    )
+    plan.within_budget          # False
+    for overrun in plan.overruns:
+        overrun.state           # 'jia', then 'yi'
+        overrun.total_bytes     # 9
+        overrun.overage_bytes   # 1
+        overrun.frames          # frame lengths for that state, largest first
+
