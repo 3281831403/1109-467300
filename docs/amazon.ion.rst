@@ -4,6 +4,14 @@ amazon.ion package
 Submodules
 ----------
 
+amazon.ion.audit\_matrix module
+-------------------------------
+
+.. automodule:: amazon.ion.audit_matrix
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 amazon.ion.core module
 ----------------------
 

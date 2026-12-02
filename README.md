@@ -33,6 +33,30 @@ For example:
 
 For additional examples, consult the [cookbook](https://amazon-ion.github.io/ion-docs/guides/cookbook.html).
 
+### Audit matrices
+
+`amazon.ion.audit_matrix` reads an Ion receipt for a declared list of field paths and
+reports the original type and presence of every occurrence.  It is intended for
+receipt auditing, where a field may be absent, explicitly null, empty, or actually
+valued, and where the same field may occur more than once in a multimap struct:
+
+```
+>>> from amazon.ion.audit_matrix import audit_matrix
+>>> matrix = audit_matrix(
+...     '{ measures: audit::v2::null.list, measures: v2::audit::[], measures: audit::v2::[] }',
+...     ['measures'],
+... )
+>>> matrix.row('measures').presence
+<Presence.NULL: 'null'>
+>>> len(matrix.row('measures').entries)
+3
+```
+
+Rows keep every occurrence in original struct order; a selected audit occurrence is
+available separately, so later occurrences do not overwrite earlier ones.  Unmentioned
+arrays and structs are skipped rather than expanded.  Text and semantically equal
+binary Ion produce the same decision.
+
 ## Git Setup
 This repository contains two [git submodules](https://git-scm.com/docs/git-submodule).
 `ion-tests` holds test data used by `ion-python`'s unit tests and `ion-c` speeds up `ion-python`'s simpleion module.

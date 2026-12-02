@@ -15,6 +15,7 @@ __author__ = 'Amazon.com, Inc.'
 __version__ = '0.16.0'
 
 __all__ = [
+    'audit_matrix',
     'core',
     'exceptions',
     'reader',
