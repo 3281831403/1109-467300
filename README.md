@@ -69,6 +69,57 @@ Both `encode.py` and `geobuf.encode` accept two optional arguments:
 - **precision** &mdash; max number of digits after the decimal point in coordinates, `6` by default.
 - **dimensions** &mdash; number of dimensions in coordinates, `2` by default.
 
+### Slicing original polygon rings
+
+Handheld readers may only be able to open a small, standalone Geobuf file. A
+sealed integer-coordinate archive can be indexed once and then sliced without
+rewriting it or materialising its coordinate tables:
+
+```python
+import geobuf
+from geobuf import ArchiveIndex
+
+archive = geobuf.encode({
+    'type': 'Polygon',
+    'coordinates': [[[0, 0], [8, 0], [8, 8], [0, 8], [0, 0]]],
+})
+
+index = ArchiveIndex(archive, checkpoint_interval=64)
+piece = index.slice(start=3, direction='forward', edges=2)
+
+assert geobuf.decode(piece)['coordinates'] == [[0.0, 8.0], [0.0, 0.0], [8.0, 0.0]]
+```
+
+`start` is a zero-based index into the ring's stored vertices. `direction`
+accepts `forward`/`1` or `reverse`/`-1`, and `edges` is how many ring edges to
+walk. A `Polygon` or `MultiPolygon` ring is addressed structurally with
+`feature` (array index) or `feature_id` plus `occurrence`, then `polygon` and
+`ring`; coordinates are never searched. `slice_ring_info` returns a
+`SliceResult` with the output bytes, the decoded integer vertices, and the
+archive byte range that was actually read.
+
+The returned bytes are a standalone LineString Geobuf that keeps the archive's
+dimensions and precision, so the ordinary `geobuf.decode` (or
+`geobuf decode`) can open it without the archive. Rings are stored without an
+explicit closing point; wrapping past that point resolves back to the real
+first vertex. A genuinely stored duplicate vertex stays a separate vertex.
+
+The index keeps only sparse absolute checkpoints (one every
+`checkpoint_interval` vertices). A slice near the end of a large ring resumes
+from the closest checkpoint rather than replaying every delta from vertex 0.
+
+The command line exposes the same workflow:
+
+```bash
+geobuf index archive.pbf
+geobuf slice-ring archive.pbf --start 3 --direction forward --edges 2 > piece.pbf
+geobuf decode < piece.pbf
+```
+
+Use `--feature`, `--feature-id`/`--occurrence`, `--polygon`, and `--ring` to
+name the original ring. The archive file is read only; the original package
+stays as the bottom record.
+
 ### Tests
 
 ```bash
