@@ -1,0 +1,8 @@
+$timescale 1ns $end
+$var wire 1 ! sig_p $end
+$var wire 1 " sig_q $end
+$enddefinitions $end
+#0
+0!
+0"
+#10

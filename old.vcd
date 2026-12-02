@@ -1,0 +1,27 @@
+$date 2026-12-03 $end
+$version old dump $end
+$timescale 1ns $end
+$var wire 1 ! bus $end
+$var wire 1 ! audit_bus $end
+$var wire 1 " spare $end
+$var wire 1 # stb $end
+$var wire 1 $ hs $end
+$enddefinitions $end
+#0
+0!
+0"
+0#
+1$
+#12
+1#
+0$
+#15
+0#
+1$
+#30
+1#
+0$
+#45
+0#
+1$
+#50

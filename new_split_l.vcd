@@ -1,0 +1,32 @@
+$date 2026-12-03 $end
+$version new dump, l split onto its own identifier $end
+$timescale 1ns $end
+$var wire 1 ! n $end
+$var wire 1 & l $end
+$var wire 1 " r $end
+$var wire 1 # s_g $end
+$var wire 1 $ h $end
+$var wire 1 % s_c $end
+$enddefinitions $end
+#0
+0!
+0&
+0"
+0#
+1$
+0%
+#12
+1#
+0$
+#15
+0#
+1$
+#30
+1#
+0$
+1%
+#45
+0#
+1$
+0%
+#50

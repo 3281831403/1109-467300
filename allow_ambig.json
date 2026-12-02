@@ -1,0 +1,4 @@
+{
+  "sig_a": ["sig_p", "sig_q"],
+  "sig_b": ["sig_p", "sig_q"]
+}
