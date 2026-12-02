@@ -9,6 +9,7 @@ from ..habanero_utils import (
     check_kwargs,
     check_unknown_kwargs,
 )
+from ..grant import Directory, GrantQuery, GrantReport, Institution
 from ..request import request
 from ..request_class import Request
 from ..retry import RetryingClient
@@ -1250,6 +1251,176 @@ class Crossref:
             **kwargs,
         )
         return [z["DOI"] for z in res["message"]["items"]]
+
+    def grant_report(
+        self,
+        grants=None,
+        institutions=None,
+        *,
+        works=None,
+        queries=None,
+        directory=None,
+        select: list[str] | str | None = None,
+        limit: float | None = None,
+        cursor: str | None = None,
+        cursor_max: int | None = 5000,
+        warn: bool = False,
+        **kwargs,
+    ) -> "GrantReport":
+        """
+        Check grant reports against the funding entries of Crossref works
+
+        Each grant query is an institution and an award number.  The query
+        fetches works with ``award_number`` and ``award_funder`` filters, then
+        checks every ``funder`` entry of every candidate work one at a time.
+        Crossref filters are record-level, so a work can be a candidate even
+        when the award belongs to a different funder entry or appears
+        elsewhere on the work.
+
+        :param grants: one grant query or several. A query can be a
+            :class:`~habanero.GrantQuery`, an ``(institution, award)`` pair,
+            or a dict with ``institution`` and ``award_number``
+        :param institutions: the institution directory. Each entry has a
+            formal funder DOI and any approved legacy identifiers. Can be a
+            list of :class:`~habanero.Institution` objects, or a mapping/sequence
+            that can be read as one
+        :param works: optional already-saved works response(s). If given, no
+            HTTP request is made. Several responses are merged per DOI
+        :param queries: alias for ``grants``
+        :param directory: alias for ``institutions``
+        :param select: fields to request when fetching works
+        :param limit: number of results per request. Default: 20. Max: 1000
+        :param cursor: cursor character string to deep page through results.
+            Pass ``"*"`` to start. Only used when fetching works
+        :param cursor_max: max records to retrieve while cursor paging
+        :param warn: warn instead of raise on a failed page while cursor paging
+        :param kwargs: field queries, given as ``query_<field>``, e.g.
+            ``query_container_title``
+        :returns: a :class:`~habanero.GrantReport`. Iterating or ``matches``
+            gives confirmed rows; ``pending`` gives rows that cannot be
+            verified from the directory (for example an ambiguous funder name)
+        :rtype: GrantReport
+
+        Usage::
+
+            from habanero import Crossref, Institution
+
+            cr = Crossref()
+            directory = [
+                Institution("机构甲", doi="10.13039/甲", legacy_ids=["10.13039/旧甲"]),
+                Institution("机构乙", doi="10.13039/乙", legacy_ids=["10.13039/旧乙"]),
+            ]
+            report = cr.grant_report(
+                grants=[("机构甲", "23"), ("机构乙", "9")],
+                institutions=directory,
+                select=["DOI", "funder"],
+            )
+            report.matches
+            report.pending
+        """
+        if queries is not None:
+            grants = queries
+        if directory is not None:
+            institutions = directory
+        if works is not None:
+            return GrantReport(
+                works=works,
+                grants=grants,
+                institutions=institutions,
+            ).reconcile()
+
+        queries_list = []
+        if isinstance(grants, (GrantQuery, Institution)):
+            queries_list = [grants]
+        elif isinstance(grants, dict):
+            queries_list = [grants]
+        elif isinstance(grants, (list, tuple)):
+            queries_list = list(grants)
+
+        parsed = []
+        for query in queries_list:
+            if isinstance(query, GrantQuery):
+                parsed.append(query)
+            elif isinstance(query, Institution):
+                raise TypeError("a grant query needs an award number")
+            elif isinstance(query, dict):
+                parsed.append(GrantQuery(**query))
+            elif isinstance(query, (list, tuple)) and len(query) >= 2:
+                parsed.append(GrantQuery(query[0], query[1]))
+            else:
+                raise TypeError(
+                    "each grant query must be a GrantQuery, a dict, or an "
+                    "(institution, award_number) pair"
+                )
+
+        directory_obj = (
+            institutions
+            if isinstance(institutions, Directory)
+            else Directory(institutions)
+        )
+
+        responses = []
+        for query in parsed:
+            target = query.institution
+            if directory_obj is not None:
+                resolved, _ = directory_obj.resolve(target)
+                if resolved is not None:
+                    target = resolved
+            if isinstance(target, Institution):
+                funder_ids = list(target.identifiers)
+            elif isinstance(target, dict):
+                funder_ids = [
+                    value
+                    for value in (
+                        target.get("doi"),
+                        target.get("DOI"),
+                        target.get("legacy_ids"),
+                        target.get("legacy-ids"),
+                        target.get("aliases"),
+                        target.get("ids"),
+                    )
+                    if value
+                ]
+            else:
+                funder_ids = [target] if target is not None else []
+            filters = {"award_number": query.award_number}
+            funder_filter = [value for value in funder_ids if isinstance(value, str)]
+            if funder_filter:
+                filters["award_funder"] = (
+                    funder_filter[0] if len(funder_filter) == 1 else funder_filter
+                )
+            response = self.works(
+                filters=filters,
+                select=select,
+                limit=limit,
+                cursor=cursor,
+                cursor_max=cursor_max,
+                warn=warn,
+                **kwargs,
+            )
+            responses.append(response)
+
+        return GrantReport(
+            works=responses,
+            grants=parsed,
+            institutions=institutions,
+        ).reconcile()
+
+    def grants(self, *args, **kwargs) -> Any:
+        """Alias for :meth:`grant_report`."""
+        return self.grant_report(*args, **kwargs)
+
+    def funding_report(self, *args, **kwargs) -> Any:
+        """Alias for :meth:`grant_report`."""
+        return self.grant_report(*args, **kwargs)
+
+    def grant_matches(self, *args, **kwargs) -> Any:
+        """Run :meth:`grant_report` and return the confirmed rows."""
+        return self.grant_report(*args, **kwargs).matches
+
+    def reconcile_grants(self, *args, **kwargs) -> Any:
+        """Alias for :meth:`grant_report`."""
+        return self.grant_report(*args, **kwargs)
 
     def filter_names(self, route: str = "works") -> list:
         """

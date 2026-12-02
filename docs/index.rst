@@ -63,6 +63,7 @@ Modules
    modules/worksquery
    modules/workscontainer
    modules/filters
+   modules/grant
    modules/counts
    modules/cn
 
@@ -80,6 +81,9 @@ Modules
 
 :doc:`modules/filters`
     The filters module: Filters details for use with Crossref module.
+
+:doc:`modules/grant`
+    The grant module: reconcile grant reports with Crossref funding entries.
 
 :doc:`modules/counts`
     The counts module: Crossref citation counts.
