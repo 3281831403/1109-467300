@@ -1,0 +1,162 @@
+{
+  "feasible": true,
+  "reason": "optimal",
+  "start_count": 4,
+  "cap": null,
+  "within_cap": true,
+  "tie_break": "minimum start count; ties resolved by the handover permission order (lexicographic order sequence)",
+  "tie_break_order": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "page_count": 4,
+  "labels": [
+    "C-9",
+    "C-X",
+    "C-11",
+    "C-1"
+  ],
+  "page_mapping": [
+    {
+      "physical_page": 1,
+      "index": 0,
+      "label": "C-9",
+      "accepted": [
+        "C-9"
+      ],
+      "start_page": 1,
+      "permission_id": "S1-p1-c9"
+    },
+    {
+      "physical_page": 2,
+      "index": 1,
+      "label": "C-X",
+      "accepted": [
+        "C-X"
+      ],
+      "start_page": 2,
+      "permission_id": "S2-p2-cx"
+    },
+    {
+      "physical_page": 3,
+      "index": 2,
+      "label": "C-11",
+      "accepted": [
+        "C-11"
+      ],
+      "start_page": 3,
+      "permission_id": "S3-p3-c11"
+    },
+    {
+      "physical_page": 4,
+      "index": 3,
+      "label": "C-1",
+      "accepted": [
+        "C-1"
+      ],
+      "start_page": 4,
+      "permission_id": "S4-p4-c1"
+    }
+  ],
+  "start_ranges": [
+    {
+      "start_index": 0,
+      "start_page": 1,
+      "style": "D",
+      "kind": "numeric",
+      "prefix": "C-",
+      "start_number": 9,
+      "end_index": 0,
+      "end_page": 1,
+      "page_indices": [
+        0
+      ],
+      "labels": [
+        "C-9"
+      ],
+      "permission_id": "S1-p1-c9",
+      "permission_order": 0,
+      "mandatory": false,
+      "rule": {
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 9
+      }
+    },
+    {
+      "start_index": 1,
+      "start_page": 2,
+      "style": null,
+      "kind": "constant",
+      "prefix": "C-X",
+      "start_number": null,
+      "end_index": 1,
+      "end_page": 2,
+      "page_indices": [
+        1
+      ],
+      "labels": [
+        "C-X"
+      ],
+      "permission_id": "S2-p2-cx",
+      "permission_order": 1,
+      "mandatory": false,
+      "rule": {
+        "kind": "constant",
+        "text": "C-X",
+        "prefix": "C-X"
+      }
+    },
+    {
+      "start_index": 2,
+      "start_page": 3,
+      "style": "D",
+      "kind": "numeric",
+      "prefix": "C-",
+      "start_number": 11,
+      "end_index": 2,
+      "end_page": 3,
+      "page_indices": [
+        2
+      ],
+      "labels": [
+        "C-11"
+      ],
+      "permission_id": "S3-p3-c11",
+      "permission_order": 2,
+      "mandatory": false,
+      "rule": {
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 11
+      }
+    },
+    {
+      "start_index": 3,
+      "start_page": 4,
+      "style": "D",
+      "kind": "numeric",
+      "prefix": "C-",
+      "start_number": 1,
+      "end_index": 3,
+      "end_page": 4,
+      "page_indices": [
+        3
+      ],
+      "labels": [
+        "C-1"
+      ],
+      "permission_id": "S4-p4-c1",
+      "permission_order": 3,
+      "mandatory": true,
+      "rule": {
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 1
+      }
+    }
+  ],
+  "diagnostics": []
+}

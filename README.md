@@ -153,6 +153,35 @@ pdf.number_pages(number_format: " %s ",
     pdf.number_pages(number_format: " %s ", location: :bottom_right, font_size: 44)
 
 
+## Page Labels (PDF /PageLabels)
+
+PDF page labels are metadata stored in the catalog `/PageLabels` number tree; viewers and receiving systems resolve each physical page's label from that tree, without inspecting page body text.
+
+Assign label segments to a PDF before saving. A numeric segment uses PDF decimal style (`/S /D`) with a prefix and a positive starting counter that increments per physical page; a segment with `style: nil` is a prefix-only constant label applied verbatim until the next start:
+
+```ruby
+pdf = CombinePDF.new
+6.times { pdf.new_page }
+
+pdf.page_labels = [
+  { start_index: 0, style: :D, prefix: "C-", start_number: 9 }, # C-9, C-10, C-11
+  { start_index: 3, style: :D, prefix: "C-", start_number: 1 },  # C-1
+  { start_index: 4, style: nil, prefix: "C-X" }                  # C-X on pages 5 and 6
+]
+pdf.save "scroll_with_page_labels.pdf"
+```
+
+Read the labels back from any PDF data (or file) by physical page index:
+
+```ruby
+resolution = CombinePDF::PageLabels.read_file("scroll_with_page_labels.pdf")
+resolution.labels # => ["C-9", "C-10", "C-11", "C-1", "C-X", "C-X"]
+resolution.ranges # start ranges with the labels emitted on each covered page
+```
+
+`CombinePDF::LabelPlanner` solves the permission-constrained minimum-start segmentation used by inspection scroll handovers: given each physical page's accepted label list and the ordered list of approved start rules (numeric-with-prefix or prefix-only constant, with optional mandatory original starts and an optional start cap), it returns the fewest registered starts, resolves every page label, breaks ties by the handover permission order, and reports the blocking page and rule when no legal chain (or cap) is possible. See `tools/inspection_scroll.rb` and `test/combine_pdf/page_labels_test.rb` for a worked example.
+
+
 ## Loading and Parsing PDF data
 
 Loading PDF data can be done from file system or directly from the memory.

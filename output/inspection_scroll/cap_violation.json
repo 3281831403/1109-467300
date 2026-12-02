@@ -1,0 +1,42 @@
+[
+  {
+    "reason": "minimum_start_count_exceeds_old_endpoint_cap",
+    "minimum_start_count": 2,
+    "start_cap": 1,
+    "mandatory_start_count": 1,
+    "forced_starts": [
+      {
+        "physical_page": 1,
+        "permission_id": "S1-p1-c9",
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 9
+        },
+        "mandatory": false,
+        "reason": "first physical page requires the opening start"
+      },
+      {
+        "physical_page": 4,
+        "permission_id": "S4-p4-c1",
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        },
+        "mandatory": true,
+        "predecessor_permission_id": "S1-p1-c9",
+        "predecessor_continued_label_at_this_page": "C-12",
+        "forced_by_page_acceptance": true,
+        "reason": "前一起点规则若延续到本页会产生 \"C-12\"，不在本页许可名单 [\"C-1\"] 内，必须在此另开真实起点"
+      }
+    ],
+    "blocking_page": 4,
+    "blocking_rule": {
+      "kind": "numeric",
+      "prefix": "C-",
+      "start_number": 1
+    },
+    "message": "最少需要 2 个起点，超过旧端起点上限 1；造成限制的关键页与规则见 forced_starts（必须保留的原起点优先）。"
+  }
+]

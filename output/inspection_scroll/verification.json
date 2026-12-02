@@ -1,0 +1,156 @@
+{
+  "verifier": "tools/verify_page_labels.rb",
+  "verified_at": "2026-12-02T17:08:55Z",
+  "ruby": "4.0.7",
+  "combine_pdf": "1.0.31",
+  "checks": [
+    {
+      "file": "small_scroll.pdf",
+      "label_set": "small_scroll",
+      "bytes": 4133,
+      "page_count": 4,
+      "reopened_page_count": 4,
+      "labels_from_pagelabels": [
+        "C-9",
+        "C-10",
+        "C-11",
+        "C-1"
+      ],
+      "start_indices": [
+        0,
+        3
+      ],
+      "start_ranges": [
+        {
+          "start_page": 1,
+          "end_page": 3,
+          "labels": [
+            "C-9",
+            "C-10",
+            "C-11"
+          ]
+        },
+        {
+          "start_page": 4,
+          "end_page": 4,
+          "labels": [
+            "C-1"
+          ]
+        }
+      ],
+      "duplicate_label_pairs": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "file": "inspection_scroll.pdf",
+      "label_set": "full_volume",
+      "bytes": 5990,
+      "page_count": 6,
+      "reopened_page_count": 6,
+      "labels_from_pagelabels": [
+        "C-9",
+        "C-10",
+        "C-11",
+        "C-1",
+        "C-X",
+        "C-X"
+      ],
+      "start_indices": [
+        0,
+        3,
+        4
+      ],
+      "start_ranges": [
+        {
+          "start_page": 1,
+          "end_page": 3,
+          "labels": [
+            "C-9",
+            "C-10",
+            "C-11"
+          ]
+        },
+        {
+          "start_page": 4,
+          "end_page": 4,
+          "labels": [
+            "C-1"
+          ]
+        },
+        {
+          "start_page": 5,
+          "end_page": 6,
+          "labels": [
+            "C-X",
+            "C-X"
+          ]
+        }
+      ],
+      "duplicate_label_pairs": [
+        {
+          "label": "C-X",
+          "physical_pages": [
+            5,
+            6
+          ]
+        }
+      ],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "file": "variant_p2_without_c10.pdf",
+      "label_set": "variant_no_c10",
+      "bytes": 4179,
+      "page_count": 4,
+      "reopened_page_count": 4,
+      "labels_from_pagelabels": [
+        "C-9",
+        "C-X",
+        "C-11",
+        "C-1"
+      ],
+      "start_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "start_ranges": [
+        {
+          "start_page": 1,
+          "end_page": 1,
+          "labels": [
+            "C-9"
+          ]
+        },
+        {
+          "start_page": 2,
+          "end_page": 2,
+          "labels": [
+            "C-X"
+          ]
+        },
+        {
+          "start_page": 3,
+          "end_page": 3,
+          "labels": [
+            "C-11"
+          ]
+        },
+        {
+          "start_page": 4,
+          "end_page": 4,
+          "labels": [
+            "C-1"
+          ]
+        }
+      ],
+      "duplicate_label_pairs": [],
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "all_passed": true
+}

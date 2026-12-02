@@ -88,6 +88,39 @@ module CombinePDF
     # Access the Names PDF object Hash (or reference). Use with care.
     attr_reader :names
 
+    # Assign the PDF /PageLabels start segments for this document's locked
+    # physical page order.
+    #
+    # segments:: an Array of {CombinePDF::PageLabelSegment} or plain Hashes with
+    #            keys +:start_index+ (zero-based physical page), +:style+
+    #            (+:D+ for decimal numeric labels or +nil+ for a prefix-only
+    #            constant), +:prefix+ and +:start_number+.
+    #
+    # The segments are serialized into the catalog /PageLabels number tree when
+    # the PDF is saved. The labels are never drawn into page content.
+    #
+    #   pdf.page_labels = plan.segments
+    #   pdf.save 'scroll.pdf'
+    #
+    # To read PageLabels back from any PDF data use
+    # {CombinePDF::PageLabels.read}.
+    def page_labels=(segments)
+      @page_label_segments = CombinePDF::PageLabels.normalize_segments(segments)
+    end
+
+    # The assigned PageLabels resolution for this in-memory PDF, or +nil+ when
+    # no segments were assigned. For PDFs loaded from disk, use
+    # {CombinePDF::PageLabels.read} on the file data (catalog rebuilding drops
+    # the original catalog's PageLabels from the object graph).
+    def page_labels
+      return nil unless @page_label_segments
+
+      CombinePDF::PageLabels::Resolution.new(@page_label_segments, pages.size)
+    end
+
+    # The PageLabels segments currently assigned to this PDF.
+    attr_reader :page_label_segments
+
     def initialize(parser = nil)
       # default before setting
       @objects = []

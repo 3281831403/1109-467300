@@ -99,6 +99,12 @@ module CombinePDF
       # pages_object[:Parent] = { referenced_object: catalog_object, is_reference_only: true } # causes AcrobatReader to fail
       catalog_object[:ViewerPreferences] = @viewer_preferences unless @viewer_preferences.empty?
 
+      # register the PDF PageLabels number tree (shift labels resolved by the
+      # receiving end from /PageLabels, never from page body text)
+      if @page_label_segments && !@page_label_segments.empty?
+        catalog_object[:PageLabels] = CombinePDF::PageLabels.number_tree(@page_label_segments)
+      end
+
       # point old Pages pointers to new Pages object
       ## first point known pages objects - enough?
       pages.each { |p| p[:Parent] = { referenced_object: pages_object, is_reference_only: true } }

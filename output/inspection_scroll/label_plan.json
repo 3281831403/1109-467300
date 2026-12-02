@@ -1,0 +1,905 @@
+{
+  "task_id": "GSB1109-PERSONAL-59362",
+  "title": "巡检卷 PageLabels 许可规划与交卷",
+  "generated_at": "2026-12-02T17:08:55Z",
+  "rule_types": {
+    "numeric": "数字样式从声明的正整数起，逐物理页加一再拼接前缀（PDF /S /D + /P 前缀 + /St 起点）",
+    "constant": "不带数字样式的前缀原样适用，直到下一个真实起点（PDF 仅 /P 字面量，无 /S）"
+  },
+  "constraints": [
+    "物理页顺序锁定，不挪页",
+    "不把班标画进正文，标签只写入 PDF /PageLabels",
+    "不借另一页的标签去签；每页只按本页许可名单发证",
+    "同字页签仍按各自原物理页解析（允许重复标签）",
+    "获准起点不必全用；mandatory 原起点必须保留",
+    "最少起点；并列按交接单列的许可顺序（order 序列字典序）"
+  ],
+  "artifacts": [
+    {
+      "role": "主交卷：全卷 6 实页（小卷 4 页 + 同签核对对 2 页）",
+      "file": "inspection_scroll.pdf",
+      "plan": "full_volume"
+    },
+    {
+      "role": "题面小卷本体：4 实页、2 起点",
+      "file": "small_scroll.pdf",
+      "plan": "small_scroll"
+    },
+    {
+      "role": "反事实卷：第二页撤掉 C-10",
+      "file": "variant_p2_without_c10.pdf",
+      "plan": "variant_no_c10"
+    }
+  ],
+  "small_scroll": {
+    "feasible": true,
+    "reason": "optimal",
+    "start_count": 2,
+    "cap": null,
+    "within_cap": true,
+    "tie_break": "minimum start count; ties resolved by the handover permission order (lexicographic order sequence)",
+    "tie_break_order": [
+      0,
+      3
+    ],
+    "page_count": 4,
+    "labels": [
+      "C-9",
+      "C-10",
+      "C-11",
+      "C-1"
+    ],
+    "page_mapping": [
+      {
+        "physical_page": 1,
+        "index": 0,
+        "label": "C-9",
+        "accepted": [
+          "C-9"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 2,
+        "index": 1,
+        "label": "C-10",
+        "accepted": [
+          "C-10",
+          "C-X"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 3,
+        "index": 2,
+        "label": "C-11",
+        "accepted": [
+          "C-11"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 4,
+        "index": 3,
+        "label": "C-1",
+        "accepted": [
+          "C-1"
+        ],
+        "start_page": 4,
+        "permission_id": "S4-p4-c1"
+      }
+    ],
+    "start_ranges": [
+      {
+        "start_index": 0,
+        "start_page": 1,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 9,
+        "end_index": 2,
+        "end_page": 3,
+        "page_indices": [
+          0,
+          1,
+          2
+        ],
+        "labels": [
+          "C-9",
+          "C-10",
+          "C-11"
+        ],
+        "permission_id": "S1-p1-c9",
+        "permission_order": 0,
+        "mandatory": false,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 9
+        }
+      },
+      {
+        "start_index": 3,
+        "start_page": 4,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 1,
+        "end_index": 3,
+        "end_page": 4,
+        "page_indices": [
+          3
+        ],
+        "labels": [
+          "C-1"
+        ],
+        "permission_id": "S4-p4-c1",
+        "permission_order": 3,
+        "mandatory": true,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        }
+      }
+    ],
+    "diagnostics": [],
+    "conclusion": "保第一段到第三页（S1：C-9 起数字规则覆盖第1-3页），第四页由必须保留的 S4 从 1 另算；最少恰为 2 个起点；S2、S3 两个获准起点未使用。"
+  },
+  "full_volume": {
+    "feasible": true,
+    "reason": "optimal",
+    "start_count": 3,
+    "cap": null,
+    "within_cap": true,
+    "tie_break": "minimum start count; ties resolved by the handover permission order (lexicographic order sequence)",
+    "tie_break_order": [
+      0,
+      3,
+      4
+    ],
+    "page_count": 6,
+    "labels": [
+      "C-9",
+      "C-10",
+      "C-11",
+      "C-1",
+      "C-X",
+      "C-X"
+    ],
+    "page_mapping": [
+      {
+        "physical_page": 1,
+        "index": 0,
+        "label": "C-9",
+        "accepted": [
+          "C-9"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 2,
+        "index": 1,
+        "label": "C-10",
+        "accepted": [
+          "C-10",
+          "C-X"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 3,
+        "index": 2,
+        "label": "C-11",
+        "accepted": [
+          "C-11"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 4,
+        "index": 3,
+        "label": "C-1",
+        "accepted": [
+          "C-1"
+        ],
+        "start_page": 4,
+        "permission_id": "S4-p4-c1"
+      },
+      {
+        "physical_page": 5,
+        "index": 4,
+        "label": "C-X",
+        "accepted": [
+          "C-X"
+        ],
+        "start_page": 5,
+        "permission_id": "S5-p5-pair-cx"
+      },
+      {
+        "physical_page": 6,
+        "index": 5,
+        "label": "C-X",
+        "accepted": [
+          "C-X"
+        ],
+        "start_page": 5,
+        "permission_id": "S5-p5-pair-cx"
+      }
+    ],
+    "start_ranges": [
+      {
+        "start_index": 0,
+        "start_page": 1,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 9,
+        "end_index": 2,
+        "end_page": 3,
+        "page_indices": [
+          0,
+          1,
+          2
+        ],
+        "labels": [
+          "C-9",
+          "C-10",
+          "C-11"
+        ],
+        "permission_id": "S1-p1-c9",
+        "permission_order": 0,
+        "mandatory": false,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 9
+        }
+      },
+      {
+        "start_index": 3,
+        "start_page": 4,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 1,
+        "end_index": 3,
+        "end_page": 4,
+        "page_indices": [
+          3
+        ],
+        "labels": [
+          "C-1"
+        ],
+        "permission_id": "S4-p4-c1",
+        "permission_order": 3,
+        "mandatory": true,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        }
+      },
+      {
+        "start_index": 4,
+        "start_page": 5,
+        "style": null,
+        "kind": "constant",
+        "prefix": "C-X",
+        "start_number": null,
+        "end_index": 5,
+        "end_page": 6,
+        "page_indices": [
+          4,
+          5
+        ],
+        "labels": [
+          "C-X",
+          "C-X"
+        ],
+        "permission_id": "S5-p5-pair-cx",
+        "permission_order": 4,
+        "mandatory": false,
+        "rule": {
+          "kind": "constant",
+          "text": "C-X",
+          "prefix": "C-X"
+        }
+      }
+    ],
+    "diagnostics": [],
+    "conclusion": "在小卷 2 起点之外，第5-6页由 S5 常量 C-X 一个起点覆盖，形成一对确实相同的页签；全卷 6 实页 3 个起点，回读按物理页 1..6 分别取到标签。"
+  },
+  "duplicate_label_check": [
+    {
+      "label": "C-X",
+      "physical_pages": [
+        5,
+        6
+      ]
+    }
+  ],
+  "variant_no_c10": {
+    "feasible": true,
+    "reason": "optimal",
+    "start_count": 4,
+    "cap": null,
+    "within_cap": true,
+    "tie_break": "minimum start count; ties resolved by the handover permission order (lexicographic order sequence)",
+    "tie_break_order": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "page_count": 4,
+    "labels": [
+      "C-9",
+      "C-X",
+      "C-11",
+      "C-1"
+    ],
+    "page_mapping": [
+      {
+        "physical_page": 1,
+        "index": 0,
+        "label": "C-9",
+        "accepted": [
+          "C-9"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 2,
+        "index": 1,
+        "label": "C-X",
+        "accepted": [
+          "C-X"
+        ],
+        "start_page": 2,
+        "permission_id": "S2-p2-cx"
+      },
+      {
+        "physical_page": 3,
+        "index": 2,
+        "label": "C-11",
+        "accepted": [
+          "C-11"
+        ],
+        "start_page": 3,
+        "permission_id": "S3-p3-c11"
+      },
+      {
+        "physical_page": 4,
+        "index": 3,
+        "label": "C-1",
+        "accepted": [
+          "C-1"
+        ],
+        "start_page": 4,
+        "permission_id": "S4-p4-c1"
+      }
+    ],
+    "start_ranges": [
+      {
+        "start_index": 0,
+        "start_page": 1,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 9,
+        "end_index": 0,
+        "end_page": 1,
+        "page_indices": [
+          0
+        ],
+        "labels": [
+          "C-9"
+        ],
+        "permission_id": "S1-p1-c9",
+        "permission_order": 0,
+        "mandatory": false,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 9
+        }
+      },
+      {
+        "start_index": 1,
+        "start_page": 2,
+        "style": null,
+        "kind": "constant",
+        "prefix": "C-X",
+        "start_number": null,
+        "end_index": 1,
+        "end_page": 2,
+        "page_indices": [
+          1
+        ],
+        "labels": [
+          "C-X"
+        ],
+        "permission_id": "S2-p2-cx",
+        "permission_order": 1,
+        "mandatory": false,
+        "rule": {
+          "kind": "constant",
+          "text": "C-X",
+          "prefix": "C-X"
+        }
+      },
+      {
+        "start_index": 2,
+        "start_page": 3,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 11,
+        "end_index": 2,
+        "end_page": 3,
+        "page_indices": [
+          2
+        ],
+        "labels": [
+          "C-11"
+        ],
+        "permission_id": "S3-p3-c11",
+        "permission_order": 2,
+        "mandatory": false,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 11
+        }
+      },
+      {
+        "start_index": 3,
+        "start_page": 4,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 1,
+        "end_index": 3,
+        "end_page": 4,
+        "page_indices": [
+          3
+        ],
+        "labels": [
+          "C-1"
+        ],
+        "permission_id": "S4-p4-c1",
+        "permission_order": 3,
+        "mandatory": true,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        }
+      }
+    ],
+    "diagnostics": [],
+    "conclusion": "第二页许可只剩 C-X 后，S1 数字段在第2页会发出 C-10（不在名单），不能继续沿第一段；必须在第2页切 S2 常量 C-X、第3页重启 S3=11、第4页 S4=1，共 4 个起点。"
+  },
+  "cap_violation_demo": {
+    "feasible": true,
+    "reason": "minimum_plan_exceeds_start_cap",
+    "start_count": 2,
+    "cap": 1,
+    "within_cap": false,
+    "tie_break": "minimum start count; ties resolved by the handover permission order (lexicographic order sequence)",
+    "tie_break_order": [
+      0,
+      3
+    ],
+    "page_count": 4,
+    "labels": [
+      "C-9",
+      "C-10",
+      "C-11",
+      "C-1"
+    ],
+    "page_mapping": [
+      {
+        "physical_page": 1,
+        "index": 0,
+        "label": "C-9",
+        "accepted": [
+          "C-9"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 2,
+        "index": 1,
+        "label": "C-10",
+        "accepted": [
+          "C-10",
+          "C-X"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 3,
+        "index": 2,
+        "label": "C-11",
+        "accepted": [
+          "C-11"
+        ],
+        "start_page": 1,
+        "permission_id": "S1-p1-c9"
+      },
+      {
+        "physical_page": 4,
+        "index": 3,
+        "label": "C-1",
+        "accepted": [
+          "C-1"
+        ],
+        "start_page": 4,
+        "permission_id": "S4-p4-c1"
+      }
+    ],
+    "start_ranges": [
+      {
+        "start_index": 0,
+        "start_page": 1,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 9,
+        "end_index": 2,
+        "end_page": 3,
+        "page_indices": [
+          0,
+          1,
+          2
+        ],
+        "labels": [
+          "C-9",
+          "C-10",
+          "C-11"
+        ],
+        "permission_id": "S1-p1-c9",
+        "permission_order": 0,
+        "mandatory": false,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 9
+        }
+      },
+      {
+        "start_index": 3,
+        "start_page": 4,
+        "style": "D",
+        "kind": "numeric",
+        "prefix": "C-",
+        "start_number": 1,
+        "end_index": 3,
+        "end_page": 4,
+        "page_indices": [
+          3
+        ],
+        "labels": [
+          "C-1"
+        ],
+        "permission_id": "S4-p4-c1",
+        "permission_order": 3,
+        "mandatory": true,
+        "rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        }
+      }
+    ],
+    "diagnostics": [
+      {
+        "reason": "minimum_start_count_exceeds_old_endpoint_cap",
+        "minimum_start_count": 2,
+        "start_cap": 1,
+        "mandatory_start_count": 1,
+        "forced_starts": [
+          {
+            "physical_page": 1,
+            "permission_id": "S1-p1-c9",
+            "rule": {
+              "kind": "numeric",
+              "prefix": "C-",
+              "start_number": 9
+            },
+            "mandatory": false,
+            "reason": "first physical page requires the opening start"
+          },
+          {
+            "physical_page": 4,
+            "permission_id": "S4-p4-c1",
+            "rule": {
+              "kind": "numeric",
+              "prefix": "C-",
+              "start_number": 1
+            },
+            "mandatory": true,
+            "predecessor_permission_id": "S1-p1-c9",
+            "predecessor_continued_label_at_this_page": "C-12",
+            "forced_by_page_acceptance": true,
+            "reason": "前一起点规则若延续到本页会产生 \"C-12\"，不在本页许可名单 [\"C-1\"] 内，必须在此另开真实起点"
+          }
+        ],
+        "blocking_page": 4,
+        "blocking_rule": {
+          "kind": "numeric",
+          "prefix": "C-",
+          "start_number": 1
+        },
+        "message": "最少需要 2 个起点，超过旧端起点上限 1；造成限制的关键页与规则见 forced_starts（必须保留的原起点优先）。"
+      }
+    ]
+  },
+  "verification": {
+    "generated_at": "2026-12-02T17:08:55Z",
+    "ruby": "4.0.7",
+    "combine_pdf": "1.0.31",
+    "checks": [
+      {
+        "file": "small_scroll.pdf",
+        "bytes": 4133,
+        "page_count": 4,
+        "reopened_page_count": 4,
+        "labels_from_pagelabels": [
+          "C-9",
+          "C-10",
+          "C-11",
+          "C-1"
+        ],
+        "segment_starts_zero_based": [
+          0,
+          3
+        ],
+        "start_ranges": [
+          {
+            "start_page": 1,
+            "end_page": 3,
+            "labels": [
+              "C-9",
+              "C-10",
+              "C-11"
+            ]
+          },
+          {
+            "start_page": 4,
+            "end_page": 4,
+            "labels": [
+              "C-1"
+            ]
+          }
+        ],
+        "duplicate_label_pairs": [],
+        "body_marker_evidence": [
+          {
+            "physical_page": 1,
+            "markers": [
+              "PHYSICAL SHEET 01 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 00"
+            ]
+          },
+          {
+            "physical_page": 2,
+            "markers": [
+              "PHYSICAL SHEET 02 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 01"
+            ]
+          },
+          {
+            "physical_page": 3,
+            "markers": [
+              "PHYSICAL SHEET 03 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 02"
+            ]
+          },
+          {
+            "physical_page": 4,
+            "markers": [
+              "PHYSICAL SHEET 04 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 03"
+            ]
+          }
+        ],
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "inspection_scroll.pdf",
+        "bytes": 5990,
+        "page_count": 6,
+        "reopened_page_count": 6,
+        "labels_from_pagelabels": [
+          "C-9",
+          "C-10",
+          "C-11",
+          "C-1",
+          "C-X",
+          "C-X"
+        ],
+        "segment_starts_zero_based": [
+          0,
+          3,
+          4
+        ],
+        "start_ranges": [
+          {
+            "start_page": 1,
+            "end_page": 3,
+            "labels": [
+              "C-9",
+              "C-10",
+              "C-11"
+            ]
+          },
+          {
+            "start_page": 4,
+            "end_page": 4,
+            "labels": [
+              "C-1"
+            ]
+          },
+          {
+            "start_page": 5,
+            "end_page": 6,
+            "labels": [
+              "C-X",
+              "C-X"
+            ]
+          }
+        ],
+        "duplicate_label_pairs": [
+          {
+            "label": "C-X",
+            "physical_pages": [
+              5,
+              6
+            ]
+          }
+        ],
+        "body_marker_evidence": [
+          {
+            "physical_page": 1,
+            "markers": [
+              "PHYSICAL SHEET 01 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 00"
+            ]
+          },
+          {
+            "physical_page": 2,
+            "markers": [
+              "PHYSICAL SHEET 02 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 01"
+            ]
+          },
+          {
+            "physical_page": 3,
+            "markers": [
+              "PHYSICAL SHEET 03 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 02"
+            ]
+          },
+          {
+            "physical_page": 4,
+            "markers": [
+              "PHYSICAL SHEET 04 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 03"
+            ]
+          },
+          {
+            "physical_page": 5,
+            "markers": [
+              "PHYSICAL SHEET 05 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 04"
+            ]
+          },
+          {
+            "physical_page": 6,
+            "markers": [
+              "PHYSICAL SHEET 06 OF 06 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 05"
+            ]
+          }
+        ],
+        "passed": true,
+        "errors": []
+      },
+      {
+        "file": "variant_p2_without_c10.pdf",
+        "bytes": 4179,
+        "page_count": 4,
+        "reopened_page_count": 4,
+        "labels_from_pagelabels": [
+          "C-9",
+          "C-X",
+          "C-11",
+          "C-1"
+        ],
+        "segment_starts_zero_based": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "start_ranges": [
+          {
+            "start_page": 1,
+            "end_page": 1,
+            "labels": [
+              "C-9"
+            ]
+          },
+          {
+            "start_page": 2,
+            "end_page": 2,
+            "labels": [
+              "C-X"
+            ]
+          },
+          {
+            "start_page": 3,
+            "end_page": 3,
+            "labels": [
+              "C-11"
+            ]
+          },
+          {
+            "start_page": 4,
+            "end_page": 4,
+            "labels": [
+              "C-1"
+            ]
+          }
+        ],
+        "duplicate_label_pairs": [],
+        "body_marker_evidence": [
+          {
+            "physical_page": 1,
+            "markers": [
+              "PHYSICAL SHEET 01 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 00"
+            ]
+          },
+          {
+            "physical_page": 2,
+            "markers": [
+              "PHYSICAL SHEET 02 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 01"
+            ]
+          },
+          {
+            "physical_page": 3,
+            "markers": [
+              "PHYSICAL SHEET 03 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 02"
+            ]
+          },
+          {
+            "physical_page": 4,
+            "markers": [
+              "PHYSICAL SHEET 04 OF 04 — LOCKED ORDER",
+              "gsb1109-personal-59362 / physical index 03"
+            ]
+          }
+        ],
+        "passed": true,
+        "errors": []
+      }
+    ],
+    "all_passed": true
+  }
+}
