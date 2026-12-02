@@ -658,47 +658,25 @@ scheme is 'simple'.")
         return index
 
     def _columns_from_filters(self, filters):
-        return [
-            c for c in
-            set(sum([[f[0]]
+        # Partition (cat) columns are included too: the row-wise evaluator
+        # needs their per-row values, which are reconstructed from the hive
+        # partition path while reading.  Row-group/category pruning still uses
+        # the statistics and partition metadata independently.
+        return list(set(sum([[f[0]]
                      if isinstance(f[0], str)
-                     else [g[0] for g in f] for f in filters], []))
-            if c not in self.cats
-        ]
+                     else [g[0] for g in f] for f in filters], [])))
 
     def _column_filter(self, df, filters):
-        out = np.zeros(len(df), dtype=bool)
-        for or_part in filters:
-            if isinstance(or_part[0], str):
-                name, op, val = or_part
-                if name in self.cats:
-                    continue
-                if op == 'in':
-                    out |= np.asarray(df[name].isin(val), dtype=bool)
-                elif op == "not in":
-                    out |= ~np.asarray(df[name].isin(val), dtype=bool)
-                elif op in ops:
-                    out |= np.asarray(ops[op](df[name], val), dtype=bool)
-                elif op == "~":
-                    out |= ~np.asarray(df[name], dtype=bool)
-            else:
-                and_part = np.ones(len(df), dtype=bool)
-                for name, op, val in or_part:
-                    if name in self.cats:
-                        continue
-                    if op == 'in':
-                        and_part &= np.asarray(df[name].isin(val), dtype=bool)
-                    elif op == "not in":
-                        and_part &= ~np.asarray(df[name].isin(val), dtype=bool)
-                    elif op in ops:
-                        and_part &= np.asarray(ops[op](df[name], val), dtype=bool)
-                    elif op == "~":
-                        and_part &= ~np.asarray(df[name], dtype=bool)
-                out |= and_part
-        return out
+        # Shared DNF evaluator: a flat clause list is a single AND group
+        # (matching the documented filter semantics and filter_row_groups
+        # normalisation), and null operands never match.
+        from fastparquet.filtering import evaluate_filters
+        return evaluate_filters(df, filters)
 
     def to_pandas(self, columns=None, categories=None, filters=[],
-                  index=None, row_filter=False, dtypes=None):
+                  index=None, row_filter=False, dtypes=None, rules=None,
+                  rule_column="rule_ids",
+                  row_number_column="row_number"):
         """
         Read data from parquet into a Pandas dataframe.
 
@@ -738,11 +716,25 @@ scheme is 'simple'.")
             If boolean array, it is applied as custom row filter. In this case,
             'filter' parameter is ignored, and length of the array has to be
             equal to the total number of rows.
+        rules: sequence of rule specifications or mapping, optional
+            When given, run the multi-rule tagged read instead of the normal
+            filtered read.  Each rule uses the same ``filters`` expression
+            syntax above (see :meth:`read_rules` for accepted shapes and the
+            result columns carrying the original row number and all matched
+            rule numbers).  This does not change the behaviour of calls that
+            omit ``rules``.
+        rule_column, row_number_column: str
+            Names of the tag/row-number columns added by the ``rules`` read.
 
         Returns
         -------
         Pandas data-frame
         """
+        if rules is not None:
+            return self.read_rules(
+                rules, columns=columns, rule_column=rule_column,
+                row_number_column=row_number_column,
+                categories=categories, dtypes=dtypes)
         rgs = filter_row_groups(self, filters) if filters else self.row_groups
         index = self._get_index(index)
         if columns is not None:
@@ -920,6 +912,39 @@ selection does not match number of rows in DataFrame.')
 
         rgs = filter_row_groups(self, filters)
         return sum(rg.num_rows for rg in rgs)
+
+    def read_rules(self, rules, columns=None, **kwargs):
+        """Register labelled rules and read the union of matching rows once.
+
+        Each rule uses the same filter expression syntax as
+        :meth:`to_pandas` (a flat list of clauses is an AND group; a list of
+        AND-groups is DNF).  Rules may be given as ``(rule_id, filters)``
+        pairs, bare filter expressions (ids default to registration order
+        1..N), ``Rule`` objects, a mapping ``{id: filters}`` or dicts with
+        ``id``/``filters`` keys.
+
+        The returned DataFrame contains the requested columns plus
+        ``rule_ids`` (a list of every matched rule id, in registration order)
+        and provenance columns ``row_number`` (zero-based original position in
+        the dataset), ``file_row_number`` (position inside the source row
+        group/file), ``row_group`` and ``source_file``.  A row matched by
+        several rules is returned exactly once with all its rule numbers.
+
+        Row-group statistics and partition metadata only prune groups that
+        are provably unmatched; whenever they cannot decide a condition the
+        actual decoded row values are checked.  Null amounts never satisfy
+        numeric comparisons and are not treated as zero.
+
+        See :func:`fastparquet.rules.select_rules` for the full parameter
+        list.
+        """
+        from fastparquet.rules import select_rules
+        return select_rules(self, rules, columns=columns, **kwargs)
+
+    read_with_rules = read_rules
+    read_by_rules = read_rules
+    filter_rules = read_rules
+    apply_rules = read_rules
 
     @property
     def info(self):

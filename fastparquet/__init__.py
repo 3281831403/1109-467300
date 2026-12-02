@@ -8,4 +8,7 @@ except ImportError:
 from fastparquet.writer import write, update_file_custom_metadata
 from fastparquet import core, schema, converted_types, api
 from fastparquet.api import ParquetFile
+from fastparquet.rules import (
+    Rule, read_rules, read_with_rules, read_by_rules, filter_rules,
+)
 from fastparquet.util import ParquetException
