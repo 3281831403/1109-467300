@@ -104,7 +104,12 @@ setup(
     },
     packages=['roifile'],
     package_data={'roifile': ['py.typed']},
-    entry_points={'console_scripts': ['roifile = roifile.roifile:main']},
+    entry_points={
+        'console_scripts': [
+            'roifile = roifile.roifile:main',
+            'roifile-experiment = roifile.experiment:main',
+        ]
+    },
     python_requires='>=3.12',
     install_requires=['numpy>=2.1'],
     extras_require={

@@ -193,6 +193,44 @@ Read the ROIs embedded in an ImageJ formatted TIFF file:
     >>> rois = roiread('_test.tif')
     >>> assert len(rois) == 2 and rois[0] == roi and rois[1].name == 'test'
 
+Read experiment annotations in their original order. Repeated ``unit`` and
+``reading`` lines take effect from their own line onward:
+
+.. code-block:: python
+
+    >>> from roifile import ExperimentRegister, InsertUnit, RetractUnit
+    >>> roi.name = 'sample'
+    >>> roi.props = (
+    ...     'specimen: 001\n'
+    ...     'unit: mm\n'
+    ...     'reading: 1\n'
+    ...     'unit: um\n'
+    ...     'reading: 1\n'
+    ... )
+    >>> register = ExperimentRegister(roi)
+    >>> [(r.specimen, r.reading, r.unit, r.length_mm) for r in register.records()]
+    [('001', '1', 'mm', 1.0), ('001', '1', 'um', 0.001)]
+
+Values are kept as the original literals, and specimen ``'001'`` remains
+distinct from specimen ``'1'``. A unit only applies to readings after it.
+Correct a versioned register by retracting the original unit declaration and
+inserting a new one before a reading:
+
+.. code-block:: python
+
+    >>> register.apply(RetractUnit('sample', occurrence=4, line=4))
+    CorrectionResult(status='applied', ...)
+    >>> register.apply(InsertUnit('sample', 'cm', before_reading=5))
+    CorrectionResult(status='applied', ...)
+    >>> [r.unit for r in register.records()]
+    ['mm', 'cm']
+    >>> [r.length_mm for r in register.records(version=0)]
+    [1.0, 0.001]
+
+View or export the experiment register from the command line::
+
+    python -m roifile.experiment _test.roi --format csv
+
 View the overlays stored in a ROI, ZIP, or TIFF file from the command line::
 
     python -m roifile _test.roi

@@ -202,6 +202,40 @@ Read the ROIs embedded in an ImageJ formatted TIFF file:
 >>> rois = roiread('_test.tif')
 >>> assert len(rois) == 2 and rois[0] == roi and rois[1].name == 'test'
 
+Read experiment annotations in their original order. Repeated ``unit`` and
+``reading`` lines take effect from their own line onward:
+
+>>> from roifile import ExperimentRegister, InsertUnit, RetractUnit
+>>> roi.name = 'sample'
+>>> roi.props = (
+...     'specimen: 001\n'
+...     'unit: mm\n'
+...     'reading: 1\n'
+...     'unit: um\n'
+...     'reading: 1\n'
+... )
+>>> register = ExperimentRegister(roi)
+>>> [(r.specimen, r.reading, r.unit, r.length_mm) for r in register.records()]
+[('001', '1', 'mm', 1.0), ('001', '1', 'um', 0.001)]
+
+Values are kept as the original literals, and specimen ``'001'`` remains
+distinct from specimen ``'1'``. A unit only applies to readings after it.
+Correct a versioned register by retracting the original unit declaration and
+inserting a new one before a reading:
+
+>>> register.apply(RetractUnit('sample', occurrence=4, line=4))
+CorrectionResult(status='applied', ...)
+>>> register.apply(InsertUnit('sample', 'cm', before_reading=5))
+CorrectionResult(status='applied', ...)
+>>> [r.unit for r in register.records()]
+['mm', 'cm']
+>>> [r.length_mm for r in register.records(version=0)]
+[1.0, 0.001]
+
+View or export the experiment register from the command line::
+
+    python -m roifile.experiment _test.roi --format csv
+
 View the overlays stored in a ROI, ZIP, or TIFF file from the command line::
 
     python -m roifile _test.roi
@@ -215,20 +249,66 @@ from __future__ import annotations
 __version__ = '2026.11.6'
 
 __all__ = [
+    'CORRECTION_APPLIED',
+    'CORRECTION_CONFLICT',
+    'EXPERIMENT_FIELDS',
     'ROI_COLOR_NONE',
     'ROI_OPTIONS',
     'ROI_POINT_SIZE',
     'ROI_POINT_TYPE',
     'ROI_SUBTYPE',
     'ROI_TYPE',
+    'STATUS_BLANK',
+    'STATUS_OK',
+    'STATUS_PENDING',
+    'STATUS_UNEXPLAINED',
+    'STATUS_UNKNOWN_UNIT',
+    'STATUS_UNREGISTERED',
+    'CorrectionConflict',
+    'CorrectionResult',
+    'ExperimentRegister',
     'ImagejRoi',
+    'InsertUnit',
+    'PropertyDict',
+    'PropertyOccurrence',
+    'ReadingRecord',
+    'RetractUnit',
+    'UnitSource',
     '__version__',
     'logger',
+    'normalize_unit',
+    'parse_properties',
+    'parse_roi_properties',
+    'register_from_rois',
     'roiread',
     'roiwrite',
 ]
 
-import contextlib
+from .experiment import (
+    CORRECTION_APPLIED,
+    CORRECTION_CONFLICT,
+    EXPERIMENT_FIELDS,
+    STATUS_BLANK,
+    STATUS_OK,
+    STATUS_PENDING,
+    STATUS_UNEXPLAINED,
+    STATUS_UNKNOWN_UNIT,
+    STATUS_UNREGISTERED,
+    CorrectionConflict,
+    CorrectionResult,
+    ExperimentRegister,
+    InsertUnit,
+    PropertyDict,
+    PropertyOccurrence,
+    ReadingRecord,
+    RetractUnit,
+    UnitSource,
+    normalize_unit,
+    parse_properties,
+    parse_roi_properties,
+    register_from_rois,
+)
+
 import enum
 import logging
 import os
@@ -1982,26 +2062,23 @@ class ImagejRoi:
 
     @property
     def properties(self) -> dict[str, Any]:
-        """Decoded props field as dictionary."""
-        val: Any
-        props = {}
-        for line in self.props.splitlines():
-            if ':' in line:
-                key, val = line.split(':', 1)
-                key = key.strip()
-                val = val.strip()
-                if val == 'true':
-                    val = True
-                elif val == 'false':
-                    val = False
-                else:
-                    try:
-                        val = int(val)
-                    except ValueError:
-                        with contextlib.suppress(ValueError):
-                            val = float(val)
-                props[key] = val
-        return props
+        """Decoded props field as dictionary.
+
+        The returned mapping contains the last value for each key, like
+        ImageJ.  It also retains every non-empty annotation line, in order,
+        including repeated keys, in its ``occurrences`` attribute.
+
+        """
+        from .experiment import PropertyDict, parse_properties
+
+        return PropertyDict(parse_properties(self.props))
+
+    @property
+    def property_occurrences(self) -> list[Any]:
+        """Return non-empty props lines in their original order."""
+        from .experiment import parse_properties
+
+        return parse_properties(self.props)
 
     @properties.setter
     def properties(self, value: dict[str, Any], /) -> None:
