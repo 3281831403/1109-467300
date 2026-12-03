@@ -1,6 +1,7 @@
 Unreleased
 ==========
 
+* Add BibTeX::PageAudit for checking scanned journal pages against entry pages fields: expand abbreviated ranges (109--11) and comma-separated page systems, keep one printed-page to scan-slot mapping per system until stamped evidence settles it, share an image only between references to the identical printed page, report missing images at their expected slots, and preserve earlier open questions in snapshots
 * Make test suite compatible with minitest 6
 * Add official support for Ruby 4.0
 * Remove official support for Ruby < 3.3, as they reached their End-of-Life

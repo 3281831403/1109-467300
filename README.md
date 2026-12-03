@@ -111,6 +111,50 @@ b.save_to('new.bib')
 #=> saves the bibliography in a new file
 ```
 
+Auditing scanned pages
+-----------------------
+When checking a journal scan against a bibliography, `BibTeX::PageAudit`
+expands abbreviated page ranges (`109--11` becomes pages 109, 110, 111) and
+treats comma-separated segments such as `109--111,S2--S3` as independent
+page systems (the main sequence and an `S` supplement). Each system gets one
+consistent printed-page to scan-slot offset for the whole volume; candidate
+starting slots stay open until stamped evidence settles them.
+
+```ruby
+audit = BibTeX::PageAudit.new(image_slots: [20, 21, 22, 25, 26])
+
+# Main page 109 is stamped at scan slot 20; the whole main sequence
+# shares this offset. The supplement may start its S1 at slot 24 or 25.
+audit.add_system('', [20], base_page: 109, stamped: { 109 => 20 })
+audit.add_system('S', [24, 25])
+
+audit.add_entry('smith', '109--11,S2--S3')
+audit.add_entry('jones', 'S2--S3')
+
+report = audit.entry_report('smith')
+report.pages.map { |page| [page.printed_page, page.status, page.slot] }
+#=> [["109", :found, 20], ["110", :found, 21], ["111", :found, 22],
+#    ["S2", :uncertain, nil], ["S3", :uncertain, nil]]
+report.pages.last.unresolved_slots #=> [26, 27]
+
+# Keep the open questions of the first review, then add a new stamp.
+audit.snapshot('initial-review')
+audit.stamp('S', 'S1', 25)
+
+audit.entry_report('smith').missing_pages #=> ["S3"]
+audit.entry_report('smith').pages.last.slot #=> 27 (no image received)
+audit.entry_report('jones').pages.first.slot #=> 26, shared with smith
+```
+
+Different printed pages never share an image, even when abbreviated
+suffixes collide; two entries reference the same image only when they cite
+the identical printed page. A page whose determined slot has no image is
+reported as `:missing` and still occupies its slot, while pages with several
+viable offsets remain `:uncertain` with the exact open slots listed. Stamps
+that would put two printed pages on one physical slot raise an
+`ArgumentError`, and snapshots preserve the unresolved ranges documented by
+earlier reviews.
+
 Compatibility
 -------------
 BibTeX-Ruby requires Ruby 3.3 or later. It is tested on CRuby 3.3, 3.4 and
