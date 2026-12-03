@@ -7,6 +7,7 @@ from functools import wraps
 import numpy as np
 
 from . import QuantitiesDeprecationWarning, markup
+from . import kinds as _kinds
 from .decorators import with_doc
 from .dimensionality import Dimensionality, p_dict
 from .registry import unit_registry
@@ -113,6 +114,11 @@ class Quantity(np.ndarray):
     # TODO: what is an appropriate value?
     __array_priority__ = 21
 
+    # Defaults for subclasses (e.g. UnitQuantity) whose __array_finalize__
+    # does not populate per-element kind metadata.
+    _kinds = None
+    _derivations = None
+
     def __new__(cls, data, units='', dtype=None, copy=None):
         if copy is not None:
             warnings.warn(("The 'copy' argument in Quantity is deprecated and will be removed in the future. "
@@ -132,6 +138,71 @@ class Quantity(np.ndarray):
     @property
     def dimensionality(self):
         return self._dimensionality.copy()
+
+    @property
+    def kind(self):
+        """The registered physical quantity kind of this quantity.
+
+        Returns the single :class:`~quantities.kinds.Kind` when every
+        element shares one, the per-element kind array when kinds differ
+        between elements, or :data:`~quantities.kinds.PENDING` for
+        legacy quantities that were never assigned a kind.
+        """
+        if self._kinds is None:
+            return _kinds.PENDING
+        kinds_array = np.asarray(self._kinds, dtype=object)
+        unique = set(kinds_array.ravel().tolist())
+        if len(unique) == 1:
+            return next(iter(unique))
+        return kinds_array
+
+    @property
+    def derivation(self):
+        """The registered derivation rule that produced each element."""
+        if self._derivations is None:
+            return None
+        derivations = np.asarray(self._derivations, dtype=object)
+        unique = set(derivations.ravel().tolist())
+        if len(unique) == 1:
+            return next(iter(unique))
+        return derivations
+
+    def declare_kind(self, kind, derivation='declared'):
+        """Return a copy carrying an explicit supplier-registered kind.
+
+        The kind is never guessed from the unit short name: callers must
+        state it.  Declaring a kind whose units are bound to a different
+        registered kind raises ``ValueError``.
+        """
+        return _kinds.declare(self, kind, derivation)
+
+    def assign_kind(self, key, kind, derivation='declared'):
+        """Assign a kind to the elements selected by ``key`` in place.
+
+        Use this to build arrays whose elements represent different kinds
+        through the same dimensionality (for example adjacent activity
+        and frequency readings expressed in ``1/s``).  Pass
+        :data:`~quantities.kinds.PENDING` to mark legacy elements as
+        pending verification rather than guessing a kind from units.
+        """
+        if self._kinds is None:
+            self._kinds = np.broadcast_to(
+                np.array(_kinds.PENDING, dtype=object), self.shape
+            ).copy()
+            self._derivations = np.empty(self.shape, dtype=object)
+        if kind is not _kinds.PENDING:
+            kind = _kinds.kind_registry.get(kind)
+            bound = _kinds.kind_registry.kind_of_dimensionality(
+                self._dimensionality
+            )
+            if bound is not _kinds.PENDING and bound is not kind:
+                raise ValueError(
+                    f'units {self.dimensionality} are bound to kind '
+                    f'{bound.name!r}, cannot assign kind {kind.name!r}'
+                )
+        self._kinds[key] = kind
+        self._derivations[key] = derivation if kind is not _kinds.PENDING else None
+        return self
 
     @property
     def _reference(self):
@@ -157,7 +228,12 @@ class Quantity(np.ndarray):
 
     @property
     def real(self):
-        return Quantity(self.magnitude.real, self.dimensionality)
+        result = Quantity(self.magnitude.real, self.dimensionality)
+        result._kinds = None if self._kinds is None else self._kinds.copy()
+        result._derivations = (
+            None if self._derivations is None else self._derivations.copy()
+        )
+        return result
 
     @real.setter
     def real(self, r):
@@ -165,7 +241,12 @@ class Quantity(np.ndarray):
 
     @property
     def imag(self):
-        return Quantity(self.magnitude.imag, self.dimensionality)
+        result = Quantity(self.magnitude.imag, self.dimensionality)
+        result._kinds = None if self._kinds is None else self._kinds.copy()
+        result._derivations = (
+            None if self._derivations is None else self._derivations.copy()
+        )
+        return result
 
     @imag.setter
     def imag(self, i):
@@ -176,13 +257,22 @@ class Quantity(np.ndarray):
         rq = 1*unit_registry['dimensionless']
         for u, d in self.dimensionality.items():
             rq = rq * u.simplified**d
-        return rq * self.magnitude
+        result = rq * self.magnitude
+        if isinstance(result, Quantity):
+            result._kinds = None if self._kinds is None else self._kinds.copy()
+            result._derivations = (
+                None if self._derivations is None else self._derivations.copy()
+            )
+        return result
 
     @property
     def units(self):
         return Quantity(1.0, (self.dimensionality))
     @units.setter
     def units(self, units):
+        self._set_units(units)
+
+    def _set_units(self, units):
         try:
             assert not isinstance(self.base, Quantity)
         except AssertionError:
@@ -194,6 +284,7 @@ class Quantity(np.ndarray):
         to_dims = validate_dimensionality(units)
         if self._dimensionality == to_dims:
             return
+        self._check_kind_conversion(to_dims)
         to_u = Quantity(1.0, to_dims)
         from_u = Quantity(1.0, self._dimensionality)
         try:
@@ -205,6 +296,26 @@ class Quantity(np.ndarray):
         mag = self.magnitude
         mag *= cf
         self._dimensionality = to_u.dimensionality
+
+    def _check_kind_conversion(self, to_dims):
+        """Refuse rescaling a kinded quantity into another kind's unit.
+
+        Conversions between unbound generic units (e.g. ``1/s``) and the
+        units of an explicitly declared kind are allowed; the kind is
+        preserved rather than inferred from the target unit name.
+        """
+        if self._kinds is None:
+            return
+        target_kind = _kinds.kind_registry.kind_of_dimensionality(to_dims)
+        if target_kind is _kinds.PENDING:
+            return
+        for kind in set(self._kinds.ravel().tolist()):
+            if kind is not _kinds.PENDING and kind is not target_kind:
+                raise ValueError(
+                    f'kind {kind.name!r} cannot be rescaled into units bound '
+                    f'to kind {target_kind.name!r}; unit scaling is only '
+                    f'allowed within the same registered kind'
+                )
 
     def rescale(self, units=None, dtype=None):
         """
@@ -221,7 +332,17 @@ class Quantity(np.ndarray):
         if dtype is None:
             dtype = self.dtype
         if self.dimensionality == to_dims:
-            return Quantity(self.magnitude.astype(dtype), to_dims, dtype=dtype)
+            same_units = Quantity(
+                self.magnitude.astype(dtype), to_dims, dtype=dtype
+            )
+            same_units._kinds = (
+                None if self._kinds is None else self._kinds.copy()
+            )
+            same_units._derivations = (
+                None if self._derivations is None else self._derivations.copy()
+            )
+            return same_units
+        self._check_kind_conversion(to_dims)
         to_u = Quantity(1.0, to_dims, dtype=dtype)
         from_u = Quantity(1.0, self.dimensionality, dtype=dtype)
         try:
@@ -234,7 +355,12 @@ class Quantity(np.ndarray):
             cf = np.array(cf, dtype=dtype)
         new_magnitude = cf*self.magnitude
         dtype = np.result_type(dtype, new_magnitude)
-        return Quantity(new_magnitude, to_u, dtype=dtype)
+        result = Quantity(new_magnitude, to_u, dtype=dtype)
+        result._kinds = None if self._kinds is None else self._kinds.copy()
+        result._derivations = (
+            None if self._derivations is None else self._derivations.copy()
+        )
+        return result
 
     def rescale_preferred(self):
         """
@@ -289,6 +415,13 @@ class Quantity(np.ndarray):
 
     def __array_finalize__(self, obj):
         self._dimensionality = getattr(obj, 'dimensionality', Dimensionality())
+        kinds = getattr(obj, '_kinds', None)
+        if kinds is not None and getattr(obj, 'shape', None) == self.shape:
+            self._kinds = kinds
+            self._derivations = getattr(obj, '_derivations', None)
+        else:
+            self._kinds = None
+            self._derivations = None
 
     def __array_prepare__(self, obj, context=None):
         if self.__array_priority__ >= Quantity.__array_priority__:
@@ -315,6 +448,9 @@ class Quantity(np.ndarray):
                 and res._dimensionality != dimensionality):
             raise ValueError('can not modify units of a view of a Quantity')
         res._dimensionality = dimensionality
+        res._kinds, res._derivations = _kinds.resolve_ufunc(
+            uf, objs, res.shape
+        )
         return res
 
     def __array_wrap__(self, obj, context=None, return_scalar=False):
@@ -435,9 +571,22 @@ class Quantity(np.ndarray):
     def __getitem__(self, key):
         ret = super().__getitem__(key)
         if isinstance(ret, Quantity):
+            if self._kinds is not None:
+                ret._kinds = np.asarray(self._kinds[key], dtype=object)
+                ret._derivations = np.asarray(
+                    self._derivations[key], dtype=object
+                )
             return ret
         else:
-            return Quantity(ret, self._dimensionality)
+            scalar = Quantity(ret, self._dimensionality)
+            if self._kinds is not None:
+                scalar._kinds = np.asarray(
+                    self._kinds[key], dtype=object
+                )
+                scalar._derivations = np.asarray(
+                    self._derivations[key], dtype=object
+                )
+            return scalar
 
     @with_doc(np.ndarray.__setitem__)
     def __setitem__(self, key, value):
@@ -448,6 +597,20 @@ class Quantity(np.ndarray):
             # compatibility, arguably it's questionable design.
             value = value.rescale(self._dimensionality, dtype='d')
         self.magnitude[key] = value
+        self._set_kind_item(key, value)
+
+    def _set_kind_item(self, key, value):
+        if self._kinds is None:
+            return
+        incoming = value._kinds
+        if incoming is None:
+            # A legacy value written into a kinded array is pending; it
+            # cannot erase the kinds of the surrounding elements.
+            self._kinds[key] = _kinds.PENDING
+            self._derivations[key] = None
+            return
+        self._kinds[key] = incoming
+        self._derivations[key] = value._derivations
 
     @with_doc(np.ndarray.__lt__)
     @wrap_comparison
@@ -498,17 +661,28 @@ class Quantity(np.ndarray):
             self._tolist(work_list)
         else:
             work_list = Quantity(work_list, self.dimensionality)
+            self._attach_tolist_kind(work_list, ())
         return work_list
 
-    def _tolist(self, work_list):
+    def _tolist(self, work_list, prefix=()):
         for i in range(len(work_list)):
             #if it's a list then iterate through that list
             if isinstance(work_list[i], list):
-                self._tolist(work_list[i])
+                self._tolist(work_list[i], prefix + (i,))
             else:
                 #if it's a number then replace it
                 # with the appropriate quantity
-                work_list[i] = Quantity(work_list[i], self.dimensionality)
+                element = Quantity(work_list[i], self.dimensionality)
+                self._attach_tolist_kind(element, prefix + (i,))
+                work_list[i] = element
+
+    def _attach_tolist_kind(self, element, index):
+        if self._kinds is None:
+            return
+        element._kinds = np.asarray(self._kinds[index], dtype=object)
+        element._derivations = np.asarray(
+            self._derivations[index], dtype=object
+        )
 
     #need to implement other Array conversion methods:
     # item, itemset, tofile, dump, byteswap
@@ -554,7 +728,23 @@ class Quantity(np.ndarray):
             values = Quantity(values)
         if values._dimensionality != self._dimensionality:
             values = values.rescale(self.units, dtype=dtype)
-        self.magnitude.put(indicies, values, mode)
+        self.magnitude.put(indicies, values.magnitude, mode)
+        if self._kinds is not None:
+            incoming = values._kinds
+            if incoming is None:
+                np.asarray(self._kinds).put(
+                    np.asarray(indicies), _kinds.PENDING, mode
+                )
+                np.asarray(self._derivations).put(
+                    np.asarray(indicies), None, mode
+                )
+            else:
+                np.asarray(self._kinds).put(
+                    np.asarray(indicies), np.asarray(incoming), mode
+                )
+                np.asarray(self._derivations).put(
+                    np.asarray(indicies), np.asarray(values._derivations), mode
+                )
 
     # choose does not function correctly, and it is not clear
     # how it would function, so for now it will not be implemented
@@ -702,10 +892,14 @@ class Quantity(np.ndarray):
 
     @with_doc(np.ndarray.squeeze)
     def squeeze(self, axis=None):
-        return Quantity(
+        result = Quantity(
             self.magnitude.squeeze(axis),
             self.dimensionality
         )
+        if self._kinds is not None:
+            result._kinds = self._kinds.squeeze(axis)
+            result._derivations = self._derivations.squeeze(axis)
+        return result
 
     @with_doc(np.ndarray.mean)
     def mean(self, axis=None, dtype=None, out=None):
@@ -799,17 +993,31 @@ class Quantity(np.ndarray):
     # list of unsupported functions: [choose]
 
     def __setstate__(self, state):
-        ndarray_state = state[:-1]
-        units = state[-1]
-        np.ndarray.__setstate__(self, ndarray_state)
-        self._dimensionality = units
+        if isinstance(state[-1], (np.ndarray, type(None))):
+            # Current pickle: ..., dimensionality, kinds, derivations.
+            ndarray_state = state[:-3]
+            units, kinds, derivations = state[-3:]
+            np.ndarray.__setstate__(self, ndarray_state)
+            self._dimensionality = units
+            self._kinds = kinds
+            self._derivations = derivations
+        else:
+            # Pickles written before physical kinds were tracked.
+            ndarray_state = state[:-1]
+            units = state[-1]
+            np.ndarray.__setstate__(self, ndarray_state)
+            self._dimensionality = units
+            self._kinds = None
+            self._derivations = None
 
     def __reduce__(self):
         """
         Return a tuple for pickling a Quantity.
         """
         reconstruct,reconstruct_args,state = super().__reduce__()
-        state = state + (self._dimensionality,)
+        state = state + (
+            self._dimensionality, self._kinds, self._derivations,
+        )
         return (_reconstruct_quantity,
                 (self.__class__, np.ndarray, (0, ), 'b', ),
                 state)

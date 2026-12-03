@@ -326,6 +326,16 @@ from .unitquantity import *
 
 from .units import *
 
+from . import kinds
+from .kinds import (
+    Admission,
+    Column,
+    Kind,
+    KindRegistry,
+    PENDING,
+    kind_registry,
+)
+
 from . import constants
 
 from .umath import *

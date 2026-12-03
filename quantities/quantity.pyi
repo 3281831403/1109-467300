@@ -4,6 +4,7 @@ import numpy as np
 import numpy.typing as npt
 
 from quantities.dimensionality import Dimensionality
+from quantities.kinds import Kind
 from quantities.typing.quantities import DimensionalityDescriptor, QuantityData
 
 def validate_unit_quantity(value: Quantity) -> Quantity:
@@ -30,6 +31,20 @@ class Quantity(np.ndarray[Any, np.dtype[Any]]):
 
     @property
     def dimensionality(self) -> Dimensionality:
+        ...
+
+    @property
+    def kind(self) -> Any:
+        ...
+
+    @property
+    def derivation(self) -> Optional[str]:
+        ...
+
+    def declare_kind(self, kind: Optional[Kind], derivation: str = ...) -> Quantity:
+        ...
+
+    def assign_kind(self, key: Any, kind: Optional[Kind], derivation: str = ...) -> Quantity:
         ...
 
     @property

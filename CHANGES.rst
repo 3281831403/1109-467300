@@ -6,6 +6,9 @@ Changes
 0.17.0
 ------
 
+- Add opt-in physical quantity kinds (``quantities.kinds``): a supplier can register ``Kind`` objects, bind the units that express each kind, and register the multiplication/division derivation rules allowed between kinds. Kinds are tracked per array element, so quantities that share an SI dimension (for example signal frequency and radioactive activity, both ``s**-1``) can no longer be silently merged into one column. Rescaling still follows the original dimensionality and only refuses conversions that would move a kinded reading into a unit bound to a different registered kind; legacy quantities without an explicit kind are marked pending and never have a kind guessed from the unit name
+- ``Quantity`` gains ``kind``, ``derivation``, ``declare_kind`` and ``assign_kind``; kind metadata survives rescaling, simplification, indexing, reordering, pickling and permitted arithmetic, and is carried by ``UncertainQuantity``
+- Fix the ``UncertainQuantity.units`` setter, which called a missing ``_set_units`` method and always raised ``AttributeError``
 - Drop support for Python 3.10 and NumPy 1.x, following NEP 29 plus one year, and add CI testing for Python 3.15 and NumPy 2.5 (`PR#277 <https://github.com/python-quantities/python-quantities/pull/277>`_)
 - **Behaviour change:** a NumPy ufunc whose ``out`` argument is a view of a Quantity now raises ``ValueError`` if the result would change the units of the view, as in-place operators already did. Values already written to ``out`` are not rolled back (`PR#276 <https://github.com/python-quantities/python-quantities/pull/276>`_)
 - Fix ``np.nanstd``, and the units of ufunc results written to an existing Quantity with ``out``, with NumPy 2 (`#223 <https://github.com/python-quantities/python-quantities/issues/223>`_, `PR#276 <https://github.com/python-quantities/python-quantities/pull/276>`_)

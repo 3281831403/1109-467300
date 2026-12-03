@@ -173,11 +173,17 @@ class UncertainQuantity(Quantity):
 
     @with_doc(Quantity.__getitem__, use_header=False)
     def __getitem__(self, key):
-        return UncertainQuantity(
+        result = UncertainQuantity(
             self.magnitude[key],
             self._dimensionality,
             self.uncertainty[key]
         )
+        if self._kinds is not None:
+            result._kinds = np.asarray(self._kinds[key], dtype=object)
+            result._derivations = np.asarray(
+                self._derivations[key], dtype=object
+            )
+        return result
 
     @with_doc(Quantity.__repr__, use_header=False)
     def __repr__(self):
@@ -273,11 +279,24 @@ class UncertainQuantity(Quantity):
         return np.nanargmax(self.magnitude)
 
     def __setstate__(self, state):
-        ndarray_state = state[:-2]
-        units, sigma = state[-2:]
-        np.ndarray.__setstate__(self, ndarray_state)
-        self._dimensionality = units
-        self._uncertainty = sigma
+        if isinstance(state[-2], (np.ndarray, type(None))):
+            # Current pickle: ..., dimensionality, kinds, derivations, sigma.
+            ndarray_state = state[:-4]
+            units, kinds, derivations, sigma = state[-4:]
+            np.ndarray.__setstate__(self, ndarray_state)
+            self._dimensionality = units
+            self._kinds = kinds
+            self._derivations = derivations
+            self._uncertainty = sigma
+        else:
+            # Pickles written before physical kinds were tracked.
+            ndarray_state = state[:-2]
+            units, sigma = state[-2:]
+            np.ndarray.__setstate__(self, ndarray_state)
+            self._dimensionality = units
+            self._kinds = None
+            self._derivations = None
+            self._uncertainty = sigma
 
     def __reduce__(self):
         """
