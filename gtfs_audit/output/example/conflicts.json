@@ -1,0 +1,66 @@
+[
+  {
+    "kind": "handover",
+    "title": "交班冲突：A 结束到 B 发车的间隔不足",
+    "detail": "交班规则 H-AB（handover_rules.csv L2）要求至少 240 秒；按各空白的可行范围，最大可实现间隔为 180 秒（已登记端点的实际间隔为 180 秒），仍差 60 秒。两端时刻均为已登记硬约束，补填空白无法消除该冲突。",
+    "rule": {
+      "source": "gtfs_audit/example/handover_rules.csv",
+      "file_line": 2,
+      "rule_id": "H-AB",
+      "raw_row": {
+        "handover_id": "H-AB",
+        "prev_trip_id": "A",
+        "next_trip_id": "B",
+        "min_handover_seconds": "240",
+        "max_handover_seconds": "",
+        "note": "A ends at Handoff and hands over immediately to B"
+      }
+    },
+    "gtfs_rows": [
+      {
+        "source": "gtfs_audit/example/gtfs/stop_times.txt",
+        "file_line": 4,
+        "trip_id": "A",
+        "stop_sequence": 3,
+        "stop_id": "HANDOFF",
+        "field": "arrival_time",
+        "raw_time": "24:13:00",
+        "seconds": 87180,
+        "raw_row": {
+          "trip_id": "A",
+          "arrival_time": "24:13:00",
+          "departure_time": "24:13:00",
+          "stop_id": "HANDOFF",
+          "stop_sequence": "3",
+          "stop_headsign": "Handoff",
+          "pickup_type": "0",
+          "drop_off_type": "0"
+        }
+      },
+      {
+        "source": "gtfs_audit/example/gtfs/stop_times.txt",
+        "file_line": 5,
+        "trip_id": "B",
+        "stop_sequence": 1,
+        "stop_id": "HANDOFF",
+        "field": "departure_time",
+        "raw_time": "24:16:00",
+        "seconds": 87360,
+        "raw_row": {
+          "trip_id": "B",
+          "arrival_time": "24:16:00",
+          "departure_time": "24:16:00",
+          "stop_id": "HANDOFF",
+          "stop_sequence": "1",
+          "stop_headsign": "Outbound",
+          "pickup_type": "0",
+          "drop_off_type": "0"
+        }
+      }
+    ],
+    "gap_seconds": 180,
+    "required_min_seconds": 240,
+    "required_max_seconds": null,
+    "deficit_seconds": 60
+  }
+]

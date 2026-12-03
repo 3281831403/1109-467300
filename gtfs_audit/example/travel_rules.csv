@@ -1,0 +1,3 @@
+rule_id,trip_id,stop_sequence,min_travel_seconds,max_travel_seconds,min_dwell_seconds,max_dwell_seconds
+R-A1,A,1,240,360,,,
+R-A2,A,2,240,360,120,240

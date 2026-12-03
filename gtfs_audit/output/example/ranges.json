@@ -1,0 +1,26 @@
+[
+  {
+    "trip_id": "A",
+    "stop_sequence": 2,
+    "stop_id": "S2",
+    "field": "arrival_time",
+    "field_label": "到达",
+    "earliest": "24:03:00",
+    "latest": "24:04:00",
+    "earliest_seconds": 86580,
+    "latest_seconds": 86640,
+    "constrained": true
+  },
+  {
+    "trip_id": "A",
+    "stop_sequence": 2,
+    "stop_id": "S2",
+    "field": "departure_time",
+    "field_label": "离站",
+    "earliest": "24:07:00",
+    "latest": "24:08:00",
+    "earliest_seconds": 86820,
+    "latest_seconds": 86880,
+    "constrained": true
+  }
+]

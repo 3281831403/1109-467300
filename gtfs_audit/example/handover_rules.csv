@@ -1,0 +1,2 @@
+handover_id,prev_trip_id,next_trip_id,min_handover_seconds,max_handover_seconds,note
+H-AB,A,B,240,,A ends at Handoff and hands over immediately to B

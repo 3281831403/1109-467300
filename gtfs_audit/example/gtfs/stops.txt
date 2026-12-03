@@ -1,0 +1,4 @@
+stop_id,stop_name,stop_lat,stop_lon
+S1,Start Station,31.2300,121.4700
+S2,Middle Station,31.2350,121.4800
+HANDOFF,Handoff Station,31.2400,121.4900

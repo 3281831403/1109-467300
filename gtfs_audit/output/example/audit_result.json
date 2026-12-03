@@ -1,0 +1,173 @@
+{
+  "gtfs_source": "gtfs_audit/example/gtfs/stop_times.txt",
+  "core_consistent": true,
+  "stats": {
+    "stop_time_rows": 4,
+    "trips": 2,
+    "travel_rules": 2,
+    "handover_rules": 1,
+    "unknown_fields": 2,
+    "range_items": 2,
+    "conflicts": 1,
+    "validator_violations": 1
+  },
+  "warnings": [],
+  "ranges": [
+    {
+      "trip_id": "A",
+      "stop_sequence": 2,
+      "stop_id": "S2",
+      "field": "arrival_time",
+      "field_label": "到达",
+      "earliest": "24:03:00",
+      "latest": "24:04:00",
+      "earliest_seconds": 86580,
+      "latest_seconds": 86640,
+      "constrained": true
+    },
+    {
+      "trip_id": "A",
+      "stop_sequence": 2,
+      "stop_id": "S2",
+      "field": "departure_time",
+      "field_label": "离站",
+      "earliest": "24:07:00",
+      "latest": "24:08:00",
+      "earliest_seconds": 86820,
+      "latest_seconds": 86880,
+      "constrained": true
+    }
+  ],
+  "conflicts": [
+    {
+      "kind": "handover",
+      "title": "交班冲突：A 结束到 B 发车的间隔不足",
+      "detail": "交班规则 H-AB（handover_rules.csv L2）要求至少 240 秒；按各空白的可行范围，最大可实现间隔为 180 秒（已登记端点的实际间隔为 180 秒），仍差 60 秒。两端时刻均为已登记硬约束，补填空白无法消除该冲突。",
+      "rule": {
+        "source": "gtfs_audit/example/handover_rules.csv",
+        "file_line": 2,
+        "rule_id": "H-AB",
+        "raw_row": {
+          "handover_id": "H-AB",
+          "prev_trip_id": "A",
+          "next_trip_id": "B",
+          "min_handover_seconds": "240",
+          "max_handover_seconds": "",
+          "note": "A ends at Handoff and hands over immediately to B"
+        }
+      },
+      "gtfs_rows": [
+        {
+          "source": "gtfs_audit/example/gtfs/stop_times.txt",
+          "file_line": 4,
+          "trip_id": "A",
+          "stop_sequence": 3,
+          "stop_id": "HANDOFF",
+          "field": "arrival_time",
+          "raw_time": "24:13:00",
+          "seconds": 87180,
+          "raw_row": {
+            "trip_id": "A",
+            "arrival_time": "24:13:00",
+            "departure_time": "24:13:00",
+            "stop_id": "HANDOFF",
+            "stop_sequence": "3",
+            "stop_headsign": "Handoff",
+            "pickup_type": "0",
+            "drop_off_type": "0"
+          }
+        },
+        {
+          "source": "gtfs_audit/example/gtfs/stop_times.txt",
+          "file_line": 5,
+          "trip_id": "B",
+          "stop_sequence": 1,
+          "stop_id": "HANDOFF",
+          "field": "departure_time",
+          "raw_time": "24:16:00",
+          "seconds": 87360,
+          "raw_row": {
+            "trip_id": "B",
+            "arrival_time": "24:16:00",
+            "departure_time": "24:16:00",
+            "stop_id": "HANDOFF",
+            "stop_sequence": "1",
+            "stop_headsign": "Outbound",
+            "pickup_type": "0",
+            "drop_off_type": "0"
+          }
+        }
+      ],
+      "gap_seconds": 180,
+      "required_min_seconds": 240,
+      "required_max_seconds": null,
+      "deficit_seconds": 60
+    }
+  ],
+  "validator_violations": [
+    {
+      "kind": "handover_min",
+      "breach_seconds": 60,
+      "handover": {
+        "source": "gtfs_audit/example/handover_rules.csv",
+        "file_line": 2,
+        "rule_id": "H-AB",
+        "raw_row": {
+          "handover_id": "H-AB",
+          "prev_trip_id": "A",
+          "next_trip_id": "B",
+          "min_handover_seconds": "240",
+          "max_handover_seconds": "",
+          "note": "A ends at Handoff and hands over immediately to B"
+        }
+      },
+      "rule": null,
+      "endpoints": [
+        {
+          "source": "gtfs_audit/example/gtfs/stop_times.txt",
+          "file_line": 4,
+          "trip_id": "A",
+          "stop_sequence": 3,
+          "stop_id": "HANDOFF",
+          "field": "arrival_time",
+          "raw_time": "24:13:00",
+          "seconds": 87180,
+          "raw_row": {
+            "trip_id": "A",
+            "arrival_time": "24:13:00",
+            "departure_time": "24:13:00",
+            "stop_id": "HANDOFF",
+            "stop_sequence": "3",
+            "stop_headsign": "Handoff",
+            "pickup_type": "0",
+            "drop_off_type": "0"
+          }
+        },
+        {
+          "source": "gtfs_audit/example/gtfs/stop_times.txt",
+          "file_line": 5,
+          "trip_id": "B",
+          "stop_sequence": 1,
+          "stop_id": "HANDOFF",
+          "field": "departure_time",
+          "raw_time": "24:16:00",
+          "seconds": 87360,
+          "raw_row": {
+            "trip_id": "B",
+            "arrival_time": "24:16:00",
+            "departure_time": "24:16:00",
+            "stop_id": "HANDOFF",
+            "stop_sequence": "1",
+            "stop_headsign": "Outbound",
+            "pickup_type": "0",
+            "drop_off_type": "0"
+          }
+        }
+      ]
+    }
+  ],
+  "assignment": {
+    "A|2|arr": 86640,
+    "A|2|dep": 86880
+  }
+}

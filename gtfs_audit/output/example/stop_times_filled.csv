@@ -1,0 +1,5 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence,stop_headsign,pickup_type,drop_off_type
+A,23:58:00,23:58:00,S1,1,Start,0,0
+A,24:04:00,24:08:00,S2,2,Middle,0,0
+A,24:13:00,24:13:00,HANDOFF,3,Handoff,0,0
+B,24:16:00,24:16:00,HANDOFF,1,Outbound,0,0
