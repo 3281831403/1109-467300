@@ -131,6 +131,34 @@ Json file example:
 These files will **not be recreated until you delete them**.
 The bin file is also compressed with gzip to greatly reduce size.
 
+## Orientation Normalization
+
+`pywavefront.orientation` plans and writes OBJ copies whose shared edges are
+traversed in opposite directions by their two incident faces.  It works on
+original face records: flipping a face keeps its first corner and reverses the
+remaining corners, so each corner's texture and normal index stays with it.
+
+```python
+from pywavefront.orientation import normalize_obj
+
+result = normalize_obj(
+    'input.obj',
+    'normalized.obj',
+    locked=[1],          # one-based original face numbers
+    costs={1: 0, 2: 5},  # cost of flipping each face
+)
+print(result.plan.flipped_numbers)
+```
+
+Shared edges are keyed by resolved vertex index, so equal coordinates with
+different indices are never merged.  Edges with one incident face are open
+boundaries.  Edges with more than two incident faces put their connected patch
+in `pending` instead of choosing two faces.  If required original directions
+cannot be satisfied, the plan reports the blocking original faces and edge as
+`conflict`.  `normalize_obj` re-imports the written copy through PyWavefront
+and verifies each original triangle's three corner payloads; the triangulated
+`mesh.faces` order is never used as the record of the original corners.
+
 ## Visualization
 
 [Pyglet](http://www.pyglet.org/) is required to use the visualization module.
