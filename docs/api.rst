@@ -408,6 +408,18 @@ API documentation
     When the column name also contains a dot, it must be enclosed with
     backticks (e.g. ``"lvl1.`lvl2.dotted`"``).
 
+    Array and map children have no field name of their own, so a dotted path
+    passes through them transparently: for
+    ``struct<left:array<struct<value:int>>>`` the leaf is found with
+    ``"left.value"``. The explicit ``"_elem"``, ``"_key"`` and ``"_value"``
+    segments can be used to address the contained type of an array or the key
+    and value types of a map (e.g. ``"left._elem.value"``).
+
+    Column ids are assigned per tree occurrence. Reusing the same
+    :class:`TypeDescription` instance as a template for several fields or
+    roots gives every occurrence its own column ids and attributes, so ids
+    captured from one root stay valid after another root is built.
+
     :param str dotted_key: the name or dotted path of the column.
 
     :return: the id number of the column.

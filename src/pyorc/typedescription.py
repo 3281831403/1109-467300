@@ -1,3 +1,4 @@
+import copy
 import re
 from types import MappingProxyType
 
@@ -6,6 +7,48 @@ from collections.abc import Mapping
 from pyorc._pyorc import _schema_from_string
 
 from .enums import TypeKind
+
+
+def _clone_type(typ: "TypeDescription") -> "TypeDescription":
+    """Return an independent copy of a type description subtree.
+
+    A TypeDescription tree may be used as a template and attached to several
+    positions of the same root (or to several roots).  Each occurrence has to
+    own its column id and attributes, otherwise a later column-id assignment
+    or attribute update would overwrite the state of the shared template and
+    of previously built roots.
+    """
+    return copy.deepcopy(typ)
+
+
+def _resolve_path_step(
+    node: "TypeDescription", name: str, dotted_key: str
+) -> "TypeDescription":
+    if isinstance(node, Array) and name == "_elem":
+        return node.type
+    if isinstance(node, Map) and name == "_key":
+        return node.key
+    if isinstance(node, Map) and name == "_value":
+        return node.value
+    if isinstance(node, Union) and name.isdigit():
+        try:
+            return node[int(name)]
+        except IndexError:
+            raise KeyError(dotted_key) from None
+    # Array and map element types are anonymous, so a field name following
+    # such a segment resolves against the innermost struct reached through the
+    # contained type(s).
+    while isinstance(node, (Array, Map)):
+        if isinstance(node, Array):
+            node = node.type
+        else:
+            node = node.value
+    if isinstance(node, Struct):
+        try:
+            return node[name]
+        except KeyError:
+            raise KeyError(dotted_key) from None
+    raise KeyError(dotted_key)
 
 
 class TypeDescription:
@@ -161,7 +204,8 @@ class Union(TypeDescription):
         for c_types in cont_types:
             if not isinstance(c_types, TypeDescription):
                 raise TypeError("Invalid container type for Union")
-        self.__cont_types = cont_types
+        self.__cont_types = tuple(_clone_type(c_type) for c_type in cont_types)
+        self.set_column_id(0)
 
     def __str__(self) -> str:
         return "{name}<{types}>".format(
@@ -191,7 +235,8 @@ class Array(TypeDescription):
         super().__init__()
         if not isinstance(cont_type, TypeDescription):
             raise TypeError("Array's container type must be a TypeDescription instance")
-        self.__type = cont_type
+        self.__type = _clone_type(cont_type)
+        self.set_column_id(0)
 
     def __str__(self) -> str:
         return "{name}<{type}>".format(name=Array.name, type=str(self.__type))
@@ -216,8 +261,9 @@ class Map(TypeDescription):
             raise TypeError("Map's key type must be a TypeDescription instance")
         if not isinstance(value, TypeDescription):
             raise TypeError("Map's value type must be a TypeDescription instance")
-        self.__key = key
-        self.__value = value
+        self.__key = _clone_type(key)
+        self.__value = _clone_type(value)
+        self.set_column_id(0)
 
     def __str__(self) -> str:
         return "{name}<{key},{val}>".format(
@@ -250,7 +296,10 @@ class Struct(TypeDescription):
                 raise TypeError(
                     "Struct's field type must be a TypeDescription instance"
                 )
-        self.__fields = fields
+        self.__fields = {
+            field_name: _clone_type(field_type)
+            for field_name, field_type in fields.items()
+        }
         self.set_column_id(0)
 
     def __str__(self) -> str:
@@ -272,10 +321,12 @@ class Struct(TypeDescription):
         return val
 
     def find_column_id(self, dotted_key: str) -> int:
-        this = self
+        this: TypeDescription = self
         # Allow to use backtick for escaping column names with dot.
         for key in re.findall(r"[^\.`]+|`[^`]*`", dotted_key):
-            this = this[key.replace("`", "")]  # type: ignore[assignment]
+            this = _resolve_path_step(
+                this, key.replace("`", ""), dotted_key
+            )
         return this.column_id
 
     @property
