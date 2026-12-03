@@ -1,0 +1,215 @@
+{
+  "cabinet_id": "GSB1109-PERSONAL-59430-EXAMPLE-CABINET",
+  "roll_file": "cabinet.ber",
+  "description": "旧传感器 BER 条目重新登记· canonical fixture（与题面各边界情形一一对应）",
+  "grammar": {
+    "box_tag": {
+      "class": "private",
+      "number": 1,
+      "constructed": true
+    },
+    "records_tag": {
+      "class": "context",
+      "number": 2,
+      "constructed": true
+    },
+    "record_tag": {
+      "class": "universal",
+      "number": 16,
+      "constructed": true
+    },
+    "seq_tag": {
+      "class": "universal",
+      "number": 2,
+      "constructed": false
+    },
+    "shared_tag": {
+      "class": "context",
+      "number": 7,
+      "constructed": false
+    },
+    "body_tag": {
+      "class": "universal",
+      "number": 4,
+      "constructed": false
+    },
+    "attestation_tags": [
+      {
+        "class": "context",
+        "number": 12,
+        "constructed": true,
+        "role": "explicit_version_control"
+      },
+      {
+        "class": "context",
+        "number": 13,
+        "constructed": true,
+        "role": "extra_attestation_visa"
+      }
+    ],
+    "sig_entry_tag": {
+      "class": "universal",
+      "number": 16,
+      "constructed": true
+    },
+    "signed_oid_tag": {
+      "class": "universal",
+      "number": 6,
+      "constructed": false
+    },
+    "signed_integer_tag": {
+      "class": "universal",
+      "number": 2,
+      "constructed": false
+    }
+  },
+  "board_versions": {
+    "OID_IMPLICIT": {
+      "label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+      "content_kind": "oid",
+      "template": "sensor-oid-v1",
+      "vc_value_kind": "oid",
+      "spec_path": "boards/oid-implicit-board.md",
+      "shared_tag": {
+        "class": "context",
+        "number": 7,
+        "constructed": false
+      },
+      "notes": "标签是 OID 通用标签的隐式替换；负载即真正弧序列的 OID 内容。"
+    },
+    "INTEGER": {
+      "label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+      "content_kind": "integer",
+      "template": "sensor-int-v2",
+      "vc_value_kind": "integer",
+      "spec_path": "boards/integer-board.md",
+      "shared_tag": {
+        "class": "context",
+        "number": 7,
+        "constructed": false
+      },
+      "notes": "同一标签窗口的负载按 BER INTEGER 两补码解释为旧数值对象号。"
+    }
+  },
+  "boxes": [
+    {
+      "box_id": "BOX-A-SIGNED-SECOND",
+      "ordinal": 1,
+      "title": "尾签只核第二条 1.3.6.11",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "scenario": "前两条同标签负载 2b0601/2b060b；版控仅签 seq=2 的 OID 1.3.6.11；整箱同版，两条都采对象号版。"
+    },
+    {
+      "box_id": "BOX-B-UNSIGNED-DUAL",
+      "ordinal": 2,
+      "title": "缺第二条签证，两解并存",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "scenario": "与 A 相同的两个标签窗口但无版控签证；两版都可读时不得按登记命中数替整箱选版，保留两种真实解释待证。"
+    },
+    {
+      "box_id": "BOX-C-CONFLICT-VISA",
+      "ordinal": 3,
+      "title": "明确版控与追加签证冲突",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "scenario": "末尾明确版控签 seq=2=1.3.6.11；追加 [13] 签证签 seq=2=1.3.6.99；报原号、真实字节范围与冲突来源；邻箱继续可登。"
+    },
+    {
+      "box_id": "BOX-D-MULTIBYTE-OID",
+      "ordinal": 4,
+      "title": "首两弧合成值过一字节",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "scenario": "共享负载 81 28 06 01 = OID 2.88.6.1（首两弧合成 168，多字节 base-128）；尾版控（不定长）同签。"
+    },
+    {
+      "box_id": "BOX-E-PLAIN-INTEGER",
+      "ordinal": 5,
+      "title": "普通数值与正文保留",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "scenario": "共享负载 2a 按整数为 42（按 OID 为 1.2）；版控以 INTEGER 42 签证选定整数版；记录正文不得因早期误猜板版丢失。"
+    }
+  ],
+  "registration": [
+    {
+      "template": "sensor-oid-v1",
+      "prefix": [
+        1,
+        3,
+        6
+      ],
+      "entry_id": "REG-OID-1.3.6",
+      "name": "OID 模板·1.3.6 上级弧族",
+      "note": "较短前缀，用于验证最长有效弧前缀居先。"
+    },
+    {
+      "template": "sensor-oid-v1",
+      "prefix": [
+        1,
+        3,
+        6,
+        1
+      ],
+      "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+      "name": "一代板·旧传感器对象弧 1.3.6.1 登记项"
+    },
+    {
+      "template": "sensor-oid-v1",
+      "prefix": [
+        1,
+        3,
+        6,
+        11
+      ],
+      "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+      "name": "一代板·1.3.6.11 登记项"
+    },
+    {
+      "template": "sensor-oid-v1",
+      "prefix": [
+        2,
+        88,
+        6
+      ],
+      "entry_id": "REG-LONGARC-2.88.6",
+      "name": "多字节首弧·2.88.6 族登记项"
+    },
+    {
+      "template": "sensor-oid-v1",
+      "prefix": [
+        2,
+        88,
+        6,
+        1
+      ],
+      "entry_id": "REG-LONGARC-2.88.6.1",
+      "name": "多字节首弧·2.88.6.1 型号登记项"
+    },
+    {
+      "template": "sensor-int-v2",
+      "numeric_exact": 42,
+      "entry_id": "REG-INT-0042",
+      "name": "二代板·普通数值 42 登记项"
+    },
+    {
+      "template": "sensor-int-v2",
+      "decimal_prefix": "28195",
+      "entry_id": "REG-INT-LEGACY-28195",
+      "name": "二代板·旧整数号段 28195xx",
+      "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+    }
+  ]
+}

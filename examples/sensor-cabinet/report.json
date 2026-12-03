@@ -1,0 +1,3379 @@
+{
+  "cabinet_id": "GSB1109-PERSONAL-59430-EXAMPLE-CABINET",
+  "roll": {
+    "path": "examples/sensor-cabinet/cabinet.ber",
+    "sha256": "8a103131013deb151a8f98eef3b62e7eed36b17f4eca99a1d646af36b42bea6a",
+    "bytes": 302,
+    "read_passes": 1,
+    "reader": "sensor_registry.BoundaryWalker + asn1.core.Decoder boundaries"
+  },
+  "tool": "sensor_registry + python-asn1 3.3.0 boundary decoder",
+  "board_versions": [
+    {
+      "version_id": "OID_IMPLICIT",
+      "label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+      "content_kind": "oid",
+      "template": "sensor-oid-v1",
+      "vc_value_kind": "oid",
+      "shared_tag": {
+        "class": "context",
+        "number": 7,
+        "constructed": false
+      },
+      "spec_path": "boards/oid-implicit-board.md",
+      "notes": "标签是 OID 通用标签的隐式替换；负载即真正弧序列的 OID 内容。"
+    },
+    {
+      "version_id": "INTEGER",
+      "label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+      "content_kind": "integer",
+      "template": "sensor-int-v2",
+      "vc_value_kind": "integer",
+      "shared_tag": {
+        "class": "context",
+        "number": 7,
+        "constructed": false
+      },
+      "spec_path": "boards/integer-board.md",
+      "notes": "同一标签窗口的负载按 BER INTEGER 两补码解释为旧数值对象号。"
+    }
+  ],
+  "summary": {
+    "boxes_total": 5,
+    "boxes_confirmed": 4,
+    "boxes_ambiguous": 1,
+    "boxes_disputed": 0,
+    "records_total": 8,
+    "records_registered": 5,
+    "records_pending": 2,
+    "records_conflict_held": 1,
+    "conflicts_total": 1,
+    "attestations_total": 6
+  },
+  "anomalies": [],
+  "boxes": [
+    {
+      "box_id": "BOX-A-SIGNED-SECOND",
+      "ordinal": 1,
+      "title": "尾签只核第二条 1.3.6.11",
+      "scenario": "前两条同标签负载 2b0601/2b060b；版控仅签 seq=2 的 OID 1.3.6.11；整箱同版，两条都采对象号版。",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "structural_box": true,
+      "outer_window": {
+        "tag": {
+          "number": 1,
+          "class": "private",
+          "constructed": true
+        },
+        "tag_hex": "e1",
+        "tag_range": {
+          "start": 0,
+          "end": 1,
+          "length": 1
+        },
+        "length_range": {
+          "start": 1,
+          "end": 2,
+          "length": 1
+        },
+        "content_range": {
+          "start": 2,
+          "end": 66,
+          "length": 64
+        },
+        "tlv_range": {
+          "start": 0,
+          "end": 68,
+          "length": 68
+        },
+        "tlv_hex": "e180a280301602010187032b0601040c424f44592d41312d30303031301602010287032b060b040c424f44592d41322d303030320000ac0a300802010206032b060b0000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 66,
+          "end": 68,
+          "length": 2
+        }
+      },
+      "records_inner_window": {
+        "tag": {
+          "number": 2,
+          "class": "context",
+          "constructed": true
+        },
+        "tag_hex": "a2",
+        "tag_range": {
+          "start": 2,
+          "end": 3,
+          "length": 1
+        },
+        "length_range": {
+          "start": 3,
+          "end": 4,
+          "length": 1
+        },
+        "content_range": {
+          "start": 4,
+          "end": 52,
+          "length": 48
+        },
+        "tlv_range": {
+          "start": 2,
+          "end": 54,
+          "length": 52
+        },
+        "tlv_hex": "a280301602010187032b0601040c424f44592d41312d30303031301602010287032b060b040c424f44592d41322d303030320000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 52,
+          "end": 54,
+          "length": 2
+        }
+      },
+      "decision": "version_confirmed",
+      "adopted_version": "OID_IMPLICIT",
+      "decision_basis": [
+        {
+          "version_id": "OID_IMPLICIT",
+          "seq": 2,
+          "signed_object_number": "1.3.6.11",
+          "signature_role": "explicit_version_control",
+          "signature_source": "BOX-A-SIGNED-SECOND/explicit_version_control tag=context:12#1/entry#1(seq=2)",
+          "signature_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 61,
+              "end": 62,
+              "length": 1
+            },
+            "length_range": {
+              "start": 62,
+              "end": 63,
+              "length": 1
+            },
+            "content_range": {
+              "start": 63,
+              "end": 66,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 61,
+              "end": 66,
+              "length": 5
+            },
+            "tlv_hex": "06032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "record_shared_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 33,
+              "end": 34,
+              "length": 1
+            },
+            "length_range": {
+              "start": 34,
+              "end": 35,
+              "length": 1
+            },
+            "content_range": {
+              "start": 35,
+              "end": 38,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 33,
+              "end": 38,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "rule": "tail signed value equals this record's oid reading; box is homogeneous so the version propagates to every record"
+        }
+      ],
+      "records": [
+        {
+          "box_id": "BOX-A-SIGNED-SECOND",
+          "seq": 1,
+          "status": "registered",
+          "adopted_version": "OID_IMPLICIT",
+          "object_number": "1.3.6.1",
+          "registration": {
+            "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+            "name": "一代板·旧传感器对象弧 1.3.6.1 登记项",
+            "template": "sensor-oid-v1",
+            "match_type": "longest_arc_prefix",
+            "matched_prefix": [
+              1,
+              3,
+              6,
+              1
+            ],
+            "note": ""
+          },
+          "content_hex": "2b0601",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 9,
+              "end": 10,
+              "length": 1
+            },
+            "length_range": {
+              "start": 10,
+              "end": 11,
+              "length": 1
+            },
+            "content_range": {
+              "start": 11,
+              "end": 14,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 9,
+              "end": 14,
+              "length": 5
+            },
+            "tlv_hex": "87032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 4,
+              "end": 5,
+              "length": 1
+            },
+            "length_range": {
+              "start": 5,
+              "end": 6,
+              "length": 1
+            },
+            "content_range": {
+              "start": 6,
+              "end": 28,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 4,
+              "end": 28,
+              "length": 24
+            },
+            "tlv_hex": "301602010187032b0601040c424f44592d41312d30303031",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 14,
+              "end": 15,
+              "length": 1
+            },
+            "length_range": {
+              "start": 15,
+              "end": 16,
+              "length": 1
+            },
+            "content_range": {
+              "start": 16,
+              "end": 28,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 14,
+              "end": 28,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d41312d30303031",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d41312d30303031"
+          },
+          "body_hex": "424f44592d41312d30303031",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.1",
+              "arcs": [
+                1,
+                3,
+                6,
+                1
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+                "name": "一代板·旧传感器对象弧 1.3.6.1 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  1
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819585",
+              "arcs": null,
+              "integer_value": 2819585,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        },
+        {
+          "box_id": "BOX-A-SIGNED-SECOND",
+          "seq": 2,
+          "status": "registered",
+          "adopted_version": "OID_IMPLICIT",
+          "object_number": "1.3.6.11",
+          "registration": {
+            "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+            "name": "一代板·1.3.6.11 登记项",
+            "template": "sensor-oid-v1",
+            "match_type": "longest_arc_prefix",
+            "matched_prefix": [
+              1,
+              3,
+              6,
+              11
+            ],
+            "note": ""
+          },
+          "content_hex": "2b060b",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 33,
+              "end": 34,
+              "length": 1
+            },
+            "length_range": {
+              "start": 34,
+              "end": 35,
+              "length": 1
+            },
+            "content_range": {
+              "start": 35,
+              "end": 38,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 33,
+              "end": 38,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 28,
+              "end": 29,
+              "length": 1
+            },
+            "length_range": {
+              "start": 29,
+              "end": 30,
+              "length": 1
+            },
+            "content_range": {
+              "start": 30,
+              "end": 52,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 28,
+              "end": 52,
+              "length": 24
+            },
+            "tlv_hex": "301602010287032b060b040c424f44592d41322d30303032",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 38,
+              "end": 39,
+              "length": 1
+            },
+            "length_range": {
+              "start": 39,
+              "end": 40,
+              "length": 1
+            },
+            "content_range": {
+              "start": 40,
+              "end": 52,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 38,
+              "end": 52,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d41322d30303032",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d41322d30303032"
+          },
+          "body_hex": "424f44592d41322d30303032",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.11",
+              "arcs": [
+                1,
+                3,
+                6,
+                11
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+                "name": "一代板·1.3.6.11 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  11
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819595",
+              "arcs": null,
+              "integer_value": 2819595,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        }
+      ],
+      "version_control": [
+        {
+          "box_id": "BOX-A-SIGNED-SECOND",
+          "seq": 2,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            11
+          ],
+          "value_text": "1.3.6.11",
+          "role": "explicit_version_control",
+          "source_path": "BOX-A-SIGNED-SECOND/explicit_version_control tag=context:12#1/entry#1(seq=2)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 54,
+              "end": 55,
+              "length": 1
+            },
+            "length_range": {
+              "start": 55,
+              "end": 56,
+              "length": 1
+            },
+            "content_range": {
+              "start": 56,
+              "end": 66,
+              "length": 10
+            },
+            "tlv_range": {
+              "start": 54,
+              "end": 66,
+              "length": 12
+            },
+            "tlv_hex": "ac0a300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 56,
+              "end": 57,
+              "length": 1
+            },
+            "length_range": {
+              "start": 57,
+              "end": 58,
+              "length": 1
+            },
+            "content_range": {
+              "start": 58,
+              "end": 66,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 56,
+              "end": 66,
+              "length": 10
+            },
+            "tlv_hex": "300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 61,
+              "end": 62,
+              "length": 1
+            },
+            "length_range": {
+              "start": 62,
+              "end": 63,
+              "length": 1
+            },
+            "content_range": {
+              "start": 63,
+              "end": 66,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 61,
+              "end": 66,
+              "length": 5
+            },
+            "tlv_hex": "06032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "signed_hex": "06032b060b"
+        }
+      ],
+      "conflicts": [],
+      "notes": []
+    },
+    {
+      "box_id": "BOX-B-UNSIGNED-DUAL",
+      "ordinal": 2,
+      "title": "缺第二条签证，两解并存",
+      "scenario": "与 A 相同的两个标签窗口但无版控签证；两版都可读时不得按登记命中数替整箱选版，保留两种真实解释待证。",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "structural_box": true,
+      "outer_window": {
+        "tag": {
+          "number": 1,
+          "class": "private",
+          "constructed": true
+        },
+        "tag_hex": "e1",
+        "tag_range": {
+          "start": 68,
+          "end": 69,
+          "length": 1
+        },
+        "length_range": {
+          "start": 69,
+          "end": 70,
+          "length": 1
+        },
+        "content_range": {
+          "start": 70,
+          "end": 122,
+          "length": 52
+        },
+        "tlv_range": {
+          "start": 68,
+          "end": 124,
+          "length": 56
+        },
+        "tlv_hex": "e180a280301602010187032b0601040c424f44592d42312d30303033301602010287032b060b040c424f44592d42322d3030303400000000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 122,
+          "end": 124,
+          "length": 2
+        }
+      },
+      "records_inner_window": {
+        "tag": {
+          "number": 2,
+          "class": "context",
+          "constructed": true
+        },
+        "tag_hex": "a2",
+        "tag_range": {
+          "start": 70,
+          "end": 71,
+          "length": 1
+        },
+        "length_range": {
+          "start": 71,
+          "end": 72,
+          "length": 1
+        },
+        "content_range": {
+          "start": 72,
+          "end": 120,
+          "length": 48
+        },
+        "tlv_range": {
+          "start": 70,
+          "end": 122,
+          "length": 52
+        },
+        "tlv_hex": "a280301602010187032b0601040c424f44592d42312d30303033301602010287032b060b040c424f44592d42322d303030340000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 120,
+          "end": 122,
+          "length": 2
+        }
+      },
+      "decision": "version_ambiguous_pending",
+      "adopted_version": null,
+      "decision_basis": [],
+      "records": [
+        {
+          "box_id": "BOX-B-UNSIGNED-DUAL",
+          "seq": 1,
+          "status": "pending_dual_interpretation",
+          "adopted_version": null,
+          "object_number": null,
+          "registration": null,
+          "content_hex": "2b0601",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 77,
+              "end": 78,
+              "length": 1
+            },
+            "length_range": {
+              "start": 78,
+              "end": 79,
+              "length": 1
+            },
+            "content_range": {
+              "start": 79,
+              "end": 82,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 77,
+              "end": 82,
+              "length": 5
+            },
+            "tlv_hex": "87032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 72,
+              "end": 73,
+              "length": 1
+            },
+            "length_range": {
+              "start": 73,
+              "end": 74,
+              "length": 1
+            },
+            "content_range": {
+              "start": 74,
+              "end": 96,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 72,
+              "end": 96,
+              "length": 24
+            },
+            "tlv_hex": "301602010187032b0601040c424f44592d42312d30303033",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 82,
+              "end": 83,
+              "length": 1
+            },
+            "length_range": {
+              "start": 83,
+              "end": 84,
+              "length": 1
+            },
+            "content_range": {
+              "start": 84,
+              "end": 96,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 82,
+              "end": 96,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d42312d30303033",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d42312d30303033"
+          },
+          "body_hex": "424f44592d42312d30303033",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.1",
+              "arcs": [
+                1,
+                3,
+                6,
+                1
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+                "name": "一代板·旧传感器对象弧 1.3.6.1 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  1
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819585",
+              "arcs": null,
+              "integer_value": 2819585,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        },
+        {
+          "box_id": "BOX-B-UNSIGNED-DUAL",
+          "seq": 2,
+          "status": "pending_dual_interpretation",
+          "adopted_version": null,
+          "object_number": null,
+          "registration": null,
+          "content_hex": "2b060b",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 101,
+              "end": 102,
+              "length": 1
+            },
+            "length_range": {
+              "start": 102,
+              "end": 103,
+              "length": 1
+            },
+            "content_range": {
+              "start": 103,
+              "end": 106,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 101,
+              "end": 106,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 96,
+              "end": 97,
+              "length": 1
+            },
+            "length_range": {
+              "start": 97,
+              "end": 98,
+              "length": 1
+            },
+            "content_range": {
+              "start": 98,
+              "end": 120,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 96,
+              "end": 120,
+              "length": 24
+            },
+            "tlv_hex": "301602010287032b060b040c424f44592d42322d30303034",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 106,
+              "end": 107,
+              "length": 1
+            },
+            "length_range": {
+              "start": 107,
+              "end": 108,
+              "length": 1
+            },
+            "content_range": {
+              "start": 108,
+              "end": 120,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 106,
+              "end": 120,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d42322d30303034",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d42322d30303034"
+          },
+          "body_hex": "424f44592d42322d30303034",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.11",
+              "arcs": [
+                1,
+                3,
+                6,
+                11
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+                "name": "一代板·1.3.6.11 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  11
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819595",
+              "arcs": null,
+              "integer_value": 2819595,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        }
+      ],
+      "version_control": [],
+      "conflicts": [],
+      "notes": []
+    },
+    {
+      "box_id": "BOX-C-CONFLICT-VISA",
+      "ordinal": 3,
+      "title": "明确版控与追加签证冲突",
+      "scenario": "末尾明确版控签 seq=2=1.3.6.11；追加 [13] 签证签 seq=2=1.3.6.99；报原号、真实字节范围与冲突来源；邻箱继续可登。",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "structural_box": true,
+      "outer_window": {
+        "tag": {
+          "number": 1,
+          "class": "private",
+          "constructed": true
+        },
+        "tag_hex": "e1",
+        "tag_range": {
+          "start": 124,
+          "end": 125,
+          "length": 1
+        },
+        "length_range": {
+          "start": 125,
+          "end": 126,
+          "length": 1
+        },
+        "content_range": {
+          "start": 126,
+          "end": 212,
+          "length": 86
+        },
+        "tlv_range": {
+          "start": 124,
+          "end": 214,
+          "length": 90
+        },
+        "tlv_hex": "e180a280301602010187032b0601040c424f44592d43312d30303130301602010287032b060b040c424f44592d43322d303031310000ac14300802010106032b0601300802010206032b060bad0a300802010206032b06630000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 212,
+          "end": 214,
+          "length": 2
+        }
+      },
+      "records_inner_window": {
+        "tag": {
+          "number": 2,
+          "class": "context",
+          "constructed": true
+        },
+        "tag_hex": "a2",
+        "tag_range": {
+          "start": 126,
+          "end": 127,
+          "length": 1
+        },
+        "length_range": {
+          "start": 127,
+          "end": 128,
+          "length": 1
+        },
+        "content_range": {
+          "start": 128,
+          "end": 176,
+          "length": 48
+        },
+        "tlv_range": {
+          "start": 126,
+          "end": 178,
+          "length": 52
+        },
+        "tlv_hex": "a280301602010187032b0601040c424f44592d43312d30303130301602010287032b060b040c424f44592d43322d303031310000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 176,
+          "end": 178,
+          "length": 2
+        }
+      },
+      "decision": "version_confirmed",
+      "adopted_version": "OID_IMPLICIT",
+      "decision_basis": [
+        {
+          "version_id": "OID_IMPLICIT",
+          "seq": 1,
+          "signed_object_number": "1.3.6.1",
+          "signature_role": "explicit_version_control",
+          "signature_source": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "signature_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 185,
+              "end": 186,
+              "length": 1
+            },
+            "length_range": {
+              "start": 186,
+              "end": 187,
+              "length": 1
+            },
+            "content_range": {
+              "start": 187,
+              "end": 190,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 185,
+              "end": 190,
+              "length": 5
+            },
+            "tlv_hex": "06032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "record_shared_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 133,
+              "end": 134,
+              "length": 1
+            },
+            "length_range": {
+              "start": 134,
+              "end": 135,
+              "length": 1
+            },
+            "content_range": {
+              "start": 135,
+              "end": 138,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 133,
+              "end": 138,
+              "length": 5
+            },
+            "tlv_hex": "87032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "rule": "tail signed value equals this record's oid reading; box is homogeneous so the version propagates to every record"
+        },
+        {
+          "version_id": "OID_IMPLICIT",
+          "seq": 2,
+          "signed_object_number": "1.3.6.11",
+          "signature_role": "explicit_version_control",
+          "signature_source": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)",
+          "signature_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 195,
+              "end": 196,
+              "length": 1
+            },
+            "length_range": {
+              "start": 196,
+              "end": 197,
+              "length": 1
+            },
+            "content_range": {
+              "start": 197,
+              "end": 200,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 195,
+              "end": 200,
+              "length": 5
+            },
+            "tlv_hex": "06032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "record_shared_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 157,
+              "end": 158,
+              "length": 1
+            },
+            "length_range": {
+              "start": 158,
+              "end": 159,
+              "length": 1
+            },
+            "content_range": {
+              "start": 159,
+              "end": 162,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 157,
+              "end": 162,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "rule": "tail signed value equals this record's oid reading; box is homogeneous so the version propagates to every record"
+        }
+      ],
+      "records": [
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 1,
+          "status": "registered",
+          "adopted_version": "OID_IMPLICIT",
+          "object_number": "1.3.6.1",
+          "registration": {
+            "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+            "name": "一代板·旧传感器对象弧 1.3.6.1 登记项",
+            "template": "sensor-oid-v1",
+            "match_type": "longest_arc_prefix",
+            "matched_prefix": [
+              1,
+              3,
+              6,
+              1
+            ],
+            "note": ""
+          },
+          "content_hex": "2b0601",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 133,
+              "end": 134,
+              "length": 1
+            },
+            "length_range": {
+              "start": 134,
+              "end": 135,
+              "length": 1
+            },
+            "content_range": {
+              "start": 135,
+              "end": 138,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 133,
+              "end": 138,
+              "length": 5
+            },
+            "tlv_hex": "87032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 128,
+              "end": 129,
+              "length": 1
+            },
+            "length_range": {
+              "start": 129,
+              "end": 130,
+              "length": 1
+            },
+            "content_range": {
+              "start": 130,
+              "end": 152,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 128,
+              "end": 152,
+              "length": 24
+            },
+            "tlv_hex": "301602010187032b0601040c424f44592d43312d30303130",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 138,
+              "end": 139,
+              "length": 1
+            },
+            "length_range": {
+              "start": 139,
+              "end": 140,
+              "length": 1
+            },
+            "content_range": {
+              "start": 140,
+              "end": 152,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 138,
+              "end": 152,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d43312d30303130",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d43312d30303130"
+          },
+          "body_hex": "424f44592d43312d30303130",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.1",
+              "arcs": [
+                1,
+                3,
+                6,
+                1
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.1",
+                "name": "一代板·旧传感器对象弧 1.3.6.1 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  1
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819585",
+              "arcs": null,
+              "integer_value": 2819585,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        },
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 2,
+          "status": "conflict_held",
+          "adopted_version": "OID_IMPLICIT",
+          "object_number": "1.3.6.11",
+          "registration": {
+            "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+            "name": "一代板·1.3.6.11 登记项",
+            "template": "sensor-oid-v1",
+            "match_type": "longest_arc_prefix",
+            "matched_prefix": [
+              1,
+              3,
+              6,
+              11
+            ],
+            "note": ""
+          },
+          "content_hex": "2b060b",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 157,
+              "end": 158,
+              "length": 1
+            },
+            "length_range": {
+              "start": 158,
+              "end": 159,
+              "length": 1
+            },
+            "content_range": {
+              "start": 159,
+              "end": 162,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 157,
+              "end": 162,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 152,
+              "end": 153,
+              "length": 1
+            },
+            "length_range": {
+              "start": 153,
+              "end": 154,
+              "length": 1
+            },
+            "content_range": {
+              "start": 154,
+              "end": 176,
+              "length": 22
+            },
+            "tlv_range": {
+              "start": 152,
+              "end": 176,
+              "length": 24
+            },
+            "tlv_hex": "301602010287032b060b040c424f44592d43322d30303131",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 162,
+              "end": 163,
+              "length": 1
+            },
+            "length_range": {
+              "start": 163,
+              "end": 164,
+              "length": 1
+            },
+            "content_range": {
+              "start": 164,
+              "end": 176,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 162,
+              "end": 176,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d43322d30303131",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d43322d30303131"
+          },
+          "body_hex": "424f44592d43322d30303131",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.3.6.11",
+              "arcs": [
+                1,
+                3,
+                6,
+                11
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-OLD-SENSOR-1.3.6.11",
+                "name": "一代板·1.3.6.11 登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  1,
+                  3,
+                  6,
+                  11
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "2819595",
+              "arcs": null,
+              "integer_value": 2819595,
+              "registration": {
+                "entry_id": "REG-INT-LEGACY-28195",
+                "name": "二代板·旧整数号段 28195xx",
+                "template": "sensor-int-v2",
+                "match_type": "longest_decimal_prefix",
+                "matched_prefix": [
+                  "28195"
+                ],
+                "note": "2b 06 01/2b 06 0b 的整数解释分别为 2819585/2819595，落在该号段。"
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": 2
+        }
+      ],
+      "version_control": [
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 1,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            1
+          ],
+          "value_text": "1.3.6.1",
+          "role": "explicit_version_control",
+          "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 178,
+              "end": 179,
+              "length": 1
+            },
+            "length_range": {
+              "start": 179,
+              "end": 180,
+              "length": 1
+            },
+            "content_range": {
+              "start": 180,
+              "end": 200,
+              "length": 20
+            },
+            "tlv_range": {
+              "start": 178,
+              "end": 200,
+              "length": 22
+            },
+            "tlv_hex": "ac14300802010106032b0601300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 180,
+              "end": 181,
+              "length": 1
+            },
+            "length_range": {
+              "start": 181,
+              "end": 182,
+              "length": 1
+            },
+            "content_range": {
+              "start": 182,
+              "end": 190,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 180,
+              "end": 190,
+              "length": 10
+            },
+            "tlv_hex": "300802010106032b0601",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 185,
+              "end": 186,
+              "length": 1
+            },
+            "length_range": {
+              "start": 186,
+              "end": 187,
+              "length": 1
+            },
+            "content_range": {
+              "start": 187,
+              "end": 190,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 185,
+              "end": 190,
+              "length": 5
+            },
+            "tlv_hex": "06032b0601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0601"
+          },
+          "signed_hex": "06032b0601"
+        },
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 2,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            11
+          ],
+          "value_text": "1.3.6.11",
+          "role": "explicit_version_control",
+          "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 178,
+              "end": 179,
+              "length": 1
+            },
+            "length_range": {
+              "start": 179,
+              "end": 180,
+              "length": 1
+            },
+            "content_range": {
+              "start": 180,
+              "end": 200,
+              "length": 20
+            },
+            "tlv_range": {
+              "start": 178,
+              "end": 200,
+              "length": 22
+            },
+            "tlv_hex": "ac14300802010106032b0601300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 190,
+              "end": 191,
+              "length": 1
+            },
+            "length_range": {
+              "start": 191,
+              "end": 192,
+              "length": 1
+            },
+            "content_range": {
+              "start": 192,
+              "end": 200,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 190,
+              "end": 200,
+              "length": 10
+            },
+            "tlv_hex": "300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 195,
+              "end": 196,
+              "length": 1
+            },
+            "length_range": {
+              "start": 196,
+              "end": 197,
+              "length": 1
+            },
+            "content_range": {
+              "start": 197,
+              "end": 200,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 195,
+              "end": 200,
+              "length": 5
+            },
+            "tlv_hex": "06032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "signed_hex": "06032b060b"
+        },
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 2,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            99
+          ],
+          "value_text": "1.3.6.99",
+          "role": "extra_attestation_visa",
+          "source_path": "BOX-C-CONFLICT-VISA/extra_attestation_visa tag=context:13#1/entry#1(seq=2)",
+          "container_window": {
+            "tag": {
+              "number": 13,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ad",
+            "tag_range": {
+              "start": 200,
+              "end": 201,
+              "length": 1
+            },
+            "length_range": {
+              "start": 201,
+              "end": 202,
+              "length": 1
+            },
+            "content_range": {
+              "start": 202,
+              "end": 212,
+              "length": 10
+            },
+            "tlv_range": {
+              "start": 200,
+              "end": 212,
+              "length": 12
+            },
+            "tlv_hex": "ad0a300802010206032b0663",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 202,
+              "end": 203,
+              "length": 1
+            },
+            "length_range": {
+              "start": 203,
+              "end": 204,
+              "length": 1
+            },
+            "content_range": {
+              "start": 204,
+              "end": 212,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 202,
+              "end": 212,
+              "length": 10
+            },
+            "tlv_hex": "300802010206032b0663",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 207,
+              "end": 208,
+              "length": 1
+            },
+            "length_range": {
+              "start": 208,
+              "end": 209,
+              "length": 1
+            },
+            "content_range": {
+              "start": 209,
+              "end": 212,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 207,
+              "end": 212,
+              "length": 5
+            },
+            "tlv_hex": "06032b0663",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0663"
+          },
+          "signed_hex": "06032b0663"
+        }
+      ],
+      "conflicts": [
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "original_seq": 2,
+          "reason": "tail attestations disagree on the signed object number for sequence 2",
+          "disputed_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 157,
+              "end": 158,
+              "length": 1
+            },
+            "length_range": {
+              "start": 158,
+              "end": 159,
+              "length": 1
+            },
+            "content_range": {
+              "start": 159,
+              "end": 162,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 157,
+              "end": 162,
+              "length": 5
+            },
+            "tlv_hex": "87032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "content_hex": "2b060b",
+          "candidate_values": [
+            {
+              "kind": "oid",
+              "value": [
+                1,
+                3,
+                6,
+                11
+              ],
+              "object_number": "1.3.6.11",
+              "role": "explicit_version_control",
+              "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)"
+            },
+            {
+              "kind": "oid",
+              "value": [
+                1,
+                3,
+                6,
+                99
+              ],
+              "object_number": "1.3.6.99",
+              "role": "extra_attestation_visa",
+              "source_path": "BOX-C-CONFLICT-VISA/extra_attestation_visa tag=context:13#1/entry#1(seq=2)"
+            }
+          ],
+          "sources": [
+            {
+              "box_id": "BOX-C-CONFLICT-VISA",
+              "seq": 2,
+              "kind": "oid",
+              "value": [
+                1,
+                3,
+                6,
+                11
+              ],
+              "value_text": "1.3.6.11",
+              "role": "explicit_version_control",
+              "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)",
+              "container_window": {
+                "tag": {
+                  "number": 12,
+                  "class": "context",
+                  "constructed": true
+                },
+                "tag_hex": "ac",
+                "tag_range": {
+                  "start": 178,
+                  "end": 179,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 179,
+                  "end": 180,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 180,
+                  "end": 200,
+                  "length": 20
+                },
+                "tlv_range": {
+                  "start": 178,
+                  "end": 200,
+                  "length": 22
+                },
+                "tlv_hex": "ac14300802010106032b0601300802010206032b060b",
+                "indefinite": false,
+                "eoc_range": null
+              },
+              "entry_window": {
+                "tag": {
+                  "number": 16,
+                  "class": "universal",
+                  "constructed": true
+                },
+                "tag_hex": "30",
+                "tag_range": {
+                  "start": 190,
+                  "end": 191,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 191,
+                  "end": 192,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 192,
+                  "end": 200,
+                  "length": 8
+                },
+                "tlv_range": {
+                  "start": 190,
+                  "end": 200,
+                  "length": 10
+                },
+                "tlv_hex": "300802010206032b060b",
+                "indefinite": false,
+                "eoc_range": null
+              },
+              "value_window": {
+                "tag": {
+                  "number": 6,
+                  "class": "universal",
+                  "constructed": false
+                },
+                "tag_hex": "06",
+                "tag_range": {
+                  "start": 195,
+                  "end": 196,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 196,
+                  "end": 197,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 197,
+                  "end": 200,
+                  "length": 3
+                },
+                "tlv_range": {
+                  "start": 195,
+                  "end": 200,
+                  "length": 5
+                },
+                "tlv_hex": "06032b060b",
+                "indefinite": false,
+                "eoc_range": null,
+                "content_hex": "2b060b"
+              },
+              "signed_hex": "06032b060b"
+            },
+            {
+              "box_id": "BOX-C-CONFLICT-VISA",
+              "seq": 2,
+              "kind": "oid",
+              "value": [
+                1,
+                3,
+                6,
+                99
+              ],
+              "value_text": "1.3.6.99",
+              "role": "extra_attestation_visa",
+              "source_path": "BOX-C-CONFLICT-VISA/extra_attestation_visa tag=context:13#1/entry#1(seq=2)",
+              "container_window": {
+                "tag": {
+                  "number": 13,
+                  "class": "context",
+                  "constructed": true
+                },
+                "tag_hex": "ad",
+                "tag_range": {
+                  "start": 200,
+                  "end": 201,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 201,
+                  "end": 202,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 202,
+                  "end": 212,
+                  "length": 10
+                },
+                "tlv_range": {
+                  "start": 200,
+                  "end": 212,
+                  "length": 12
+                },
+                "tlv_hex": "ad0a300802010206032b0663",
+                "indefinite": false,
+                "eoc_range": null
+              },
+              "entry_window": {
+                "tag": {
+                  "number": 16,
+                  "class": "universal",
+                  "constructed": true
+                },
+                "tag_hex": "30",
+                "tag_range": {
+                  "start": 202,
+                  "end": 203,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 203,
+                  "end": 204,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 204,
+                  "end": 212,
+                  "length": 8
+                },
+                "tlv_range": {
+                  "start": 202,
+                  "end": 212,
+                  "length": 10
+                },
+                "tlv_hex": "300802010206032b0663",
+                "indefinite": false,
+                "eoc_range": null
+              },
+              "value_window": {
+                "tag": {
+                  "number": 6,
+                  "class": "universal",
+                  "constructed": false
+                },
+                "tag_hex": "06",
+                "tag_range": {
+                  "start": 207,
+                  "end": 208,
+                  "length": 1
+                },
+                "length_range": {
+                  "start": 208,
+                  "end": 209,
+                  "length": 1
+                },
+                "content_range": {
+                  "start": 209,
+                  "end": 212,
+                  "length": 3
+                },
+                "tlv_range": {
+                  "start": 207,
+                  "end": 212,
+                  "length": 5
+                },
+                "tlv_hex": "06032b0663",
+                "indefinite": false,
+                "eoc_range": null,
+                "content_hex": "2b0663"
+              },
+              "signed_hex": "06032b0663"
+            }
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "box_id": "BOX-D-MULTIBYTE-OID",
+      "ordinal": 4,
+      "title": "首两弧合成值过一字节",
+      "scenario": "共享负载 81 28 06 01 = OID 2.88.6.1（首两弧合成 168，多字节 base-128）；尾版控（不定长）同签。",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "structural_box": true,
+      "outer_window": {
+        "tag": {
+          "number": 1,
+          "class": "private",
+          "constructed": true
+        },
+        "tag_hex": "e1",
+        "tag_range": {
+          "start": 214,
+          "end": 215,
+          "length": 1
+        },
+        "length_range": {
+          "start": 215,
+          "end": 216,
+          "length": 1
+        },
+        "content_range": {
+          "start": 216,
+          "end": 260,
+          "length": 44
+        },
+        "tlv_range": {
+          "start": 214,
+          "end": 262,
+          "length": 48
+        },
+        "tlv_hex": "e180a2803017020101870481280601040c424f44592d44312d303032300000ac80300902010106048128060100000000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 260,
+          "end": 262,
+          "length": 2
+        }
+      },
+      "records_inner_window": {
+        "tag": {
+          "number": 2,
+          "class": "context",
+          "constructed": true
+        },
+        "tag_hex": "a2",
+        "tag_range": {
+          "start": 216,
+          "end": 217,
+          "length": 1
+        },
+        "length_range": {
+          "start": 217,
+          "end": 218,
+          "length": 1
+        },
+        "content_range": {
+          "start": 218,
+          "end": 243,
+          "length": 25
+        },
+        "tlv_range": {
+          "start": 216,
+          "end": 245,
+          "length": 29
+        },
+        "tlv_hex": "a2803017020101870481280601040c424f44592d44312d303032300000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 243,
+          "end": 245,
+          "length": 2
+        }
+      },
+      "decision": "version_confirmed",
+      "adopted_version": "OID_IMPLICIT",
+      "decision_basis": [
+        {
+          "version_id": "OID_IMPLICIT",
+          "seq": 1,
+          "signed_object_number": "2.88.6.1",
+          "signature_role": "explicit_version_control",
+          "signature_source": "BOX-D-MULTIBYTE-OID/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "signature_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 252,
+              "end": 253,
+              "length": 1
+            },
+            "length_range": {
+              "start": 253,
+              "end": 254,
+              "length": 1
+            },
+            "content_range": {
+              "start": 254,
+              "end": 258,
+              "length": 4
+            },
+            "tlv_range": {
+              "start": 252,
+              "end": 258,
+              "length": 6
+            },
+            "tlv_hex": "060481280601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "81280601"
+          },
+          "record_shared_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 223,
+              "end": 224,
+              "length": 1
+            },
+            "length_range": {
+              "start": 224,
+              "end": 225,
+              "length": 1
+            },
+            "content_range": {
+              "start": 225,
+              "end": 229,
+              "length": 4
+            },
+            "tlv_range": {
+              "start": 223,
+              "end": 229,
+              "length": 6
+            },
+            "tlv_hex": "870481280601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "81280601"
+          },
+          "rule": "tail signed value equals this record's oid reading; box is homogeneous so the version propagates to every record"
+        }
+      ],
+      "records": [
+        {
+          "box_id": "BOX-D-MULTIBYTE-OID",
+          "seq": 1,
+          "status": "registered",
+          "adopted_version": "OID_IMPLICIT",
+          "object_number": "2.88.6.1",
+          "registration": {
+            "entry_id": "REG-LONGARC-2.88.6.1",
+            "name": "多字节首弧·2.88.6.1 型号登记项",
+            "template": "sensor-oid-v1",
+            "match_type": "longest_arc_prefix",
+            "matched_prefix": [
+              2,
+              88,
+              6,
+              1
+            ],
+            "note": ""
+          },
+          "content_hex": "81280601",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 223,
+              "end": 224,
+              "length": 1
+            },
+            "length_range": {
+              "start": 224,
+              "end": 225,
+              "length": 1
+            },
+            "content_range": {
+              "start": 225,
+              "end": 229,
+              "length": 4
+            },
+            "tlv_range": {
+              "start": 223,
+              "end": 229,
+              "length": 6
+            },
+            "tlv_hex": "870481280601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "81280601"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 218,
+              "end": 219,
+              "length": 1
+            },
+            "length_range": {
+              "start": 219,
+              "end": 220,
+              "length": 1
+            },
+            "content_range": {
+              "start": 220,
+              "end": 243,
+              "length": 23
+            },
+            "tlv_range": {
+              "start": 218,
+              "end": 243,
+              "length": 25
+            },
+            "tlv_hex": "3017020101870481280601040c424f44592d44312d30303230",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 229,
+              "end": 230,
+              "length": 1
+            },
+            "length_range": {
+              "start": 230,
+              "end": 231,
+              "length": 1
+            },
+            "content_range": {
+              "start": 231,
+              "end": 243,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 229,
+              "end": 243,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d44312d30303230",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d44312d30303230"
+          },
+          "body_hex": "424f44592d44312d30303230",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "2.88.6.1",
+              "arcs": [
+                2,
+                88,
+                6,
+                1
+              ],
+              "integer_value": null,
+              "registration": {
+                "entry_id": "REG-LONGARC-2.88.6.1",
+                "name": "多字节首弧·2.88.6.1 型号登记项",
+                "template": "sensor-oid-v1",
+                "match_type": "longest_arc_prefix",
+                "matched_prefix": [
+                  2,
+                  88,
+                  6,
+                  1
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "-2128083455",
+              "arcs": null,
+              "integer_value": -2128083455,
+              "registration": null,
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        }
+      ],
+      "version_control": [
+        {
+          "box_id": "BOX-D-MULTIBYTE-OID",
+          "seq": 1,
+          "kind": "oid",
+          "value": [
+            2,
+            88,
+            6,
+            1
+          ],
+          "value_text": "2.88.6.1",
+          "role": "explicit_version_control",
+          "source_path": "BOX-D-MULTIBYTE-OID/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 245,
+              "end": 246,
+              "length": 1
+            },
+            "length_range": {
+              "start": 246,
+              "end": 247,
+              "length": 1
+            },
+            "content_range": {
+              "start": 247,
+              "end": 258,
+              "length": 11
+            },
+            "tlv_range": {
+              "start": 245,
+              "end": 260,
+              "length": 15
+            },
+            "tlv_hex": "ac8030090201010604812806010000",
+            "indefinite": true,
+            "eoc_range": {
+              "start": 258,
+              "end": 260,
+              "length": 2
+            }
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 247,
+              "end": 248,
+              "length": 1
+            },
+            "length_range": {
+              "start": 248,
+              "end": 249,
+              "length": 1
+            },
+            "content_range": {
+              "start": 249,
+              "end": 258,
+              "length": 9
+            },
+            "tlv_range": {
+              "start": 247,
+              "end": 258,
+              "length": 11
+            },
+            "tlv_hex": "3009020101060481280601",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 252,
+              "end": 253,
+              "length": 1
+            },
+            "length_range": {
+              "start": 253,
+              "end": 254,
+              "length": 1
+            },
+            "content_range": {
+              "start": 254,
+              "end": 258,
+              "length": 4
+            },
+            "tlv_range": {
+              "start": 252,
+              "end": 258,
+              "length": 6
+            },
+            "tlv_hex": "060481280601",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "81280601"
+          },
+          "signed_hex": "060481280601"
+        }
+      ],
+      "conflicts": [],
+      "notes": []
+    },
+    {
+      "box_id": "BOX-E-PLAIN-INTEGER",
+      "ordinal": 5,
+      "title": "普通数值与正文保留",
+      "scenario": "共享负载 2a 按整数为 42（按 OID 为 1.2）；版控以 INTEGER 42 签证选定整数版；记录正文不得因早期误猜板版丢失。",
+      "allowed_versions": [
+        "OID_IMPLICIT",
+        "INTEGER"
+      ],
+      "structural_box": true,
+      "outer_window": {
+        "tag": {
+          "number": 1,
+          "class": "private",
+          "constructed": true
+        },
+        "tag_hex": "e1",
+        "tag_range": {
+          "start": 262,
+          "end": 263,
+          "length": 1
+        },
+        "length_range": {
+          "start": 263,
+          "end": 264,
+          "length": 1
+        },
+        "content_range": {
+          "start": 264,
+          "end": 300,
+          "length": 36
+        },
+        "tlv_range": {
+          "start": 262,
+          "end": 302,
+          "length": 40
+        },
+        "tlv_hex": "e180a280301402010187012a040c424f44592d45312d303033300000ac08300602010102012a0000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 300,
+          "end": 302,
+          "length": 2
+        }
+      },
+      "records_inner_window": {
+        "tag": {
+          "number": 2,
+          "class": "context",
+          "constructed": true
+        },
+        "tag_hex": "a2",
+        "tag_range": {
+          "start": 264,
+          "end": 265,
+          "length": 1
+        },
+        "length_range": {
+          "start": 265,
+          "end": 266,
+          "length": 1
+        },
+        "content_range": {
+          "start": 266,
+          "end": 288,
+          "length": 22
+        },
+        "tlv_range": {
+          "start": 264,
+          "end": 290,
+          "length": 26
+        },
+        "tlv_hex": "a280301402010187012a040c424f44592d45312d303033300000",
+        "indefinite": true,
+        "eoc_range": {
+          "start": 288,
+          "end": 290,
+          "length": 2
+        }
+      },
+      "decision": "version_confirmed",
+      "adopted_version": "INTEGER",
+      "decision_basis": [
+        {
+          "version_id": "INTEGER",
+          "seq": 1,
+          "signed_object_number": "42",
+          "signature_role": "explicit_version_control",
+          "signature_source": "BOX-E-PLAIN-INTEGER/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "signature_window": {
+            "tag": {
+              "number": 2,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "02",
+            "tag_range": {
+              "start": 297,
+              "end": 298,
+              "length": 1
+            },
+            "length_range": {
+              "start": 298,
+              "end": 299,
+              "length": 1
+            },
+            "content_range": {
+              "start": 299,
+              "end": 300,
+              "length": 1
+            },
+            "tlv_range": {
+              "start": 297,
+              "end": 300,
+              "length": 3
+            },
+            "tlv_hex": "02012a",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2a"
+          },
+          "record_shared_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 271,
+              "end": 272,
+              "length": 1
+            },
+            "length_range": {
+              "start": 272,
+              "end": 273,
+              "length": 1
+            },
+            "content_range": {
+              "start": 273,
+              "end": 274,
+              "length": 1
+            },
+            "tlv_range": {
+              "start": 271,
+              "end": 274,
+              "length": 3
+            },
+            "tlv_hex": "87012a",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2a"
+          },
+          "rule": "tail signed value equals this record's integer reading; box is homogeneous so the version propagates to every record"
+        }
+      ],
+      "records": [
+        {
+          "box_id": "BOX-E-PLAIN-INTEGER",
+          "seq": 1,
+          "status": "registered",
+          "adopted_version": "INTEGER",
+          "object_number": "42",
+          "registration": {
+            "entry_id": "REG-INT-0042",
+            "name": "二代板·普通数值 42 登记项",
+            "template": "sensor-int-v2",
+            "match_type": "numeric_exact",
+            "matched_prefix": [
+              42
+            ],
+            "note": ""
+          },
+          "content_hex": "2a",
+          "shared_tag_window": {
+            "tag": {
+              "number": 7,
+              "class": "context",
+              "constructed": false
+            },
+            "tag_hex": "87",
+            "tag_range": {
+              "start": 271,
+              "end": 272,
+              "length": 1
+            },
+            "length_range": {
+              "start": 272,
+              "end": 273,
+              "length": 1
+            },
+            "content_range": {
+              "start": 273,
+              "end": 274,
+              "length": 1
+            },
+            "tlv_range": {
+              "start": 271,
+              "end": 274,
+              "length": 3
+            },
+            "tlv_hex": "87012a",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2a"
+          },
+          "record_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 266,
+              "end": 267,
+              "length": 1
+            },
+            "length_range": {
+              "start": 267,
+              "end": 268,
+              "length": 1
+            },
+            "content_range": {
+              "start": 268,
+              "end": 288,
+              "length": 20
+            },
+            "tlv_range": {
+              "start": 266,
+              "end": 288,
+              "length": 22
+            },
+            "tlv_hex": "301402010187012a040c424f44592d45312d30303330",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "body_window": {
+            "tag": {
+              "number": 4,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "04",
+            "tag_range": {
+              "start": 274,
+              "end": 275,
+              "length": 1
+            },
+            "length_range": {
+              "start": 275,
+              "end": 276,
+              "length": 1
+            },
+            "content_range": {
+              "start": 276,
+              "end": 288,
+              "length": 12
+            },
+            "tlv_range": {
+              "start": 274,
+              "end": 288,
+              "length": 14
+            },
+            "tlv_hex": "040c424f44592d45312d30303330",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "424f44592d45312d30303330"
+          },
+          "body_hex": "424f44592d45312d30303330",
+          "readings": {
+            "OID_IMPLICIT": {
+              "version_id": "OID_IMPLICIT",
+              "version_label": "一代记录板：同一自有标签 [7] 下写隐式对象号（OID 内容字节）",
+              "content_kind": "oid",
+              "object_number": "1.2",
+              "arcs": [
+                1,
+                2
+              ],
+              "integer_value": null,
+              "registration": null,
+              "decode_error": null
+            },
+            "INTEGER": {
+              "version_id": "INTEGER",
+              "version_label": "二代记录板：同一自有标签 [7] 下写整数（INTEGER 内容字节）",
+              "content_kind": "integer",
+              "object_number": "42",
+              "arcs": null,
+              "integer_value": 42,
+              "registration": {
+                "entry_id": "REG-INT-0042",
+                "name": "二代板·普通数值 42 登记项",
+                "template": "sensor-int-v2",
+                "match_type": "numeric_exact",
+                "matched_prefix": [
+                  42
+                ],
+                "note": ""
+              },
+              "decode_error": null
+            }
+          },
+          "extra_windows": [],
+          "dispute_seq": null
+        }
+      ],
+      "version_control": [
+        {
+          "box_id": "BOX-E-PLAIN-INTEGER",
+          "seq": 1,
+          "kind": "integer",
+          "value": 42,
+          "value_text": "42",
+          "role": "explicit_version_control",
+          "source_path": "BOX-E-PLAIN-INTEGER/explicit_version_control tag=context:12#1/entry#1(seq=1)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 290,
+              "end": 291,
+              "length": 1
+            },
+            "length_range": {
+              "start": 291,
+              "end": 292,
+              "length": 1
+            },
+            "content_range": {
+              "start": 292,
+              "end": 300,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 290,
+              "end": 300,
+              "length": 10
+            },
+            "tlv_hex": "ac08300602010102012a",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 292,
+              "end": 293,
+              "length": 1
+            },
+            "length_range": {
+              "start": 293,
+              "end": 294,
+              "length": 1
+            },
+            "content_range": {
+              "start": 294,
+              "end": 300,
+              "length": 6
+            },
+            "tlv_range": {
+              "start": 292,
+              "end": 300,
+              "length": 8
+            },
+            "tlv_hex": "300602010102012a",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 2,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "02",
+            "tag_range": {
+              "start": 297,
+              "end": 298,
+              "length": 1
+            },
+            "length_range": {
+              "start": 298,
+              "end": 299,
+              "length": 1
+            },
+            "content_range": {
+              "start": 299,
+              "end": 300,
+              "length": 1
+            },
+            "tlv_range": {
+              "start": 297,
+              "end": 300,
+              "length": 3
+            },
+            "tlv_hex": "02012a",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2a"
+          },
+          "signed_hex": "02012a"
+        }
+      ],
+      "conflicts": [],
+      "notes": []
+    }
+  ],
+  "conflicts": [
+    {
+      "box_id": "BOX-C-CONFLICT-VISA",
+      "original_seq": 2,
+      "reason": "tail attestations disagree on the signed object number for sequence 2",
+      "disputed_tag_window": {
+        "tag": {
+          "number": 7,
+          "class": "context",
+          "constructed": false
+        },
+        "tag_hex": "87",
+        "tag_range": {
+          "start": 157,
+          "end": 158,
+          "length": 1
+        },
+        "length_range": {
+          "start": 158,
+          "end": 159,
+          "length": 1
+        },
+        "content_range": {
+          "start": 159,
+          "end": 162,
+          "length": 3
+        },
+        "tlv_range": {
+          "start": 157,
+          "end": 162,
+          "length": 5
+        },
+        "tlv_hex": "87032b060b",
+        "indefinite": false,
+        "eoc_range": null,
+        "content_hex": "2b060b"
+      },
+      "content_hex": "2b060b",
+      "candidate_values": [
+        {
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            11
+          ],
+          "object_number": "1.3.6.11",
+          "role": "explicit_version_control",
+          "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)"
+        },
+        {
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            99
+          ],
+          "object_number": "1.3.6.99",
+          "role": "extra_attestation_visa",
+          "source_path": "BOX-C-CONFLICT-VISA/extra_attestation_visa tag=context:13#1/entry#1(seq=2)"
+        }
+      ],
+      "sources": [
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 2,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            11
+          ],
+          "value_text": "1.3.6.11",
+          "role": "explicit_version_control",
+          "source_path": "BOX-C-CONFLICT-VISA/explicit_version_control tag=context:12#1/entry#2(seq=2)",
+          "container_window": {
+            "tag": {
+              "number": 12,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ac",
+            "tag_range": {
+              "start": 178,
+              "end": 179,
+              "length": 1
+            },
+            "length_range": {
+              "start": 179,
+              "end": 180,
+              "length": 1
+            },
+            "content_range": {
+              "start": 180,
+              "end": 200,
+              "length": 20
+            },
+            "tlv_range": {
+              "start": 178,
+              "end": 200,
+              "length": 22
+            },
+            "tlv_hex": "ac14300802010106032b0601300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 190,
+              "end": 191,
+              "length": 1
+            },
+            "length_range": {
+              "start": 191,
+              "end": 192,
+              "length": 1
+            },
+            "content_range": {
+              "start": 192,
+              "end": 200,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 190,
+              "end": 200,
+              "length": 10
+            },
+            "tlv_hex": "300802010206032b060b",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 195,
+              "end": 196,
+              "length": 1
+            },
+            "length_range": {
+              "start": 196,
+              "end": 197,
+              "length": 1
+            },
+            "content_range": {
+              "start": 197,
+              "end": 200,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 195,
+              "end": 200,
+              "length": 5
+            },
+            "tlv_hex": "06032b060b",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b060b"
+          },
+          "signed_hex": "06032b060b"
+        },
+        {
+          "box_id": "BOX-C-CONFLICT-VISA",
+          "seq": 2,
+          "kind": "oid",
+          "value": [
+            1,
+            3,
+            6,
+            99
+          ],
+          "value_text": "1.3.6.99",
+          "role": "extra_attestation_visa",
+          "source_path": "BOX-C-CONFLICT-VISA/extra_attestation_visa tag=context:13#1/entry#1(seq=2)",
+          "container_window": {
+            "tag": {
+              "number": 13,
+              "class": "context",
+              "constructed": true
+            },
+            "tag_hex": "ad",
+            "tag_range": {
+              "start": 200,
+              "end": 201,
+              "length": 1
+            },
+            "length_range": {
+              "start": 201,
+              "end": 202,
+              "length": 1
+            },
+            "content_range": {
+              "start": 202,
+              "end": 212,
+              "length": 10
+            },
+            "tlv_range": {
+              "start": 200,
+              "end": 212,
+              "length": 12
+            },
+            "tlv_hex": "ad0a300802010206032b0663",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "entry_window": {
+            "tag": {
+              "number": 16,
+              "class": "universal",
+              "constructed": true
+            },
+            "tag_hex": "30",
+            "tag_range": {
+              "start": 202,
+              "end": 203,
+              "length": 1
+            },
+            "length_range": {
+              "start": 203,
+              "end": 204,
+              "length": 1
+            },
+            "content_range": {
+              "start": 204,
+              "end": 212,
+              "length": 8
+            },
+            "tlv_range": {
+              "start": 202,
+              "end": 212,
+              "length": 10
+            },
+            "tlv_hex": "300802010206032b0663",
+            "indefinite": false,
+            "eoc_range": null
+          },
+          "value_window": {
+            "tag": {
+              "number": 6,
+              "class": "universal",
+              "constructed": false
+            },
+            "tag_hex": "06",
+            "tag_range": {
+              "start": 207,
+              "end": 208,
+              "length": 1
+            },
+            "length_range": {
+              "start": 208,
+              "end": 209,
+              "length": 1
+            },
+            "content_range": {
+              "start": 209,
+              "end": 212,
+              "length": 3
+            },
+            "tlv_range": {
+              "start": 207,
+              "end": 212,
+              "length": 5
+            },
+            "tlv_hex": "06032b0663",
+            "indefinite": false,
+            "eoc_range": null,
+            "content_hex": "2b0663"
+          },
+          "signed_hex": "06032b0663"
+        }
+      ]
+    }
+  ]
+}
