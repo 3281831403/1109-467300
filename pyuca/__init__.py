@@ -16,3 +16,10 @@ element table.
 """
 
 from .collator import Collator  # noqa
+from .autocomplete import (  # noqa: F401
+    CompletionItem,
+    CompletionResult,
+    GoodsNameIndex,
+    autocomplete_goods_names,
+    primary_weights,
+)

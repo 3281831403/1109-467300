@@ -42,6 +42,7 @@ class BaseCollator(object):
             filename = os.path.join(
                 os.path.dirname(__file__),
                 "allkeys-{0}.txt".format(self.UCA_VERSION))
+        self.table_filename = filename
         self.table = Trie()
         self.implicit_weights = []
         self.load(filename)

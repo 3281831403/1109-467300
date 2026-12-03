@@ -56,6 +56,75 @@ But just `from pyuca import Collator` will ensure that the collator version
 matches the version of `unicodata` provided by the standard library for your
 version of Python.
 
+## Collation-aware goods-name autocomplete index
+
+`pyuca.autocomplete` adds a paged autocomplete index for a roster of goods
+names that is ordered with a pyuca collation table. It is the query entry
+point for a order-entry box where the clerk types only the first few
+characters.
+
+    from pyuca import GoodsNameIndex
+
+    roster = [
+        ("R1", "cedar"),
+        ("R2", "chips"),          # "ch" is its own contraction unit in the table
+        ("R3", "café"),           # NFC saved form
+        ("R4", "cafe\u0301"),  # NFD saved form: cafe + combining acute
+        ("R5", "ssmooth"),
+        ("R6", "ßock"),           # ß expands to the same two primary weights as ss
+    ]
+    index = GoodsNameIndex.build(roster, page_size=64)
+    result = index.query("c")     # default limit is 10
+
+    for item in result.items:
+        print(item.record_id, item.name, item.prefix, item.primary_weights)
+
+Each `CompletionItem` records the exact *real prefix* of the stored name that
+matched (`item.prefix`) and the primary weights it took
+(`item.primary_weights`), plus the precomputed full `sort_key` and the page
+that held the record. `CompletionResult` also exposes `touched_pages` and the
+`target_primary_keys` used for page selection.
+
+Matching normalises short prefixes of every candidate name through the same
+collator and compares only primary weights, so accent storage forms and
+`ß`/`ss` expansion are equivalent. When the typed text is the opening of a
+multi-character sorting unit (typing `c` while the table defines the `ch`
+contraction), the index additionally targets the sort region of the completed
+unit: a plain range scan over the `c` sort key would miss the `ch` names.
+Candidates are finally ordered by the complete sort key of the whole name and
+then the original record number; duplicate record numbers keep only the first
+actual name.
+
+The index splits the globally ordered roster into pages. The full sort key of
+every name is computed once at build time and stored in the page records, so a
+query only normalises the short leading prefixes it actually compares and never
+reads every name or runs full-length sort keys. Pages can be persisted and
+reopened; a query reads only the selected JSONL page files:
+
+    index.save("goods-index")
+    reopened = GoodsNameIndex.open("goods-index")
+    print(reopened.query("ss").touched_pages)
+
+A custom collation table (for example one adding the Spanish-style `ch`
+contraction) is passed as `table_path` or as a ready `Collator`:
+
+    index = GoodsNameIndex.build(
+        roster, table_path="custom-allkeys.txt", page_size=32
+    )
+
+Rosters can also be loaded from CSV/JSON/JSONL files (common headers such as
+`原记录号`/`货名` are recognised), and the command line builds and queries a
+disk index:
+
+    python -m pyuca.autocomplete build roster.csv goods-index --page-size 256
+    python -m pyuca.autocomplete query goods-index c --json
+    python -m pyuca.autocomplete query goods-index ss --table custom-allkeys.txt
+
+The same API is re-exported from the root-level `goods_index` and `solution`
+modules. Behavioural coverage for every scenario above lives in
+`test_autocomplete.py` (run `python -m unittest test_autocomplete` or
+`pytest test_autocomplete.py`).
+
 ## How to cite it
 
 Tauber, J. K. (2016). pyuca: a Python implementation of the Unicode Collation Algorithm. The Journal of Open Source Software. DOI: 10.21105/joss.00021
