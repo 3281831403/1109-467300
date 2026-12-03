@@ -1,0 +1,17 @@
+[
+  {
+    "board": "A",
+    "consumer_path": "/soc/dangling-user",
+    "property_name": "clocks",
+    "kind": "clock",
+    "ref_ordinal": 0,
+    "phandle_cell": 0,
+    "phandle": 42,
+    "ncells": null,
+    "arg_cells": [],
+    "args": [],
+    "provider_path": null,
+    "status": "unresolved",
+    "note": "phandle has no provider source in this board's own tree"
+  }
+]

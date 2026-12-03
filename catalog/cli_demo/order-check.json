@@ -1,0 +1,373 @@
+{
+  "consistent": true,
+  "order_a_b": "A then B",
+  "order_b_a": "B then A",
+  "signed_numbers": [
+    {
+      "entity": "E001",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/clk-shared-a@9",
+        "eid": "E001",
+        "final_phandle": 9
+      },
+      "pinned": true,
+      "final_phandle": 9,
+      "assignment": "signed_pinned_kept"
+    },
+    {
+      "entity": "E002",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/bad-length-a@14",
+        "eid": "E002",
+        "final_phandle": 14
+      },
+      "pinned": false,
+      "final_phandle": 14,
+      "assignment": "local_number_kept"
+    },
+    {
+      "entity": "E003",
+      "canonical": {
+        "board": "B",
+        "path": "/soc/bad-length-b@14",
+        "eid": "E003",
+        "final_phandle": 2
+      },
+      "pinned": false,
+      "final_phandle": 2,
+      "assignment": "renumbered_movable"
+    },
+    {
+      "entity": "E004",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/clock-provider@7",
+        "eid": "E004",
+        "final_phandle": 7
+      },
+      "pinned": true,
+      "final_phandle": 7,
+      "assignment": "signed_pinned_kept"
+    },
+    {
+      "entity": "E005",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/clock-provider@8",
+        "eid": "E005",
+        "final_phandle": 8
+      },
+      "pinned": false,
+      "final_phandle": 8,
+      "assignment": "local_number_kept"
+    },
+    {
+      "entity": "E006",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/pinned-clk@11",
+        "eid": "E006",
+        "final_phandle": 11
+      },
+      "pinned": true,
+      "final_phandle": 11,
+      "assignment": "signed_pinned_kept"
+    },
+    {
+      "entity": "E007",
+      "canonical": {
+        "board": "A",
+        "path": "/soc/pinned-hard-a@13",
+        "eid": "E007",
+        "final_phandle": 13
+      },
+      "pinned": true,
+      "final_phandle": 13,
+      "assignment": "signed_pinned_kept"
+    },
+    {
+      "entity": "E008",
+      "canonical": {
+        "board": "B",
+        "path": "/soc/other-device@11",
+        "eid": "E008",
+        "final_phandle": 3
+      },
+      "pinned": false,
+      "final_phandle": 3,
+      "assignment": "renumbered_movable"
+    },
+    {
+      "entity": "E009",
+      "canonical": {
+        "board": "B",
+        "path": "/soc/pinned-hard-b@13",
+        "eid": "E009",
+        "final_phandle": 1
+      },
+      "pinned": true,
+      "final_phandle": 1,
+      "assignment": "pinned_loser_renumbered_under_conflict"
+    },
+    {
+      "entity": "E010",
+      "canonical": {
+        "board": "B",
+        "path": "/soc/reset-provider@7",
+        "eid": "E010",
+        "final_phandle": 4
+      },
+      "pinned": false,
+      "final_phandle": 4,
+      "assignment": "renumbered_movable"
+    }
+  ],
+  "reference_targets_ab": [
+    [
+      "A",
+      "/soc/badlen-user-a",
+      "clocks",
+      0,
+      0,
+      14,
+      "/soc/bad-length-a@14",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/dangling-user",
+      "clocks",
+      0,
+      0,
+      42,
+      null,
+      "unresolved"
+    ],
+    [
+      "A",
+      "/soc/deck-consumer",
+      "clocks",
+      0,
+      0,
+      7,
+      "/soc/clock-provider@7",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/deck-consumer",
+      "clocks",
+      1,
+      2,
+      8,
+      "/soc/clock-provider@8",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/hard-user-a",
+      "clocks",
+      0,
+      0,
+      13,
+      "/soc/pinned-hard-a@13",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/pinned-user-a",
+      "clocks",
+      0,
+      0,
+      11,
+      "/soc/pinned-clk@11",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/shared-user-a",
+      "clocks",
+      0,
+      0,
+      9,
+      "/soc/clk-shared-a@9",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/badlen-user-b",
+      "clocks",
+      0,
+      0,
+      14,
+      "/soc/bad-length-b@14",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/hard-user-b",
+      "resets",
+      0,
+      0,
+      13,
+      "/soc/pinned-hard-b@13",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/reset-user-11b",
+      "resets",
+      0,
+      0,
+      11,
+      "/soc/other-device@11",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/reset-user-b",
+      "resets",
+      0,
+      0,
+      7,
+      "/soc/reset-provider@7",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/shared-user-b",
+      "clocks",
+      0,
+      0,
+      10,
+      "/soc/clk-shared-b@10",
+      "resolved"
+    ]
+  ],
+  "reference_targets_ba": [
+    [
+      "A",
+      "/soc/badlen-user-a",
+      "clocks",
+      0,
+      0,
+      14,
+      "/soc/bad-length-a@14",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/dangling-user",
+      "clocks",
+      0,
+      0,
+      42,
+      null,
+      "unresolved"
+    ],
+    [
+      "A",
+      "/soc/deck-consumer",
+      "clocks",
+      0,
+      0,
+      7,
+      "/soc/clock-provider@7",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/deck-consumer",
+      "clocks",
+      1,
+      2,
+      8,
+      "/soc/clock-provider@8",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/hard-user-a",
+      "clocks",
+      0,
+      0,
+      13,
+      "/soc/pinned-hard-a@13",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/pinned-user-a",
+      "clocks",
+      0,
+      0,
+      11,
+      "/soc/pinned-clk@11",
+      "resolved"
+    ],
+    [
+      "A",
+      "/soc/shared-user-a",
+      "clocks",
+      0,
+      0,
+      9,
+      "/soc/clk-shared-a@9",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/badlen-user-b",
+      "clocks",
+      0,
+      0,
+      14,
+      "/soc/bad-length-b@14",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/hard-user-b",
+      "resets",
+      0,
+      0,
+      13,
+      "/soc/pinned-hard-b@13",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/reset-user-11b",
+      "resets",
+      0,
+      0,
+      11,
+      "/soc/other-device@11",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/reset-user-b",
+      "resets",
+      0,
+      0,
+      7,
+      "/soc/reset-provider@7",
+      "resolved"
+    ],
+    [
+      "B",
+      "/soc/shared-user-b",
+      "clocks",
+      0,
+      0,
+      10,
+      "/soc/clk-shared-b@10",
+      "resolved"
+    ]
+  ],
+  "tree_signature_equal": true,
+  "phandle_map_equal": true
+}

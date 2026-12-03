@@ -1,0 +1,98 @@
+/dts-v1/;
+// version:		17
+// last_comp_version:	16
+// boot_cpuid_phys:	0x0
+
+/ {
+    soc {
+        bad-length-a@14 {
+            #clock-cells = <0x00000001>;
+            compatible = "acme,bad-length-a";
+            phandle = <0x0000000e>;
+        };
+        badlen-user-a {
+            clocks = <0x0000000e 0x00000005>;
+        };
+        clk-shared-a@9 {
+            #clock-cells = <0x00000001>;
+            clock-output-names = "shared-a-output";
+            compatible = "acme,shared-clock";
+            phandle = <0x00000009>;
+        };
+        clock-provider@7 {
+            #clock-cells = <0x00000001>;
+            clock-output-names = "deck-clk7-out";
+            compatible = "acme,deck-clock-7";
+            phandle = <0x00000007>;
+        };
+        clock-provider@8 {
+            #clock-cells = <0x00000000>;
+            compatible = "acme,deck-clock-zero";
+            phandle = <0x00000008>;
+        };
+        dangling-user {
+            clocks = <0x0000002a>;
+        };
+        deck-consumer {
+            business-id = <0x00003039>;
+            clocks = <0x00000007 0x00000008 0x00000008>;
+            label = "deck consumer";
+            reg = <0x00001000 0x00000100>;
+        };
+        hard-user-a {
+            clocks = <0x0000000d 0x00000001>;
+        };
+        pinned-clk@11 {
+            #clock-cells = <0x00000001>;
+            compatible = "acme,pinned-clock-11";
+            phandle = <0x0000000b>;
+        };
+        pinned-hard-a@13 {
+            #clock-cells = <0x00000001>;
+            compatible = "acme,pinned-hard-a";
+            phandle = <0x0000000d>;
+        };
+        pinned-user-a {
+            clocks = <0x0000000b 0x00000000>;
+        };
+        shared-user-a {
+            clocks = <0x00000009 0x00000003>;
+        };
+        bad-length-b@14 {
+            #clock-cells = <0x00000002>;
+            compatible = "acme,bad-length-b";
+            phandle = <0x00000002>;
+        };
+        badlen-user-b {
+            clocks = <0x00000002 0x00000006 0x00000007>;
+        };
+        hard-user-b {
+            resets = <0x00000001 0x00000001 0x00000002>;
+        };
+        other-device@11 {
+            #reset-cells = <0x00000001>;
+            compatible = "acme,different-device-11";
+            phandle = <0x00000003>;
+        };
+        pinned-hard-b@13 {
+            #reset-cells = <0x00000002>;
+            compatible = "acme,pinned-hard-b";
+            phandle = <0x00000001>;
+        };
+        reset-provider@7 {
+            #reset-cells = <0x00000002>;
+            compatible = "acme,board-b-reset-7";
+            phandle = <0x00000004>;
+        };
+        reset-user-11b {
+            resets = <0x00000003 0x00000009>;
+        };
+        reset-user-b {
+            reset-business = <0x00000309>;
+            resets = <0x00000004 0x00000100 0x00000200>;
+        };
+        shared-user-b {
+            clocks = <0x00000009 0x00000007>;
+        };
+    };
+};

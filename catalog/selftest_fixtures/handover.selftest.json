@@ -1,0 +1,136 @@
+{
+  "batch": "SELFTEST-GSB1109-59423",
+  "board_order": [
+    "A",
+    "B"
+  ],
+  "reference_properties": [
+    {
+      "board": "A",
+      "path": "/soc/deck-consumer",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "A",
+      "path": "/soc/shared-user-a",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "A",
+      "path": "/soc/pinned-user-a",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "A",
+      "path": "/soc/hard-user-a",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "A",
+      "path": "/soc/badlen-user-a",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "A",
+      "path": "/soc/dangling-user",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "B",
+      "path": "/soc/reset-user-b",
+      "property": "resets",
+      "kind": "reset"
+    },
+    {
+      "board": "B",
+      "path": "/soc/shared-user-b",
+      "property": "clocks",
+      "kind": "clock"
+    },
+    {
+      "board": "B",
+      "path": "/soc/reset-user-11b",
+      "property": "resets",
+      "kind": "reset"
+    },
+    {
+      "board": "B",
+      "path": "/soc/hard-user-b",
+      "property": "resets",
+      "kind": "reset"
+    },
+    {
+      "board": "B",
+      "path": "/soc/badlen-user-b",
+      "property": "clocks",
+      "kind": "clock"
+    }
+  ],
+  "same_device": [
+    {
+      "id": "shared-clock",
+      "canonical_board": "A",
+      "members": [
+        {
+          "board": "A",
+          "path": "/soc/clk-shared-a@9"
+        },
+        {
+          "board": "B",
+          "path": "/soc/clk-shared-b@10"
+        }
+      ]
+    },
+    {
+      "id": "bad-length",
+      "members": [
+        {
+          "board": "A",
+          "path": "/soc/bad-length-a@14"
+        },
+        {
+          "board": "B",
+          "path": "/soc/bad-length-b@14"
+        }
+      ]
+    }
+  ],
+  "signed_phandles": [
+    {
+      "board": "A",
+      "path": "/soc/clock-provider@7",
+      "phandle": 7,
+      "pinned": true
+    },
+    {
+      "board": "A",
+      "path": "/soc/clk-shared-a@9",
+      "phandle": 9,
+      "pinned": true
+    },
+    {
+      "board": "A",
+      "path": "/soc/pinned-clk@11",
+      "phandle": 11,
+      "pinned": true
+    },
+    {
+      "board": "A",
+      "path": "/soc/pinned-hard-a@13",
+      "phandle": 13,
+      "pinned": true
+    },
+    {
+      "board": "B",
+      "path": "/soc/pinned-hard-b@13",
+      "phandle": 13,
+      "pinned": true
+    }
+  ]
+}

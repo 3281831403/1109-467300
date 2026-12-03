@@ -1,0 +1,120 @@
+[
+  {
+    "severity": "error",
+    "code": "same_device_param_length_mismatch",
+    "message": "handover group bad-length declares the same device but clock parameter lengths differ: #clock-cells=<1> at A:/soc/bad-length-a@14, #clock-cells=<2> at B:/soc/bad-length-b@14",
+    "detail": {
+      "group": "bad-length",
+      "kind": "clock",
+      "lengths": {
+        "1": [
+          {
+            "board": "A",
+            "path": "/soc/bad-length-a@14"
+          }
+        ],
+        "2": [
+          {
+            "board": "B",
+            "path": "/soc/bad-length-b@14"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "severity": "error",
+    "code": "pinned_number_collision_both_fixed",
+    "message": "signed phandle 13 is claimed by two pinned devices: A:/soc/pinned-hard-a@13 and B:/soc/pinned-hard-b@13; neither side may change",
+    "detail": {
+      "phandle": 13,
+      "owners": [
+        {
+          "board": "A",
+          "path": "/soc/pinned-hard-a@13",
+          "eid": "E007",
+          "source_phandle": 13,
+          "pinned_number": 13
+        },
+        {
+          "board": "B",
+          "path": "/soc/pinned-hard-b@13",
+          "eid": "E009",
+          "source_phandle": 13,
+          "pinned_number": 13
+        }
+      ]
+    }
+  },
+  {
+    "severity": "info",
+    "code": "phandle_collision_movable_side_renumbered",
+    "message": "phandle 14 collides between {'board': 'A', 'path': '/soc/bad-length-a@14', 'eid': 'E002', 'final_phandle': 14} and {'board': 'B', 'path': '/soc/bad-length-b@14', 'eid': 'E003', 'final_phandle': None}; the movable side B:/soc/bad-length-b@14 is renumbered",
+    "detail": {
+      "phandle": 14,
+      "kept_by": {
+        "board": "A",
+        "path": "/soc/bad-length-a@14",
+        "eid": "E002",
+        "final_phandle": 14
+      },
+      "moved": {
+        "board": "B",
+        "path": "/soc/bad-length-b@14",
+        "eid": "E003",
+        "final_phandle": null
+      }
+    }
+  },
+  {
+    "severity": "warning",
+    "code": "phandle_collision_movable_side_renumbered",
+    "message": "phandle 11 collides between {'board': 'A', 'path': '/soc/pinned-clk@11', 'eid': 'E006', 'final_phandle': 11} and {'board': 'B', 'path': '/soc/other-device@11', 'eid': 'E008', 'final_phandle': None}; the movable side B:/soc/other-device@11 is renumbered",
+    "detail": {
+      "phandle": 11,
+      "kept_by": {
+        "board": "A",
+        "path": "/soc/pinned-clk@11",
+        "eid": "E006",
+        "final_phandle": 11
+      },
+      "moved": {
+        "board": "B",
+        "path": "/soc/other-device@11",
+        "eid": "E008",
+        "final_phandle": null
+      }
+    }
+  },
+  {
+    "severity": "warning",
+    "code": "phandle_collision_movable_side_renumbered",
+    "message": "phandle 7 collides between {'board': 'A', 'path': '/soc/clock-provider@7', 'eid': 'E004', 'final_phandle': 7} and {'board': 'B', 'path': '/soc/reset-provider@7', 'eid': 'E010', 'final_phandle': None}; the movable side B:/soc/reset-provider@7 is renumbered",
+    "detail": {
+      "phandle": 7,
+      "kept_by": {
+        "board": "A",
+        "path": "/soc/clock-provider@7",
+        "eid": "E004",
+        "final_phandle": 7
+      },
+      "moved": {
+        "board": "B",
+        "path": "/soc/reset-provider@7",
+        "eid": "E010",
+        "final_phandle": null
+      }
+    }
+  },
+  {
+    "severity": "info",
+    "code": "merged_property_conflict",
+    "message": "property clock-output-names at output /soc/clk-shared-a@9 differs between sources; keeping clock-output-names from higher-priority source",
+    "detail": {
+      "output_path": "/soc/clk-shared-a@9",
+      "property": "clock-output-names",
+      "kept_from": "FdtPropertyStrings",
+      "skipped": "B:/soc/clk-shared-b@10"
+    }
+  }
+]
