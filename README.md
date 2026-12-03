@@ -19,3 +19,15 @@ Further reading:
 * [About API implemented in this library](https://doc.kaitai.io/stream_api.html)
 * [Python-specific notes](https://doc.kaitai.io/lang_python.html) in KS
   documentation discuss installation and usage of this runtime
+
+## Bit provenance tracking
+
+The companion module `bitprovenance.py` (not required for normal parsing)
+adds an opt-in tracing layer for archival verification: it records, for
+every selected field, which physical bits of the original byte string were
+actually consumed, in which order, and through which chain of substream
+windows and byte transforms (periodic XOR with a published key table,
+per-byte rotate-left) they were delivered — without producing a decoded
+copy of the original data. Unrecognized transforms are never guessed:
+tracing through them raises `UnknownTransformError`. See the module
+docstring and `tests/test_bitprovenance.py` for usage.
