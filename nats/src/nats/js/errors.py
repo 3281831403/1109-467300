@@ -337,6 +337,56 @@ class DigestMismatchError(Error):
     pass
 
 
+class ObjectIncompleteError(Error):
+    """
+    Raised when the stream ended before every chunk registered in the object
+    metadata was downloaded.
+    """
+
+    pass
+
+
+class ObjectChunkError(Error):
+    """
+    Raised when downloaded chunks do not match the object metadata (wrong count,
+    size, ordering or gaps) while assembling an object.
+    """
+
+    pass
+
+
+class ObjectVersionMismatchError(Error):
+    """
+    Raised when a chunk cannot be bound to the object version that was
+    certified at the start of the download, for example because a same-named
+    entry was replaced upstream.
+    """
+
+    pass
+
+
+class ObjectDeliveryError(Error):
+    """
+    Raised when a fully downloaded and verified object could not be handed off
+    to the destination writer, for example because the writer only accepted
+    part of the data or stopped accepting bytes.
+
+    ``delivered_size`` and ``delivered_digest`` describe the prefix that was
+    actually written before the failure, so it can be reported separately from
+    a verification failure.
+    """
+
+    def __init__(
+        self,
+        description: Optional[str] = None,
+        delivered_size: int = 0,
+        delivered_digest: Optional[str] = None,
+    ) -> None:
+        super().__init__(description)
+        self.delivered_size = delivered_size
+        self.delivered_digest = delivered_digest
+
+
 class ObjectNotFoundError(NotFoundError):
     """
     When attempted to lookup an Object that does not exist.

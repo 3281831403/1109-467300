@@ -5,6 +5,16 @@ All notable changes to `nats-py` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `ObjectStore.download()` verify-first download entry. The object is spooled to a local temporary file and certified (chunk count, size and SHA-256 digest) before the destination writer receives any byte; `get()` delegates to it. `ObjectResult` now also reports `delivered_size` and `delivered_digest`, and downloads resume from the last confirmed stream sequence while binding every re-fetched chunk to the version certified at the start of the download.
+
+### Changed
+
+- Object Store reads no longer stream chunks straight into the caller's writer. Verification failures (`DigestMismatchError`, `ObjectIncompleteError`, `ObjectChunkError`, `ObjectVersionMismatchError`) and delivery failures (`ObjectDeliveryError`) are now distinct, and the temporary spool is always removed on completion or failure.
+
 ## [2.17.0] - 2026-11-17
 
 ### Added
