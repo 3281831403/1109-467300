@@ -356,4 +356,95 @@ module Base64
   #     # => "KioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKg=="
   #
   def self?.urlsafe_encode64: (String bin, ?padding: boolish) -> String
+
+  module Transfer
+    LINE_WIDTH: Integer
+    URLSAFE_UNPADDED: Symbol
+    STRICT: Symbol
+    MODES: Array[Symbol]
+
+    class Error < StandardError
+    end
+
+    class InvalidInput < ArgumentError
+      attr_reader entry: String
+      attr_reader offset: Integer
+
+      def initialize: (String message, entry: String, offset: Integer) -> void
+    end
+
+    class Conflict < Error
+      attr_reader entry: String
+
+      def initialize: (String message, entry: String) -> void
+    end
+
+    class ResumeToken
+      attr_reader entry: String
+      attr_reader target_offset: Integer
+      attr_reader source_offset: Integer
+      attr_reader signature: String
+
+      def initialize: (entry: String, target_offset: Integer, source_offset: Integer, signature: String) -> void
+
+      def to_h: () -> { entry: String, target_offset: Integer, source_offset: Integer, signature: String }
+
+      def ==: (untyped other) -> bool
+    end
+
+    class Committed
+      attr_reader entry: String
+      attr_reader digest_hex: String
+      attr_reader bytesize: Integer
+      attr_reader source_offset: Integer
+
+      def read: () -> String
+    end
+
+    class Receiver
+      attr_reader entry: String
+      attr_reader mode: Symbol
+      attr_reader source_offset: Integer
+      attr_reader target_offset: Integer
+      attr_reader state: Symbol
+
+      def initialize: (mode: Symbol, ?entry: String, ?digest: Digest::Base, ?target: (IO | StringIO), ?secret: String) -> void
+
+      def push: (String chunk) -> Integer
+
+      def line_boundary?: () -> bool
+
+      def confirm!: () -> ResumeToken
+
+      def rollback!: () -> Integer
+
+      def resume: (ResumeToken token) -> Integer
+
+      def resume_token: () -> ResumeToken
+
+      def finish: () -> Committed
+
+      def abort: () -> nil
+    end
+
+    class Supplier
+      attr_reader entry: String
+      attr_reader delivered_offset: Integer
+      attr_reader confirmed_offset: Integer
+
+      def initialize: (String | IO source, ?entry: String) -> void
+
+      def send_chunk: (Integer max_characters) -> String
+
+      def confirm!: (Integer offset) -> Integer
+
+      def retransmit!: () -> Integer
+
+      def seek: (Integer offset) -> Integer
+
+      def eof?: () -> bool
+    end
+
+    def self?.open: (mode: Symbol, **untyped options) { (Receiver) -> untyped } -> untyped
+  end
 end
