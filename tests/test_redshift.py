@@ -400,7 +400,7 @@ class TestRedshift(TestCase):
                 "orderby": [{"value": 2}, {"value": 1}],
                 "select": {
                     "name": "sum",
-                    "over": {"orderby": [{"value": "dateid"}, {"value": "salesid"}], "range": {"max": 0}},
+                    "over": {"frame": "rows", "orderby": [{"value": "dateid"}, {"value": "salesid"}], "range": {"max": 0}},
                     "value": {"sum": "qty"},
                 },
             },
@@ -436,7 +436,7 @@ class TestRedshift(TestCase):
         self.assertEqual(
             result,
             {"select": {
-                "over": {"orderby": {"value": "a"}, "range": {"min": -1, "max": 2}},
+                "over": {"frame": "rows", "orderby": {"value": "a"}, "range": {"min": -1, "max": 2}},
                 "value": {"sum": "qty"},
             }},
         )
@@ -447,7 +447,7 @@ class TestRedshift(TestCase):
         self.assertEqual(
             result,
             {"select": {
-                "over": {"orderby": {"value": "a"}, "range": {"min": -3, "max": -1}},
+                "over": {"frame": "rows", "orderby": {"value": "a"}, "range": {"min": -3, "max": -1}},
                 "value": {"sum": "qty"},
             }},
         )
@@ -457,14 +457,14 @@ class TestRedshift(TestCase):
         result = parse(sql)
         self.assertEqual(
             result,
-            {"select": {"over": {"orderby": {"value": "a"}, "range": {"min": 3, "max": 5}}, "value": {"sum": "qty"}}},
+            {"select": {"over": {"frame": "rows", "orderby": {"value": "a"}, "range": {"min": 3, "max": 5}}, "value": {"sum": "qty"}}},
         )
 
     def test_window_function4(self):
         sql = "select sum(qty) over (order by a rows between 3 following and unbounded following)"
         result = parse(sql)
         self.assertEqual(
-            result, {"select": {"over": {"orderby": {"value": "a"}, "range": {"min": 3}}, "value": {"sum": "qty"}}},
+            result, {"select": {"over": {"frame": "rows", "orderby": {"value": "a"}, "range": {"min": 3}}, "value": {"sum": "qty"}}},
         )
 
     def test_issue7a_first_value_ignore_nulls(self):
@@ -482,6 +482,7 @@ class TestRedshift(TestCase):
             result,
             {"select": {
                 "over": {
+                    "frame": "rows",
                     "orderby": {"sort": "desc", "value": "venueseats"},
                     "partitionby": "venuestate",
                     "range": {},
@@ -563,7 +564,7 @@ class TestRedshift(TestCase):
         sql = "select SUM(a) over (order by b rows between unbounded preceding and unbounded following)"
         result = parse(sql)
         self.assertEqual(
-            result, {"select": {"over": {"orderby": {"value": "b"}, "range": {}}, "value": {"sum": "a"}}},
+            result, {"select": {"over": {"frame": "rows", "orderby": {"value": "b"}, "range": {}}, "value": {"sum": "a"}}},
         )
 
     def test_issue7f_function_of_window(self):
@@ -581,7 +582,7 @@ class TestRedshift(TestCase):
                 "name": "dead_crons",
                 "value": {"nvl": [
                     {
-                        "over": {"orderby": {"value": "date_at"}, "range": {"max": 0}},
+                        "over": {"frame": "rows", "orderby": {"value": "date_at"}, "range": {"max": 0}},
                         "value": {"sum": {"sub": ["prev_day_count", "line_count"]}},
                     },
                     0,

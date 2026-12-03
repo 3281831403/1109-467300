@@ -58,7 +58,7 @@ class TestBigQuery(TestCase):
             "from": "finishers",
             "window": {
                 "name": "w1",
-                "value": {"orderby": {"sort": "asc", "value": "finish_time"}, "partitionby": "division", "range": {},},
+                "value": {"orderby": {"sort": "asc", "value": "finish_time"}, "partitionby": "division", "frame": "rows", "range": {},},
             },
             "select": [
                 {"value": "name"},

@@ -316,7 +316,7 @@ class TestSqlGlot(TestCase):
     def test_issue_46_sqlglot_33(self):
         sql = """SELECT SUM(x) OVER(PARTITION BY a ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)"""
         result = parse(sql)
-        expected = {"select": {"over": {"partitionby": "a", "range": {"max": 0}}, "value": {"sum": "x"}}}
+        expected = {"select": {"over": {"frame": "rows", "partitionby": "a", "range": {"max": 0}}, "value": {"sum": "x"}}}
         self.assertEqual(result, expected)
 
     def test_issue_46_sqlglot_34(self):
@@ -324,6 +324,7 @@ class TestSqlGlot(TestCase):
         result = parse(sql)
         expected = {"select": {
             "over": {
+                "frame": "range",
                 "orderby": {"value": "b"},
                 "partitionby": "a",
                 "range": {"max": 0, "min": {"neg": {"interval": [1, "day"]}}},
@@ -337,6 +338,7 @@ class TestSqlGlot(TestCase):
         result = parse(sql)
         expected = {"select": {
             "over": {
+                "frame": "range",
                 "orderby": {"value": "b"},
                 "partitionby": "a",
                 "range": {"max": {"neg": {"interval": [2, "day"]}}, "min": {"neg": {"interval": [1, "day"]}}},
@@ -350,6 +352,7 @@ class TestSqlGlot(TestCase):
         result = parse(sql)
         expected = {"select": {
             "over": {
+                "frame": "range",
                 "orderby": {"value": "b"},
                 "partitionby": "a",
                 "range": {"min": {"neg": {"interval": [1, "day"]}}},
@@ -368,19 +371,19 @@ class TestSqlGlot(TestCase):
     def test_issue_46_sqlglot_38(self):
         sql = """SELECT SUM(x) OVER(PARTITION BY a ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)"""
         result = parse(sql)
-        expected = {"select": {"over": {"partitionby": "a", "range": {}}, "value": {"sum": "x"}}}
+        expected = {"select": {"over": {"frame": "rows", "partitionby": "a", "range": {}}, "value": {"sum": "x"}}}
         self.assertEqual(result, expected)
 
     def test_issue_46_sqlglot_39(self):
         sql = """SELECT SUM(x) OVER(PARTITION BY a ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)"""
         result = parse(sql)
-        expected = {"select": {"over": {"partitionby": "a", "range": {"min": 0}}, "value": {"sum": "x"}}}
+        expected = {"select": {"over": {"frame": "rows", "partitionby": "a", "range": {"min": 0}}, "value": {"sum": "x"}}}
         self.assertEqual(result, expected)
 
     def test_issue_46_sqlglot_40(self):
         sql = """SELECT SUM(x) OVER(PARTITION BY a RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)"""
         result = parse(sql)
-        expected = {"select": {"over": {"partitionby": "a", "range": {"max": 0}}, "value": {"sum": "x"}}}
+        expected = {"select": {"over": {"frame": "range", "partitionby": "a", "range": {"max": 0}}, "value": {"sum": "x"}}}
         self.assertEqual(result, expected)
 
     @skip("values must be qualified with preceding/following https://www.sqlite.org/windowfunctions.html")
@@ -400,7 +403,7 @@ class TestSqlGlot(TestCase):
     def test_issue_46_sqlglot_43(self):
         sql = """SELECT SUM(x) OVER(PARTITION BY a RANGE BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING)"""
         result = parse(sql)
-        expected = {"select": {"over": {"partitionby": "a", "range": {"min": 1}}, "value": {"sum": "x"}}}
+        expected = {"select": {"over": {"frame": "range", "partitionby": "a", "range": {"min": 1}}, "value": {"sum": "x"}}}
         self.assertEqual(result, expected)
 
     def test_issue_46_sqlglot_44(self):

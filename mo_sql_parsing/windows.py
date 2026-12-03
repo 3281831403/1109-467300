@@ -64,6 +64,10 @@ FOLLOWING = keyword("following")
 CURRENT_ROW = keyword("current row")
 ROWS = keyword("rows")
 RANGE = keyword("range")
+EXCLUDE = keyword("exclude")
+EXCLUDE_GROUP = keyword("group")
+EXCLUDE_TIES = keyword("ties")
+EXCLUDE_NO_OTHERS = keyword("no others")
 
 
 def window(expr, var_name, sort_column):
@@ -76,13 +80,41 @@ def window(expr, var_name, sort_column):
     between_row = (BETWEEN + bound_row("min") + AND + bound_row("max")) / _to_between_call
     between_expr = (BETWEEN + bound_expr("min") + AND + bound_expr("max")) / _to_between_call
 
-    row_clause = (ROWS.suppress() + (between_row | bound_row)) | (RANGE.suppress() + (between_expr | bound_expr))
+    # THE FRAME KIND IS RECORDED UNDER "frame" ("rows" OR "range").  THE
+    # BOUNDS STAY UNDER THE HISTORICAL "range" KEY WITH THE SAME SHAPE AND
+    # UNITS (PLAIN INTEGERS FOR ROW COUNTS, {"neg": expr} FOR EXPRESSION
+    # OFFSETS), SO OLD ARCHIVED ASTS AND OLD READERS OF range["min"] /
+    # range["max"] KEEP WORKING.  A FRAME WITH NO ROWS/RANGE KEYWORD WRITTEN
+    # PRODUCES NEITHER "range" NOR "frame".
+    row_frame = ROWS("frame") + (between_row | bound_row)("range")
+    range_frame = RANGE("frame") + (between_expr | bound_expr)("range")
+    row_clause = row_frame | range_frame
+
+    exclude_clause = Optional(
+        EXCLUDE.suppress()
+        + (
+            CURRENT_ROW("exclude")
+            | EXCLUDE_GROUP("exclude")
+            | EXCLUDE_TIES("exclude")
+            | EXCLUDE_NO_OTHERS("exclude")
+        )
+    )
+
+    # A WINDOW SPECIFICATION MAY OPEN WITH THE NAME OF ANOTHER WINDOW TO
+    # EXTEND (SQL STANDARD / POSTGRESQL):
+    #     WINDOW w AS (PARTITION BY grp ORDER BY ts),
+    #             w_rows AS (w ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+    # THE LEADING NAME MUST NOT BE MISTAKEN FOR THE FRAME KEYWORD THAT
+    # FOLLOWS IT WHEN NO BASE NAME IS GIVEN.
+    base_window_ref = ~(ROWS | RANGE | EXCLUDE) + var_name
 
     over_clause = (
         LB
+        + Optional(base_window_ref)("window_ref")
         + Optional(PARTITION_BY + delimited_list(Group(expr))("partitionby"))
         + Optional(ORDER_BY + delimited_list(Group(sort_column))("orderby"))
-        + Optional(row_clause("range"))
+        + Optional(row_clause)
+        + exclude_clause
         + Optional(var_name)
         + RB
     )

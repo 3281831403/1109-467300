@@ -17,6 +17,10 @@ unskipping means deciding the parse tree shape as well as writing the grammar.
   `test_multiple_vars_in_declare`. Expected tree is already written; only the grammar is missing.
 - **BigQuery `UNNEST` without `FROM`** — `tests/test_bigquery.py:446` `test_issue_98_interval2`.
   Skip note asks "missing FROM?" — decide whether that SQL is even legal before writing the rule.
+- **`GROUPS` window frame** — `mo_sql_parsing/windows.py:89` `row_clause` branches only on
+  `ROWS` and `RANGE`; `GROUPS BETWEEN ...` (accepted by PostgreSQL/SQLite, often with
+  `EXCLUDE`) does not parse.  The new `frame` marker already has a clear place to add
+  `"groups"` once the grammar branch and formatter keyword exist.  No test yet.
 
 ## Error messages
 

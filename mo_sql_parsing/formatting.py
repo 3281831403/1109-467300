@@ -117,6 +117,7 @@ unordered_clauses = [
     "where",
     "groupby",
     "having",
+    "window",
     "union_all",
     "union",
 ]
@@ -226,57 +227,11 @@ class Formatter:
         if "over" in json:
             over = json["over"]
             parts.append("OVER")
-            window = []
-            if "partitionby" in over:
-                window.append(self.partitionby(over, precedence["window"]))
-            if "orderby" in over:
-                window.append(self.orderby(over, precedence["window"]))
-            if "range" in over:
-
-                def wordy(v):
-                    if v < 0:
-                        return [text(abs(v)), "PRECEDING"]
-                    elif v > 0:
-                        return [text(v), "FOLLOWING"]
-
-                window.append("ROWS")
-                range = over["range"]
-                min = range.get("min")
-                max = range.get("max")
-
-                if min is None:
-                    if max is None:
-                        window.pop()  # not expected, but deal
-                    elif max == 0:
-                        window.append("UNBOUNDED PRECEDING")
-                    else:
-                        window.append("BETWEEN")
-                        window.append("UNBOUNDED PRECEDING")
-                        window.append("AND")
-                        window.extend(wordy(max))
-                elif min == 0:
-                    if max is None:
-                        window.append("UNBOUNDED FOLLOWING")
-                    elif max == 0:
-                        window.append("CURRENT ROW")
-                    else:
-                        window.extend(wordy(max))
-                else:
-                    if max is None:
-                        window.append("BETWEEN")
-                        window.extend(wordy(min))
-                        window.append("AND")
-                        window.append("UNBOUNDED FOLLOWING")
-                    elif max == 0:
-                        window.extend(wordy(min))
-                    else:
-                        window.append("BETWEEN")
-                        window.extend(wordy(min))
-                        window.append("AND")
-                        window.extend(wordy(max))
-
-            window = " ".join(window)
-            parts.append(f"({window})")
+            if isinstance(over, string_types):
+                # OVER w  /  OVER w_rows — A NAMED WINDOW REFERENCE
+                parts.append(over)
+            else:
+                parts.append(f"({self.window_spec(over)})")
         if "within" in json:
             # WITHIN GROUP (
             #             ORDER BY public.persentil.sale
@@ -724,6 +679,125 @@ class Formatter:
     def partitionby(self, json, prec):
         param = ", ".join(self.dispatch(s, precedence["order"]) for s in listwrap(json["partitionby"]))
         return f"PARTITION BY {param}"
+
+    def window(self, json, prec):
+        # WINDOW w AS (PARTITION BY grp ORDER BY ts),
+        #        w_rows AS (w ROWS BETWEEN ...)
+        entries = listwrap(json["window"])
+        parts = []
+        for entry in entries:
+            name = self.dispatch(entry["name"], MAX_PRECEDENCE)
+            value = entry["value"]
+            if isinstance(value, string_types):
+                # w_rows AS w — A NAMED WINDOW EXTENDING ANOTHER NAME
+                spec = self.dispatch(value, MAX_PRECEDENCE)
+                parts.append(f"{name} AS {spec}")
+            else:
+                parts.append(f"{name} AS ({self.window_spec(value)})")
+        return "WINDOW " + ", ".join(parts)
+
+    def window_spec(self, over):
+        """
+        RENDER THE INSIDE OF AN OVER (...) SPEC OR A WINDOW ... AS (...) ENTRY:
+        [base_window_name] [PARTITION BY ...] [ORDER BY ...] [frame] [EXCLUDE ...]
+        """
+        parts = []
+        base = over.get("window_ref")
+        if base:
+            parts.append(self.dispatch(base, MAX_PRECEDENCE))
+        if "partitionby" in over:
+            parts.append(self.partitionby(over, precedence["window"]))
+        if "orderby" in over:
+            parts.append(self.orderby(over, precedence["window"]))
+        if "range" in over:
+            parts.extend(self.frame_clause(over))
+        exclude = over.get("exclude")
+        if exclude:
+            parts.append("EXCLUDE " + str(exclude).replace("_", " ").upper())
+        return " ".join(parts)
+
+    def frame_endpoint(self, value, slot):
+        """
+        RENDER ONE FRAME BOUND.  NUMERIC BOUNDS ARE SIGNED COORDINATES
+        (NEGATIVE = N ROWS/UNITS PRECEDING, POSITIVE = FOLLOWING, 0 =
+        CURRENT ROW); EXPRESSION OFFSETS ARRIVE AS {"neg": expr} AND THE
+        DIRECTION COMES FROM THE SLOT (min = FRAME START, max = FRAME END).
+        """
+        if isinstance(value, dict) and len(value) == 1 and "neg" in value:
+            offset = self.dispatch(value["neg"], MAX_PRECEDENCE)
+            return [offset, "PRECEDING" if slot == "min" else "FOLLOWING"]
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            if value < 0:
+                return [text(abs(value)), "PRECEDING"]
+            if value > 0:
+                return [text(value), "FOLLOWING"]
+            return ["CURRENT ROW"]
+        return [self.dispatch(value, MAX_PRECEDENCE)]
+
+    def frame_clause(self, over):
+        """
+        RENDER THE ROWS/RANGE FRAME FROM THE LEGACY {"min": .., "max": ..}
+        BOUNDS.  NEW ASTS CARRY A "frame" KEY ("rows" OR "range") BESIDE THE
+        UNCHANGED BOUNDS; OLD ARCHIVED ASTS HAVE NO "frame" AND KEEP THE
+        ORIGINAL FORMATTER READING, WHICH ALWAYS EMITTED ROWS.  THE BOUND
+        BRANCHES BELOW ARE THE ORIGINAL ONES, SO NUMERIC SHORTHANDS SUCH AS
+        "ROWS 3 FOLLOWING" ROUND-TRIP BYTE-FOR-BYTE.
+        """
+        bounds = over["range"]
+        kind = over.get("frame")
+        if kind == "range":
+            keyword = "RANGE"
+            tagged = True
+        elif kind == "rows":
+            keyword = "ROWS"
+            tagged = True
+        else:
+            keyword = "ROWS"
+            tagged = False
+
+        if not isinstance(bounds, dict):
+            return [keyword]
+
+        min_bound = bounds.get("min")
+        max_bound = bounds.get("max")
+
+        if min_bound is None and max_bound is None:
+            if tagged:
+                # THE FULL FRAME ENCODES TO AN EMPTY BOUNDS DICT; NEW ASTS
+                # RECORD THE KIND, SO EMIT THE COMPLETE FRAME INSTEAD OF
+                # DROPPING IT AS THE OLD FORMATTER DID.
+                return [keyword, "BETWEEN", "UNBOUNDED PRECEDING", "AND", "UNBOUNDED FOLLOWING"]
+            tokens = [keyword]
+            tokens.pop()  # not expected, but deal — original behaviour
+            return tokens
+
+        tokens = [keyword]
+        if min_bound is None:
+            if max_bound == 0:
+                tokens.append("UNBOUNDED PRECEDING")
+            else:
+                tokens.extend(["BETWEEN", "UNBOUNDED PRECEDING", "AND"])
+                tokens.extend(self.frame_endpoint(max_bound, "max"))
+        elif min_bound == 0:
+            if max_bound is None:
+                tokens.append("UNBOUNDED FOLLOWING")
+            elif max_bound == 0:
+                tokens.append("CURRENT ROW")
+            else:
+                tokens.extend(self.frame_endpoint(max_bound, "max"))
+        else:
+            if max_bound is None:
+                tokens.extend(["BETWEEN"])
+                tokens.extend(self.frame_endpoint(min_bound, "min"))
+                tokens.extend(["AND", "UNBOUNDED FOLLOWING"])
+            elif max_bound == 0:
+                tokens.extend(self.frame_endpoint(min_bound, "min"))
+            else:
+                tokens.extend(["BETWEEN"])
+                tokens.extend(self.frame_endpoint(min_bound, "min"))
+                tokens.extend(["AND"])
+                tokens.extend(self.frame_endpoint(max_bound, "max"))
+        return tokens
 
     def limit(self, json, prec):
         num = self.dispatch(json["limit"], precedence["order"])
