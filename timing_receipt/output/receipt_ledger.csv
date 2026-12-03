@@ -1,0 +1,21 @@
+﻿file,line_no,raw,kind,g_codes,f_token,p_token,unit_mode,feed_mode,governing_rate_mm_min,rate_provenance,length_mm,formula,duration_seconds,status,note,record_seconds,evidence_match
+acceptance_sequence.nc,1,(GSB1109-PERSONAL-59426 acceptance sequence - original machine timing rules),blank_or_comment,[],,,,,,,,,,空行/注释·状态保持,空行/纯注释行：普通模态状态保持，不清除速率与模式,,
+acceptance_sequence.nc,2,G21,modal,[21],,,G21,,,,,,,模态写入·无时长,模态/辅助行，不直接产生时长,,
+acceptance_sequence.nc,3,G94,modal,[94],,,G21,G94,,,,,,模态写入·无时长,进入 G94：须在下次进给前明写一次 F,,
+acceptance_sequence.nc,4,F60,modal,[],60,,G21,G94,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,模态写入·无时长,F60 已写入并绑定物理速率 60 mm/min,,
+acceptance_sequence.nc,5,,blank_or_comment,[],,,G21,G94,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,空行/注释·状态保持,空行/纯注释行：普通模态状态保持，不清除速率与模式,,
+acceptance_sequence.nc,6,G1 X10.0,feed,[1],,,G21,G94,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,10,G94：t = L / v = 10 mm / 60 mm/min × 60 = 10 s,10,可核,生效速率出处：acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,10,一致
+acceptance_sequence.nc,7,G93,modal,[93],,,G21,G93,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,模态写入·无时长,进入 G93：每条实际进给行须本行写 F,,
+acceptance_sequence.nc,8,G1 X20.0 F2,feed,[1],2,,G21,G93,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,10,G93 本行 F2：t = 1/F 分 = 60/2 秒 = 30 s,30,可核,反时间模式时长只由本行 F 决定，外部长度不参与（长度仍登记用于区间对回）,30,一致
+acceptance_sequence.nc,9,G4 P1,dwell,[4],,1,G21,G93,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,独立 G4：P1 按秒 → t = 1 s,1,可核,停留时长按机台原规则直接取 P 秒,1,一致
+acceptance_sequence.nc,10,G1 X30.0,feed,[1],,,G21,G93,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,待核·G93本行缺F,G93 进给行未在本行写 F：时长不可核；不得借用任何上一行的 F（包括前一条 G93 的 F）,,
+acceptance_sequence.nc,11,G94,modal,[94],,,G21,G94,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,模态写入·无时长,进入 G94：须在下次进给前明写一次 F,,
+acceptance_sequence.nc,12,G1 X40.0,feed,[1],,,G21,G94,60,acceptance_sequence.nc:4 F60 写入时单位 G21 → 物理速率 60 mm/min,,,,待核·进G94后无新速率,进入 G94 后尚未明写速率即遇进给运动（最近一次进入 G94 为第 11 行）；旧 F 不跨 G93 往返复用，须等本行之前的新 F 写入,,
+acceptance_sequence.nc,13,F120,modal,[],120,,G21,G94,120,acceptance_sequence.nc:13 F120 写入时单位 G21 → 物理速率 120 mm/min,,,,模态写入·无时长,F120 已写入并绑定物理速率 120 mm/min,,
+acceptance_sequence.nc,14,G1 X50.0,feed,[1],,,G21,G94,120,acceptance_sequence.nc:13 F120 写入时单位 G21 → 物理速率 120 mm/min,10,G94：t = L / v = 10 mm / 120 mm/min × 60 = 5 s,5,可核,生效速率出处：acceptance_sequence.nc:13 F120 写入时单位 G21 → 物理速率 120 mm/min,,
+unit_conversion_check.nc,1,"(unit switch check - write ordinary rate in inch mode, then switch to millimeters)",blank_or_comment,[],,,,G94,,,,,,空行/注释·状态保持,空行/纯注释行：普通模态状态保持，不清除速率与模式,,
+unit_conversion_check.nc,2,G20 F10,modal,[20],10,,G20,G94,254,unit_conversion_check.nc:2 F10 写入时单位 G20 → 物理速率 254 mm/min,,,,模态写入·无时长,F10 已写入并绑定物理速率 254 mm/min,,
+unit_conversion_check.nc,3,G21,modal,[21],,,G21,G94,254,unit_conversion_check.nc:2 F10 写入时单位 G20 → 物理速率 254 mm/min,,,,模态写入·无时长,模态/辅助行，不直接产生时长,,
+batch_fragment.nc,1,(GSB1109-PERSONAL-59426 batch archive fragment - program starts mid-stream - entry state in batch_evidence.json),blank_or_comment,[],,,G21,G94,60,批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min,,,,空行/注释·状态保持,空行/纯注释行：普通模态状态保持，不清除速率与模式,,
+batch_fragment.nc,2,G1 Y12.5,feed,[1],,,G21,G94,60,批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min,10,G94：t = L / v = 10 mm / 60 mm/min × 60 = 10 s,10,可核,生效速率出处：批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min,,
+batch_fragment.nc,3,G1 Y22.5,feed,[1],,,G21,G94,60,批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min,10,G94：t = L / v = 10 mm / 60 mm/min × 60 = 10 s,10,可核,生效速率出处：批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min,,

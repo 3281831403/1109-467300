@@ -1,0 +1,53 @@
+{
+  "batch_id": "GSB1109-PERSONAL-59426-BATCH",
+  "fragment_file": "batch_fragment.nc",
+  "context": "批次归档可能从程序中间开始；残片仅余两条未写 F 的 G94 进给行（各 10mm），接头无模式与速率改动。",
+  "exact_seconds": true,
+  "tolerance_seconds": "0",
+  "entry_candidates": [
+    {
+      "id": "E60",
+      "kind": "approved_entry_modal_and_physical_rate",
+      "feed_mode": "G94",
+      "unit_mode": "G21",
+      "physical_rate_mm_per_min": "60",
+      "entry_record": "批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min"
+    },
+    {
+      "id": "E120",
+      "kind": "approved_entry_modal_and_physical_rate",
+      "feed_mode": "G94",
+      "unit_mode": "G21",
+      "physical_rate_mm_per_min": "120",
+      "entry_record": "批准进场记录候选 E120：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 120 mm/min"
+    }
+  ],
+  "segments": [
+    {
+      "id": "L",
+      "line": 2,
+      "raw": "G1 Y12.5",
+      "length_mm": "10",
+      "stopwatch_seconds": {
+        "original": "10",
+        "corrected": "10"
+      }
+    },
+    {
+      "id": "R",
+      "line": 3,
+      "raw": "G1 Y22.5",
+      "length_mm": "10",
+      "stopwatch_seconds": {
+        "original": "5",
+        "corrected": "10"
+      }
+    }
+  ],
+  "boundary_constraint": "L 与 R 的计时证据都经过 batch_fragment.nc 第2/3行之间的同一片段界；界两侧必须认同一实际机台状态（同一进场候选），不得各选更合适的进场档。",
+  "missing_f_rule": "残片两行均未写 F；仅允许在联单实给的有限候选 E60/E120 内重核，禁止用总时间倒推一个候选外的合法速率（如 80 mm/min）。",
+  "scenario_question": {
+    "original_evidence": "左段 10 秒、右段 5 秒：各段单看可分别解释，联单无解。",
+    "corrected_evidence": "右段改为 10 秒：只取同一物理速率 60，并逐行标明采用的实际进场记录。"
+  }
+}

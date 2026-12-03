@@ -1,0 +1,157 @@
+{
+  "original_10_5": {
+    "record_key": "original",
+    "predictions": [
+      {
+        "candidate_id": "E60",
+        "physical_rate_mm_min": "60",
+        "predicted_seconds": {
+          "L": "10",
+          "R": "10"
+        },
+        "matches": {
+          "L": true,
+          "R": false
+        }
+      },
+      {
+        "candidate_id": "E120",
+        "physical_rate_mm_min": "120",
+        "predicted_seconds": {
+          "L": "5",
+          "R": "5"
+        },
+        "matches": {
+          "L": false,
+          "R": true
+        }
+      }
+    ],
+    "feasible_candidate_ids": [],
+    "local_single_segment_picks": {
+      "L": [
+        "E60"
+      ],
+      "R": [
+        "E120"
+      ]
+    },
+    "total_length_mm": "20",
+    "total_observed_seconds": "15",
+    "back_solved_single_rate_mm_min": "80",
+    "back_solve_rate_is_approved_candidate": false
+  },
+  "corrected_10_10": {
+    "record_key": "corrected",
+    "predictions": [
+      {
+        "candidate_id": "E60",
+        "physical_rate_mm_min": "60",
+        "predicted_seconds": {
+          "L": "10",
+          "R": "10"
+        },
+        "matches": {
+          "L": true,
+          "R": true
+        }
+      },
+      {
+        "candidate_id": "E120",
+        "physical_rate_mm_min": "120",
+        "predicted_seconds": {
+          "L": "5",
+          "R": "5"
+        },
+        "matches": {
+          "L": false,
+          "R": false
+        }
+      }
+    ],
+    "feasible_candidate_ids": [
+      "E60"
+    ],
+    "local_single_segment_picks": {
+      "L": [
+        "E60"
+      ],
+      "R": [
+        "E60"
+      ]
+    },
+    "total_length_mm": "20",
+    "total_observed_seconds": "20",
+    "back_solved_single_rate_mm_min": "60",
+    "back_solve_rate_is_approved_candidate": true
+  },
+  "adopted_corrected": {
+    "candidate_id": "E60",
+    "line_rows": [
+      {
+        "file": "batch_fragment.nc",
+        "line_no": 1,
+        "raw": "(GSB1109-PERSONAL-59426 batch archive fragment - program starts mid-stream - entry state in batch_evidence.json)",
+        "kind": "blank_or_comment",
+        "g_codes": [],
+        "f_token": null,
+        "p_token": null,
+        "unit_mode": "G21",
+        "feed_mode": "G94",
+        "governing_rate_mm_min": "60",
+        "rate_provenance": "批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min",
+        "length_mm": null,
+        "formula": null,
+        "duration_seconds": null,
+        "status": "空行/注释·状态保持",
+        "note": "空行/纯注释行：普通模态状态保持，不清除速率与模式",
+        "record_seconds": null,
+        "evidence_match": null
+      },
+      {
+        "file": "batch_fragment.nc",
+        "line_no": 2,
+        "raw": "G1 Y12.5",
+        "kind": "feed",
+        "g_codes": [
+          1
+        ],
+        "f_token": null,
+        "p_token": null,
+        "unit_mode": "G21",
+        "feed_mode": "G94",
+        "governing_rate_mm_min": "60",
+        "rate_provenance": "批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min",
+        "length_mm": "10",
+        "formula": "G94：t = L / v = 10 mm / 60 mm/min × 60 = 10 s",
+        "duration_seconds": "10",
+        "status": "可核",
+        "note": "生效速率出处：批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min",
+        "record_seconds": null,
+        "evidence_match": null
+      },
+      {
+        "file": "batch_fragment.nc",
+        "line_no": 3,
+        "raw": "G1 Y22.5",
+        "kind": "feed",
+        "g_codes": [
+          1
+        ],
+        "f_token": null,
+        "p_token": null,
+        "unit_mode": "G21",
+        "feed_mode": "G94",
+        "governing_rate_mm_min": "60",
+        "rate_provenance": "批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min",
+        "length_mm": "10",
+        "formula": "G94：t = L / v = 10 mm / 60 mm/min × 60 = 10 s",
+        "duration_seconds": "10",
+        "status": "可核",
+        "note": "生效速率出处：批准进场记录候选 E60：残片首行之前的实际进场模态为 G94/G21，已写入并生效的物理速率 60 mm/min",
+        "record_seconds": null,
+        "evidence_match": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "note": "外部轨迹已算好的原段真实进给长度（mm），本次不重建几何；键为 文件名:物理行号。record_seconds 为随单可信停表/验词精确秒数。",
+  "acceptance_sequence.nc": {
+    "6": {
+      "length_mm": "10",
+      "record_seconds": "10",
+      "source": "验词：G21、G94、F60 后读长 10mm 的运动，记 10 秒"
+    },
+    "8": {
+      "length_mm": "10",
+      "record_seconds": "30",
+      "source": "验词：切 G93 后同一运动行写 F2，长度仍 10mm，记 30 秒（G93 时长只看本行 F）"
+    },
+    "9": {
+      "length_mm": null,
+      "record_seconds": "1",
+      "source": "验词：独立 G4 P1 记 1 秒（P 按秒）"
+    },
+    "10": {
+      "length_mm": null,
+      "record_seconds": null,
+      "source": "验词反例：G93 移动行无本行 F，不可核，禁止借第 8 行 F2"
+    },
+    "12": {
+      "length_mm": null,
+      "record_seconds": null,
+      "source": "验词反例：切回 G94 后未见新速率，待核"
+    },
+    "14": {
+      "length_mm": "10",
+      "record_seconds": null,
+      "source": "恢复演示：第 13 行真正 F120 写入后恢复可算；长度 10mm 为方法演示取值，预期 5 秒"
+    }
+  },
+  "unit_conversion_check.nc": {
+    "2": {
+      "length_mm": null,
+      "record_seconds": null,
+      "source": "第一行：G20 英寸模式写普通速率 F10（=254 mm/min 物理速率，写入即绑定）"
+    },
+    "3": {
+      "length_mm": null,
+      "record_seconds": null,
+      "source": "第二行：G21 单纯切毫米，已写入物理速率不变"
+    }
+  },
+  "batch_fragment.nc": {
+    "2": {
+      "length_mm": "10",
+      "segment_id": "L",
+      "source": "联单左段：未写 F 的 G94 进给，真实长度 10mm；停表原记录 10 秒，修正记录 10 秒"
+    },
+    "3": {
+      "length_mm": "10",
+      "segment_id": "R",
+      "source": "联单右段：未写 F 的 G94 进给，真实长度 10mm；接头无模式/速率改动；停表原记录 5 秒，修正记录 10 秒"
+    }
+  }
+}
