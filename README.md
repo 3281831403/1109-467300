@@ -57,6 +57,42 @@ with open("/some/file", mode="wb") as io:
 
 All APIs raise `rfc8785.CanonicalizationError` or a subclass on serialization failures.
 
+### Preflight
+
+`rfc8785.preflight` walks the actual object graph without writing anything and reports
+every independently fixable problem, all at once. Serialization behavior is unchanged:
+`dump` and `dumps` still follow the library's existing canonicalization rules.
+
+```python
+import math
+import rfc8785
+
+shared = {"bad": math.nan}
+value = {"A": shared, "B": shared}
+
+report = rfc8785.preflight(value)
+report.total          # 2
+report.ok             # False
+[error.kind for error in report.errors]   # ["value", "value"]
+[error.path.to_tuple() for error in report.errors]  # [("A", "bad"), ("B", "bad")]
+```
+
+Errors distinguish the offending object key (`kind == "key"`), the offending value
+(`kind == "value"`), and a cycle (`kind == "cycle"`, with `target` naming the ancestor
+path the edge returns to). Keys that cannot be canonicalized are never rendered: their
+path component is opaque, and `to_json_pointer` refuses such paths.
+
+Reports are fixed-order and paged. Field order follows RFC 8785 (UTF-16BE key order);
+non-orderable keys are listed after the object's valid keys in insertion order.
+`report.page(n, size)` generates only the requested rows, even when shared subtrees
+expand to exponentially many paths:
+
+```python
+report.page(0, 10)     # zero-based; negative page numbers count from the end
+page = report.page(-1)
+page.total, page.number, page.has_next, page.is_last
+```
+
 ## Licensing
 
 Apache License, Version 2.0.

@@ -261,3 +261,35 @@ def dump(obj: _Value, sink: typing.IO[bytes]) -> None:
         sink.write(b"}")
     else:
         raise CanonicalizationError(f"unsupported type: {type(obj)}")
+
+
+_PREFLIGHT_EXPORTS = frozenset(
+    {
+        "ErrorPage",
+        "ErrorSequence",
+        "Path",
+        "PreflightError",
+        "PreflightFailure",
+        "PreflightReport",
+        "check",
+        "count_errors",
+        "error_paths",
+        "errors",
+        "iter_errors",
+        "preflight",
+        "preflight_bytes",
+        "preflight_dump",
+        "preflight_dumps",
+        "preflight_errors",
+        "preflight_page",
+        "validate",
+    }
+)
+
+
+def __getattr__(name: str) -> typing.Any:
+    if name in _PREFLIGHT_EXPORTS:
+        from . import _preflight
+
+        return getattr(_preflight, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
