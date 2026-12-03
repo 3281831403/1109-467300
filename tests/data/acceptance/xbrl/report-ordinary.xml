@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GSB1109-PERSONAL-59434 ordinary XBRL fixture.
+  Two accounts (ex:FirstAccount / ex:SecondAccount) share the SAME original
+  context id ctx-shared. The Port dimension is absent there, so the First
+  account's caliber default (Port=X) admits it while the Second account has no
+  default and stays incomplete.
+  The scenario typedMember carries the QName lexical form t:Bay; the local
+  xmlns:t on the carrier shadows the root binding (root t -> sibling
+  namespace, local t -> isolated Bay domain).
+-->
+<xbrli:xbrl
+    xmlns:xbrli="http://www.xbrl.org/2003/instance"
+    xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+    xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+    xmlns:ex="http://gsb1109.example/2026/report"
+    xmlns:port="http://gsb1109.example/2026/dim/port"
+    xmlns:org="http://gsb1109.example/2026/dim/org"
+    xmlns:bay="http://gsb1109.example/2026/dim/bay"
+    xmlns:dec="http://gsb1109.example/2026/dim/decimal"
+    xmlns:lit="http://gsb1109.example/2026/dim/literal"
+    xmlns:iso="http://gsb1109.example/2026/isolated-bay"
+    xmlns:sib="http://gsb1109.example/2026/sibling-text"
+    xmlns:t="http://gsb1109.example/2026/sibling-text">
+
+  <xbrli:context id="ctx-shared">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+      <xbrli:segment>
+        <xbrldi:explicitMember dimension="org:OrgDim">org:OrgMain</xbrldi:explicitMember>
+      </xbrli:segment>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:startDate>2026-01-01</xbrli:startDate>
+      <xbrli:endDate>2026-12-31</xbrli:endDate>
+    </xbrli:period>
+  </xbrli:context>
+
+  <xbrli:context id="ctx-port-explicit">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+      <xbrli:segment>
+        <xbrldi:explicitMember dimension="org:OrgDim">org:OrgMain</xbrldi:explicitMember>
+        <xbrldi:explicitMember dimension="port:PortDim">port:PortX</xbrldi:explicitMember>
+      </xbrli:segment>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:startDate>2026-01-01</xbrli:startDate>
+      <xbrli:endDate>2026-12-31</xbrli:endDate>
+    </xbrli:period>
+  </xbrli:context>
+
+  <xbrli:context id="ctx-bay">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2026-12-31</xbrli:instant>
+    </xbrli:period>
+    <xbrli:scenario>
+      <xbrldi:typedMember dimension="bay:BayDim">
+        <ex:QNameCarrier xmlns:t="http://gsb1109.example/2026/isolated-bay">t:Bay</ex:QNameCarrier>
+      </xbrldi:typedMember>
+    </xbrli:scenario>
+  </xbrli:context>
+
+  <xbrli:context id="ctx-sib-text">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2026-12-31</xbrli:instant>
+    </xbrli:period>
+  </xbrli:context>
+
+  <xbrli:context id="ctx-decimal">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2026-12-31</xbrli:instant>
+    </xbrli:period>
+    <xbrli:scenario>
+      <xbrldi:typedMember dimension="dec:DecimalDim">
+        <dec:DecimalCarrier>123.45</dec:DecimalCarrier>
+      </xbrldi:typedMember>
+    </xbrli:scenario>
+  </xbrli:context>
+
+  <xbrli:context id="ctx-literal">
+    <xbrli:entity>
+      <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+    </xbrli:entity>
+    <xbrli:period>
+      <xbrli:instant>2026-12-31</xbrli:instant>
+    </xbrli:period>
+    <xbrli:scenario>
+      <xbrldi:typedMember dimension="lit:LiteralDim">
+        <lit:LiteralCarrier>t:Bay</lit:LiteralCarrier>
+      </xbrldi:typedMember>
+    </xbrli:scenario>
+  </xbrli:context>
+
+  <xbrli:unit id="u-USD">
+    <xbrli:measure>iso4217:USD</xbrli:measure>
+  </xbrli:unit>
+
+  <!-- Fact 1: first account on the shared context; Port absent -> default X -->
+  <ex:FirstAccount contextRef="ctx-shared" unitRef="u-USD" decimals="2">1000.00</ex:FirstAccount>
+
+  <!-- Fact 2: second account on the SAME original context; no Port default -->
+  <ex:SecondAccount contextRef="ctx-shared" unitRef="u-USD" decimals="2">2000.00</ex:SecondAccount>
+
+  <!-- Fact 3: first account with the default value explicitly written (PortX == X) -->
+  <ex:FirstAccount contextRef="ctx-port-explicit" unitRef="u-USD" decimals="2">1500.00</ex:FirstAccount>
+
+  <!-- Fact 4: QName typedMember that truly resolves to the isolated-domain Bay -->
+  <ex:BayProbe contextRef="ctx-bay">隔离域 Bay QName 探测</ex:BayProbe>
+
+  <!-- Fact 5: ordinary plain-text field in the sibling namespace, literal t:Bay -->
+  <t:TextNote contextRef="ctx-sib-text">t:Bay</t:TextNote>
+
+  <!-- Fact 6: decimal typed sub-domain -->
+  <ex:DecimalAccount contextRef="ctx-decimal" unitRef="u-USD" decimals="2">300.00</ex:DecimalAccount>
+
+  <!-- Fact 7: literal-text typed sub-domain (text happens to read t:Bay) -->
+  <ex:LiteralAccount contextRef="ctx-literal">literal-t-Bay</ex:LiteralAccount>
+
+</xbrli:xbrl>

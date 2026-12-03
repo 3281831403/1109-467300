@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<!--
+  GSB1109-PERSONAL-59434 inline XBRL (iXBRL) fixture.
+  Logical twin of xbrl/report-ordinary.xml: identical context ids, identical
+  scenario/segment members (including the shadowed t:Bay QName), identical
+  fact order and occurrence identities.
+-->
+<html lang="zh-CN"
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+    xmlns:xbrli="http://www.xbrl.org/2003/instance"
+    xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+    xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+    xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2015-02-26"
+    xmlns:ex="http://gsb1109.example/2026/report"
+    xmlns:port="http://gsb1109.example/2026/dim/port"
+    xmlns:org="http://gsb1109.example/2026/dim/org"
+    xmlns:bay="http://gsb1109.example/2026/dim/bay"
+    xmlns:dec="http://gsb1109.example/2026/dim/decimal"
+    xmlns:lit="http://gsb1109.example/2026/dim/literal"
+    xmlns:iso="http://gsb1109.example/2026/isolated-bay"
+    xmlns:sib="http://gsb1109.example/2026/sibling-text"
+    xmlns:t="http://gsb1109.example/2026/sibling-text">
+<head>
+  <meta charset="utf-8"/>
+  <title>GSB1109-PERSONAL-59434 双口径报表（iXBRL）</title>
+  <style>body{font-family:sans-serif} table{border-collapse:collapse} td,th{border:1px solid #999;padding:4px 8px}</style>
+</head>
+<body>
+  <div style="display:none">
+    <ix:header>
+      <ix:resources>
+        <xbrli:context id="ctx-shared">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+            <xbrli:segment>
+              <xbrldi:explicitMember dimension="org:OrgDim">org:OrgMain</xbrldi:explicitMember>
+            </xbrli:segment>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:startDate>2026-01-01</xbrli:startDate>
+            <xbrli:endDate>2026-12-31</xbrli:endDate>
+          </xbrli:period>
+        </xbrli:context>
+
+        <xbrli:context id="ctx-port-explicit">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+            <xbrli:segment>
+              <xbrldi:explicitMember dimension="org:OrgDim">org:OrgMain</xbrldi:explicitMember>
+              <xbrldi:explicitMember dimension="port:PortDim">port:PortX</xbrldi:explicitMember>
+            </xbrli:segment>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:startDate>2026-01-01</xbrli:startDate>
+            <xbrli:endDate>2026-12-31</xbrli:endDate>
+          </xbrli:period>
+        </xbrli:context>
+
+        <xbrli:context id="ctx-bay">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:instant>2026-12-31</xbrli:instant>
+          </xbrli:period>
+          <xbrli:scenario>
+            <xbrldi:typedMember dimension="bay:BayDim">
+              <ex:QNameCarrier xmlns:t="http://gsb1109.example/2026/isolated-bay">t:Bay</ex:QNameCarrier>
+            </xbrldi:typedMember>
+          </xbrli:scenario>
+        </xbrli:context>
+
+        <xbrli:context id="ctx-sib-text">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:instant>2026-12-31</xbrli:instant>
+          </xbrli:period>
+        </xbrli:context>
+
+        <xbrli:context id="ctx-decimal">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:instant>2026-12-31</xbrli:instant>
+          </xbrli:period>
+          <xbrli:scenario>
+            <xbrldi:typedMember dimension="dec:DecimalDim">
+              <dec:DecimalCarrier>123.45</dec:DecimalCarrier>
+            </xbrldi:typedMember>
+          </xbrli:scenario>
+        </xbrli:context>
+
+        <xbrli:context id="ctx-literal">
+          <xbrli:entity>
+            <xbrli:identifier scheme="http://gsb1109.example/entity-id">GSB1109-ENTITY</xbrli:identifier>
+          </xbrli:entity>
+          <xbrli:period>
+            <xbrli:instant>2026-12-31</xbrli:instant>
+          </xbrli:period>
+          <xbrli:scenario>
+            <xbrldi:typedMember dimension="lit:LiteralDim">
+              <lit:LiteralCarrier>t:Bay</lit:LiteralCarrier>
+            </xbrldi:typedMember>
+          </xbrli:scenario>
+        </xbrli:context>
+
+        <xbrli:unit id="u-USD">
+          <xbrli:measure>iso4217:USD</xbrli:measure>
+        </xbrli:unit>
+      </ix:resources>
+    </ix:header>
+  </div>
+
+  <main>
+    <h1>GSB1109-PERSONAL-59434 报表汇总（iXBRL 内联事实）</h1>
+    <table>
+      <thead>
+        <tr><th>顺序</th><th>披露概念</th><th>原 context</th><th>报告值</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>第一科目（共享 context，Port 未填走默认 X）</td>
+          <td>ctx-shared</td>
+          <td><ix:nonFraction name="ex:FirstAccount" contextRef="ctx-shared" unitRef="u-USD" decimals="2" format="ixt:numdotdecimal">1000.00</ix:nonFraction></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>第二科目（同一原 context，无 Port 默认）</td>
+          <td>ctx-shared</td>
+          <td><ix:nonFraction name="ex:SecondAccount" contextRef="ctx-shared" unitRef="u-USD" decimals="2" format="ixt:numdotdecimal">2000.00</ix:nonFraction></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>第一科目（显式写出默认值 Port=X）</td>
+          <td>ctx-port-explicit</td>
+          <td><ix:nonFraction name="ex:FirstAccount" contextRef="ctx-port-explicit" unitRef="u-USD" decimals="2" format="ixt:numdotdecimal">1500.00</ix:nonFraction></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>隔离域 Bay QName typedMember 探测</td>
+          <td>ctx-bay</td>
+          <td><ix:nonNumeric name="ex:BayProbe" contextRef="ctx-bay">隔离域 Bay QName 探测</ix:nonNumeric></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>兄弟命名空间普通文本字段（t:Bay）</td>
+          <td>ctx-sib-text</td>
+          <td><ix:nonNumeric name="t:TextNote" contextRef="ctx-sib-text">t:Bay</ix:nonNumeric></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>十进制 typed 子域</td>
+          <td>ctx-decimal</td>
+          <td><ix:nonFraction name="ex:DecimalAccount" contextRef="ctx-decimal" unitRef="u-USD" decimals="2" format="ixt:numdotdecimal">300.00</ix:nonFraction></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>字面文本 typed 子域</td>
+          <td>ctx-literal</td>
+          <td><ix:nonNumeric name="ex:LiteralAccount" contextRef="ctx-literal">literal-t-Bay</ix:nonNumeric></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

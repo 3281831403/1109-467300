@@ -1,0 +1,14 @@
+{
+  "correction_id": "CORR-GSB59434-001",
+  "round": 2,
+  "issued_at": "2026-12-04T11:00:00Z",
+  "task_id": "GSB1109-PERSONAL-59434",
+  "scope_concepts": ["ex:FirstAccount"],
+  "replaces_handoff_version": "2.0-corrected",
+  "reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。",
+  "resend_policy": "affected_occurrences_only",
+  "preserve_original_context": true,
+  "preserve_receipts": true,
+  "order_policy": "keep_source_document_order",
+  "occurrence_policy": "same_original_occurrence_identity"
+}

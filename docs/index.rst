@@ -29,6 +29,11 @@ Contents
    modules/linkbase
    modules/cache
 
+.. toctree::
+   :caption: Acceptance Reporting (GSB1109-PERSONAL-59434)
+
+   acceptance-report
+
 
 Indices and tables
 ==================

@@ -1,0 +1,2220 @@
+{
+  "receipts": [
+    {
+      "receipt_id": "RCP-R1-IXBRL-O01-TBL-APPENDIX-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-APPENDIX-OLD",
+        "ordered_candidate_rows": [
+          "FA-APPENDIX-OLD"
+        ],
+        "row_order": 20,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "default_row": "FA-APPENDIX-OLD"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "source": "concept-caliber-default",
+            "row_id": "FA-APPENDIX-OLD"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member_qname": "port:PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O01-TBL-SUMMARY-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-SUMMARY-PORT",
+        "ordered_candidate_rows": [
+          "FA-SUMMARY-PORT"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "default_row": "FA-SUMMARY-PORT"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "source": "concept-caliber-default",
+            "row_id": "FA-SUMMARY-PORT"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member_qname": "port:PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+            "linked_positive_row": "FA-SUMMARY-PORT",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O02-TBL-SUMMARY-REJECT",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#02#ctx-shared#ex:SecondAccount",
+      "fact_order": 2,
+      "concept": "ex:SecondAccount",
+      "context_id": "ctx-shared",
+      "item_type": "rejection",
+      "decision": "incomplete",
+      "action": "reject",
+      "table": "tbl-summary",
+      "adopted_row": "SA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "missing_dimensions": [
+          "port:PortDim"
+        ],
+        "failure_reasons": [],
+        "row_decisions": [
+          {
+            "row_id": "SA-SUMMARY-PORT",
+            "order": 10,
+            "table": "tbl-summary",
+            "table_label": "汇总表",
+            "kind": "positive",
+            "axis": "segment",
+            "optional_route": false,
+            "checks_passed": false,
+            "route_allowed": false,
+            "adopted": false,
+            "matched_dimensions": [],
+            "effective_dimensions": [],
+            "applied_defaults": [],
+            "missing_dimensions": [
+              "port:PortDim"
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "failure_reasons": [],
+            "prohibition_checks": [],
+            "active_prohibition": null
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O03-TBL-APPENDIX-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-APPENDIX-OLD",
+        "ordered_candidate_rows": [
+          "FA-APPENDIX-OLD"
+        ],
+        "row_order": 20,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/html[1]",
+                "binding_chain": [
+                  {
+                    "node": "/html[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/html[1]",
+              "binding_chain": [
+                {
+                  "node": "/html[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O03-TBL-SUMMARY-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-SUMMARY-PORT",
+        "ordered_candidate_rows": [
+          "FA-SUMMARY-PORT"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/html[1]",
+                "binding_chain": [
+                  {
+                    "node": "/html[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/html[1]",
+              "binding_chain": [
+                {
+                  "node": "/html[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+            "linked_positive_row": "FA-SUMMARY-PORT",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O04-TBL-BAY-REVIEW-QUARANTINE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#04#ctx-bay#ex:BayProbe",
+      "fact_order": 4,
+      "concept": "ex:BayProbe",
+      "context_id": "ctx-bay",
+      "item_type": "quarantine",
+      "decision": "quarantined_by_prohibition",
+      "action": "quarantine",
+      "table": "tbl-bay-review",
+      "adopted_row": "BP-REVIEW",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "positive_row": "BP-REVIEW",
+        "prohibition_row": "BP-FORBID-ISO-BAY",
+        "active_prohibition": {
+          "prohibition_row": "BP-FORBID-ISO-BAY",
+          "condition_type": "typed_qname_resolves_to",
+          "axis": "scenario",
+          "dimension": "bay:BayDim",
+          "lexical": "t:Bay",
+          "resolved": "{http://gsb1109.example/2026/isolated-bay}Bay",
+          "target": "{http://gsb1109.example/2026/isolated-bay}Bay",
+          "truly_points_to_target": true,
+          "shadowed_prefix": true,
+          "binding_chain": [
+            {
+              "node": "/html[1]/body[1]/div[1]/ix:header[1]/ix:resources[1]/xbrli:context[3]/xbrli:scenario[1]/xbrldi:typedMember[1]/ex:QNameCarrier[1]",
+              "prefix": "t",
+              "namespace": "http://gsb1109.example/2026/isolated-bay"
+            },
+            {
+              "node": "/html[1]",
+              "prefix": "t",
+              "namespace": "http://gsb1109.example/2026/sibling-text"
+            }
+          ],
+          "member_path": "/html[1]/body[1]/div[1]/ix:header[1]/ix:resources[1]/xbrli:context[3]/xbrli:scenario[1]/xbrldi:typedMember[1]"
+        }
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O05-TBL-TEXT-REGISTER-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#05#ctx-sib-text#t:TextNote",
+      "fact_order": 5,
+      "concept": "t:TextNote",
+      "context_id": "ctx-sib-text",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-text-register",
+      "adopted_row": "TN-PLAIN-TEXT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "TN-PLAIN-TEXT",
+        "ordered_candidate_rows": [
+          "TN-PLAIN-TEXT"
+        ],
+        "row_order": 10,
+        "axis": "any",
+        "effective_dimensions": [],
+        "applied_defaults": [],
+        "matched_dimensions": [],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O06-TBL-TYPED-VALUES-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#06#ctx-decimal#ex:DecimalAccount",
+      "fact_order": 6,
+      "concept": "ex:DecimalAccount",
+      "context_id": "ctx-decimal",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-typed-values",
+      "adopted_row": "DA-DECIMAL",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "DA-DECIMAL",
+        "ordered_candidate_rows": [
+          "DA-DECIMAL"
+        ],
+        "row_order": 10,
+        "axis": "scenario",
+        "effective_dimensions": [
+          {
+            "dimension": "dec:DecimalDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/decimal}DecimalDim",
+            "source": "typed",
+            "value": "123.45",
+            "representation": {
+              "source": "typed",
+              "member_kind": "typed",
+              "typed_kind": "decimal",
+              "raw": "123.45",
+              "decimal": "123.45",
+              "parse_error": null,
+              "value": "123.45"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "dec:DecimalDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/decimal}DecimalDim",
+            "source": "typed",
+            "member_kind": "typed",
+            "typed_kind": "decimal",
+            "raw": "123.45",
+            "decimal": "123.45",
+            "parse_error": null,
+            "value": "123.45"
+          }
+        ],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-IXBRL-O07-TBL-TYPED-VALUES-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#07#ctx-literal#ex:LiteralAccount",
+      "fact_order": 7,
+      "concept": "ex:LiteralAccount",
+      "context_id": "ctx-literal",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-typed-values",
+      "adopted_row": "LA-LITERAL",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "LA-LITERAL",
+        "ordered_candidate_rows": [
+          "LA-LITERAL"
+        ],
+        "row_order": 10,
+        "axis": "scenario",
+        "effective_dimensions": [
+          {
+            "dimension": "lit:LiteralDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/literal}LiteralDim",
+            "source": "typed",
+            "value": "t:Bay",
+            "representation": {
+              "source": "typed",
+              "member_kind": "typed",
+              "typed_kind": "text",
+              "raw": "t:Bay",
+              "text": "t:Bay",
+              "value": "t:Bay"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "lit:LiteralDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/literal}LiteralDim",
+            "source": "typed",
+            "member_kind": "typed",
+            "typed_kind": "text",
+            "raw": "t:Bay",
+            "text": "t:Bay",
+            "value": "t:Bay"
+          }
+        ],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O01-TBL-APPENDIX-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-APPENDIX-OLD",
+        "ordered_candidate_rows": [
+          "FA-APPENDIX-OLD"
+        ],
+        "row_order": 20,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "default_row": "FA-APPENDIX-OLD"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "source": "concept-caliber-default",
+            "row_id": "FA-APPENDIX-OLD"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member_qname": "port:PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O01-TBL-SUMMARY-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-SUMMARY-PORT",
+        "ordered_candidate_rows": [
+          "FA-SUMMARY-PORT"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "default_row": "FA-SUMMARY-PORT"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "X",
+            "member": "port:PortX",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+            "source": "concept-caliber-default",
+            "row_id": "FA-SUMMARY-PORT"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "X",
+            "member_qname": "port:PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+            "linked_positive_row": "FA-SUMMARY-PORT",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O02-TBL-SUMMARY-REJECT",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#02#ctx-shared#ex:SecondAccount",
+      "fact_order": 2,
+      "concept": "ex:SecondAccount",
+      "context_id": "ctx-shared",
+      "item_type": "rejection",
+      "decision": "incomplete",
+      "action": "reject",
+      "table": "tbl-summary",
+      "adopted_row": "SA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "missing_dimensions": [
+          "port:PortDim"
+        ],
+        "failure_reasons": [],
+        "row_decisions": [
+          {
+            "row_id": "SA-SUMMARY-PORT",
+            "order": 10,
+            "table": "tbl-summary",
+            "table_label": "汇总表",
+            "kind": "positive",
+            "axis": "segment",
+            "optional_route": false,
+            "checks_passed": false,
+            "route_allowed": false,
+            "adopted": false,
+            "matched_dimensions": [],
+            "effective_dimensions": [],
+            "applied_defaults": [],
+            "missing_dimensions": [
+              "port:PortDim"
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "failure_reasons": [],
+            "prohibition_checks": [],
+            "active_prohibition": null
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O03-TBL-APPENDIX-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-APPENDIX-OLD",
+        "ordered_candidate_rows": [
+          "FA-APPENDIX-OLD"
+        ],
+        "row_order": 20,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                "binding_chain": [
+                  {
+                    "node": "/xbrli:xbrl[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/xbrli:xbrl[1]",
+              "binding_chain": [
+                {
+                  "node": "/xbrli:xbrl[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O03-TBL-SUMMARY-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-SUMMARY-PORT",
+        "ordered_candidate_rows": [
+          "FA-SUMMARY-PORT"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                "binding_chain": [
+                  {
+                    "node": "/xbrli:xbrl[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/xbrli:xbrl[1]",
+              "binding_chain": [
+                {
+                  "node": "/xbrli:xbrl[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+            "linked_positive_row": "FA-SUMMARY-PORT",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O04-TBL-BAY-REVIEW-QUARANTINE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#04#ctx-bay#ex:BayProbe",
+      "fact_order": 4,
+      "concept": "ex:BayProbe",
+      "context_id": "ctx-bay",
+      "item_type": "quarantine",
+      "decision": "quarantined_by_prohibition",
+      "action": "quarantine",
+      "table": "tbl-bay-review",
+      "adopted_row": "BP-REVIEW",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "positive_row": "BP-REVIEW",
+        "prohibition_row": "BP-FORBID-ISO-BAY",
+        "active_prohibition": {
+          "prohibition_row": "BP-FORBID-ISO-BAY",
+          "condition_type": "typed_qname_resolves_to",
+          "axis": "scenario",
+          "dimension": "bay:BayDim",
+          "lexical": "t:Bay",
+          "resolved": "{http://gsb1109.example/2026/isolated-bay}Bay",
+          "target": "{http://gsb1109.example/2026/isolated-bay}Bay",
+          "truly_points_to_target": true,
+          "shadowed_prefix": true,
+          "binding_chain": [
+            {
+              "node": "/xbrli:xbrl[1]/xbrli:context[3]/xbrli:scenario[1]/xbrldi:typedMember[1]/ex:QNameCarrier[1]",
+              "prefix": "t",
+              "namespace": "http://gsb1109.example/2026/isolated-bay"
+            },
+            {
+              "node": "/xbrli:xbrl[1]",
+              "prefix": "t",
+              "namespace": "http://gsb1109.example/2026/sibling-text"
+            }
+          ],
+          "member_path": "/xbrli:xbrl[1]/xbrli:context[3]/xbrli:scenario[1]/xbrldi:typedMember[1]"
+        }
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O05-TBL-TEXT-REGISTER-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#05#ctx-sib-text#t:TextNote",
+      "fact_order": 5,
+      "concept": "t:TextNote",
+      "context_id": "ctx-sib-text",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-text-register",
+      "adopted_row": "TN-PLAIN-TEXT",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "TN-PLAIN-TEXT",
+        "ordered_candidate_rows": [
+          "TN-PLAIN-TEXT"
+        ],
+        "row_order": 10,
+        "axis": "any",
+        "effective_dimensions": [],
+        "applied_defaults": [],
+        "matched_dimensions": [],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O06-TBL-TYPED-VALUES-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#06#ctx-decimal#ex:DecimalAccount",
+      "fact_order": 6,
+      "concept": "ex:DecimalAccount",
+      "context_id": "ctx-decimal",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-typed-values",
+      "adopted_row": "DA-DECIMAL",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "DA-DECIMAL",
+        "ordered_candidate_rows": [
+          "DA-DECIMAL"
+        ],
+        "row_order": 10,
+        "axis": "scenario",
+        "effective_dimensions": [
+          {
+            "dimension": "dec:DecimalDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/decimal}DecimalDim",
+            "source": "typed",
+            "value": "123.45",
+            "representation": {
+              "source": "typed",
+              "member_kind": "typed",
+              "typed_kind": "decimal",
+              "raw": "123.45",
+              "decimal": "123.45",
+              "parse_error": null,
+              "value": "123.45"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "dec:DecimalDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/decimal}DecimalDim",
+            "source": "typed",
+            "member_kind": "typed",
+            "typed_kind": "decimal",
+            "raw": "123.45",
+            "decimal": "123.45",
+            "parse_error": null,
+            "value": "123.45"
+          }
+        ],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R1-XBRL-O07-TBL-TYPED-VALUES-RELEASE",
+      "round": 1,
+      "issued_at": "2026-12-04T09:30:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#07#ctx-literal#ex:LiteralAccount",
+      "fact_order": 7,
+      "concept": "ex:LiteralAccount",
+      "context_id": "ctx-literal",
+      "item_type": "release",
+      "decision": "released",
+      "action": "accept",
+      "table": "tbl-typed-values",
+      "adopted_row": "LA-LITERAL",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "LA-LITERAL",
+        "ordered_candidate_rows": [
+          "LA-LITERAL"
+        ],
+        "row_order": 10,
+        "axis": "scenario",
+        "effective_dimensions": [
+          {
+            "dimension": "lit:LiteralDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/literal}LiteralDim",
+            "source": "typed",
+            "value": "t:Bay",
+            "representation": {
+              "source": "typed",
+              "member_kind": "typed",
+              "typed_kind": "text",
+              "raw": "t:Bay",
+              "text": "t:Bay",
+              "value": "t:Bay"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "lit:LiteralDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/literal}LiteralDim",
+            "source": "typed",
+            "member_kind": "typed",
+            "typed_kind": "text",
+            "raw": "t:Bay",
+            "text": "t:Bay",
+            "value": "t:Bay"
+          }
+        ],
+        "extra_dimensions": [],
+        "prohibition_checks": []
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O01-TBL-APPENDIX-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-IXBRL-O01-TBL-APPENDIX-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+          "fact_order": 1,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-shared",
+          "table": "tbl-appendix",
+          "table_label": "上年度原口径签收附表",
+          "adopted_row": "FA-APPENDIX-OLD",
+          "row_order": 20,
+          "optional_row": false,
+          "basis": {
+            "adopted_row": "FA-APPENDIX-OLD",
+            "ordered_candidate_rows": [
+              "FA-APPENDIX-OLD"
+            ],
+            "row_order": 20,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "default_row": "FA-APPENDIX-OLD"
+              }
+            ],
+            "applied_defaults": [
+              {
+                "dimension": "port:PortDim",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "source": "concept-caliber-default",
+                "row_id": "FA-APPENDIX-OLD"
+              }
+            ],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member_qname": "port:PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": []
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O01-TBL-RECONCILED-GRANT-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "grant",
+      "decision": "released_under_corrected_rows",
+      "action": "grant",
+      "table": "tbl-reconciled",
+      "adopted_row": "FA-RECONCILED-V2",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-RECONCILED-V2",
+        "ordered_candidate_rows": [
+          "FA-RECONCILED-V2"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "Y",
+            "member": "port:PortY",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortY",
+            "default_row": "FA-RECONCILED-V2"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "Y",
+            "member": "port:PortY",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortY",
+            "source": "concept-caliber-default",
+            "row_id": "FA-RECONCILED-V2"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "Y",
+            "member_qname": "port:PortY"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY-V2",
+            "linked_positive_row": "FA-RECONCILED-V2",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O01-TBL-SUMMARY-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-IXBRL-O01-TBL-SUMMARY-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-ixbrl#01#ctx-shared#ex:FirstAccount",
+          "fact_order": 1,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-shared",
+          "table": "tbl-summary",
+          "table_label": "汇总表",
+          "adopted_row": "FA-SUMMARY-PORT",
+          "row_order": 10,
+          "optional_row": true,
+          "basis": {
+            "adopted_row": "FA-SUMMARY-PORT",
+            "ordered_candidate_rows": [
+              "FA-SUMMARY-PORT"
+            ],
+            "row_order": 10,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "default_row": "FA-SUMMARY-PORT"
+              }
+            ],
+            "applied_defaults": [
+              {
+                "dimension": "port:PortDim",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "source": "concept-caliber-default",
+                "row_id": "FA-SUMMARY-PORT"
+              }
+            ],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member_qname": "port:PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": [
+              {
+                "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+                "linked_positive_row": "FA-SUMMARY-PORT",
+                "fired": false
+              }
+            ]
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O03-TBL-APPENDIX-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-IXBRL-O03-TBL-APPENDIX-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+          "fact_order": 3,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-port-explicit",
+          "table": "tbl-appendix",
+          "table_label": "上年度原口径签收附表",
+          "adopted_row": "FA-APPENDIX-OLD",
+          "row_order": 20,
+          "optional_row": false,
+          "basis": {
+            "adopted_row": "FA-APPENDIX-OLD",
+            "ordered_candidate_rows": [
+              "FA-APPENDIX-OLD"
+            ],
+            "row_order": 20,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "value": "{http://gsb1109.example/2026/dim/port}PortX",
+                "representation": {
+                  "source": "explicit",
+                  "member_kind": "explicit",
+                  "raw": "port:PortX",
+                  "member_qname": {
+                    "lexical": "port:PortX",
+                    "prefix": "port",
+                    "local": "PortX",
+                    "namespace": "http://gsb1109.example/2026/dim/port",
+                    "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                    "binding_layer": "ancestor:/html[1]",
+                    "binding_chain": [
+                      {
+                        "node": "/html[1]",
+                        "prefix": "port",
+                        "namespace": "http://gsb1109.example/2026/dim/port"
+                      }
+                    ]
+                  },
+                  "value": "{http://gsb1109.example/2026/dim/port}PortX"
+                }
+              }
+            ],
+            "applied_defaults": [],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "member_kind": "explicit",
+                "raw": "port:PortX",
+                "member_qname": {
+                  "lexical": "port:PortX",
+                  "prefix": "port",
+                  "local": "PortX",
+                  "namespace": "http://gsb1109.example/2026/dim/port",
+                  "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                  "binding_layer": "ancestor:/html[1]",
+                  "binding_chain": [
+                    {
+                      "node": "/html[1]",
+                      "prefix": "port",
+                      "namespace": "http://gsb1109.example/2026/dim/port"
+                    }
+                  ]
+                },
+                "value": "{http://gsb1109.example/2026/dim/port}PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": []
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O03-TBL-RECONCILED-GRANT-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "grant",
+      "decision": "released_under_corrected_rows",
+      "action": "grant",
+      "table": "tbl-reconciled",
+      "adopted_row": "FA-RECONCILED-V2",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-RECONCILED-V2",
+        "ordered_candidate_rows": [
+          "FA-RECONCILED-V2"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/html[1]",
+                "binding_chain": [
+                  {
+                    "node": "/html[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/html[1]",
+              "binding_chain": [
+                {
+                  "node": "/html[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY-V2",
+            "linked_positive_row": "FA-RECONCILED-V2",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-IXBRL-O03-TBL-SUMMARY-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "ixbrl",
+      "source_id": "gsb59434-ixbrl",
+      "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-IXBRL-O03-TBL-SUMMARY-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-ixbrl#03#ctx-port-explicit#ex:FirstAccount",
+          "fact_order": 3,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-port-explicit",
+          "table": "tbl-summary",
+          "table_label": "汇总表",
+          "adopted_row": "FA-SUMMARY-PORT",
+          "row_order": 10,
+          "optional_row": true,
+          "basis": {
+            "adopted_row": "FA-SUMMARY-PORT",
+            "ordered_candidate_rows": [
+              "FA-SUMMARY-PORT"
+            ],
+            "row_order": 10,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "value": "{http://gsb1109.example/2026/dim/port}PortX",
+                "representation": {
+                  "source": "explicit",
+                  "member_kind": "explicit",
+                  "raw": "port:PortX",
+                  "member_qname": {
+                    "lexical": "port:PortX",
+                    "prefix": "port",
+                    "local": "PortX",
+                    "namespace": "http://gsb1109.example/2026/dim/port",
+                    "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                    "binding_layer": "ancestor:/html[1]",
+                    "binding_chain": [
+                      {
+                        "node": "/html[1]",
+                        "prefix": "port",
+                        "namespace": "http://gsb1109.example/2026/dim/port"
+                      }
+                    ]
+                  },
+                  "value": "{http://gsb1109.example/2026/dim/port}PortX"
+                }
+              }
+            ],
+            "applied_defaults": [],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "member_kind": "explicit",
+                "raw": "port:PortX",
+                "member_qname": {
+                  "lexical": "port:PortX",
+                  "prefix": "port",
+                  "local": "PortX",
+                  "namespace": "http://gsb1109.example/2026/dim/port",
+                  "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                  "binding_layer": "ancestor:/html[1]",
+                  "binding_chain": [
+                    {
+                      "node": "/html[1]",
+                      "prefix": "port",
+                      "namespace": "http://gsb1109.example/2026/dim/port"
+                    }
+                  ]
+                },
+                "value": "{http://gsb1109.example/2026/dim/port}PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": [
+              {
+                "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+                "linked_positive_row": "FA-SUMMARY-PORT",
+                "fired": false
+              }
+            ]
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O01-TBL-APPENDIX-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-XBRL-O01-TBL-APPENDIX-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+          "fact_order": 1,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-shared",
+          "table": "tbl-appendix",
+          "table_label": "上年度原口径签收附表",
+          "adopted_row": "FA-APPENDIX-OLD",
+          "row_order": 20,
+          "optional_row": false,
+          "basis": {
+            "adopted_row": "FA-APPENDIX-OLD",
+            "ordered_candidate_rows": [
+              "FA-APPENDIX-OLD"
+            ],
+            "row_order": 20,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "default_row": "FA-APPENDIX-OLD"
+              }
+            ],
+            "applied_defaults": [
+              {
+                "dimension": "port:PortDim",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "source": "concept-caliber-default",
+                "row_id": "FA-APPENDIX-OLD"
+              }
+            ],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member_qname": "port:PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": []
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O01-TBL-RECONCILED-GRANT-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "grant",
+      "decision": "released_under_corrected_rows",
+      "action": "grant",
+      "table": "tbl-reconciled",
+      "adopted_row": "FA-RECONCILED-V2",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-RECONCILED-V2",
+        "ordered_candidate_rows": [
+          "FA-RECONCILED-V2"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "Y",
+            "member": "port:PortY",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortY",
+            "default_row": "FA-RECONCILED-V2"
+          }
+        ],
+        "applied_defaults": [
+          {
+            "dimension": "port:PortDim",
+            "value": "Y",
+            "member": "port:PortY",
+            "member_resolved": "{http://gsb1109.example/2026/dim/port}PortY",
+            "source": "concept-caliber-default",
+            "row_id": "FA-RECONCILED-V2"
+          }
+        ],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "default",
+            "value": "Y",
+            "member_qname": "port:PortY"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY-V2",
+            "linked_positive_row": "FA-RECONCILED-V2",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O01-TBL-SUMMARY-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-shared",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-XBRL-O01-TBL-SUMMARY-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-xbrl#01#ctx-shared#ex:FirstAccount",
+          "fact_order": 1,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-shared",
+          "table": "tbl-summary",
+          "table_label": "汇总表",
+          "adopted_row": "FA-SUMMARY-PORT",
+          "row_order": 10,
+          "optional_row": true,
+          "basis": {
+            "adopted_row": "FA-SUMMARY-PORT",
+            "ordered_candidate_rows": [
+              "FA-SUMMARY-PORT"
+            ],
+            "row_order": 10,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "default_row": "FA-SUMMARY-PORT"
+              }
+            ],
+            "applied_defaults": [
+              {
+                "dimension": "port:PortDim",
+                "value": "X",
+                "member": "port:PortX",
+                "member_resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "source": "concept-caliber-default",
+                "row_id": "FA-SUMMARY-PORT"
+              }
+            ],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "default",
+                "value": "X",
+                "member_qname": "port:PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": [
+              {
+                "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+                "linked_positive_row": "FA-SUMMARY-PORT",
+                "fired": false
+              }
+            ]
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O03-TBL-APPENDIX-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-XBRL-O03-TBL-APPENDIX-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+          "fact_order": 3,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-port-explicit",
+          "table": "tbl-appendix",
+          "table_label": "上年度原口径签收附表",
+          "adopted_row": "FA-APPENDIX-OLD",
+          "row_order": 20,
+          "optional_row": false,
+          "basis": {
+            "adopted_row": "FA-APPENDIX-OLD",
+            "ordered_candidate_rows": [
+              "FA-APPENDIX-OLD"
+            ],
+            "row_order": 20,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "value": "{http://gsb1109.example/2026/dim/port}PortX",
+                "representation": {
+                  "source": "explicit",
+                  "member_kind": "explicit",
+                  "raw": "port:PortX",
+                  "member_qname": {
+                    "lexical": "port:PortX",
+                    "prefix": "port",
+                    "local": "PortX",
+                    "namespace": "http://gsb1109.example/2026/dim/port",
+                    "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                    "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                    "binding_chain": [
+                      {
+                        "node": "/xbrli:xbrl[1]",
+                        "prefix": "port",
+                        "namespace": "http://gsb1109.example/2026/dim/port"
+                      }
+                    ]
+                  },
+                  "value": "{http://gsb1109.example/2026/dim/port}PortX"
+                }
+              }
+            ],
+            "applied_defaults": [],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "member_kind": "explicit",
+                "raw": "port:PortX",
+                "member_qname": {
+                  "lexical": "port:PortX",
+                  "prefix": "port",
+                  "local": "PortX",
+                  "namespace": "http://gsb1109.example/2026/dim/port",
+                  "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                  "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                  "binding_chain": [
+                    {
+                      "node": "/xbrli:xbrl[1]",
+                      "prefix": "port",
+                      "namespace": "http://gsb1109.example/2026/dim/port"
+                    }
+                  ]
+                },
+                "value": "{http://gsb1109.example/2026/dim/port}PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": []
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O03-TBL-RECONCILED-GRANT-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "grant",
+      "decision": "released_under_corrected_rows",
+      "action": "grant",
+      "table": "tbl-reconciled",
+      "adopted_row": "FA-RECONCILED-V2",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": null,
+      "basis": {
+        "adopted_row": "FA-RECONCILED-V2",
+        "ordered_candidate_rows": [
+          "FA-RECONCILED-V2"
+        ],
+        "row_order": 10,
+        "axis": "segment",
+        "effective_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "value": "{http://gsb1109.example/2026/dim/port}PortX",
+            "representation": {
+              "source": "explicit",
+              "member_kind": "explicit",
+              "raw": "port:PortX",
+              "member_qname": {
+                "lexical": "port:PortX",
+                "prefix": "port",
+                "local": "PortX",
+                "namespace": "http://gsb1109.example/2026/dim/port",
+                "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                "binding_chain": [
+                  {
+                    "node": "/xbrli:xbrl[1]",
+                    "prefix": "port",
+                    "namespace": "http://gsb1109.example/2026/dim/port"
+                  }
+                ]
+              },
+              "value": "{http://gsb1109.example/2026/dim/port}PortX"
+            }
+          }
+        ],
+        "applied_defaults": [],
+        "matched_dimensions": [
+          {
+            "dimension": "port:PortDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+            "source": "explicit",
+            "member_kind": "explicit",
+            "raw": "port:PortX",
+            "member_qname": {
+              "lexical": "port:PortX",
+              "prefix": "port",
+              "local": "PortX",
+              "namespace": "http://gsb1109.example/2026/dim/port",
+              "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+              "binding_layer": "ancestor:/xbrli:xbrl[1]",
+              "binding_chain": [
+                {
+                  "node": "/xbrli:xbrl[1]",
+                  "prefix": "port",
+                  "namespace": "http://gsb1109.example/2026/dim/port"
+                }
+              ]
+            },
+            "value": "{http://gsb1109.example/2026/dim/port}PortX"
+          }
+        ],
+        "extra_dimensions": [
+          {
+            "dimension": "org:OrgDim",
+            "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+          }
+        ],
+        "prohibition_checks": [
+          {
+            "prohibition_row": "FA-FORBID-ISOLATED-BAY-V2",
+            "linked_positive_row": "FA-RECONCILED-V2",
+            "fired": false
+          }
+        ]
+      }
+    },
+    {
+      "receipt_id": "RCP-R2-XBRL-O03-TBL-SUMMARY-REVOKE-CORR-GSB59434-001",
+      "round": 2,
+      "issued_at": "2026-12-04T11:00:00Z",
+      "source_kind": "xbrl",
+      "source_id": "gsb59434-xbrl",
+      "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+      "fact_order": 3,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-port-explicit",
+      "item_type": "revocation",
+      "decision": "permission_revoked",
+      "action": "revoke",
+      "table": "tbl-summary",
+      "adopted_row": "FA-SUMMARY-PORT",
+      "correction_id": "CORR-GSB59434-001",
+      "supersedes": "RCP-R1-XBRL-O03-TBL-SUMMARY-RELEASE",
+      "basis": {
+        "old_assignment": {
+          "occurrence_id": "gsb59434-xbrl#03#ctx-port-explicit#ex:FirstAccount",
+          "fact_order": 3,
+          "concept": "ex:FirstAccount",
+          "concept_resolved": "{http://gsb1109.example/2026/report}FirstAccount",
+          "context_id": "ctx-port-explicit",
+          "table": "tbl-summary",
+          "table_label": "汇总表",
+          "adopted_row": "FA-SUMMARY-PORT",
+          "row_order": 10,
+          "optional_row": true,
+          "basis": {
+            "adopted_row": "FA-SUMMARY-PORT",
+            "ordered_candidate_rows": [
+              "FA-SUMMARY-PORT"
+            ],
+            "row_order": 10,
+            "axis": "segment",
+            "effective_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "value": "{http://gsb1109.example/2026/dim/port}PortX",
+                "representation": {
+                  "source": "explicit",
+                  "member_kind": "explicit",
+                  "raw": "port:PortX",
+                  "member_qname": {
+                    "lexical": "port:PortX",
+                    "prefix": "port",
+                    "local": "PortX",
+                    "namespace": "http://gsb1109.example/2026/dim/port",
+                    "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                    "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                    "binding_chain": [
+                      {
+                        "node": "/xbrli:xbrl[1]",
+                        "prefix": "port",
+                        "namespace": "http://gsb1109.example/2026/dim/port"
+                      }
+                    ]
+                  },
+                  "value": "{http://gsb1109.example/2026/dim/port}PortX"
+                }
+              }
+            ],
+            "applied_defaults": [],
+            "matched_dimensions": [
+              {
+                "dimension": "port:PortDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/port}PortDim",
+                "source": "explicit",
+                "member_kind": "explicit",
+                "raw": "port:PortX",
+                "member_qname": {
+                  "lexical": "port:PortX",
+                  "prefix": "port",
+                  "local": "PortX",
+                  "namespace": "http://gsb1109.example/2026/dim/port",
+                  "resolved": "{http://gsb1109.example/2026/dim/port}PortX",
+                  "binding_layer": "ancestor:/xbrli:xbrl[1]",
+                  "binding_chain": [
+                    {
+                      "node": "/xbrli:xbrl[1]",
+                      "prefix": "port",
+                      "namespace": "http://gsb1109.example/2026/dim/port"
+                    }
+                  ]
+                },
+                "value": "{http://gsb1109.example/2026/dim/port}PortX"
+              }
+            ],
+            "extra_dimensions": [
+              {
+                "dimension": "org:OrgDim",
+                "resolved_dimension": "{http://gsb1109.example/2026/dim/org}OrgDim"
+              }
+            ],
+            "prohibition_checks": [
+              {
+                "prohibition_row": "FA-FORBID-ISOLATED-BAY",
+                "linked_positive_row": "FA-SUMMARY-PORT",
+                "fired": false
+              }
+            ]
+          }
+        },
+        "correction_reason": "第一科目更正 Port 默认（X→Y）并重组有序验收行：同一张更正同时撤销其在 tbl-summary 汇总表与 tbl-appendix 原口径附表的两项权限，再补给 tbl-reconciled 更正对账分表。更正只重发第一科目实际受影响的放行/隔离项；第二科目口径不变，其首轮旧回条继续可查，原始 XML/iXBRL context 与 context id 均不修改。"
+      }
+    },
+    {
+      "receipt_id": "RCV-2025-APPENDIX-ORIGINAL-CALIBER",
+      "round": 0,
+      "issued_at": "2025-12-20T16:30:00Z",
+      "source_kind": "historical",
+      "source_id": "filing-2025-appendix",
+      "occurrence_id": "2025#APPENDIX#FA-OLD",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-2025-appendix",
+      "item_type": "historical",
+      "decision": "signed_off_original_caliber",
+      "action": "historical-signoff",
+      "table": "tbl-appendix",
+      "adopted_row": "FA-APPENDIX-OLD",
+      "correction_id": null,
+      "supersedes": null,
+      "basis": {
+        "caliber": "original",
+        "note": "上年度附表按原口径签收，是本轮 tbl-appendix 权限撤销事件的历史依据。"
+      }
+    }
+  ]
+}

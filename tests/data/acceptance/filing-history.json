@@ -1,0 +1,26 @@
+{
+  "task_id": "GSB1109-PERSONAL-59434",
+  "prior_period": "2025",
+  "note": "部分附表上年度已按原口径签收，回条作为只读历史记录保留，更正不删除也不改写。",
+  "signoffs": [
+    {
+      "receipt_id": "RCV-2025-APPENDIX-ORIGINAL-CALIBER",
+      "round": 0,
+      "signed_at": "2025-12-20T16:30:00Z",
+      "source_kind": "historical",
+      "source_id": "filing-2025-appendix",
+      "occurrence_id": "2025#APPENDIX#FA-OLD",
+      "fact_order": 1,
+      "concept": "ex:FirstAccount",
+      "context_id": "ctx-2025-appendix",
+      "table": "tbl-appendix",
+      "row_id": "FA-APPENDIX-OLD",
+      "decision": "signed_off_original_caliber",
+      "action": "historical-signoff",
+      "basis": {
+        "caliber": "original",
+        "note": "上年度附表按原口径签收，是本轮 tbl-appendix 权限撤销事件的历史依据。"
+      }
+    }
+  ]
+}

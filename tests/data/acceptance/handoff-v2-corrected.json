@@ -1,0 +1,175 @@
+{
+  "handoff_id": "GSB1109-PERSONAL-59434-HANDOFF",
+  "version": "2.0-corrected",
+  "caliber": "ordered-acceptance-rows",
+  "supersedes": "1.0-original-caliber",
+  "namespaces": {
+    "ex": "http://gsb1109.example/2026/report",
+    "port": "http://gsb1109.example/2026/dim/port",
+    "org": "http://gsb1109.example/2026/dim/org",
+    "bay": "http://gsb1109.example/2026/dim/bay",
+    "dec": "http://gsb1109.example/2026/dim/decimal",
+    "lit": "http://gsb1109.example/2026/dim/literal",
+    "iso": "http://gsb1109.example/2026/isolated-bay",
+    "sib": "http://gsb1109.example/2026/sibling-text",
+    "t": "http://gsb1109.example/2026/sibling-text"
+  },
+  "typed_domains": {
+    "bay:BayDim": "qname",
+    "dec:DecimalDim": "decimal",
+    "lit:LiteralDim": "text"
+  },
+  "concepts": {
+    "ex:FirstAccount": {
+      "label": "第一科目（更正后 Port 默认 Y，验收行重组）",
+      "rows": [
+        {
+          "row_id": "FA-RECONCILED-V2",
+          "order": 10,
+          "table": "tbl-reconciled",
+          "table_label": "更正后对账分表（第三张）",
+          "kind": "positive",
+          "axis": "segment",
+          "required_dimensions": ["port:PortDim"],
+          "dimension_checks": [
+            {"dimension": "port:PortDim", "member_kind": "explicit"}
+          ],
+          "defaults": {
+            "port:PortDim": {"value": "Y", "member": "port:PortY", "note": "更正后的 Port 默认值；仅对完全未填 Port 的出现生效"}
+          },
+          "allow_extra_dimensions": true,
+          "optional": true,
+          "description": "更正验收行：旧汇总表与旧原口径附表权限同时撤销，第一科目改入本对账分表；显式写出的 Port=X 原记录保持不变并优先采用。"
+        },
+        {
+          "row_id": "FA-FORBID-ISOLATED-BAY-V2",
+          "order": 20,
+          "table": "tbl-reconciled",
+          "kind": "prohibition",
+          "linked_row": "FA-RECONCILED-V2",
+          "condition": {
+            "type": "typed_qname_resolves_to",
+            "axis": "scenario",
+            "dimension": "bay:BayDim",
+            "target_namespace": "http://gsb1109.example/2026/isolated-bay",
+            "target_local": "Bay"
+          },
+          "description": "禁止条件随更正后的正检查重新关联，判据仍是 QName 真实解析到隔离域 Bay。"
+        }
+      ]
+    },
+    "ex:SecondAccount": {
+      "label": "第二科目（口径表不提供 Port 默认，更正不涉及）",
+      "rows": [
+        {
+          "row_id": "SA-SUMMARY-PORT",
+          "order": 10,
+          "table": "tbl-summary",
+          "table_label": "汇总表",
+          "kind": "positive",
+          "axis": "segment",
+          "required_dimensions": ["port:PortDim"],
+          "dimension_checks": [
+            {"dimension": "port:PortDim", "member_kind": "explicit"}
+          ],
+          "defaults": {},
+          "allow_extra_dimensions": true,
+          "optional": false,
+          "description": "第二科目口径未改：同一原 context 仍缺 Port 必填维度，首轮旧回条继续有效。"
+        }
+      ]
+    },
+    "ex:BayProbe": {
+      "label": "隔离域 Bay 的 QName typedMember 探测概念（口径未改）",
+      "rows": [
+        {
+          "row_id": "BP-REVIEW",
+          "order": 10,
+          "table": "tbl-bay-review",
+          "table_label": "Bay 情景核验分表",
+          "kind": "positive",
+          "axis": "scenario",
+          "required_dimensions": ["bay:BayDim"],
+          "dimension_checks": [
+            {"dimension": "bay:BayDim", "member_kind": "typed", "value_kind": "qname"}
+          ],
+          "defaults": {},
+          "allow_extra_dimensions": true,
+          "optional": false
+        },
+        {
+          "row_id": "BP-FORBID-ISO-BAY",
+          "order": 20,
+          "table": "tbl-bay-review",
+          "kind": "prohibition",
+          "linked_row": "BP-REVIEW",
+          "condition": {
+            "type": "typed_qname_resolves_to",
+            "axis": "scenario",
+            "dimension": "bay:BayDim",
+            "target_namespace": "http://gsb1109.example/2026/isolated-bay",
+            "target_local": "Bay"
+          }
+        }
+      ]
+    },
+    "t:TextNote": {
+      "label": "兄弟命名空间中的普通文本字段（口径未改）",
+      "rows": [
+        {
+          "row_id": "TN-PLAIN-TEXT",
+          "order": 10,
+          "table": "tbl-text-register",
+          "table_label": "普通文本登记分表",
+          "kind": "positive",
+          "axis": "any",
+          "required_dimensions": [],
+          "dimension_checks": [],
+          "defaults": {},
+          "allow_extra_dimensions": true,
+          "optional": false
+        }
+      ]
+    },
+    "ex:DecimalAccount": {
+      "label": "十进制 typed 子域科目（口径未改）",
+      "rows": [
+        {
+          "row_id": "DA-DECIMAL",
+          "order": 10,
+          "table": "tbl-typed-values",
+          "table_label": "显式支持 typed 值域分表",
+          "kind": "positive",
+          "axis": "scenario",
+          "required_dimensions": ["dec:DecimalDim"],
+          "dimension_checks": [
+            {"dimension": "dec:DecimalDim", "member_kind": "typed", "value_kind": "decimal"}
+          ],
+          "defaults": {},
+          "allow_extra_dimensions": true,
+          "optional": false
+        }
+      ]
+    },
+    "ex:LiteralAccount": {
+      "label": "字面文本 typed 子域科目（口径未改）",
+      "rows": [
+        {
+          "row_id": "LA-LITERAL",
+          "order": 10,
+          "table": "tbl-typed-values",
+          "table_label": "显式支持 typed 值域分表",
+          "kind": "positive",
+          "axis": "scenario",
+          "required_dimensions": ["lit:LiteralDim"],
+          "dimension_checks": [
+            {"dimension": "lit:LiteralDim", "member_kind": "typed", "value_kind": "text"}
+          ],
+          "defaults": {},
+          "allow_extra_dimensions": true,
+          "optional": false
+        }
+      ]
+    }
+  }
+}
