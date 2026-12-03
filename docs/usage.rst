@@ -245,3 +245,88 @@ which produces a file :code:`test.rds` and the following printout:
     Write: MyFactor with: a, b, b
     Done
 
+Verifying character keys before joining
+---------------------------------------
+
+A R character stores raw bytes together with an encoding flag. The same
+bytes can therefore represent different keys: a value explicitly marked
+``bytes`` (``CE_BYTES``) is a binary scan code, while a value marked UTF-8,
+Latin-1 or ASCII is text. A text value whose bytes do not decode with the
+claimed encoding is corrupt and must be repaired rather than joined.
+
+The ordinary reading functions keep returning the plain Python values.
+Passing :code:`verify=True` additionally audits every character without
+changing that value:
+
+.. code:: python
+
+    import rdata
+
+    result = rdata.read_rds("store.rds", verify=True)
+    print(result.value)  # the usual Python object
+    audit = result.verification  # rdata.verify.SourceAudit
+
+To prepare a join across several archives, audit each source and combine
+the evidence. Every record is identified by its source and a within-source
+record number; sources are never collapsed just because they display the
+same text before the encoding is resolved.
+
+.. code:: python
+
+    from rdata.verify import (
+        KeyInterpretation,
+        LevelCorrection,
+        audit_data,
+        combine_audits,
+    )
+
+    report = combine_audits(
+        audit_data(store_bytes, source="store", extension=".rds"),
+        audit_data(
+            latin_archive_bytes,
+            source="latin_archive",
+            default_encoding="latin-1",
+            extension=".rds",
+        ),
+        audit_data(
+            utf8_archive_bytes,
+            source="utf8_archive",
+            default_encoding="utf-8",
+            extension=".rds",
+        ),
+    )
+
+    # Confirmed text keys, with every matching source preserved.
+    for text, records in report.text_matches.items():
+        print(text, [(r.source, r.record_number) for r in records])
+
+    # Only explicit CE_BYTES records may join the scan code table.
+    scan = report.scan_code_matches([b"\xe9"])
+
+    # Corrupt text, missing values, empty strings and unknown chars are
+    # reported separately instead of being joined.
+    corrupt = report.corrupt_text
+
+A correction sheet may change the interpretation of a single factor level.
+The level is selected by its source and record number, so an unrelated
+factor that happens to display the same text, an older saved pairing and
+the missing rows are left untouched. The actual rows keep referencing the
+same level, and only its text/byte membership changes.
+
+.. code:: python
+
+    target = report.factors[0].occurrences[1].record
+    corrected = rdata.verify.apply_level_corrections(
+        report,
+        [LevelCorrection(target.source, target.record_number, "BYTES")],
+    )
+
+    for factor in corrected.factors:
+        for occurrence in factor.occurrences:
+            print(
+                factor.source,
+                occurrence.level_index,
+                occurrence.record.interpretation,
+                occurrence.rows,
+            )
+

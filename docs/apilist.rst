@@ -77,3 +77,27 @@ therein can be retrieved.
    rdata.conversion.SrcFile
    rdata.conversion.SrcFileCopy
    rdata.conversion.SrcRef
+
+Verifying character keys
+^^^^^^^^^^^^^^^^^^^^^^^^
+These functions and structures audit how each serialized character is
+interpreted, keeping the evidence needed to decide whether it may join
+through text or through raw bytes. They do not change the values returned
+by the reading functions unless verification is explicitly requested.
+
+.. autosummary::
+   :toctree: modules
+
+   rdata.verify.VerifiedResult
+   rdata.verify.CharacterRecord
+   rdata.verify.FactorAudit
+   rdata.verify.LevelCorrection
+   rdata.verify.SourceAudit
+   rdata.verify.VerificationReport
+   rdata.verify.KeyInterpretation
+   rdata.verify.audit_file
+   rdata.verify.audit_data
+   rdata.verify.audit_rdata
+   rdata.verify.combine_audits
+   rdata.verify.verify_files
+   rdata.verify.apply_level_corrections

@@ -1,6 +1,7 @@
 """Functions to perform parsing and conversion in one step."""
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Any
 
 from .conversion._conversion import DEFAULT_CLASS_MAP, ConstructorDict, convert
@@ -11,9 +12,9 @@ from .parser._parser import (
     Traversable,
     parse_file,
 )
+from .verify import VerifiedResult, audit_rdata
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import MutableMapping
 
 
@@ -28,6 +29,7 @@ def read_rdata(  # noqa: PLR0913
     force_default_encoding: bool = False,
     global_environment: MutableMapping[str, Any] | None = None,
     base_environment: MutableMapping[str, Any] | None = None,
+    verify: bool = False,
 ) -> Any:  # noqa: ANN401
     parsed = parse_file(
         file_or_path=file_or_path,
@@ -36,13 +38,30 @@ def read_rdata(  # noqa: PLR0913
         extension=extension,
     )
 
-    return convert(
+    converted = convert(
         parsed,
         constructor_dict=constructor_dict,
         default_encoding=default_encoding,
         force_default_encoding=force_default_encoding,
         global_environment=global_environment,
         base_environment=base_environment,
+    )
+
+    if not verify:
+        return converted
+
+    source = (
+        str(file_or_path)
+        if isinstance(file_or_path, (str, os.PathLike))
+        else getattr(file_or_path, "name", "<data>")
+    )
+    return VerifiedResult(
+        value=converted,
+        verification=audit_rdata(
+            parsed,
+            source=source,
+            default_encoding=default_encoding,
+        ),
     )
 
 
@@ -56,6 +75,7 @@ def read_rds(  # noqa: PLR0913
     force_default_encoding: bool = False,
     global_environment: MutableMapping[str, Any] | None = None,
     base_environment: MutableMapping[str, Any] | None = None,
+    verify: bool = False,
 ) -> Any:  # noqa: ANN401
     """
     Read an RDS file, containing an R object.
@@ -91,8 +111,14 @@ def read_rds(  # noqa: PLR0913
         base_environment: Base environment to use. By default is an empty
             environment.
 
+        verify: If ``False`` (default), return the converted Python value
+            as usual. If ``True``, also audit every character key and
+            return a :class:`rdata.verify.VerifiedResult` without
+            changing the converted value.
+
     Returns:
-        Contents of the file converted to a Python object.
+        Contents of the file converted to a Python object, or a
+        :class:`rdata.verify.VerifiedResult` when ``verify`` is ``True``.
 
     See Also:
         :func:`read_rda`: Similar function that parses a RDA or RDATA file.
@@ -122,6 +148,7 @@ def read_rds(  # noqa: PLR0913
         force_default_encoding=force_default_encoding,
         global_environment=global_environment,
         base_environment=base_environment,
+        verify=verify,
     )
 
 
@@ -135,7 +162,8 @@ def read_rda(  # noqa: PLR0913
     force_default_encoding: bool = False,
     global_environment: MutableMapping[str, Any] | None = None,
     base_environment: MutableMapping[str, Any] | None = None,
-) -> dict[str, Any]:
+    verify: bool = False,
+) -> dict[str, Any] | VerifiedResult:
     """
     Read an RDA or RDATA file, containing an R object.
 
@@ -169,9 +197,14 @@ def read_rda(  # noqa: PLR0913
             environment.
         base_environment: Base environment to use. By default is an empty
             environment.
+        verify: If ``False`` (default), return the converted Python value
+            as usual. If ``True``, also audit every character key and
+            return a :class:`rdata.verify.VerifiedResult` without
+            changing the converted value.
 
     Returns:
-        Contents of the file converted to a Python object.
+        Contents of the file converted to a Python object, or a
+        :class:`rdata.verify.VerifiedResult` when ``verify`` is ``True``.
 
     See Also:
         :func:`read_rds`: Similar function that parses a RDS file.
@@ -191,7 +224,7 @@ def read_rda(  # noqa: PLR0913
         3     b      3}
 
     """
-    return read_rdata(  # type: ignore[no-any-return]
+    return read_rdata(
         file_or_path=file_or_path,
         expand_altrep=expand_altrep,
         altrep_constructor_dict=altrep_constructor_dict,
@@ -201,4 +234,5 @@ def read_rda(  # noqa: PLR0913
         force_default_encoding=force_default_encoding,
         global_environment=global_environment,
         base_environment=base_environment,
+        verify=verify,
     )

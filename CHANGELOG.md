@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
+### Added
+
+- ![R to Python conversion] Add the opt-in `rdata.verify` module and a
+  `verify` argument to `read_rds`/`read_rda`/`read_rdata`. It audits how
+  each character key is interpreted (text, explicit bytes, corrupt text,
+  missing, empty or unknown), keeps per-source text/byte match evidence
+  with record numbers, and supports scoped factor-level corrections,
+  without changing the values returned by the default reads.
+
 
 ## [1.1.0] - 2026-06-11
 
