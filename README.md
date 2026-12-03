@@ -205,7 +205,13 @@ Command example in ipython:
     yop.keep_channels({'channel1','channel2','channel3'})
     # merge 2 files
     yop2=mdfreader.Mdf('NameOfFile_2')
-    yop.merge_mdf(yop2)
+    yop.merge_mdf(yop2)  # yop2 is left unmodified and can be merged again elsewhere
+    # merge with an explicit sign-off list of final names, keyed by
+    # (source file name, original channel name)
+    yop.merge_mdf(yop2, rename_map={('NameOfFile_2', 'time'): 'time_file2'})
+    # look up a channel in a merged product by its origin
+    yop.find_channel('NameOfFile_2', 'time')  # returns 'time_file2'
+    yop.channel_origin('time_file2')  # returns ('NameOfFile_2', 'time')
     # can write mdf file after modifications or creation from scratch
     # write4 and write3 also allow to convert file versions
     yop.write('NewNameOfFile')  # write in same version as original file after modifications

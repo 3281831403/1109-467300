@@ -59,7 +59,7 @@ class MdfSkeleton(dict):
     __slots__ = ['masterChannelList', 'fileName', 'MDFVersionNumber', 'multiProc',
                  'convertAfterRead', 'filterChannelNames', 'fileMetadata', 'convertTables',
                  '_pandasframe', 'info', '_compression_level', '_noDataLoading',
-                 'fid', 'zipfile']
+                 'fid', 'zipfile', '_channel_origin']
     """ MdfSkeleton class
 
     Attributes
@@ -153,6 +153,9 @@ class MdfSkeleton(dict):
             very experimental and risky, correction should be tried in memory first.
         """
         self.masterChannelList = OrderedDict()
+        # per channel provenance: channel name -> (source file name, original channel name)
+        # empty for a directly read or scratch built mdf, populated by merge_mdf
+        self._channel_origin = {}
         # flag to control multiprocessing, default deactivate,
         # giving priority to mdfconverter
         self.multiProc = False
@@ -307,6 +310,7 @@ class MdfSkeleton(dict):
         master = self.get_channel_master(channel_name)
         if master in self.masterChannelList:
             self.masterChannelList[master].remove(channel_name)
+        self._channel_origin.pop(channel_name, None)
         return self.pop(channel_name)
 
     def rename_channel(self, channel_name: str, new_name: str) -> None:
@@ -327,6 +331,9 @@ class MdfSkeleton(dict):
             self.masterChannelList[self.get_channel_master(
                 channel_name)].remove(channel_name)
             self[new_name] = self.pop(channel_name)  # copy the data
+            if channel_name in self._channel_origin:
+                # renaming only changes the display alias, provenance is kept
+                self._channel_origin[new_name] = self._channel_origin.pop(channel_name)
             if channel_name in self.masterChannelList:  # it is a master channel
                 self.masterChannelList[new_name] = self.masterChannelList.pop(
                     channel_name)
@@ -461,6 +468,51 @@ class MdfSkeleton(dict):
             return self[channel_name]
         except KeyError:
             return None
+
+    def channel_origin(self, channel_name: str) -> tuple[Any, str] | None:
+        """Returns provenance of a channel as (source, original channel name).
+
+        Parameters
+        ----------------
+        channel_name : str
+            current channel name in this mdf
+
+        Returns
+        -------
+        tuple (source, original channel name) or None if channel does not exist.
+        `source` is the fileName of the mdf the channel was originally read from.
+        For a channel of a plain, never merged mdf, this is
+        (self.fileName, channel_name).
+        """
+        if channel_name in self._channel_origin:
+            return self._channel_origin[channel_name]
+        if channel_name in self:
+            return (self.fileName, channel_name)
+        return None
+
+    def find_channel(self, source: Any, channel_name: str) -> str | None:
+        """Looks up the current name of a channel from its origin.
+
+        Parameters
+        ----------------
+        source
+            fileName of the mdf the channel was originally read from
+        channel_name : str
+            original channel name in that source mdf
+
+        Returns
+        -------
+        current channel name in this mdf or None if not found.
+        Useful to query a merged product by source file identity and
+        original channel name, whatever renaming happened during merges.
+        """
+        origin = (source, channel_name)
+        for name, recorded_origin in self._channel_origin.items():
+            if recorded_origin == origin:
+                return name
+        if channel_name in self and source == self.fileName:
+            return channel_name
+        return None
 
     def _get_channel_field(self, channel_name: str, field: str | None = None) -> Any:
         """General purpose function to extract channel dict key value from mdf class
@@ -722,6 +774,7 @@ class MdfSkeleton(dict):
         yop.multiProc = self.multiProc
         yop.fileName = self.fileName
         yop.masterChannelList = deepcopy(self.masterChannelList)
+        yop._channel_origin = dict(self._channel_origin)
         yop.fileMetadata = deepcopy(self.fileMetadata)
         yop.MDFVersionNumber = self.MDFVersionNumber
         yop.filterChannelNames = self.filterChannelNames

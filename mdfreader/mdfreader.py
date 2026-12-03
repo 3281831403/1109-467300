@@ -31,6 +31,7 @@ mdfreader
 from __future__ import annotations
 
 from argparse import ArgumentParser
+from collections import OrderedDict
 from io import open
 from math import ceil
 from os import name as osname
@@ -90,6 +91,33 @@ from .mdf3reader import Mdf3
 from .mdf4reader import Mdf4
 from .mdfinfo3 import Info3, _generate_dummy_mdf3
 from .mdfinfo4 import Info4, _generate_dummy_mdf4
+
+
+class MdfMergeError(Exception):
+    """Raised when mdf merging cannot resolve channel naming.
+
+    Typically conflicting explicit names in the merge sign-off list or
+    channels sharing the same origin (source file, original channel name)
+    but approved with different aliases in the two mdf being merged.
+    Neither the product nor the input mdf is modified when this is raised.
+    """
+
+
+def _unique_merged_name(base: str, channel_dict: dict, unavailable: set) -> str:
+    """Generates a unique channel name for a conflicting channel in a merge.
+
+    First candidate is '<base>_<channel id>' (channel id being the data group
+    number from the channel identifier), then a counter is appended until the
+    name is free. Names in `unavailable` (existing product names, explicit
+    sign-off names and already generated ones) are never stolen.
+    """
+    channel_id = channel_dict.get(idField, [[base]])[0][0]
+    candidate = f'{base}_{channel_id}'
+    counter = 2
+    while candidate in unavailable:
+        candidate = f'{base}_{channel_id}_{counter}'
+        counter += 1
+    return candidate
 
 
 class MdfInfo(dict):
@@ -296,8 +324,9 @@ class Mdf(MdfSkeleton):
         converts mdf data structure into pandas dataframe(s)
     keep_channels( channel_list )
         keeps only list of channels and removes the other channels
-    merge_mdf( mdf_class ):
-        Merges data of 2 mdf classes
+    merge_mdf( mdf_class, rename_map=None ):
+        Merges data of 2 mdf classes, optionally with an explicit
+        (source, original channel name) -> new name sign-off list
 
     Notes
     --------
@@ -485,6 +514,9 @@ class Mdf(MdfSkeleton):
         """
         if self.fileName is None or file_name is not None:
             self.fileName = file_name
+
+        # reading new content invalidates provenance records of previous content
+        self._channel_origin = {}
 
         # Open file
         (self.fid, self.fileName, self.zipfile) = _open_mdf(self.fileName)
@@ -1077,6 +1109,7 @@ class Mdf(MdfSkeleton):
             [self.masterChannelList[self.get_channel_master(channel)].remove(
                 channel) for channel in remove_channels]
             [self.pop(channel) for channel in remove_channels]
+            [self._channel_origin.pop(channel, None) for channel in remove_channels]
 
     def concat_mdf(self, mdf_class: Mdf) -> None:
         """Concatenate data of input mdf class after the current one.
@@ -1244,47 +1277,162 @@ class Mdf(MdfSkeleton):
                     master_data[0] = 0
                     self.set_channel_data(master_channel_name, master_data)
 
-    def merge_mdf(self, mdf_class: Mdf) -> None:
+    def merge_mdf(self, mdf_class: Mdf, rename_map: dict | None = None) -> None:
         """merge data of input mdf class with the current one.
 
         Parameters
         ----------------
         mdf_class : Mdf
             mdf class instance to be merged with self
+        rename_map : dict, optional
+            sign-off list of explicit channel names, mapping
+            (source, original channel name) tuples to the unique name to use
+            in the merged product. `source` is the fileName of the mdf the
+            channel originates from. Explicit names override aliases approved
+            in previous merges, both in self and in mdf_class.
 
         Notes
         --------
-        If there are common channel names between the 2 mdf, channels are renamed to make them unique
-        """
-        # check for same channel names
-        first_channels = set(self.keys())
-        second_channels = set(mdf_class.keys())
-        common_channels = first_channels & second_channels
-        if common_channels:
-            # Batch rename conflicting channels in mdf_class efficiently
-            rename_map = {}
-            for channel in common_channels:
-                channel_id = mdf_class[channel].get(idField, [[channel]])[0][0]
-                new_name = f'{channel}_{channel_id}'
-                rename_map[channel] = new_name
-                mdf_class[new_name] = mdf_class.pop(channel)
+        If there are common channel names between the 2 mdf, channels are
+        renamed to make them unique. Generated names never steal existing
+        product names or explicit names from `rename_map`.
 
-            new_master_list = {}
-            for master, ch_list in mdf_class.masterChannelList.items():
-                new_master = rename_map.get(master, master)
-                updated_ch_list = [rename_map.get(ch, ch) for ch in ch_list]
-                new_master_list[new_master] = updated_ch_list
-                if new_master != master:
-                    for ch in updated_ch_list:
-                        mdf_class.set_channel_master(ch, new_master)
-            mdf_class.masterChannelList = new_master_list
-        # copy the data
-        for channel in mdf_class:
-            self[channel] = mdf_class[channel]
-        # merge the 2 masterChannelList
-        masterChannelList = {**self.masterChannelList,
-                             **mdf_class.masterChannelList}
-        self.masterChannelList = masterChannelList
+        mdf_class is left unmodified (channels, master names and data), so the
+        same source can be merged into several products with different naming
+        constraints. Channels are copied into the product: later renaming a
+        channel in the product does not affect mdf_class or other products.
+
+        Each channel of the product keeps track of its origin (source fileName
+        and original channel name), also across chained merges. Use
+        find_channel(source, channel_name) to look up the final name in the
+        product and channel_origin(channel_name) for the reverse query.
+
+        Raises MdfMergeError if naming cannot be resolved: conflicting explicit
+        names in `rename_map`, or channels sharing the same origin but approved
+        with different aliases in self and mdf_class without adjudication from
+        `rename_map`. In that case neither self nor mdf_class is modified.
+        """
+        rename_map = dict(rename_map) if rename_map else {}
+
+        # ── gather current state, nothing is modified yet ──────────────────
+        self_names = list(self.keys())
+        self_origin = {name: self._channel_origin.get(name, (self.fileName, name))
+                       for name in self_names}
+        other_names = list(mdf_class.keys())
+        other_origin = {name: mdf_class._channel_origin.get(name, (mdf_class.fileName, name))
+                        for name in other_names}
+
+        # ── validate the explicit sign-off list ────────────────────────────
+        target_to_origin = {}
+        for origin, target in rename_map.items():
+            previous = target_to_origin.setdefault(target, origin)
+            if previous != origin:
+                raise MdfMergeError(
+                    f"explicit name '{target}' is assigned to several origins: "
+                    f"{previous} and {origin}")
+        explicit_targets = set(target_to_origin)
+        for name in self_names:
+            if name in explicit_targets and rename_map.get(self_origin[name]) != name:
+                # an existing product name would be stolen by the sign-off list
+                raise MdfMergeError(
+                    f"explicit name '{name}' assigned to origin "
+                    f"{target_to_origin[name]} collides with existing channel "
+                    f"'{name}' from origin {self_origin[name]}")
+
+        # ── check mutually exclusive approved aliases ──────────────────────
+        self_alias_by_origin = {}
+        for name in self_names:
+            self_alias_by_origin.setdefault(self_origin[name], set()).add(name)
+        other_alias_by_origin = {}
+        for name in other_names:
+            other_alias_by_origin.setdefault(other_origin[name], set()).add(name)
+        for origin in self_alias_by_origin.keys() & other_alias_by_origin.keys():
+            if origin in rename_map:
+                continue  # adjudicated by the sign-off list
+            if self_alias_by_origin[origin].isdisjoint(other_alias_by_origin[origin]):
+                raise MdfMergeError(
+                    f"channels from origin {origin} carry different approved "
+                    f"aliases in the two mdf "
+                    f"({sorted(self_alias_by_origin[origin])} vs "
+                    f"{sorted(other_alias_by_origin[origin])}), provide an "
+                    f"explicit name for this origin in rename_map")
+
+        # ── naming plan ────────────────────────────────────────────────────
+        reserved = set(self_names) | explicit_targets
+        # self channels: renamed only when the sign-off list covers their origin
+        self_final = {}
+        assigned_targets = set()
+        for name in self_names:
+            target = rename_map.get(self_origin[name])
+            if target is None:
+                self_final[name] = name
+            elif target not in assigned_targets:
+                self_final[name] = target
+                assigned_targets.add(target)
+            else:
+                # same origin duplicated in self, explicit name already given
+                self_final[name] = _unique_merged_name(
+                    target, self[name], reserved | set(self_final.values()))
+        # incoming channels: explicit and approved alias names first,
+        # generated names last so they cannot steal explicit names
+        in_final = {}
+        assigned = set(self_final.values())
+        deferred = []  # (name, base) channels needing a generated unique name
+        for name in other_names:
+            target = rename_map.get(other_origin[name])
+            if target is not None:
+                if target not in assigned:
+                    in_final[name] = target
+                    assigned.add(target)
+                else:
+                    # same origin duplicated in mdf_class, explicit name taken
+                    deferred.append((name, target))
+            elif name not in reserved and name not in assigned:
+                # approved alias of the source is kept
+                in_final[name] = name
+                assigned.add(name)
+            else:
+                deferred.append((name, name))
+        unavailable = reserved | assigned
+        for name, base in deferred:
+            new_name = _unique_merged_name(base, mdf_class[name], unavailable)
+            unavailable.add(new_name)
+            in_final[name] = new_name
+
+        # ── apply the plan, only self is modified ──────────────────────────
+        # rename self channels required by the sign-off list
+        for old_name, new_name in self_final.items():
+            if new_name != old_name:
+                self[new_name] = self.pop(old_name)
+        for old_name in self_names:
+            # update master name of self channels whose master was renamed
+            channel_dict = self[self_final[old_name]]
+            master = channel_dict.get(masterField)
+            if master in self_final and self_final[master] != master:
+                channel_dict[masterField] = self_final[master]
+        # copy incoming channels so the product shares no dict with the source
+        for name in other_names:
+            new_name = in_final[name]
+            channel_dict = dict(mdf_class[name])
+            master = channel_dict.get(masterField)
+            if master in in_final:
+                channel_dict[masterField] = in_final[master]
+            self[new_name] = channel_dict
+        # rebuild masterChannelList with fresh lists and final names
+        new_master_list = OrderedDict()
+        for master, channels in self.masterChannelList.items():
+            new_master_list[self_final.get(master, master)] = \
+                [self_final.get(channel, channel) for channel in channels]
+        for master, channels in mdf_class.masterChannelList.items():
+            new_master_list[in_final.get(master, master)] = \
+                [in_final.get(channel, channel) for channel in channels]
+        self.masterChannelList = new_master_list
+        # materialize provenance of the whole product, keeping the chain
+        # of original file identities across chained merges
+        self._channel_origin = {self_final[name]: self_origin[name]
+                                for name in self_names}
+        for name in other_names:
+            self._channel_origin[in_final[name]] = other_origin[name]
 
     def convert_to_pandas(self, sampling: float | None = None) -> None:
         """Converts mdf data structure into pandas dataframe(s).

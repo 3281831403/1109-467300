@@ -323,6 +323,251 @@ def test_write4_and_read_masked_array_roundtrip(tmp_path):
         assert d_lazy.mask.tolist() == [False, True, False, False]
 
 
+# ---------------------------------------------------------------------------
+# merge_mdf: non-mutating, provenance-aware merging
+# ---------------------------------------------------------------------------
+def _lab_mdf(file_name, data_group, channels=("time", "rpm")):
+    """Build an in-memory mdf mimicking a lab file: a time master and measured
+    channels, all identified by the same data group number."""
+    m = mdfreader.Mdf()
+    t = np.linspace(0.0, 1.0, 11)
+    for index, name in enumerate(channels):
+        data = t if name == "time" else t * (100.0 + index)
+        m.add_channel(
+            name, data, "time", master_type=1, unit="s" if name == "time" else "rpm",
+            identifier=((data_group, 0, index), (name, "", ""), ("", "", "")),
+        )
+    m.fileName = file_name
+    return m
+
+
+def test_merge_mdf_does_not_mutate_input_and_resolves_id_suffix_collision():
+    """Lab1 already owns a measured channel named 'time_2'; lab2's time master
+    (data group 2) would be auto-renamed 'time_2' and collide. The generated
+    name must skip it, lab2's rpm must follow lab2's master, and lab2 itself
+    must stay untouched."""
+    lab1 = _lab_mdf("lab1.mf4", 1, channels=("time", "rpm", "time_2"))
+    lab2 = _lab_mdf("lab2.mf4", 2)
+    lab2_keys_before = list(lab2.keys())
+    lab2_mcl_before = {k: list(v) for k, v in lab2.masterChannelList.items()}
+    lab2_time_data = lab2.get_channel_data("time")
+
+    lab1.merge_mdf(lab2)
+
+    # input not mutated: names, master list, master field and data
+    assert list(lab2.keys()) == lab2_keys_before
+    assert {k: list(v) for k, v in lab2.masterChannelList.items()} == lab2_mcl_before
+    assert lab2.get_channel_master("rpm") == "time"
+    assert lab2.get_channel_data("time") is lab2_time_data
+
+    # lab1's own 'time_2' channel is not stolen by the generated name
+    assert "time_2" in lab1
+    assert lab1.channel_origin("time_2") == ("lab1.mf4", "time_2")
+    lab2_time = lab1.find_channel("lab2.mf4", "time")
+    lab2_rpm = lab1.find_channel("lab2.mf4", "rpm")
+    assert lab2_time not in ("time", "time_2")
+    assert lab2_rpm is not None and lab2_rpm != "rpm"
+    # lab2's rpm follows lab2's own master in the product
+    assert lab1.get_channel_master(lab2_rpm) == lab2_time
+    assert lab1.masterChannelList[lab2_time] == [lab2_time, lab2_rpm]
+    np.testing.assert_allclose(lab1.get_channel_data(lab2_time), lab2_time_data)
+
+
+def test_merge_mdf_input_reusable_for_another_report():
+    """The same source object can be merged into several products; looking back
+    at it, 'time' is still named 'time' with identical readings."""
+    lab1 = _lab_mdf("lab1.mf4", 1, channels=("time", "rpm", "time_2"))
+    lab2 = _lab_mdf("lab2.mf4", 2)
+    lab3 = _lab_mdf("lab3.mf4", 3)
+
+    lab1.merge_mdf(lab2)  # first report
+    lab3.merge_mdf(lab2)  # second report reusing the same object
+
+    assert "time" in lab3 and lab3.find_channel("lab2.mf4", "time") != "time"
+    # original second file unchanged, still on its own scale
+    assert "time" in lab2 and lab2.get_channel_master("rpm") == "time"
+    np.testing.assert_allclose(lab2.get_channel_data("time"),
+                               np.linspace(0.0, 1.0, 11))
+
+
+def test_merge_mdf_swapped_registration_order_keeps_explicit_names():
+    """Swapped registration order: incoming file has 'time' (data group 2, so
+    the generated candidate would be 'time_2') plus a measured channel
+    explicitly named 'time_2'. The explicit name must not be stolen by the
+    generated one."""
+    lab2 = _lab_mdf("lab2.mf4", 1)
+    lab1 = _lab_mdf("lab1.mf4", 2, channels=("time", "rpm", "time_2"))
+    lab1_time2_data = lab1.get_channel_data("time_2")
+
+    lab2.merge_mdf(lab1)
+
+    assert lab2.find_channel("lab1.mf4", "time_2") == "time_2"
+    assert lab2.get_channel_data("time_2") is lab1_time2_data
+    lab1_time = lab2.find_channel("lab1.mf4", "time")
+    assert lab1_time not in ("time", "time_2")
+    assert lab2.get_channel_master(lab2.find_channel("lab1.mf4", "rpm")) == lab1_time
+
+
+def test_merge_mdf_chained_provenance_and_no_shared_dicts():
+    """A merged catalog used as input for the next batch keeps the chain of
+    original file identities; the intermediate alias is not taken as source
+    name. Renaming in one product affects neither the sources nor other
+    products."""
+    lab1 = _lab_mdf("lab1.mf4", 1)
+    lab2 = _lab_mdf("lab2.mf4", 2)
+    lab3 = _lab_mdf("lab3.mf4", 3)
+
+    report1 = lab1
+    report1.merge_mdf(lab2)
+    alias_in_report1 = report1.find_channel("lab2.mf4", "time")
+    assert alias_in_report1 != "time"
+
+    report1.merge_mdf(lab3)  # chained: catalog as input of next batch
+    # provenance still points to the original files, not to report1 aliases
+    assert report1.find_channel("lab2.mf4", "time") == alias_in_report1
+    assert report1.channel_origin(alias_in_report1) == ("lab2.mf4", "time")
+    assert report1.find_channel("lab3.mf4", "time") is not None
+
+    # second product built from the same source
+    report2 = _lab_mdf("lab4.mf4", 4)
+    report2.merge_mdf(lab2)
+    alias_in_report2 = report2.find_channel("lab2.mf4", "time")
+
+    # renaming an alias in one product does not leak into the other or the source
+    report1.rename_channel(alias_in_report1, "time_lab2_renamed")
+    assert report2.find_channel("lab2.mf4", "time") == alias_in_report2
+    assert "time" in lab2 and "time_lab2_renamed" not in lab2
+    # channel dicts and master lists are not shared between products and sources
+    assert report2[alias_in_report2] is not lab2["time"]
+    assert report2.masterChannelList[alias_in_report2] is not lab2.masterChannelList["time"]
+    report2.set_channel_master(report2.find_channel("lab2.mf4", "rpm"), "other")
+    assert lab2.get_channel_master("rpm") == "time"
+
+
+def test_merge_mdf_same_source_twice_without_conflict():
+    """Benchmark scenario: merging reads of the same file repeatedly
+    accumulates channels with generated names, no false conflict is raised."""
+    lab = _lab_mdf("lab2.mf4", 2)
+    lab.merge_mdf(_lab_mdf("lab2.mf4", 2))
+    lab.merge_mdf(_lab_mdf("lab2.mf4", 2))
+    times = [name for name in lab
+             if lab.channel_origin(name) == ("lab2.mf4", "time")]
+    assert len(times) == 3
+    assert len(set(times)) == 3  # unique names
+
+
+def test_merge_mdf_unadjudicated_conflicting_aliases_raise_and_stay_atomic():
+    """Two reports from the same original file approved different aliases for
+    the same original channel: without adjudication the whole merge reports a
+    conflict and neither product is modified."""
+    lab1 = _lab_mdf("lab1.mf4", 1, channels=("time", "rpm", "time_2"))
+    lab2 = _lab_mdf("lab2.mf4", 2)
+    report1 = lab1
+    report1.merge_mdf(lab2)  # lab2's time approved as generated alias
+
+    report2 = _lab_mdf("lab2.mf4", 2)  # same original file, other report
+    report2.merge_mdf(_lab_mdf("lab3.mf4", 3))  # lab2's time approved as 'time'
+
+    report1_keys = list(report1.keys())
+    report1_mcl = {k: list(v) for k, v in report1.masterChannelList.items()}
+    report2_keys = list(report2.keys())
+    with pytest.raises(mdfreader.MdfMergeError):
+        report1.merge_mdf(report2)
+    # neither the product nor the input is half-modified
+    assert list(report1.keys()) == report1_keys
+    assert {k: list(v) for k, v in report1.masterChannelList.items()} == report1_mcl
+    assert list(report2.keys()) == report2_keys
+
+    # adjudicated by the sign-off list: both intermediate aliases overridden
+    sign_off = {("lab2.mf4", "time"): "time_lab2",
+                ("lab2.mf4", "rpm"): "rpm_lab2"}
+    report1.merge_mdf(report2, rename_map=sign_off)
+    assert report1.find_channel("lab2.mf4", "time") == "time_lab2"
+    assert report1.find_channel("lab2.mf4", "rpm") == "rpm_lab2"
+    assert report1.channel_origin("time_lab2") == ("lab2.mf4", "time")
+    # the duplicate from report2 gets a derived unique name, still traceable
+    assert report1.channel_origin("time_lab2_2") == ("lab2.mf4", "time")
+    assert report1.get_channel_master("rpm_lab2") == "time_lab2"
+    assert report1.get_channel_master("rpm_lab2_2") == "time_lab2_2"
+
+
+def test_merge_mdf_conflicting_explicit_bindings_raise_and_stay_atomic():
+    """Mutually exclusive explicit bindings abort the merge before anything
+    is modified."""
+    lab1 = _lab_mdf("lab1.mf4", 1)
+    lab2 = _lab_mdf("lab2.mf4", 2)
+    lab1_keys = list(lab1.keys())
+    lab2_keys = list(lab2.keys())
+
+    # two origins signed off to the same name
+    with pytest.raises(mdfreader.MdfMergeError):
+        lab1.merge_mdf(lab2, rename_map={("lab1.mf4", "time"): "t",
+                                         ("lab2.mf4", "time"): "t"})
+    # explicit name stealing an existing product channel name
+    with pytest.raises(mdfreader.MdfMergeError):
+        lab1.merge_mdf(lab2, rename_map={("lab2.mf4", "time"): "rpm"})
+    assert list(lab1.keys()) == lab1_keys
+    assert list(lab2.keys()) == lab2_keys
+
+
+def test_merge_mdf_explicit_names_not_stolen_by_unnamed_channels():
+    """An incoming channel coincidentally carrying an alias equal to an
+    explicit sign-off target is renamed instead of stealing the explicit
+    name; its provenance still points to the original source name, the
+    intermediate alias is not taken as permanent source name."""
+    lab1 = _lab_mdf("lab1.mf4", 1)
+    # a product whose source approved the coincidental alias 'rpm_lab1'
+    # for lab2's 'rpm'
+    product = _lab_mdf("base.mf4", 3)
+    product.merge_mdf(_lab_mdf("lab2.mf4", 2),
+                      rename_map={("lab2.mf4", "rpm"): "rpm_lab1"})
+    assert product.find_channel("lab2.mf4", "rpm") == "rpm_lab1"
+
+    lab1.merge_mdf(product, rename_map={("lab1.mf4", "rpm"): "rpm_lab1"})
+    assert lab1.find_channel("lab1.mf4", "rpm") == "rpm_lab1"
+    lab2_rpm = lab1.find_channel("lab2.mf4", "rpm")
+    assert lab2_rpm is not None and lab2_rpm != "rpm_lab1"
+    # alias approved in the source product and not colliding is kept
+    assert lab1.find_channel("lab2.mf4", "time") == "time_2"
+
+
+def test_merge_mdf_associativity_with_sign_off_list():
+    """(A+B)+C and A+(B+C) with the same final sign-off list give the same
+    catalog by origin lookup, and every channel follows its own file's
+    master."""
+    sign_off = {}
+    for lab in ("a.mf4", "b.mf4", "c.mf4"):
+        sign_off[(lab, "time")] = f"time_{lab[0]}"
+        sign_off[(lab, "rpm")] = f"rpm_{lab[0]}"
+
+    ab = _lab_mdf("a.mf4", 1)
+    ab.merge_mdf(_lab_mdf("b.mf4", 2), rename_map=sign_off)
+    ab.merge_mdf(_lab_mdf("c.mf4", 3), rename_map=sign_off)
+
+    bc = _lab_mdf("b.mf4", 2)
+    bc.merge_mdf(_lab_mdf("c.mf4", 3), rename_map=sign_off)
+    a_bc = _lab_mdf("a.mf4", 1)
+    a_bc.merge_mdf(bc, rename_map=sign_off)
+
+    for lab in ("a.mf4", "b.mf4", "c.mf4"):
+        for channel in ("time", "rpm"):
+            assert ab.find_channel(lab, channel) == a_bc.find_channel(lab, channel)
+        time_name = ab.find_channel(lab, "time")
+        rpm_name = ab.find_channel(lab, "rpm")
+        assert ab.get_channel_master(rpm_name) == time_name
+        assert ab.channel_origin(rpm_name) == (lab, "rpm")
+        assert rpm_name in ab.masterChannelList[time_name]
+
+
+def test_channel_origin_and_find_channel_on_plain_mdf():
+    """Access pattern of a single, never merged Mdf is unchanged."""
+    m = _lab_mdf("lab1.mf4", 1)
+    assert m.channel_origin("time") == ("lab1.mf4", "time")
+    assert m.find_channel("lab1.mf4", "time") == "time"
+    assert m.find_channel("other.mf4", "time") is None
+    assert m.channel_origin("missing") is None
+
+
 
 
 

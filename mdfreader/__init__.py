@@ -28,11 +28,12 @@ from .export import (
     export_xlsx,
     to_pandas,
 )
-from .mdfreader import Mdf, MdfInfo
+from .mdfreader import Mdf, MdfInfo, MdfMergeError
 
 __all__ = [
     'Mdf',
     'MdfInfo',
+    'MdfMergeError',
     'export_csv',
     'export_excel',
     'export_hdf5',
