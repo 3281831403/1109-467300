@@ -9,6 +9,7 @@ Full reference for `numpy_groupies.aggregate`. For an introduction see the [READ
 [Function × implementation matrix](#function--implementation-matrix) ·
 [Fill values](#fill-values) ·
 [Complex values](#complex-values) ·
+[Sparse, revisable ledgers](#sparse-revisable-ledgers) ·
 [Helper functions](#helper-functions) ·
 [More examples](#more-examples)
 
@@ -263,6 +264,41 @@ An `object` column holds whatever it is given: the numbers of a mixed column, th
 npg.aggregate_np(gi, np.array([3, 1, 2], dtype=object), func="min")   # 1 - the values are ordered like python orders them
 npg.aggregate_np(gi, np.array([3, 1, 2], dtype=object), func="argmin") # 1 - the position of the smallest value
 ```
+
+## Sparse, revisable ledgers
+
+`aggregate` materializes one slot of every group of its output shape. When the logical shape is far larger than the bins ever visited — a grid whose axes count in the billions — that output cannot be allocated. `sparse_aggregate(shape, group_idx=None, values=None, *, func="sum", fill_value=DEFAULT_FILL_VALUE, dtype=None, order="C", observation_id=None)` opens a `SparseAggregate` that keeps the visited bins in a dictionary keyed by the raveled position. The keys are Python integers, so positions past the int64 ceiling keep their value instead of wrapping, and neither a matrix nor a full axis index is ever built.
+
+| Argument | Description |
+| -------- | ----------- |
+| `shape`  | The logical shape: a positive int or a non-empty tuple of positive ints. The sides may exceed every NumPy integer dtype. |
+| `group_idx`, `values` | An optional first batch, the same shapes `aggregate` takes (1-D labels or one row per output dimension). Omit them for an empty ledger filled later with `record`. |
+| `func`   | Only `"sum"` and `"nansum"`: the reductions folded row by row. Other names raise `ValueError`. |
+| `fill_value` | Handed to bins that were never named, only when they are queried. A bin on the books keeps its own total, so a measured zero and an all-nan bin are never replaced by it. |
+| `dtype`  | The output dtype; `None` resolves it on the first batch with the same rules as the dense `sum` (integer sums climb the ladder, floating input keeps its dtype). |
+| `order`  | `'C'` (default) or `'F'`, the raveling of the bins and the default traversal order of `visited_cells`. |
+| `observation_id` | One id for the whole batch, or a sequence of one id per row. Rows without an id are journaled under generated ids. A booked id is corrected with `correct`, not recorded again. |
+
+A bin is in exactly one of three states:
+
+- **unvisited** — never named; absent from the ledger, answered with `fill_value` on a query;
+- **empty** — named but holding no valid value (every observation was nan under `sum`, every one was skipped under `nansum`, or the last valid observation was withdrawn elsewhere); it stays on the books with a nan total;
+- **value** — holding the sequential total of its valid observations, including the value `0`.
+
+`SparseAggregate` methods:
+
+| Method | Result |
+| ------ | ------ |
+| `record(group_idx, values, observation_id=None)` | Book one batch; every bin it touches is rebuilt in observation order. Returns the ledger. |
+| `correct(observation_id, values, group_idx=None)` | Withdraw the booked observation and book its correction under the same id, keeping its place in the summation order. New labels default to the old bins. Only the touched bins are rebuilt. An unknown id raises `KeyError`; an invalid correction raises before the books change. |
+| `query(*positions)` | The total of one visited bin, else the fill value. An all-nan visited bin answers nan. |
+| `query_points(points)` | The values of several bins as an array; only the sampled positions are touched, so an empty ledger over a giant shape costs one entry per point. |
+| `is_visited(*positions)` / `status(*positions)` | Whether a bin is on the books, and its `'unvisited'` / `'empty'` / `'value'` state. |
+| `visited_cells(order=None)` / `visited_values(order=None)` | The coordinates and totals of the visited bins, in the ledger's order or a switched `'C'`/`'F'` traversal. The ranking uses Python integers, so bins past the int64 ceiling sort by their true position. |
+| `to_dense(order=None, fill_value=DEFAULT_FILL_VALUE)` | Materialize the full matrix — for shapes small enough to allocate, and the cross-check against the dense `aggregate`. |
+| `n_visited`, `dtype`, `fill_value`, `shape`, `order`, `func` | The number of bins on the books and the resolved settings. |
+
+The float64 sum follows the original observation numbers rather than the batches: integer ids rank numerically, other ids in booking order, unnumbered rows last in arrival order. A correction keeps the id and therefore the place of the observation, so summing observations 1–3 delivered as batches `(1, 3)` then `(2)` gives `0.0`, and correcting observation 1 from `1e16` to `10` gives `-9999999999999988.0` — the last float64 rounding of that order. The convention belongs to this entry point; the backends still do not promise bit-identical parallel reductions, and batches are never pre-folded into subtotals.
 
 ## Helper functions
 

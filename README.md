@@ -32,6 +32,7 @@ Group 2 never occurs in `group_idx`, so its slot is filled with `fill_value`.
 [Input forms](#input-forms) ·
 [Functions](#functions) ·
 [Helper tools](#helper-tools) ·
+[Sparse, revisable ledgers](#sparse-revisable-ledgers) ·
 [Implementations](#implementations) ·
 [Performance](#performance) ·
 [Development](#development)
@@ -227,6 +228,46 @@ The Numba backend compiles its kernels on the first call and caches them on the 
 ```python
 npg.purge_cache()   # the compiled kernels are gone, the next call compiles them anew
 ```
+
+## Sparse, revisable ledgers
+
+`aggregate` always materializes one slot of every group, so a reporting grid whose axes count in the billions — a warehouse numbering by site and by the original instrument code, say — cannot be its output even when only a handful of bins were ever visited. `sparse_aggregate(shape, ...)` keeps those bins in a dictionary keyed by their raveled position: no matrix of the logical shape, no full axis index and no flattened index are allocated, and the keys are Python integers that do not wrap past the 64-bit limit the NumPy integer dtypes wrap at.
+
+```python
+shape = (4_000_000_000, 4_000_000_000)
+ledger = npg.sparse_aggregate(shape)          # an empty ledger over the giant grid
+ledger.record(
+    np.array([[0, 3_999_999_999, 3_999_999_999],
+              [1, 0,             3_999_999_999]], dtype=np.uint64),
+    np.array([0.0, np.nan, 7.0]),
+    observation_id=[10, 11, 12],
+)
+ledger.record(np.array([[3_999_999_999], [3_999_999_999]], dtype=np.uint64),
+              np.array([-7.0]), observation_id=13)
+
+ledger.status(0, 1)                          # 'value'  - a measured zero
+ledger.status(3_999_999_999, 0)              # 'empty'  - named, every value was nan
+ledger.status(1, 1)                          # 'unvisited' - never named
+ledger.query(3_999_999_999, 3_999_999_999)   # 0.0: 7 and -7 really sum to zero
+ledger.query_points([(0, 1), (1, 1)])        # fill value only for the sampled, unvisited bins
+ledger.visited_cells(order="F")              # C or F traversal of the visited bins
+```
+
+The three states never blur into each other: an unvisited bin takes the `fill_value` only when it is queried, a bin that was named but has no valid value left stays on the books with a `nan` total, and a measured zero remains a value. Only `func="sum"` and `func="nansum"` are folded, in the dtype and with the NaN convention the dense aggregate would choose (`nansum` skips NaN observations, plain `sum` is poisoned by one).
+
+Batches are journaled under their observation numbers, so a later batch can withdraw and correct a delivered value by its original id; only the bins the correction touches are rebuilt, never the whole history. The rows of a bin fold by the original observation number rather than by the batch, which keeps the non-commutative rounding of floating point in observation order:
+
+```python
+ledger = npg.sparse_aggregate(1, fill_value=0)
+ledger.record(np.array([0, 0]), np.array([1e16, -1e16]), observation_id=[1, 3])
+ledger.record(np.array([0]),    np.array([1.0]),           observation_id=[2])
+ledger.query(0)                  # 0.0 - summed as observations 1, 2, 3, not by batch
+ledger.correct(1, np.array([10.0]))
+ledger.query(0)                  # -9999999999999988.0 - the last float64 rounding
+```
+
+The order convention applies to this entry point only; the backends are still not required to agree bit for bit in their parallel reductions. For shapes small enough to allocate, `ledger.to_dense()` materializes the matrix and cross-checks against the dense `aggregate`.
+
 
 ## Implementations
 

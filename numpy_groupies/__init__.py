@@ -151,6 +151,7 @@ else:
         relabel_groups_masked,
         relabel_groups_unique,
     )
+    from numpy_groupies.sparse import SparseAggregate, sparse_aggregate
 
 try:
     import numba
