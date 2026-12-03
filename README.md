@@ -59,6 +59,8 @@ of channels sampled at the same raster.
 Mdfreader module methods:
 =========================
 * resample channels to one sampling frequency
+* break-preserving, segment-aware reports (pressure/switch on one grid without
+  crossing device restarts; see ``docs/segmented.rst``)
 * merge files
 * plot one channel, several channels on one graph (list) or several channels on subplots (list of lists)
 

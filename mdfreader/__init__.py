@@ -29,16 +29,34 @@ from .export import (
     to_pandas,
 )
 from .mdfreader import Mdf, MdfInfo
+from .segmented import (
+    Amendment,
+    HOLD,
+    InMemorySegmentSource,
+    LINEAR,
+    MdfSegmentSource,
+    SegmentSamples,
+    SegmentedReport,
+    export_segmented,
+)
 
 __all__ = [
+    'Amendment',
+    'HOLD',
+    'InMemorySegmentSource',
+    'LINEAR',
     'Mdf',
     'MdfInfo',
+    'MdfSegmentSource',
+    'SegmentSamples',
+    'SegmentedReport',
     'export_csv',
     'export_excel',
     'export_hdf5',
     'export_matlab',
     'export_netcdf',
     'export_parquet',
+    'export_segmented',
     'export_xlsx',
     'to_pandas',
 ]

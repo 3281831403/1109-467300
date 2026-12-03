@@ -1020,6 +1020,24 @@ class Mdf(MdfSkeleton):
                             channel, data[start_index: end_index])
 
     # ── Exporters (delegated to mdfreader.export) ───────────────────────────
+    def segmented_view(self, *args: Any, **kwargs: Any) -> Any:
+        """Create a break-preserving, segment-aware read-only report view.
+
+        Unlike :meth:`resample`, this does not modify the MDF object and does
+        not remove invalid samples before evaluating.  It keeps device-restart
+        segments and per-channel invalidity; pressure-like channels can be
+        linearly evaluated between adjacent valid samples of the same segment
+        and switch-like channels keep the last valid state of the segment.
+
+        Parameters are forwarded to
+        :class:`mdfreader.segmented.SegmentedReport`, e.g.
+        ``segment_channel='Segment'`` and ``modes={'Pressure': 'linear',
+        'Switch': 'hold'}``.  The regular :meth:`resample_group` API is
+        unchanged.
+        """
+        from .segmented import SegmentedReport
+        return SegmentedReport(self, *args, **kwargs)
+
     def export_to_csv(self, file_name: str | None = None, sampling: float | None = None) -> str | None:
         """Exports mdf data into CSV file."""
         return export_csv(self, file_name=file_name, sampling=sampling)

@@ -110,6 +110,7 @@ Contents
    :maxdepth: 2
 
    performance
+   segmented
    mdfreader/index
    mdf/index
    mdf4reader/index
