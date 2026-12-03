@@ -26,6 +26,7 @@ import numpy as np
 
 from ..util.segment import Segment
 from ..util import approx_equal, approx_leq
+from ..map.lane import LaneChangeDecision, LaneChangeUse, REASON_NOT_A_LANE_CHANGE
 
 
 logger = logging.getLogger("be.kuleuven.cs.dtai.mapmatching")
@@ -39,13 +40,13 @@ class BaseMatching(object):
     __slots__ = ['matcher', 'edge_m', 'edge_o',
                  'logprob', 'logprobema', 'logprobe', 'logprobne',
                  'obs', 'obs_ne', 'dist_obs',
-                 'prev', 'prev_other', 'stop', 'length', 'delayed']
+                 'prev', 'prev_other', 'stop', 'length', 'delayed', 'lane_change']
 
     def __init__(self, matcher: 'BaseMatcher', edge_m: Segment, edge_o: Segment,
                  logprob=-np.inf, logprobema=-np.inf, logprobe=-np.inf, logprobne=-np.inf,
                  dist_obs: float = 0.0, obs: int = 0, obs_ne: int = 0,
                  prev: Optional[Set['BaseMatching']] = None, stop: bool = False, length: int = 1,
-                 delayed: int = 0, **_kwargs):
+                 delayed: int = 0, lane_change=None, **_kwargs):
         """
 
         :param matcher: Reference to the Matcher used to generate this matching object.
@@ -80,6 +81,7 @@ class BaseMatching(object):
         self.stop: bool = stop
         self.length: int = length
         self.delayed: int = delayed
+        self.lane_change = lane_change
         self.matcher: BaseMatcher = matcher
 
     @property
@@ -125,6 +127,10 @@ class BaseMatching(object):
         else:
             raise Exception(f"Should not happen")
 
+        lane_decision = self.matcher.lane_change_check_transition(self, edge_m, obs, obs_ne)
+        if lane_decision is not None and not lane_decision.allowed:
+            return None
+
         logprob_trans, props_trans = self.matcher.logprob_trans(self, edge_m, edge_o,
                                                                 is_prev_ne=(self.obs_ne != 0),
                                                                 is_next_ne=(obs_ne != 0))
@@ -167,6 +173,7 @@ class BaseMatching(object):
                                     logprobe=new_logprobe, logprobema=new_logprobema,
                                     obs=obs, obs_ne=obs_ne, prev={self}, dist_obs=dist,
                                     stop=new_stop, length=new_length, delayed=self.delayed,
+                                    lane_change=lane_decision,
                                     **props_trans, **props_obs)
             return m_next
         else:
@@ -229,6 +236,7 @@ class BaseMatching(object):
         self.stop = m_other.stop
         self.delayed = m_other.delayed
         self.length = m_other.length
+        self.lane_change = m_other.lane_change
 
     def is_nonemitting(self):
         return self.obs_ne != 0
@@ -398,7 +406,7 @@ class LatticeColumn:
             c[matching.key] = matching
         return c[matching.key]
 
-    def prune(self, obs_ne, max_lattice_width, expand_upto, prune_thr=None):
+    def prune(self, obs_ne, max_lattice_width, expand_upto, prune_thr=None, protected=None):
         """Prune given column in the lattice to fit in max_lattice_width.
         Also ignore all matchings with a probability lower than prune_thr. These are
         matchings that are worse than the matchings at the next observation that are
@@ -407,9 +415,17 @@ class LatticeColumn:
         :param obs_ne:
         :param max_lattice_width:
         :param expand_upto: The current expand level
+        :param prune_thr:
+        :param protected: Keys that may not be pruned even when the column is
+            wider than max_lattice_width (e.g. sources of an authorized lane
+            change that can still be used to reach a later observation).
         :return:
         """
         cur_lattice = [m for m in self.values(obs_ne) if not m.stop]
+        if protected:
+            protected = set(protected)
+        else:
+            protected = set()
         if __debug__:
             logger.debug('Prune lattice[{},{}] from {} to {}, with prune thr {}'
                          .format(self.obs_idx, obs_ne,
@@ -419,26 +435,32 @@ class LatticeColumn:
         if max_lattice_width is not None and len(cur_lattice) > max_lattice_width:
             ms = sorted(cur_lattice, key=lambda t: t.prune_value, reverse=True)
             cur_width = max_lattice_width
-            m_last = ms[cur_width - 1]
-            # Extend current width if next pruned matching has same logprob as last kept matching
-            # This increases the lattice width but otherwise the algorithm depends on the
-            # order of edges/nodes and is not deterministic.
-            while cur_width < len(ms) and ms[cur_width].prune_value == m_last.prune_value:
-                m_last = ms[cur_width]
-                cur_width += 1
+            if cur_width > 0 and len(ms) >= cur_width:
+                m_last = ms[cur_width - 1]
+                # Extend current width if next pruned matching has same logprob as last kept matching
+                # This increases the lattice width but otherwise the algorithm depends on the
+                # order of edges/nodes and is not deterministic.
+                while cur_width < len(ms) and ms[cur_width].prune_value == m_last.prune_value:
+                    m_last = ms[cur_width]
+                    cur_width += 1
             if prune_thr is not None:
                 while cur_width > 0 and ms[cur_width - 1].prune_value < prune_thr:
                     cur_width -= 1
-            for m in ms[:cur_width]:  # type: BaseMatching
-                if m.delayed > expand_upto:
-                    m.delayed = expand_upto  # expand now
-            for m in ms[cur_width:]:
-                if m.delayed <= expand_upto:
-                    if __debug__:
-                        cnt_pruned += 1
-                    m.delayed = expand_upto + 1  # expand later
+            keep = set(m.key for m in ms[:cur_width])
+            keep.update(m.key for m in cur_lattice if m.key in protected)
             if cur_width > 0:
-                prune_thr = ms[cur_width - 1].prune_value
+                kept = [m for m in cur_lattice if m.key in keep]
+                if kept:
+                    prune_thr = max(m.prune_value for m in kept)
+            for m in cur_lattice:
+                if m.key in keep:
+                    if m.delayed > expand_upto:
+                        m.delayed = expand_upto  # expand now
+                else:
+                    if m.delayed <= expand_upto:
+                        if __debug__:
+                            cnt_pruned += 1
+                        m.delayed = expand_upto + 1  # expand later
         if __debug__:
             logger.debug(f'Pruned {cnt_pruned} matchings, return {prune_thr}')
         return prune_thr
@@ -520,6 +542,197 @@ class BaseMatcher:
         # Penalties
         self.ne_length_factor_log = math.log(non_emitting_length_factor)
 
+        # Lane-change validation.  As soon as a map registers any lane-change
+        # metadata (authorized intervals, levels, transfers or directed
+        # mileage), every parallel transition is checked at the actual
+        # projections.  Maps that register nothing keep the legacy behavior
+        # (including connect_parallelroads links).  Shared-node turns are
+        # always ordinary road-graph transitions and are not restricted by
+        # this registry.  Set strict_lane_changes to False to disable it.
+        self.strict_lane_changes = kwargs.get("strict_lane_changes", True)
+        self.lane_change_log = []          # rejected decisions, per observation
+        self.lane_changes = []             # LaneChangeUse records of the best path
+        self.lane_change_decisions = {}    # obs -> {target: [LaneChangeDecision]}
+        self.lane_change_snapshot_data = None
+
+    def _lane_change_metadata(self):
+        if not self.strict_lane_changes:
+            return False
+        checker = getattr(self.map, "has_lane_change_metadata", None)
+        return bool(checker()) if checker is not None else False
+
+    def _previous_was_lane_change(self, prev_m):
+        """Whether the previous state was itself reached through a lane change."""
+        return prev_m.lane_change is not None
+
+    def lane_change_check_transition(self, prev_m, edge_m, obs=None, obs_ne=0):
+        """Validate a transition between two parallel edges at the projections.
+
+        Returns None when the map has no lane-change registrations or when the
+        transition is an ordinary road-graph transition.  Otherwise returns a
+        LaneChangeDecision and the transition is only allowed when the
+        projected points lie inside the registered interval.
+
+        A rejected decision is still recorded, so a report can explain why a
+        candidate road was excluded (level, direction, opening, or a previous
+        lane change that could not be continued).
+        """
+        if not self._lane_change_metadata():
+            return None
+        source = (prev_m.edge_m.l1, prev_m.edge_m.l2)
+        target = (edge_m.l1, edge_m.l2)
+        # A transition that starts at this edge's end node is a normal
+        # road-graph transition (the shared-node turn).  It is not governed by
+        # the lane-change interval registry.
+        if target[0] == source[1]:
+            return None
+        if source == target:
+            return None
+        checker = getattr(self.map, "check_lane_change", None)
+        if checker is None:
+            return None
+        decision = checker(source, target,
+                           source_projection=prev_m.edge_m.pi,
+                           target_projection=edge_m.pi,
+                           obs=obs,
+                           obs_ne=obs_ne,
+                           previous_lane_change=self._previous_was_lane_change(prev_m))
+        if decision.reason == REASON_NOT_A_LANE_CHANGE:
+            return None
+        if obs is not None:
+            self._record_lane_change_decision(obs, target, decision)
+        return decision
+
+    def _record_lane_change_decision(self, obs, target, decision):
+        """Record a decision once per observation, target and projection.
+
+        A candidate may be evaluated several times while non-emitting levels
+        are expanded.  For the per-observation report only the distinct
+        outcomes are kept, so the same reason is not listed repeatedly.
+        """
+        def key(d):
+            return (d.allowed, d.reason, d.previous_lane_change,
+                    None if d.source_mileage is None else round(d.source_mileage, 6),
+                    None if d.target_mileage is None else round(d.target_mileage, 6))
+
+        by_target = self.lane_change_decisions.setdefault(obs, {})
+        decisions = by_target.setdefault(target, [])
+        if any(key(existing) == key(decision) for existing in decisions):
+            return
+        decisions.append(decision)
+        if not decision.allowed:
+            self.lane_change_log.append(decision)
+
+    def lane_change_targets(self, source):
+        fn = getattr(self.map, "lane_change_targets", None)
+        return fn(source) if fn is not None else set()
+
+    def lane_change_source_edges(self):
+        fn = getattr(self.map, "lane_change_source_edges", None)
+        return fn() if fn is not None else set()
+
+    def _protected_lane_change_keys(self, column, obs_ne=0):
+        """Keys that should survive pruning because a lane change may follow.
+
+        When a limited lattice width would otherwise keep only the slightly
+        closer parallel state, the authorized source of a lane change is
+        kept too.  That state may be the only one that can still reach a
+        later observation through its own opening.
+        """
+        if not self._lane_change_metadata():
+            return None
+        sources = self.lane_change_source_edges()
+        if not sources:
+            return None
+        protected = set()
+        for m in column.values(obs_ne):
+            if m.stop:
+                continue
+            if (m.edge_m.l1, m.edge_m.l2) in sources:
+                protected.add(m.key)
+        return protected or None
+
+    def _protected_lane_change_keys_all(self, column):
+        """Lane-change sources in any non-emitting level of a column."""
+        protected = None
+        for obs_ne in range(len(column.o)):
+            keys = self._protected_lane_change_keys(column, obs_ne)
+            if keys:
+                protected = (protected or set()) | keys
+        return protected
+
+    def lane_change_report(self):
+        """Return the lane-change intervals actually used by the best path.
+
+        Each entry is a :class:`LaneChangeUse` that keeps the source/target
+        edges, the chosen interval on both sides, and the projected points of
+        the observations at which the change was made.
+        """
+        return self.lane_changes
+
+    @property
+    def lane_change_uses(self):
+        return self.lane_changes
+
+    @property
+    def lane_change_rejections(self):
+        return self.lane_change_log
+
+    def lane_change_candidates_at(self, obs, allowed=None):
+        """All lane-change decisions evaluated for a given observation.
+
+        ``allowed`` can be used to filter on allowed/rejected candidates.
+        """
+        decisions = []
+        for by_target in self.lane_change_decisions.get(obs, {}).values():
+            for decision in by_target:
+                if allowed is None or decision.allowed == allowed:
+                    decisions.append(decision)
+        return decisions
+
+    def _collect_lane_changes(self):
+        """Walk the best matching path and record the authorized transitions."""
+        self.lane_changes = []
+        if not self.lattice_best:
+            return
+        map_version = getattr(self.map, "map_version", None)
+        for m_prev, m in zip(self.lattice_best[:-1], self.lattice_best[1:]):
+            if m.lane_change is None or not m.lane_change.allowed:
+                continue
+            decision = m.lane_change
+            use = LaneChangeUse(
+                source=decision.source,
+                target=decision.target,
+                source_mileage=decision.source_mileage,
+                target_mileage=decision.target_mileage,
+                source_projection=decision.source_projection,
+                target_projection=decision.target_projection,
+                source_interval=decision.source_interval,
+                target_interval=decision.target_interval,
+                common_interval=decision.common_interval,
+                authorization=decision.authorization,
+                map_version=map_version,
+                source_obs=m_prev.obs,
+                target_obs=m.obs,
+                source_level=decision.source_level,
+                target_level=decision.target_level,
+            )
+            self.lane_changes.append(use)
+
+    def lane_change_snapshot(self):
+        """Versioned snapshot of the lane-change metadata used by this run.
+
+        The snapshot is taken when the match starts.  Changing the map after
+        the match does not alter this snapshot, which keeps an old trajectory
+        reproducible.  A later full recomputation takes a new snapshot.
+        """
+        fn = getattr(self.map, "lane_change_snapshot", None)
+        if fn is not None:
+            return fn()
+        map_version = getattr(self.map, "map_version", None)
+        items = [a.to_dict() for a in getattr(self.map, "lane_change_authorizations", [])]
+        return {"map_version": map_version, "authorizations": items}
+
     def logprob_trans(self, prev_m, edge_m, edge_o,
                       is_prev_ne=False, is_next_ne=False):
         # type: (BaseMatcher, BaseMatching, Segment, Segment, bool, bool) -> Tuple[float, Dict[str, Any]]
@@ -578,6 +791,16 @@ class BaseMatcher:
 
         # Initialisation
         if expand:
+            if self._lane_change_metadata():
+                current_version = getattr(self.map, "map_version", None)
+                previous_version = (self.lane_change_snapshot_data or {}).get("map_version")
+                if previous_version is not None and current_version != previous_version:
+                    raise Exception(
+                        f'The map lane-change registrations changed '
+                        f'(version {previous_version} -> {current_version}). '
+                        f'A continued lattice would mix two map versions; '
+                        f'recompute the entire path with match(path) instead '
+                        f'of match(path, expand=True).')
             self.expand_now += 1
             if self.path != path:
                 is_path_extended = True
@@ -599,6 +822,10 @@ class BaseMatcher:
         else:
             self.path = path
             self.expand_now = 0
+            self.lane_change_log = []
+            self.lane_changes = []
+            self.lane_change_decisions = {}
+            self.lane_change_snapshot_data = self.lane_change_snapshot()
 
         nb_start_nodes = self._create_start_nodes(use_edges=self.only_edges)
         if nb_start_nodes == 0:
@@ -636,7 +863,8 @@ class BaseMatcher:
                 self._match_non_emitting_states(obs_idx - 1, expand=expand)
             if self.max_lattice_width:
                 # Prune again if non_emitting_states reactives matches from match_states
-                self.lattice[obs_idx].prune(0, self.max_lattice_width, self.expand_now)
+                self.lattice[obs_idx].prune(0, self.max_lattice_width, self.expand_now,
+                                            protected=self._protected_lane_change_keys_all(self.lattice[obs_idx]))
             if __debug__ and logger.isEnabledFor(logging.DEBUG):
                 self.print_lattice(obs_idx=obs_idx, label_width=default_label_width, debug=True)
                 logger.debug(f"--- end obs {obs_idx} ---")
@@ -657,11 +885,13 @@ class BaseMatcher:
         if self.early_stop_idx is not None:
             if self.early_stop_idx == 0:
                 self.lattice_best = []
+                self.lane_changes = []
                 return [], 0
             start_idx = self.early_stop_idx - 1
         else:
             start_idx = len(self.path) - 1
         node_path = self._build_node_path(start_idx, unique)
+        self._collect_lane_changes()
         return node_path, start_idx
 
     def _skip_ne_states(self, prev_m):
@@ -723,7 +953,10 @@ class BaseMatcher:
                     if __debug__:
                         logger.debug(str(m_next))
         if self.max_lattice_width:
-            self.lattice[0].prune(0, max_lattice_width=self.max_lattice_width, expand_upto=self.expand_now)
+            # Keep the authorized source of a lane change even when a closer
+            # parallel state would otherwise occupy the whole width.
+            self.lattice[0].prune(0, max_lattice_width=self.max_lattice_width, expand_upto=self.expand_now,
+                                  protected=self._protected_lane_change_keys(self.lattice[0]))
             # if self.non_emitting_states:
             #     self._match_non_emitting_states(0, path)
         return len(self.lattice[0])
@@ -851,7 +1084,8 @@ class BaseMatcher:
                                     mstr = str(m_next)
                                     logger.debug(mstr)
         if self.max_lattice_width:
-            self.lattice[obs_idx].prune(0, self.max_lattice_width, self.expand_now)
+            self.lattice[obs_idx].prune(0, self.max_lattice_width, self.expand_now,
+                                        protected=self._protected_lane_change_keys_all(self.lattice[obs_idx]))
         if count == 0:
             if __debug__:
                 logger.debug("No active solution found anymore")
@@ -893,14 +1127,19 @@ class BaseMatcher:
             cur_lattice = self._match_non_emitting_states_inner(cur_lattice, obs_idx, obs, obs_next, nb_ne,
                                                                 lattice_best, lattice_ne)
             if self.max_lattice_width is not None:
-                self.lattice[obs_idx].prune(nb_ne, self.max_lattice_width, self.expand_now, prune_thr)
+                self.lattice[obs_idx].prune(nb_ne, self.max_lattice_width, self.expand_now, prune_thr,
+                                            protected=self._protected_lane_change_keys(self.lattice[obs_idx], nb_ne))
             # Link to next observation
             self._match_non_emitting_states_end(cur_lattice, obs_idx + 1, obs_next,
                                                 lattice_best, expand=expand)
             if self.max_lattice_width is not None:
-                prune_thr = self.lattice[obs_idx + 1].prune(0, self.max_lattice_width, self.expand_now, None)
+                prune_thr = self.lattice[obs_idx + 1].prune(
+                    0, self.max_lattice_width, self.expand_now, None,
+                    protected=self._protected_lane_change_keys(self.lattice[obs_idx + 1]))
         if self.max_lattice_width is not None:
-            self.lattice[obs_idx + 1].prune(0, self.max_lattice_width, self.expand_now, None)
+            self.lattice[obs_idx + 1].prune(
+                0, self.max_lattice_width, self.expand_now, None,
+                protected=self._protected_lane_change_keys(self.lattice[obs_idx + 1]))
         # logger.info('Used {} levels of non-emitting states'.format(nb_ne))
         # for m in lattice_toinsert:
         #     self._insert(m)
@@ -1604,9 +1843,11 @@ class BaseMatcher:
                                  max_lattice_width=self.max_lattice_width, only_edges=self.only_edges,
                                  obs_noise_ne=self.obs_noise_ne, matching=self.matching,
                                  avoid_goingback=self.avoid_goingback,
+                                 strict_lane_changes=self.strict_lane_changes,
                                  non_emitting_length_factor=math.exp(self.ne_length_factor_log))
         matcher.lattice = []
         matcher.path = []
+        matcher.lane_change_snapshot_data = self.lane_change_snapshot_data
         for int_i in range(len(self.lattice) - nb_interfaces, len(self.lattice)):
             matcher.lattice.append(self.lattice[int_i])
             matcher.path.append(self.path[int_i])

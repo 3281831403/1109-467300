@@ -538,6 +538,9 @@ class SqliteMap(BaseMap):
              'WHERE ce.id1 = ?')
         for l3, l4, p3lat, p3lon, p4lat, p4lon in c.execute(q, (edge_id,)):
             results.append((l3, (p3lat, p3lon), l4, (p4lat, p4lon)))
+        # Explicitly authorized lane-change targets.  They are only candidates;
+        # the matcher validates the actual projected interval.
+        results.extend(self.lane_change_neighbors(edge))
         return results
 
     def find_duplicates(self, func=None):

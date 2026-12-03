@@ -21,6 +21,8 @@ For example, if you want to use a uniform distribution over the possible road se
 
 Note that ``prev_m.edge_m`` and ``edge_m`` are not necessarily connected. For example if the ``Map`` object
 returns a neighbor state that is not connected in the roadmap. This functionality is used to allow switching lanes.
+Registered lane-change intervals are validated by the matcher before this function is called; see
+:doc:`lanechanges` for the directed-mileage, level and transfer rules.
 
 
 Emission probability distribution

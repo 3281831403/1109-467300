@@ -29,6 +29,8 @@ For visualiation purposes the following methods need to be implemented:
 
 from abc import abstractmethod
 import logging
+
+from .lane import LaneChangeRegistry
 MYPY = False
 if MYPY:
     from typing import Tuple, Union, List
@@ -39,11 +41,19 @@ if MYPY:
 logger = logging.getLogger("be.kuleuven.cs.dtai.mapmatching")
 
 
-class BaseMap(object):
-    """Abstract class for a Map."""
+class BaseMap(LaneChangeRegistry):
+    """Abstract class for a Map.
+
+    Besides the graph itself, a map can register directed edge mileage,
+    confirmed lane levels, explicit cross-level transfers and authorized
+    lane-change intervals.  These are used by the matcher to decide whether
+    a lane change is possible at the actual projected positions, instead of
+    allowing a switch between two parallel edges along their whole length.
+    """
 
     def __init__(self, name, use_latlon=True):
         """Simple database wrapper/stub."""
+        super(BaseMap, self).__init__()
         self.name = name
         self._use_latlon = None
         self.distance = None

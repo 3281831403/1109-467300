@@ -132,7 +132,16 @@ class InMemMap(BaseMap):
             "index_edges": self.index_edges,
             "crs_lonlat": self.crs_lonlat,
             "crs_xy": self.crs_xy,
-            "linked_edges": self.linked_edges
+            "linked_edges": self.linked_edges,
+            "lane_change_authorizations": self.lane_change_authorizations,
+            "lane_levels": self.lane_levels,
+            "lane_station_origins": self.lane_station_origins,
+            "lane_lengths": self.lane_lengths,
+            "level_transfers": self.level_transfers,
+            "lane_edges": self.lane_edges,
+            "lane_transfer_tolerance": self.lane_transfer_tolerance,
+            "lane_change_history": getattr(self, "lane_change_history", []),
+            "map_version": self.map_version
         }
         if self.dir is not None:
             data["dir"] = self.dir
@@ -147,6 +156,15 @@ class InMemMap(BaseMap):
                    crs_lonlat=data.get("crs_lonlat", None), crs_xy=data.get("crs_xy", None),
                    graph=data.get("graph", None), linked_edges=data.get("linked_edges", None),
                    deserializing=True)
+        nmap.lane_change_authorizations = data.get("lane_change_authorizations", [])
+        nmap.lane_levels = data.get("lane_levels", {})
+        nmap.lane_station_origins = data.get("lane_station_origins", {})
+        nmap.lane_lengths = data.get("lane_lengths", {})
+        nmap.level_transfers = data.get("level_transfers", [])
+        nmap.lane_edges = data.get("lane_edges", {})
+        nmap.lane_transfer_tolerance = data.get("lane_transfer_tolerance", 0.0)
+        nmap.lane_change_history = data.get("lane_change_history", [])
+        nmap.map_version = data.get("map_version", 0)
         return nmap
 
     def dump(self):
@@ -542,6 +560,9 @@ class InMemMap(BaseMap):
                 p3 = self.node_coordinates(l3)
                 p4 = self.node_coordinates(l4)
                 results.append((l3, p3, l4, p4))
+        # Explicitly authorized lane-change targets.  They are only candidates;
+        # the matcher validates the actual projected interval.
+        results.extend(self.lane_change_neighbors(edge))
         return results
 
     def find_duplicates(self, func=None):
