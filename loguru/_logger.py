@@ -2036,6 +2036,34 @@ class Logger:
                 yield groups
 
     @staticmethod
+    def parse_archive(file, pattern=None, *, cast=None, syntax=None, checkpoint=None, ledger=None,
+                      generation=None):
+        """Parse the legacy ticket-wrapped archive format with ``parse`` semantics.
+
+        Each complete envelope is extracted as one record (top-level marker
+        lines excluded, one escape layer removed from embedded marker-shaped
+        lines) and the given ``pattern``/``cast`` are applied to the full
+        record text exactly like :meth:`parse`.  When ``pattern`` is omitted,
+        :class:`~loguru._archive.ArchiveRecord` objects are yielded instead.
+
+        The resumable reading, byte offsets, checkpoints and rotation handling
+        live in :mod:`loguru._archive`; this method is a thin entry point.
+        """
+        from ._archive import parse_archive as _parse_archive
+
+        yield from _parse_archive(
+            file,
+            pattern,
+            cast=cast,
+            syntax=syntax,
+            checkpoint=checkpoint,
+            ledger=ledger,
+            generation=generation,
+        )
+
+    parse_resumable = parse_archive
+
+    @staticmethod
     def _find_iter(fileobj, regex, chunk):
         buffer = fileobj.read(0)
 

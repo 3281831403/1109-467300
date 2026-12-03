@@ -28,6 +28,32 @@ logger = _Logger(
     extra={},
 )
 
+from ._archive import (  # noqa: E402
+    ArchiveBundle,
+    ArchiveReader,
+    ArchiveRecord,
+    Checkpoint,
+    Conflict,
+    DeliveryLedger,
+    Generation,
+    MarkerSyntax,
+    Overlap,
+    parse_archive,
+)
+
+__all__ += [
+    "ArchiveBundle",
+    "ArchiveReader",
+    "ArchiveRecord",
+    "Checkpoint",
+    "Conflict",
+    "DeliveryLedger",
+    "Generation",
+    "MarkerSyntax",
+    "Overlap",
+    "parse_archive",
+]
+
 if _defaults.LOGURU_AUTOINIT and _sys.stderr:
     logger.add(_sys.stderr)
 

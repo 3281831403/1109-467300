@@ -8,6 +8,7 @@ API Reference
    :includehidden:
 
    api/logger.rst
+   api/archive.rst
    api/type_hints.rst
 
 
@@ -37,6 +38,8 @@ API Reference
     * :meth:`~loguru._logger.Logger.configure`
     * :meth:`~loguru._logger.Logger.reinstall`
     * :meth:`~loguru._logger.Logger.parse`
+    * :meth:`~loguru._logger.Logger.parse_archive`
+    * :doc:`api/archive`
     * :meth:`~loguru._logger.Logger.trace`
     * :meth:`~loguru._logger.Logger.debug`
     * :meth:`~loguru._logger.Logger.info`
