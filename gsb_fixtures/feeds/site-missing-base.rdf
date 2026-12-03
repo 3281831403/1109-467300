@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/"
+         xmlns:sy="http://purl.org/rss/1.0/modules/syndication/">
+  <channel rdf:about="https://example.invalid/sites/missing-base">
+    <title>Missing UpdateBase Site</title>
+    <link>https://example.invalid/sites/missing-base</link>
+    <description>Declares period and frequency but omits sy:updateBase; the report must name the location and missing tag.</description>
+    <sy:updatePeriod>daily</sy:updatePeriod>
+    <sy:updateFrequency>3</sy:updateFrequency>
+  </channel>
+  <item rdf:about="https://example.invalid/sites/missing-base/item/1">
+    <title>incomplete declaration</title>
+    <link>https://example.invalid/sites/missing-base/item/1</link>
+    <description>required sy:updateBase absent</description>
+  </item>
+</rdf:RDF>

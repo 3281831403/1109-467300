@@ -1,0 +1,28 @@
+{
+  "query_at": "2025-02-28T12:00:00Z",
+  "bans": [
+    { "start": "2025-02-28T12:00:00Z", "end": "2025-03-16T00:00:00Z" }
+  ],
+  "sites": [
+    { "match": "site-monthly-jan31" },
+    {
+      "match": "site-hourly-f7",
+      "query_at": "2025-01-01T00:00:01Z",
+      "bans": []
+    },
+    {
+      "match": "site-yearly-feb29",
+      "query_at": "2025-02-28T08:30:00Z",
+      "bans": [
+        { "start": "2025-02-28T08:30:00Z", "end": "2026-02-28T08:30:00Z" }
+      ]
+    },
+    {
+      "match": "site-far-catalog",
+      "query_at": "2020-01-01T00:00:00Z",
+      "bans": [
+        { "start": "2020-01-01T00:00:00Z", "end": "2050-01-01T00:00:00Z" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "tool": "gsb-syndication-schedule",
+  "generated_at_utc": "2026-12-03T22:29:56.90151Z",
+  "feed_count": 6,
+  "answered_count": 4,
+  "issue_count": 2,
+  "sites": [
+    {
+      "site_id": "site-bad-declaration",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-bad-declaration.rdf",
+      "title": "Bad Period And Zero Frequency",
+      "ok": false,
+      "declaration": {
+        "updatePeriod": "fortnightly",
+        "updateFrequency": 0,
+        "updateBase": "2025-03-01T00:00:00Z"
+      },
+      "issue_code": "missing_or_invalid_syndication_fields"
+    },
+    {
+      "site_id": "site-far-catalog",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-far-catalog.rdf",
+      "title": "Far Future Catalog Millions Of Slots",
+      "link": "https://example.invalid/sites/far-catalog",
+      "ok": true,
+      "declaration": {
+        "updatePeriod": "hourly",
+        "updateFrequency": 24,
+        "updateBase": "2020-01-01T00:00:00Z"
+      },
+      "query_at": "2020-01-01T00:00:00Z",
+      "answer": {
+        "time_utc": "2050-01-01T00:00:00Z",
+        "epoch_seconds_exact": "2524608000",
+        "period_index": 262992,
+        "slot_index": 0,
+        "period_no": 262993,
+        "slot_no": 1,
+        "period_start_utc": "2050-01-01T00:00:00Z",
+        "period_end_utc": "2050-01-01T01:00:00Z",
+        "period_length_seconds_exact": "3600",
+        "segment_seconds_exact": "150"
+      },
+      "ban_skips": [
+        {
+          "ban_start_utc": "2020-01-01T00:00:00Z",
+          "ban_end_utc": "2050-01-01T00:00:00Z",
+          "blocked_slot": {
+            "time_utc": "2020-01-01T00:00:00Z",
+            "epoch_seconds_exact": "1577836800",
+            "period_index": 0,
+            "slot_index": 0,
+            "period_no": 1,
+            "slot_no": 1,
+            "period_start_utc": "2020-01-01T00:00:00Z",
+            "period_end_utc": "2020-01-01T01:00:00Z",
+            "period_length_seconds_exact": "3600",
+            "segment_seconds_exact": "150"
+          }
+        }
+      ],
+      "merged_bans": [
+        {
+          "start_utc": "2020-01-01T00:00:00Z",
+          "end_utc": "2050-01-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "site_id": "site-hourly-f7",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-hourly-f7.rdf",
+      "title": "Hourly Fractional Grid Frequency 7",
+      "link": "https://example.invalid/sites/hourly-f7",
+      "ok": true,
+      "declaration": {
+        "updatePeriod": "hourly",
+        "updateFrequency": 7,
+        "updateBase": "2025-01-01T00:00:00Z"
+      },
+      "query_at": "2025-01-01T00:00:01Z",
+      "answer": {
+        "time_utc": "2025-01-01T00:08:34.285714285714285714Z",
+        "epoch_seconds_exact": "12149830800/7",
+        "period_index": 0,
+        "slot_index": 1,
+        "period_no": 1,
+        "slot_no": 2,
+        "period_start_utc": "2025-01-01T00:00:00Z",
+        "period_end_utc": "2025-01-01T01:00:00Z",
+        "period_length_seconds_exact": "3600",
+        "segment_seconds_exact": "3600/7"
+      },
+      "ban_skips": [],
+      "merged_bans": []
+    },
+    {
+      "site_id": "site-missing-base",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-missing-base.rdf",
+      "title": "Missing UpdateBase Site",
+      "ok": false,
+      "declaration": {
+        "updatePeriod": "daily",
+        "updateFrequency": 3,
+        "updateBase": null
+      },
+      "issue_code": "missing_or_invalid_syndication_fields"
+    },
+    {
+      "site_id": "site-monthly-jan31",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-monthly-jan31.rdf",
+      "title": "Monthly Jan31 Anchor",
+      "link": "https://example.invalid/sites/monthly-jan31",
+      "ok": true,
+      "declaration": {
+        "updatePeriod": "monthly",
+        "updateFrequency": 2,
+        "updateBase": "2025-01-31T12:00:00Z"
+      },
+      "query_at": "2025-02-28T12:00:00Z",
+      "answer": {
+        "time_utc": "2025-03-16T00:00:00Z",
+        "epoch_seconds_exact": "1742083200",
+        "period_index": 1,
+        "slot_index": 1,
+        "period_no": 2,
+        "slot_no": 2,
+        "period_start_utc": "2025-02-28T12:00:00Z",
+        "period_end_utc": "2025-03-31T12:00:00Z",
+        "period_length_seconds_exact": "2678400",
+        "segment_seconds_exact": "1339200"
+      },
+      "ban_skips": [
+        {
+          "ban_start_utc": "2025-02-28T12:00:00Z",
+          "ban_end_utc": "2025-03-16T00:00:00Z",
+          "blocked_slot": {
+            "time_utc": "2025-02-28T12:00:00Z",
+            "epoch_seconds_exact": "1740744000",
+            "period_index": 1,
+            "slot_index": 0,
+            "period_no": 2,
+            "slot_no": 1,
+            "period_start_utc": "2025-02-28T12:00:00Z",
+            "period_end_utc": "2025-03-31T12:00:00Z",
+            "period_length_seconds_exact": "2678400",
+            "segment_seconds_exact": "1339200"
+          }
+        }
+      ],
+      "merged_bans": [
+        {
+          "start_utc": "2025-02-28T12:00:00Z",
+          "end_utc": "2025-03-16T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "site_id": "site-yearly-feb29",
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-yearly-feb29.rdf",
+      "title": "Yearly Feb29 Anchor",
+      "link": "https://example.invalid/sites/yearly-feb29",
+      "ok": true,
+      "declaration": {
+        "updatePeriod": "yearly",
+        "updateFrequency": 1,
+        "updateBase": "2024-02-29T08:30:00Z"
+      },
+      "query_at": "2025-02-28T08:30:00Z",
+      "answer": {
+        "time_utc": "2026-02-28T08:30:00Z",
+        "epoch_seconds_exact": "1772267400",
+        "period_index": 2,
+        "slot_index": 0,
+        "period_no": 3,
+        "slot_no": 1,
+        "period_start_utc": "2026-02-28T08:30:00Z",
+        "period_end_utc": "2027-02-28T08:30:00Z",
+        "period_length_seconds_exact": "31536000",
+        "segment_seconds_exact": "31536000"
+      },
+      "ban_skips": [
+        {
+          "ban_start_utc": "2025-02-28T08:30:00Z",
+          "ban_end_utc": "2026-02-28T08:30:00Z",
+          "blocked_slot": {
+            "time_utc": "2025-02-28T08:30:00Z",
+            "epoch_seconds_exact": "1740731400",
+            "period_index": 1,
+            "slot_index": 0,
+            "period_no": 2,
+            "slot_no": 1,
+            "period_start_utc": "2025-02-28T08:30:00Z",
+            "period_end_utc": "2026-02-28T08:30:00Z",
+            "period_length_seconds_exact": "31536000",
+            "segment_seconds_exact": "31536000"
+          }
+        }
+      ],
+      "merged_bans": [
+        {
+          "start_utc": "2025-02-28T08:30:00Z",
+          "end_utc": "2026-02-28T08:30:00Z"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "code": "missing_or_invalid_syndication_fields",
+      "message": "channel syndication declaration is incomplete or invalid",
+      "location": {
+        "file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-bad-declaration.rdf",
+        "channel_line": 5,
+        "declaration_lines": {
+          "sy:updatePeriod": 9,
+          "sy:updateFrequency": 10,
+          "sy:updateBase": 11
+        }
+      },
+      "missing": [],
+      "invalid": [
+        {
+          "tag": "sy:updatePeriod",
+          "value": "fortnightly",
+          "allowed": [
+            "hourly",
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        {
+          "tag": "sy:updateFrequency",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "code": "missing_or_invalid_syndication_fields",
+      "message": "channel syndication declaration is incomplete or invalid",
+      "location": {
+        "file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59448/workspace/gsb_fixtures/feeds/site-missing-base.rdf",
+        "channel_line": 5,
+        "declaration_lines": {
+          "sy:updatePeriod": 9,
+          "sy:updateFrequency": 10,
+          "sy:updateBase": null
+        }
+      },
+      "missing": [
+        "sy:updateBase"
+      ],
+      "invalid": []
+    }
+  ]
+}

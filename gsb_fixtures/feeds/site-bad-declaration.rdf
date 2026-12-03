@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/"
+         xmlns:sy="http://purl.org/rss/1.0/modules/syndication/">
+  <channel rdf:about="https://example.invalid/sites/bad-declaration">
+    <title>Bad Period And Zero Frequency</title>
+    <link>https://example.invalid/sites/bad-declaration</link>
+    <description>Uses a non-standard updatePeriod and a non-positive updateFrequency.</description>
+    <sy:updatePeriod>fortnightly</sy:updatePeriod>
+    <sy:updateFrequency>0</sy:updateFrequency>
+    <sy:updateBase>2025-03-01T00:00:00Z</sy:updateBase>
+  </channel>
+  <item rdf:about="https://example.invalid/sites/bad-declaration/item/1">
+    <title>invalid syndication values</title>
+    <link>https://example.invalid/sites/bad-declaration/item/1</link>
+    <description>period enum and frequency positivity must be rejected with location.</description>
+  </item>
+</rdf:RDF>

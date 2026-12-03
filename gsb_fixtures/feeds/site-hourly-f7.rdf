@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/"
+         xmlns:sy="http://purl.org/rss/1.0/modules/syndication/">
+  <channel rdf:about="https://example.invalid/sites/hourly-f7">
+    <title>Hourly Fractional Grid Frequency 7</title>
+    <link>https://example.invalid/sites/hourly-f7</link>
+    <description>Hourly period split into 7 equal segments; slots carry exact second fractions.</description>
+    <sy:updatePeriod>hourly</sy:updatePeriod>
+    <sy:updateFrequency>7</sy:updateFrequency>
+    <sy:updateBase>2025-01-01T00:00:00Z</sy:updateBase>
+  </channel>
+  <item rdf:about="https://example.invalid/sites/hourly-f7/item/1">
+    <title>fractional slot check</title>
+    <link>https://example.invalid/sites/hourly-f7/item/1</link>
+    <description>slot k=1 is 3600/7 seconds after the hour boundary.</description>
+  </item>
+</rdf:RDF>
