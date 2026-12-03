@@ -4,7 +4,14 @@ Changes
 26.2.17.dev0 (Unreleased
 ------------------------
 
-None yet!
+- Added structured address resolution for warehouse / logistics rows.
+  ``resolve_address`` accepts approved country, first-level and subordinate
+  literals (exact codes, original names, registered old names and
+  accent-stripped variants) and returns only chains that walk from the
+  country through parent links.  ``register_alias`` registers approved old
+  or accent-only names.  ``resolve_deliveries`` resolves several rows under
+  same-country and distinct-terminal constraints.  ``search_fuzzy`` remains
+  a full-text search and is unchanged.
 
 
 26.2.16 (2026-02-16)

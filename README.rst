@@ -207,6 +207,48 @@ of the subdivision is not known.
     SubdivisionHierarchy(code='GB-NYK', country_code='GB', name='North Yorkshire', parent='GB-ENG', parent_code='GB-ENG', type='Two-tier county'),
     SubdivisionHierarchy(code='US-NY', country_code='US', name='New York', parent_code=None, type='State')]
 
+**************************************
+ Structured address resolution
+**************************************
+
+Warehouse and logistics rows are often already split into a country, a
+first-level subdivision and a subordinate locality.  For those rows,
+``pycountry`` offers a structured resolver that is separate from the
+full-text ``search_fuzzy`` methods.  It only accepts approved spellings
+(exact codes, original names, registered old names and accent-stripped
+variants), keeps every literal inside the field it was supplied in, and
+only returns chains that walk from the country down through parent links
+to the terminal subdivision:
+
+.. code:: pycon
+
+   >>> pycountry.resolve_address(admin1='FR-ARA', admin2='FR-01').chain
+   AddressChain(country_code='FR', codes=('FR-ARA', 'FR-01'), matches={'admin1': 'EXACT_CODE', 'admin2': 'EXACT_CODE'})
+
+Old or approved alternative names can be registered for entries that are
+added to the catalogue:
+
+.. code:: pycon
+
+   >>> pycountry.register_old_name('FR-01', 'Ain (former name)')
+   >>> pycountry.resolve_address(country='FR', admin2='Ain').chain.codes
+   ('FR-ARA', 'FR-01')
+
+Several delivery rows can be resolved together under receiving-table
+constraints.  ``same_country`` lists row groups that must share a country
+and ``distinct_terminal`` lists row groups whose terminal subdivisions must
+differ:
+
+.. code:: python
+
+   result = pycountry.resolve_deliveries(
+       rows, same_country=[[0, 1]], distinct_terminal=[[0, 1]]
+   )
+
+The result reports the optimal assignment(s), the per-row options that
+stay valid in every optimum, and, when no assignment exists, the original
+fields and the conflicting codes.
+
 *********************
  Scripts (ISO 15924)
 *********************

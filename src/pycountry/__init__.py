@@ -297,3 +297,23 @@ language_families: LanguageFamilies = LanguageFamilies(
 )
 
 scripts: Scripts = Scripts(os.path.join(DATABASE_DIR, "iso15924.json"))
+
+# Structured address resolution (additive; search_fuzzy is unchanged).
+# The module is imported as the last step of package initialisation so it can
+# read the already-configured ``countries``/``subdivisions`` databases.
+from pycountry import address  # noqa: E402
+
+AddressChain = address.AddressChain
+AddressResolution = address.AddressResolution
+AddressResolver = address.AddressResolver
+Conflict = address.Conflict
+DeliveryResolution = address.DeliveryResolution
+MatchKind = address.MatchKind
+clear_aliases = address.clear_aliases
+register_accent_alias = address.register_accent_alias
+register_alias = address.register_alias
+register_old_name = address.register_old_name
+resolve_address = address.resolve_address
+resolve_batch = address.resolve_batch
+resolve_deliveries = address.resolve_deliveries
+resolve_row = address.resolve_row
