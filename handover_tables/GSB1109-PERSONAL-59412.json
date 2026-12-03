@@ -1,0 +1,80 @@
+{
+  "schema": "shift-handover/v1",
+  "task_id": "GSB1109-PERSONAL-59412",
+  "description": "换班导出起算日期变更：两条旧班备注原起算均为 2026-05-04 中午；第一班新起算为 2026-05-05 中午，第二班仍为 2026-05-04 中午。两条备注中的 tomorrow 是签单认定的同一班口令副本，必须改成同一写法。候选成本为交接表给定的相对改写成本：保原文 0，改 today 低成本，改明确日期 May 5, 2026 成本较高。",
+  "collector": "parsedatetime.Calendar.nlp",
+  "passphrases": {
+    "P-tomorrow-shift": {
+      "label": "同一班口令副本：两条备注里的 tomorrow 由签单认作同一班口令，改写后必须使用同一写法",
+      "literal": "tomorrow"
+    }
+  },
+  "notes": [
+    {
+      "id": "shift-1",
+      "title": "第一班（新起算改为 2026-05-05 中午）",
+      "original": "tomorrow at 8am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "occurrences": [
+        {
+          "id": "shift-1#tomorrow",
+          "span": [0, 8],
+          "text": "tomorrow",
+          "passphrase": "P-tomorrow-shift",
+          "authorized_word": "date-word",
+          "candidates": [
+            {
+              "text": "tomorrow",
+              "cost": 0,
+              "note": "保留 tomorrow 原写法（同一口令不变）"
+            },
+            {
+              "text": "today",
+              "cost": 1,
+              "note": "改为 today，低成本；仅本班使用会拆开口令"
+            },
+            {
+              "text": "May 5, 2026",
+              "cost": 5,
+              "note": "改为明确日期，成本较高；在新起算 5 月 5 日中午下仍解析为 2026-05-05 08:00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shift-2",
+      "title": "第二班（新起算仍为 2026-05-04 中午）",
+      "original": "tomorrow at 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-04T12:00:00",
+      "occurrences": [
+        {
+          "id": "shift-2#tomorrow",
+          "span": [0, 8],
+          "text": "tomorrow",
+          "passphrase": "P-tomorrow-shift",
+          "authorized_word": "date-word",
+          "candidates": [
+            {
+              "text": "tomorrow",
+              "cost": 0,
+              "note": "保留 tomorrow；在未变起算下仍解析为 2026-05-05 09:00"
+            },
+            {
+              "text": "today",
+              "cost": 1,
+              "note": "改为 today 会漂到 2026-05-04 09:00，破坏原真实时点"
+            },
+            {
+              "text": "May 5, 2026",
+              "cost": 5,
+              "note": "改为明确日期；重读仍为 2026-05-05 09:00"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

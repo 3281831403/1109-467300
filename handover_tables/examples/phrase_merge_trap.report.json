@@ -1,0 +1,273 @@
+{
+  "task_id": "GSB1109-PERSONAL-59412-MERGE-TRAP",
+  "schema": "shift-handover/v1",
+  "tool": "shift_handover",
+  "status": "solved",
+  "table_source": "tests/fixtures/handover_phrase_merge.json",
+  "collector": {
+    "call": "parsedatetime.Calendar.nlp(text, sourceTime=anchor)",
+    "package": "parsedatetime",
+    "version": "2.7"
+  },
+  "objective": "minimize total declared rewrite cost over every candidate assignment, subject to identical writing for linked passphrase copies and exact preservation of every real NLP date/group under the new anchor",
+  "summary": {
+    "note_count": 1,
+    "occurrence_count": 1,
+    "passphrase_group_count": 0,
+    "assignment_count": 3,
+    "legal_assignment_count": 1,
+    "best_total_cost": 5
+  },
+  "best_assignment": {
+    "assignment_id": "A0002",
+    "choices": {
+      "phrase-merge-1#day-phrase": "May 5, 2026"
+    },
+    "total_cost": 5,
+    "passphrase_ok": true,
+    "legal": true,
+    "reasons": []
+  },
+  "selected_assignment": null,
+  "notes": [
+    {
+      "note_id": "phrase-merge-1",
+      "title": "短语贴时点 + nlp 合成陷阱",
+      "original": "handover the day after tomorrow at 8am 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "rewritten": "handover May 5, 2026 at 8am 9am",
+      "position_map": {
+        "text": "handover May 5, 2026 at 8am 9am",
+        "segments": [
+          {
+            "kind": "literal",
+            "old_span": [
+              0,
+              9
+            ],
+            "new_span": [
+              0,
+              9
+            ],
+            "text": "handover ",
+            "old_text": "",
+            "occurrence_id": null
+          },
+          {
+            "kind": "replacement",
+            "old_span": [
+              9,
+              31
+            ],
+            "new_span": [
+              9,
+              20
+            ],
+            "text": "May 5, 2026",
+            "old_text": "the day after tomorrow",
+            "occurrence_id": "phrase-merge-1#day-phrase"
+          },
+          {
+            "kind": "literal",
+            "old_span": [
+              31,
+              42
+            ],
+            "new_span": [
+              20,
+              31
+            ],
+            "text": " at 8am 9am",
+            "old_text": "",
+            "occurrence_id": null
+          }
+        ],
+        "edits": [
+          {
+            "occurrence_id": "phrase-merge-1#day-phrase",
+            "passphrase": null,
+            "old_text": "the day after tomorrow",
+            "old_span": [
+              9,
+              31
+            ],
+            "new_text": "May 5, 2026",
+            "new_span": [
+              9,
+              20
+            ],
+            "cost": 5
+          }
+        ]
+      },
+      "original_groups": [
+        {
+          "resolved": "2026-05-05 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            17,
+            42
+          ],
+          "matched": "after tomorrow at 8am 9am"
+        }
+      ],
+      "rewritten_groups": [
+        {
+          "resolved": "2026-05-05 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 43,
+          "span": [
+            8,
+            31
+          ],
+          "matched": " May 5, 2026 at 8am 9am"
+        }
+      ],
+      "correspondence": [
+        {
+          "index": 0,
+          "date_ok": true,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-05 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              17,
+              42
+            ],
+            "matched": "after tomorrow at 8am 9am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-05 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 43,
+            "span": [
+              8,
+              31
+            ],
+            "matched": " May 5, 2026 at 8am 9am"
+          },
+          "old_group_span_in_new_text": [
+            9,
+            31
+          ],
+          "new_group_span_mapped_to_old": [
+            8,
+            42
+          ],
+          "span_overlap_chars": 25
+        }
+      ],
+      "reasons": [],
+      "legal": true
+    }
+  ],
+  "cost_comparison": [
+    {
+      "assignment_id": "A0000",
+      "choices": {
+        "phrase-merge-1#day-phrase": "the day after tomorrow"
+      },
+      "total_cost": 0,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'phrase-merge-1' group #0: original resolves to 2026-05-05 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "phrase-merge-1",
+          "index": 0,
+          "expected": "2026-05-05 09:00",
+          "actual": "2026-05-06 09:00",
+          "original_matched": "after tomorrow at 8am 9am",
+          "rewritten_matched": "after tomorrow at 8am 9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0001",
+      "choices": {
+        "phrase-merge-1#day-phrase": "tomorrow"
+      },
+      "total_cost": 1,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'phrase-merge-1' group #0: original resolves to 2026-05-05 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "phrase-merge-1",
+          "index": 0,
+          "expected": "2026-05-05 09:00",
+          "actual": "2026-05-06 09:00",
+          "original_matched": "after tomorrow at 8am 9am",
+          "rewritten_matched": "tomorrow at 8am 9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0002",
+      "choices": {
+        "phrase-merge-1#day-phrase": "May 5, 2026"
+      },
+      "total_cost": 5,
+      "passphrase_ok": true,
+      "legal": true,
+      "reasons": []
+    }
+  ],
+  "naive_independent_plan": {
+    "choices": {
+      "phrase-merge-1#day-phrase": "May 5, 2026"
+    },
+    "total_cost": 5,
+    "legal": true,
+    "evaluation": {
+      "assignment_id": null,
+      "choices": {
+        "phrase-merge-1#day-phrase": "May 5, 2026"
+      },
+      "total_cost": 5,
+      "passphrase_ok": true,
+      "legal": true,
+      "reasons": []
+    },
+    "per_note": [
+      {
+        "note_id": "phrase-merge-1",
+        "legal": true,
+        "choices": {
+          "phrase-merge-1#day-phrase": "May 5, 2026"
+        },
+        "total_cost": 5,
+        "rewritten": "handover May 5, 2026 at 8am 9am",
+        "reasons": []
+      }
+    ],
+    "warning": "cheapest per-note fixes chosen independently; this may split copies of one signed shift passphrase into different writings"
+  },
+  "blockers": []
+}

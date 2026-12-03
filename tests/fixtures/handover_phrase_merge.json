@@ -1,0 +1,41 @@
+{
+  "schema": "shift-handover/v1",
+  "task_id": "GSB1109-PERSONAL-59412-MERGE-TRAP",
+  "description": "获准的多词短语 the day after tomorrow 紧贴另一个原时点序列 at 8am 9am。原备注被 Calendar.nlp 真实合成一个分组（相邻时点无分隔，最后一个 9am 生效，解析为 2026-05-05 09:00）。廉价的单词替换 tomorrow/today 或保留短语都会在新起算下改变真实解析或分组；只有明确日期 May 5, 2026 重写后仍得到同一个合成分组与同一时点。",
+  "collector": "parsedatetime.Calendar.nlp",
+  "passphrases": {},
+  "notes": [
+    {
+      "id": "phrase-merge-1",
+      "title": "短语贴时点 + nlp 合成陷阱",
+      "original": "handover the day after tomorrow at 8am 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "occurrences": [
+        {
+          "id": "phrase-merge-1#day-phrase",
+          "span": [9, 31],
+          "text": "the day after tomorrow",
+          "authorized_phrase": true,
+          "candidates": [
+            {
+              "text": "the day after tomorrow",
+              "cost": 0,
+              "note": "保留原短语；短语在采集器中的真实匹配片段是 after tomorrow，起算移动后漂到 5 月 6 日"
+            },
+            {
+              "text": "tomorrow",
+              "cost": 1,
+              "note": "换成单词 tomorrow；新起算 5 月 5 日中午下解析为 5 月 6 日 09:00"
+            },
+            {
+              "text": "May 5, 2026",
+              "cost": 5,
+              "note": "明确日期；整段仍被 nlp 合成一个分组并解析为 2026-05-05 09:00"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "shift-handover/v1",
+  "task_id": "GSB1109-PERSONAL-59412-BLOCKED",
+  "description": "无解夹具：口令 P-stuck 的两个 tomorrow 副本必须同写法。block-1 原备注 'tomorrow 8am and 9am' 在旧起算 2026-05-04 中午下被 nlp 真实解析为两组：tomorrow 8am -> 2026-05-05 08:00，裸 9am（被 'and' 隔开）-> 2026-05-04 09:00。新起算移到 2026-05-05 中午后，获准位置只有 tomorrow 一个，无法触碰裸 9am 的日期上下文，第二组必然漂到 2026-05-05 09:00；任何共同写法都不能同时保住两组。block-2 起算不变但要求同一写法（today 会把 10am 漂到 5 月 4 日）。期望程序报告 blocked 并给出卡住的实际口令 tomorrow 与两条原文。",
+  "collector": "parsedatetime.Calendar.nlp",
+  "passphrases": {
+    "P-stuck": {
+      "label": "同一班口令副本，候选共同写法在 block-1 上均无法保住全部真实分组"
+    }
+  },
+  "notes": [
+    {
+      "id": "block-1",
+      "title": "含两个真实分组，裸时点随起算漂移且无获准位置",
+      "original": "tomorrow 8am and 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "occurrences": [
+        {
+          "id": "block-1#tomorrow",
+          "span": [0, 8],
+          "text": "tomorrow",
+          "passphrase": "P-stuck",
+          "candidates": [
+            {"text": "tomorrow", "cost": 0},
+            {"text": "today", "cost": 1},
+            {"text": "May 5, 2026", "cost": 5}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block-2",
+      "title": "起算不变的口令副本",
+      "original": "tomorrow at 10am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-04T12:00:00",
+      "occurrences": [
+        {
+          "id": "block-2#tomorrow",
+          "span": [0, 8],
+          "text": "tomorrow",
+          "passphrase": "P-stuck",
+          "candidates": [
+            {"text": "tomorrow", "cost": 0},
+            {"text": "today", "cost": 1},
+            {"text": "May 5, 2026", "cost": 5}
+          ]
+        }
+      ]
+    }
+  ]
+}

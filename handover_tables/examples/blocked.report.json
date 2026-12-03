@@ -1,0 +1,1015 @@
+{
+  "task_id": "GSB1109-PERSONAL-59412-BLOCKED",
+  "schema": "shift-handover/v1",
+  "tool": "shift_handover",
+  "status": "blocked",
+  "table_source": "tests/fixtures/handover_blocked.json",
+  "collector": {
+    "call": "parsedatetime.Calendar.nlp(text, sourceTime=anchor)",
+    "package": "parsedatetime",
+    "version": "2.7"
+  },
+  "objective": "minimize total declared rewrite cost over every candidate assignment, subject to identical writing for linked passphrase copies and exact preservation of every real NLP date/group under the new anchor",
+  "summary": {
+    "note_count": 2,
+    "occurrence_count": 2,
+    "passphrase_group_count": 1,
+    "assignment_count": 9,
+    "legal_assignment_count": 0,
+    "best_total_cost": null
+  },
+  "best_assignment": null,
+  "selected_assignment": {
+    "assignment_id": "A0000",
+    "choices": {
+      "block-1#tomorrow": "tomorrow",
+      "block-2#tomorrow": "tomorrow"
+    },
+    "total_cost": 0,
+    "passphrase_ok": true,
+    "legal": false,
+    "reasons": [
+      {
+        "code": "date_mismatch",
+        "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+        "note_id": "block-1",
+        "index": 0,
+        "expected": "2026-05-05 08:00",
+        "actual": "2026-05-06 08:00",
+        "original_matched": "tomorrow 8am",
+        "rewritten_matched": "tomorrow 8am"
+      },
+      {
+        "code": "date_mismatch",
+        "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+        "note_id": "block-1",
+        "index": 1,
+        "expected": "2026-05-04 09:00",
+        "actual": "2026-05-05 09:00",
+        "original_matched": "9am",
+        "rewritten_matched": "9am"
+      }
+    ]
+  },
+  "notes": [
+    {
+      "note_id": "block-1",
+      "title": "含两个真实分组，裸时点随起算漂移且无获准位置",
+      "original": "tomorrow 8am and 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "rewritten": "tomorrow 8am and 9am",
+      "position_map": {
+        "text": "tomorrow 8am and 9am",
+        "segments": [
+          {
+            "kind": "replacement",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_span": [
+              0,
+              8
+            ],
+            "text": "tomorrow",
+            "old_text": "tomorrow",
+            "occurrence_id": "block-1#tomorrow"
+          },
+          {
+            "kind": "literal",
+            "old_span": [
+              8,
+              20
+            ],
+            "new_span": [
+              8,
+              20
+            ],
+            "text": " 8am and 9am",
+            "old_text": "",
+            "occurrence_id": null
+          }
+        ],
+        "edits": [
+          {
+            "occurrence_id": "block-1#tomorrow",
+            "passphrase": "P-stuck",
+            "old_text": "tomorrow",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_text": "tomorrow",
+            "new_span": [
+              0,
+              8
+            ],
+            "cost": 0
+          }
+        ]
+      },
+      "original_groups": [
+        {
+          "resolved": "2026-05-05 08:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 8,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            12
+          ],
+          "matched": "tomorrow 8am"
+        },
+        {
+          "resolved": "2026-05-04 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 4,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_HOUR)",
+          "accuracy": 32,
+          "span": [
+            17,
+            20
+          ],
+          "matched": "9am"
+        }
+      ],
+      "rewritten_groups": [
+        {
+          "resolved": "2026-05-06 08:00",
+          "year": 2026,
+          "month": 5,
+          "day": 6,
+          "hour": 8,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            12
+          ],
+          "matched": "tomorrow 8am"
+        },
+        {
+          "resolved": "2026-05-05 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_HOUR)",
+          "accuracy": 32,
+          "span": [
+            17,
+            20
+          ],
+          "matched": "9am"
+        }
+      ],
+      "correspondence": [
+        {
+          "index": 0,
+          "date_ok": false,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-05 08:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 8,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              12
+            ],
+            "matched": "tomorrow 8am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-06 08:00",
+            "year": 2026,
+            "month": 5,
+            "day": 6,
+            "hour": 8,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              12
+            ],
+            "matched": "tomorrow 8am"
+          },
+          "old_group_span_in_new_text": [
+            0,
+            12
+          ],
+          "new_group_span_mapped_to_old": [
+            0,
+            12
+          ],
+          "span_overlap_chars": 12
+        },
+        {
+          "index": 1,
+          "date_ok": false,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-04 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 4,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_HOUR)",
+            "accuracy": 32,
+            "span": [
+              17,
+              20
+            ],
+            "matched": "9am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-05 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_HOUR)",
+            "accuracy": 32,
+            "span": [
+              17,
+              20
+            ],
+            "matched": "9am"
+          },
+          "old_group_span_in_new_text": [
+            17,
+            20
+          ],
+          "new_group_span_mapped_to_old": [
+            17,
+            20
+          ],
+          "span_overlap_chars": 3
+        }
+      ],
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow 8am",
+          "rewritten_matched": "tomorrow 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ],
+      "legal": false
+    },
+    {
+      "note_id": "block-2",
+      "title": "起算不变的口令副本",
+      "original": "tomorrow at 10am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-04T12:00:00",
+      "rewritten": "tomorrow at 10am",
+      "position_map": {
+        "text": "tomorrow at 10am",
+        "segments": [
+          {
+            "kind": "replacement",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_span": [
+              0,
+              8
+            ],
+            "text": "tomorrow",
+            "old_text": "tomorrow",
+            "occurrence_id": "block-2#tomorrow"
+          },
+          {
+            "kind": "literal",
+            "old_span": [
+              8,
+              16
+            ],
+            "new_span": [
+              8,
+              16
+            ],
+            "text": " at 10am",
+            "old_text": "",
+            "occurrence_id": null
+          }
+        ],
+        "edits": [
+          {
+            "occurrence_id": "block-2#tomorrow",
+            "passphrase": "P-stuck",
+            "old_text": "tomorrow",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_text": "tomorrow",
+            "new_span": [
+              0,
+              8
+            ],
+            "cost": 0
+          }
+        ]
+      },
+      "original_groups": [
+        {
+          "resolved": "2026-05-05 10:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 10,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            16
+          ],
+          "matched": "tomorrow at 10am"
+        }
+      ],
+      "rewritten_groups": [
+        {
+          "resolved": "2026-05-05 10:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 10,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            16
+          ],
+          "matched": "tomorrow at 10am"
+        }
+      ],
+      "correspondence": [
+        {
+          "index": 0,
+          "date_ok": true,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-05 10:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 10,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              16
+            ],
+            "matched": "tomorrow at 10am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-05 10:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 10,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              16
+            ],
+            "matched": "tomorrow at 10am"
+          },
+          "old_group_span_in_new_text": [
+            0,
+            16
+          ],
+          "new_group_span_mapped_to_old": [
+            0,
+            16
+          ],
+          "span_overlap_chars": 16
+        }
+      ],
+      "reasons": [],
+      "legal": true
+    }
+  ],
+  "cost_comparison": [
+    {
+      "assignment_id": "A0000",
+      "choices": {
+        "block-1#tomorrow": "tomorrow",
+        "block-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 0,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow 8am",
+          "rewritten_matched": "tomorrow 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0001",
+      "choices": {
+        "block-1#tomorrow": "tomorrow",
+        "block-2#tomorrow": "today"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'today' at ['block-2#tomorrow'], 'tomorrow' at ['block-1#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "tomorrow": [
+              "block-1#tomorrow"
+            ],
+            "today": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow 8am",
+          "rewritten_matched": "tomorrow 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-2' group #0: original resolves to 2026-05-05 10:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 10:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "block-2",
+          "index": 0,
+          "expected": "2026-05-05 10:00",
+          "actual": "2026-05-04 10:00",
+          "original_matched": "tomorrow at 10am",
+          "rewritten_matched": "today at 10am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0002",
+      "choices": {
+        "block-1#tomorrow": "tomorrow",
+        "block-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 5,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'May 5, 2026' at ['block-2#tomorrow'], 'tomorrow' at ['block-1#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "tomorrow": [
+              "block-1#tomorrow"
+            ],
+            "May 5, 2026": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow 8am",
+          "rewritten_matched": "tomorrow 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0003",
+      "choices": {
+        "block-1#tomorrow": "today",
+        "block-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'today' at ['block-1#tomorrow'], 'tomorrow' at ['block-2#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "today": [
+              "block-1#tomorrow"
+            ],
+            "tomorrow": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0004",
+      "choices": {
+        "block-1#tomorrow": "today",
+        "block-2#tomorrow": "today"
+      },
+      "total_cost": 2,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-2' group #0: original resolves to 2026-05-05 10:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 10:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "block-2",
+          "index": 0,
+          "expected": "2026-05-05 10:00",
+          "actual": "2026-05-04 10:00",
+          "original_matched": "tomorrow at 10am",
+          "rewritten_matched": "today at 10am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0005",
+      "choices": {
+        "block-1#tomorrow": "today",
+        "block-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 6,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'May 5, 2026' at ['block-2#tomorrow'], 'today' at ['block-1#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "today": [
+              "block-1#tomorrow"
+            ],
+            "May 5, 2026": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0006",
+      "choices": {
+        "block-1#tomorrow": "May 5, 2026",
+        "block-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 5,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'May 5, 2026' at ['block-1#tomorrow'], 'tomorrow' at ['block-2#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "May 5, 2026": [
+              "block-1#tomorrow"
+            ],
+            "tomorrow": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0007",
+      "choices": {
+        "block-1#tomorrow": "May 5, 2026",
+        "block-2#tomorrow": "today"
+      },
+      "total_cost": 6,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'May 5, 2026' at ['block-1#tomorrow'], 'today' at ['block-2#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "May 5, 2026": [
+              "block-1#tomorrow"
+            ],
+            "today": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-2' group #0: original resolves to 2026-05-05 10:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 10:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "block-2",
+          "index": 0,
+          "expected": "2026-05-05 10:00",
+          "actual": "2026-05-04 10:00",
+          "original_matched": "tomorrow at 10am",
+          "rewritten_matched": "today at 10am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0008",
+      "choices": {
+        "block-1#tomorrow": "May 5, 2026",
+        "block-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 10,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    }
+  ],
+  "naive_independent_plan": {
+    "choices": {
+      "block-1#tomorrow": "today",
+      "block-2#tomorrow": "tomorrow"
+    },
+    "total_cost": 1,
+    "legal": false,
+    "evaluation": {
+      "assignment_id": null,
+      "choices": {
+        "block-1#tomorrow": "today",
+        "block-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-stuck' copies must be rewritten to the same writing but got 'today' at ['block-1#tomorrow'], 'tomorrow' at ['block-2#tomorrow']",
+          "passphrase": "P-stuck",
+          "writings": {
+            "today": [
+              "block-1#tomorrow"
+            ],
+            "tomorrow": [
+              "block-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    "per_note": [
+      {
+        "note_id": "block-1",
+        "legal": false,
+        "choices": {
+          "block-1#tomorrow": "today"
+        },
+        "total_cost": 1,
+        "rewritten": "today 8am and 9am",
+        "reasons": [
+          {
+            "code": "date_mismatch",
+            "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+            "note_id": "block-1",
+            "index": 1,
+            "expected": "2026-05-04 09:00",
+            "actual": "2026-05-05 09:00",
+            "original_matched": "9am",
+            "rewritten_matched": "9am"
+          }
+        ]
+      },
+      {
+        "note_id": "block-2",
+        "legal": true,
+        "choices": {
+          "block-2#tomorrow": "tomorrow"
+        },
+        "total_cost": 0,
+        "rewritten": "tomorrow at 10am",
+        "reasons": []
+      }
+    ],
+    "warning": "cheapest per-note fixes chosen independently; this may split copies of one signed shift passphrase into different writings"
+  },
+  "blockers": [
+    {
+      "kind": "best_passphrase_consistent_attempt",
+      "assignment_id": "A0000",
+      "choices": {
+        "block-1#tomorrow": "tomorrow",
+        "block-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 0,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow 8am",
+          "rewritten_matched": "tomorrow 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "block-1",
+          "index": 1,
+          "expected": "2026-05-04 09:00",
+          "actual": "2026-05-05 09:00",
+          "original_matched": "9am",
+          "rewritten_matched": "9am"
+        }
+      ]
+    },
+    {
+      "kind": "passphrase",
+      "passphrase_id": "P-stuck",
+      "actual_passphrase": "tomorrow",
+      "copies": [
+        {
+          "note_id": "block-1",
+          "occurrence_id": "block-1#tomorrow",
+          "original_text": "tomorrow",
+          "old_span": [
+            0,
+            8
+          ],
+          "note_original": "tomorrow 8am and 9am"
+        },
+        {
+          "note_id": "block-2",
+          "occurrence_id": "block-2#tomorrow",
+          "original_text": "tomorrow",
+          "old_span": [
+            0,
+            8
+          ],
+          "note_original": "tomorrow at 10am"
+        }
+      ],
+      "shared_writing_options": [
+        {
+          "writing": "May 5, 2026",
+          "group_cost": 10,
+          "legal": false,
+          "failures": [
+            {
+              "note_id": "block-1",
+              "original": "tomorrow 8am and 9am",
+              "rewritten": "May 5, 2026 8am and 9am",
+              "reasons": [
+                {
+                  "code": "date_mismatch",
+                  "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+                  "note_id": "block-1",
+                  "index": 1,
+                  "expected": "2026-05-04 09:00",
+                  "actual": "2026-05-05 09:00",
+                  "original_matched": "9am",
+                  "rewritten_matched": "9am"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "writing": "today",
+          "group_cost": 2,
+          "legal": false,
+          "failures": [
+            {
+              "note_id": "block-1",
+              "original": "tomorrow 8am and 9am",
+              "rewritten": "today 8am and 9am",
+              "reasons": [
+                {
+                  "code": "date_mismatch",
+                  "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+                  "note_id": "block-1",
+                  "index": 1,
+                  "expected": "2026-05-04 09:00",
+                  "actual": "2026-05-05 09:00",
+                  "original_matched": "9am",
+                  "rewritten_matched": "9am"
+                }
+              ]
+            },
+            {
+              "note_id": "block-2",
+              "original": "tomorrow at 10am",
+              "rewritten": "today at 10am",
+              "reasons": [
+                {
+                  "code": "date_mismatch",
+                  "message": "note 'block-2' group #0: original resolves to 2026-05-05 10:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 10:00:00 under new anchor 2026-05-04T12:00:00",
+                  "note_id": "block-2",
+                  "index": 0,
+                  "expected": "2026-05-05 10:00",
+                  "actual": "2026-05-04 10:00",
+                  "original_matched": "tomorrow at 10am",
+                  "rewritten_matched": "today at 10am"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "writing": "tomorrow",
+          "group_cost": 0,
+          "legal": false,
+          "failures": [
+            {
+              "note_id": "block-1",
+              "original": "tomorrow 8am and 9am",
+              "rewritten": "tomorrow 8am and 9am",
+              "reasons": [
+                {
+                  "code": "date_mismatch",
+                  "message": "note 'block-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+                  "note_id": "block-1",
+                  "index": 0,
+                  "expected": "2026-05-05 08:00",
+                  "actual": "2026-05-06 08:00",
+                  "original_matched": "tomorrow 8am",
+                  "rewritten_matched": "tomorrow 8am"
+                },
+                {
+                  "code": "date_mismatch",
+                  "message": "note 'block-1' group #1: original resolves to 2026-05-04 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-05 09:00:00 under new anchor 2026-05-05T12:00:00",
+                  "note_id": "block-1",
+                  "index": 1,
+                  "expected": "2026-05-04 09:00",
+                  "actual": "2026-05-05 09:00",
+                  "original_matched": "9am",
+                  "rewritten_matched": "9am"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "note",
+      "note_id": "block-1",
+      "original": "tomorrow 8am and 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "message": "no declared candidate combination preserves every real collector group for this note"
+    }
+  ]
+}

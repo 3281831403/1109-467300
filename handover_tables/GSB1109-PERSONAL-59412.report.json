@@ -1,0 +1,619 @@
+{
+  "task_id": "GSB1109-PERSONAL-59412",
+  "schema": "shift-handover/v1",
+  "tool": "shift_handover",
+  "status": "solved",
+  "table_source": "handover_tables/GSB1109-PERSONAL-59412.json",
+  "collector": {
+    "call": "parsedatetime.Calendar.nlp(text, sourceTime=anchor)",
+    "package": "parsedatetime",
+    "version": "2.7"
+  },
+  "objective": "minimize total declared rewrite cost over every candidate assignment, subject to identical writing for linked passphrase copies and exact preservation of every real NLP date/group under the new anchor",
+  "summary": {
+    "note_count": 2,
+    "occurrence_count": 2,
+    "passphrase_group_count": 1,
+    "assignment_count": 9,
+    "legal_assignment_count": 1,
+    "best_total_cost": 10
+  },
+  "best_assignment": {
+    "assignment_id": "A0008",
+    "choices": {
+      "shift-1#tomorrow": "May 5, 2026",
+      "shift-2#tomorrow": "May 5, 2026"
+    },
+    "total_cost": 10,
+    "passphrase_ok": true,
+    "legal": true,
+    "reasons": []
+  },
+  "selected_assignment": null,
+  "notes": [
+    {
+      "note_id": "shift-1",
+      "title": "第一班（新起算改为 2026-05-05 中午）",
+      "original": "tomorrow at 8am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-05T12:00:00",
+      "rewritten": "May 5, 2026 at 8am",
+      "position_map": {
+        "text": "May 5, 2026 at 8am",
+        "segments": [
+          {
+            "kind": "replacement",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_span": [
+              0,
+              11
+            ],
+            "text": "May 5, 2026",
+            "old_text": "tomorrow",
+            "occurrence_id": "shift-1#tomorrow"
+          },
+          {
+            "kind": "literal",
+            "old_span": [
+              8,
+              15
+            ],
+            "new_span": [
+              11,
+              18
+            ],
+            "text": " at 8am",
+            "old_text": "",
+            "occurrence_id": null
+          }
+        ],
+        "edits": [
+          {
+            "occurrence_id": "shift-1#tomorrow",
+            "passphrase": "P-tomorrow-shift",
+            "old_text": "tomorrow",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_text": "May 5, 2026",
+            "new_span": [
+              0,
+              11
+            ],
+            "cost": 5
+          }
+        ]
+      },
+      "original_groups": [
+        {
+          "resolved": "2026-05-05 08:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 8,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            15
+          ],
+          "matched": "tomorrow at 8am"
+        }
+      ],
+      "rewritten_groups": [
+        {
+          "resolved": "2026-05-05 08:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 8,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 43,
+          "span": [
+            0,
+            18
+          ],
+          "matched": "May 5, 2026 at 8am"
+        }
+      ],
+      "correspondence": [
+        {
+          "index": 0,
+          "date_ok": true,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-05 08:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 8,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              15
+            ],
+            "matched": "tomorrow at 8am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-05 08:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 8,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 43,
+            "span": [
+              0,
+              18
+            ],
+            "matched": "May 5, 2026 at 8am"
+          },
+          "old_group_span_in_new_text": [
+            0,
+            18
+          ],
+          "new_group_span_mapped_to_old": [
+            0,
+            15
+          ],
+          "span_overlap_chars": 15
+        }
+      ],
+      "reasons": [],
+      "legal": true
+    },
+    {
+      "note_id": "shift-2",
+      "title": "第二班（新起算仍为 2026-05-04 中午）",
+      "original": "tomorrow at 9am",
+      "old_anchor": "2026-05-04T12:00:00",
+      "new_anchor": "2026-05-04T12:00:00",
+      "rewritten": "May 5, 2026 at 9am",
+      "position_map": {
+        "text": "May 5, 2026 at 9am",
+        "segments": [
+          {
+            "kind": "replacement",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_span": [
+              0,
+              11
+            ],
+            "text": "May 5, 2026",
+            "old_text": "tomorrow",
+            "occurrence_id": "shift-2#tomorrow"
+          },
+          {
+            "kind": "literal",
+            "old_span": [
+              8,
+              15
+            ],
+            "new_span": [
+              11,
+              18
+            ],
+            "text": " at 9am",
+            "old_text": "",
+            "occurrence_id": null
+          }
+        ],
+        "edits": [
+          {
+            "occurrence_id": "shift-2#tomorrow",
+            "passphrase": "P-tomorrow-shift",
+            "old_text": "tomorrow",
+            "old_span": [
+              0,
+              8
+            ],
+            "new_text": "May 5, 2026",
+            "new_span": [
+              0,
+              11
+            ],
+            "cost": 5
+          }
+        ]
+      },
+      "original_groups": [
+        {
+          "resolved": "2026-05-05 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 40,
+          "span": [
+            0,
+            15
+          ],
+          "matched": "tomorrow at 9am"
+        }
+      ],
+      "rewritten_groups": [
+        {
+          "resolved": "2026-05-05 09:00",
+          "year": 2026,
+          "month": 5,
+          "day": 5,
+          "hour": 9,
+          "minute": 0,
+          "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+          "accuracy": 43,
+          "span": [
+            0,
+            18
+          ],
+          "matched": "May 5, 2026 at 9am"
+        }
+      ],
+      "correspondence": [
+        {
+          "index": 0,
+          "date_ok": true,
+          "grouping_ok": true,
+          "original": {
+            "resolved": "2026-05-05 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 40,
+            "span": [
+              0,
+              15
+            ],
+            "matched": "tomorrow at 9am"
+          },
+          "rewritten": {
+            "resolved": "2026-05-05 09:00",
+            "year": 2026,
+            "month": 5,
+            "day": 5,
+            "hour": 9,
+            "minute": 0,
+            "flags": "pdtContext(accuracy=pdtContext.ACU_YEAR | pdtContext.ACU_MONTH | pdtContext.ACU_DAY | pdtContext.ACU_HOUR)",
+            "accuracy": 43,
+            "span": [
+              0,
+              18
+            ],
+            "matched": "May 5, 2026 at 9am"
+          },
+          "old_group_span_in_new_text": [
+            0,
+            18
+          ],
+          "new_group_span_mapped_to_old": [
+            0,
+            15
+          ],
+          "span_overlap_chars": 15
+        }
+      ],
+      "reasons": [],
+      "legal": true
+    }
+  ],
+  "cost_comparison": [
+    {
+      "assignment_id": "A0000",
+      "choices": {
+        "shift-1#tomorrow": "tomorrow",
+        "shift-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 0,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "shift-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow at 8am",
+          "rewritten_matched": "tomorrow at 8am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0001",
+      "choices": {
+        "shift-1#tomorrow": "tomorrow",
+        "shift-2#tomorrow": "today"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'today' at ['shift-2#tomorrow'], 'tomorrow' at ['shift-1#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "tomorrow": [
+              "shift-1#tomorrow"
+            ],
+            "today": [
+              "shift-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "shift-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow at 8am",
+          "rewritten_matched": "tomorrow at 8am"
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-2' group #0: original resolves to 2026-05-05 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 09:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "shift-2",
+          "index": 0,
+          "expected": "2026-05-05 09:00",
+          "actual": "2026-05-04 09:00",
+          "original_matched": "tomorrow at 9am",
+          "rewritten_matched": "today at 9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0002",
+      "choices": {
+        "shift-1#tomorrow": "tomorrow",
+        "shift-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 5,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'May 5, 2026' at ['shift-2#tomorrow'], 'tomorrow' at ['shift-1#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "tomorrow": [
+              "shift-1#tomorrow"
+            ],
+            "May 5, 2026": [
+              "shift-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-1' group #0: original resolves to 2026-05-05 08:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-06 08:00:00 under new anchor 2026-05-05T12:00:00",
+          "note_id": "shift-1",
+          "index": 0,
+          "expected": "2026-05-05 08:00",
+          "actual": "2026-05-06 08:00",
+          "original_matched": "tomorrow at 8am",
+          "rewritten_matched": "tomorrow at 8am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0003",
+      "choices": {
+        "shift-1#tomorrow": "today",
+        "shift-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'today' at ['shift-1#tomorrow'], 'tomorrow' at ['shift-2#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "today": [
+              "shift-1#tomorrow"
+            ],
+            "tomorrow": [
+              "shift-2#tomorrow"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0004",
+      "choices": {
+        "shift-1#tomorrow": "today",
+        "shift-2#tomorrow": "today"
+      },
+      "total_cost": 2,
+      "passphrase_ok": true,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-2' group #0: original resolves to 2026-05-05 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 09:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "shift-2",
+          "index": 0,
+          "expected": "2026-05-05 09:00",
+          "actual": "2026-05-04 09:00",
+          "original_matched": "tomorrow at 9am",
+          "rewritten_matched": "today at 9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0005",
+      "choices": {
+        "shift-1#tomorrow": "today",
+        "shift-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 6,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'May 5, 2026' at ['shift-2#tomorrow'], 'today' at ['shift-1#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "today": [
+              "shift-1#tomorrow"
+            ],
+            "May 5, 2026": [
+              "shift-2#tomorrow"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0006",
+      "choices": {
+        "shift-1#tomorrow": "May 5, 2026",
+        "shift-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 5,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'May 5, 2026' at ['shift-1#tomorrow'], 'tomorrow' at ['shift-2#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "May 5, 2026": [
+              "shift-1#tomorrow"
+            ],
+            "tomorrow": [
+              "shift-2#tomorrow"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0007",
+      "choices": {
+        "shift-1#tomorrow": "May 5, 2026",
+        "shift-2#tomorrow": "today"
+      },
+      "total_cost": 6,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'May 5, 2026' at ['shift-1#tomorrow'], 'today' at ['shift-2#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "May 5, 2026": [
+              "shift-1#tomorrow"
+            ],
+            "today": [
+              "shift-2#tomorrow"
+            ]
+          }
+        },
+        {
+          "code": "date_mismatch",
+          "message": "note 'shift-2' group #0: original resolves to 2026-05-05 09:00:00 under old anchor 2026-05-04T12:00:00; rewrite resolves to 2026-05-04 09:00:00 under new anchor 2026-05-04T12:00:00",
+          "note_id": "shift-2",
+          "index": 0,
+          "expected": "2026-05-05 09:00",
+          "actual": "2026-05-04 09:00",
+          "original_matched": "tomorrow at 9am",
+          "rewritten_matched": "today at 9am"
+        }
+      ]
+    },
+    {
+      "assignment_id": "A0008",
+      "choices": {
+        "shift-1#tomorrow": "May 5, 2026",
+        "shift-2#tomorrow": "May 5, 2026"
+      },
+      "total_cost": 10,
+      "passphrase_ok": true,
+      "legal": true,
+      "reasons": []
+    }
+  ],
+  "naive_independent_plan": {
+    "choices": {
+      "shift-1#tomorrow": "today",
+      "shift-2#tomorrow": "tomorrow"
+    },
+    "total_cost": 1,
+    "legal": false,
+    "evaluation": {
+      "assignment_id": null,
+      "choices": {
+        "shift-1#tomorrow": "today",
+        "shift-2#tomorrow": "tomorrow"
+      },
+      "total_cost": 1,
+      "passphrase_ok": false,
+      "legal": false,
+      "reasons": [
+        {
+          "code": "passphrase_writing_mismatch",
+          "message": "passphrase 'P-tomorrow-shift' copies must be rewritten to the same writing but got 'today' at ['shift-1#tomorrow'], 'tomorrow' at ['shift-2#tomorrow']",
+          "passphrase": "P-tomorrow-shift",
+          "writings": {
+            "today": [
+              "shift-1#tomorrow"
+            ],
+            "tomorrow": [
+              "shift-2#tomorrow"
+            ]
+          }
+        }
+      ]
+    },
+    "per_note": [
+      {
+        "note_id": "shift-1",
+        "legal": true,
+        "choices": {
+          "shift-1#tomorrow": "today"
+        },
+        "total_cost": 1,
+        "rewritten": "today at 8am",
+        "reasons": []
+      },
+      {
+        "note_id": "shift-2",
+        "legal": true,
+        "choices": {
+          "shift-2#tomorrow": "tomorrow"
+        },
+        "total_cost": 0,
+        "rewritten": "tomorrow at 9am",
+        "reasons": []
+      }
+    ],
+    "warning": "cheapest per-note fixes chosen independently; this may split copies of one signed shift passphrase into different writings"
+  },
+  "blockers": []
+}
