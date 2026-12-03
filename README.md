@@ -328,6 +328,47 @@ solr.get 'select', :params => {:wt => :json}
 * [Solr](http://lucene.apache.org/solr/) -- The Apache Solr project
 * [solr-ruby](http://wiki.apache.org/solr/solr-ruby) -- The original Solr Ruby Gem!
 
+## Offline copyField provenance audit
+
+`RSolr::CopyAudit` reconstructs, without a running Solr, how every value
+in a stored document got there. It takes the original add document
+RSolr sent, the copyField rules that were in effect and the stored
+fields read back later. Rules are full field names or single
+prefix/suffix wildcards (`title_*`, `*_en`); `max_chars` keeps only the
+first N ASCII characters. Copies are produced from original input
+occurrences only, so a copied value never triggers another rule, and
+rules that do not participate in the document are left out of the
+report.
+
+```ruby
+rules = [
+  { number: 1, source: 'title_*',  dest: 'search_*', max_chars: 2 },
+  { number: 2, source: 'search_*', dest: 'trace_*' },
+  { number: 3, source: 'name_*',   dest: 'search_*', max_chars: 2 }
+]
+
+input  = { 'title_en' => %w[AB-one AB-two], 'search_en' => ['AB'] }
+stored = { 'search_en' => %w[AB AB], 'trace_en' => ['AB'] }
+
+report = RSolr::CopyAudit.audit(input, rules: rules, stored: stored)
+
+report.provenance('search_en', 'AB')
+# three physical origins: one direct input:search_en#0, plus two rule 1
+# copies from input:title_en#0 (AB-one) and input:title_en#1 (AB-two)
+report.provenance('trace_en', 'AB')
+# one origin: rule 2 copying the direct search_en value only
+report.rules_used            # => [1, 2]; rule 3 never fired
+report.shortfalls            # search_en: expected 3, stored 2, no culprit guessed
+```
+
+`RSolr::CopyAudit::Solver` handles partial sampling exports that share
+one rule version. Each export declares its field scope and hands over a
+complete multiset or an explicit lower bound; unscoped fields are
+unconstrained. The solver returns the versions feasible for the whole
+batch, per-value necessary/possible sources, indistinguishable
+candidate sources for duplicates that lack positional credentials, and
+explicit conflicts when no single version satisfies every export.
+
 ## Running the tests
 
 The integration specs (`spec/integration`) need a Solr instance;

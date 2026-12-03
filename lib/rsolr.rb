@@ -3,6 +3,7 @@ module RSolr
 
   autoload :Char, 'rsolr/char'
   autoload :Client, 'rsolr/client'
+  autoload :CopyAudit, 'rsolr/copy_audit'
   autoload :Document, 'rsolr/document'
   autoload :Error, 'rsolr/error'
   autoload :Field, 'rsolr/field'
