@@ -1,0 +1,76 @@
+{
+  "ok": false,
+  "rule": "先报这格的两次原测，不能挑前一次凑成完整图",
+  "conflicts": [
+    {
+      "row": 0,
+      "col": 1,
+      "status": "conflict",
+      "status_zh": "重叠冲突·点号/字段不一致",
+      "source_count": 2,
+      "source_parts": [
+        "P-A-LEFT2",
+        "P-B-DIFFERENT-POINT"
+      ],
+      "observations": [
+        {
+          "part_id": "P-A-LEFT2",
+          "track_id": null,
+          "candidate_id": null,
+          "pcd_index": 1,
+          "sample_number": 1,
+          "row": 0,
+          "col": 1,
+          "values": {
+            "x": 1.0,
+            "y": 0.0,
+            "z": 0.550000011920929,
+            "intensity": 1.25,
+            "rgb": 1.8583459714489994e-39,
+            "point_id": 1
+          },
+          "nan_fields": [],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a_conflict/bundle/tiles/P-A-LEFT2.pcd"
+        },
+        {
+          "part_id": "P-B-DIFFERENT-POINT",
+          "track_id": null,
+          "candidate_id": null,
+          "pcd_index": 0,
+          "sample_number": 901,
+          "row": 0,
+          "col": 1,
+          "values": {
+            "x": 1.0,
+            "y": 0.0,
+            "z": 0.550000011920929,
+            "intensity": 1.25,
+            "rgb": 1.8583459714489994e-39,
+            "point_id": 901
+          },
+          "nan_fields": [],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a_conflict/bundle/tiles/P-B-DIFFERENT-POINT.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": false,
+      "consistent": false,
+      "conflict_reasons": [
+        "重叠点样点号不同：P-A-LEFT2#1=1；P-B-DIFFERENT-POINT#0=901"
+      ],
+      "output_values": {},
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [],
+      "notes": [
+        "冲突格不挑选任何一次原测，需先按报告核验两次原测"
+      ]
+    }
+  ]
+}

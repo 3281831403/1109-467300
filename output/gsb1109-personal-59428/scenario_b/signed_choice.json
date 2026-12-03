@@ -1,0 +1,8 @@
+{
+  "signed_by": "cleaning-handover-demo",
+  "choice": {
+    "TRK-R1": "R1-C1",
+    "TRK-R2": "R2-C2"
+  },
+  "rationale": "演示：多解中由交接单签认交叉组合 R1→第1格、R2→第2格；已签轨次固定第3格"
+}

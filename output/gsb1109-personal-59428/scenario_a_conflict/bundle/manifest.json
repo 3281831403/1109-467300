@@ -1,0 +1,34 @@
+{
+  "grid": {
+    "rows": 2,
+    "cols": 4
+  },
+  "identity_field": "point_id",
+  "fill_template": "fill_template.pcd",
+  "tiles": [
+    {
+      "part_id": "P-A-LEFT2",
+      "file": "tiles/P-A-LEFT2.pcd",
+      "row_range": [
+        0,
+        2
+      ],
+      "col_range": [
+        0,
+        2
+      ]
+    },
+    {
+      "part_id": "P-B-DIFFERENT-POINT",
+      "file": "tiles/P-B-DIFFERENT-POINT.pcd",
+      "row_range": [
+        0,
+        1
+      ],
+      "col_range": [
+        1,
+        4
+      ]
+    }
+  ]
+}

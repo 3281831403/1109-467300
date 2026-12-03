@@ -1,0 +1,172 @@
+{
+  "total": 33,
+  "passed": 33,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "a_merge_ok",
+      "passed": true,
+      "detail": "conflicts=0"
+    },
+    {
+      "name": "a_legacy_unorganized_habit",
+      "passed": true,
+      "detail": "from_list points=7 height=1; add points=7 height=1"
+    },
+    {
+      "name": "a_official_grid_dimensions",
+      "passed": true,
+      "detail": "W=4 H=2 P=8"
+    },
+    {
+      "name": "a_overlap_fields_reopened_once",
+      "passed": true,
+      "detail": "{\"scalar\": {\"x\": \"1.0\", \"y\": \"0.0\", \"z\": \"0.55\", \"intensity\": \"1.25\"}, \"rgb_decoded\": [[20, 60, 80]], \"rgb_expected\": [20, 60, 80]}"
+    },
+    {
+      "name": "a_overlap_two_sources_one_coordinate",
+      "passed": true,
+      "detail": "{\"row\": 0, \"col\": 1, \"status\": \"duplicate\", \"status_zh\": \"实际重复·字段一致\", \"source_count\": 2, \"source_parts\": [\"P-A-LEFT2\", \"P-B-TOP234\"], \"observations\": [{\"part_id\": \"P-A-LEFT2\", \"track_id\": null, \"candidate_id\": null, \"pcd_index\": 1, \"sample_number\": 1, \"row\": 0, \"col\": 1, \"values\": {\"x\": 1.0, \"y\": 0.0, \"z\": 0.550000011920929, \"intensity\": 1.25, \"rgb\": 1.8583459714489994e-39, \"point_id\": 1}, \"nan_fields\": [], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a/bundle/tiles/P-A-LEFT2.pcd\"}, {\"part_id\": \"P-B-TOP234\", \"track_id\": null, \"candidate_id\": null, \"pcd_index\": 0, \"sample_number\": 1, \"row\": 0, \"col\": 1, \"values\": {\"x\": 1.0, \"y\": 0.0, \"z\": 0.550000011920929, \"intensity\": 1.25, \"rgb\": 1.8583459714489994e-39, \"point_id\": 1}, \"nan_fields\": [], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a/bundle/tiles/P-B-TOP234.pcd\"}], \"field_consistency\": {\"x\": true, \"y\": true, \"z\": true, \"intensity\": true, \"rgb\": true}, \"identity_consistent\": true, \"consistent\": true, \"conflict_reasons\": [], \"output_values\": {\"x\": 1.0, \"y\": 0.0, \"z\": 0.550000011920929, \"intensity\": 1.25, \"rgb\": 1.8583459714489994e-39}, \"filled_from_template\": false, \"fill_template_id\": null, \"nan_fields\": [], \"notes\": [\"同一物理样点的实际重复；坐标重开一份，来源登记多份\"]}"
+    },
+    {
+      "name": "a_missing_(1, 2)_template_fill_marked_unshot",
+      "passed": true,
+      "detail": "{\"row\": 1, \"col\": 2, \"status\": \"not_shot_filled\", \"status_zh\": \"未拍·模板填充\", \"source_count\": 0, \"source_parts\": [], \"observations\": [], \"field_consistency\": {}, \"identity_consistent\": true, \"consistent\": true, \"conflict_reasons\": [], \"output_values\": {\"x\": NaN, \"y\": NaN, \"z\": NaN, \"intensity\": NaN, \"rgb\": NaN}, \"filled_from_template\": true, \"fill_template_id\": \"bundle-fill-template\", \"nan_fields\": [\"x\", \"y\", \"z\", \"intensity\", \"rgb\"], \"notes\": [\"该格未被相机读到，PCD 中写入随档模板填充值，覆盖表记未拍\"]}"
+    },
+    {
+      "name": "a_missing_(1, 3)_template_fill_marked_unshot",
+      "passed": true,
+      "detail": "{\"row\": 1, \"col\": 3, \"status\": \"not_shot_filled\", \"status_zh\": \"未拍·模板填充\", \"source_count\": 0, \"source_parts\": [], \"observations\": [], \"field_consistency\": {}, \"identity_consistent\": true, \"consistent\": true, \"conflict_reasons\": [], \"output_values\": {\"x\": NaN, \"y\": NaN, \"z\": NaN, \"intensity\": NaN, \"rgb\": NaN}, \"filled_from_template\": true, \"fill_template_id\": \"bundle-fill-template\", \"nan_fields\": [\"x\", \"y\", \"z\", \"intensity\", \"rgb\"], \"notes\": [\"该格未被相机读到，PCD 中写入随档模板填充值，覆盖表记未拍\"]}"
+    },
+    {
+      "name": "a_real_measured_nan_has_evidence",
+      "passed": true,
+      "detail": "{\"row\": 1, \"col\": 0, \"status\": \"measured\", \"status_zh\": \"实拍单点\", \"source_count\": 1, \"source_parts\": [\"P-A-LEFT2\"], \"observations\": [{\"part_id\": \"P-A-LEFT2\", \"track_id\": null, \"candidate_id\": null, \"pcd_index\": 2, \"sample_number\": 4, \"row\": 1, \"col\": 0, \"values\": {\"x\": 0.0, \"y\": 1.0, \"z\": 0.6000000238418579, \"intensity\": NaN, \"rgb\": 1.9296412347169174e-38, \"point_id\": 4}, \"nan_fields\": [\"intensity\"], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a/bundle/tiles/P-A-LEFT2.pcd\"}], \"field_consistency\": {\"x\": true, \"y\": true, \"z\": true, \"intensity\": true, \"rgb\": true}, \"identity_consistent\": true, \"consistent\": true, \"conflict_reasons\": [], \"output_values\": {\"x\": 0.0, \"y\": 1.0, \"z\": 0.6000000238418579, \"intensity\": NaN, \"rgb\": 1.9296412347169174e-38}, \"filled_from_template\": false, \"fill_template_id\": null, \"nan_fields\": [\"intensity\"], \"notes\": [\"真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分\"]}"
+    },
+    {
+      "name": "a_same_nan_number_two_evidences",
+      "passed": true,
+      "detail": "{\"real_nan_bits\": \"0x7fc00000\", \"fill_nan_bits\": \"0x7fc00000\"}"
+    },
+    {
+      "name": "a_nan_evidence_classes_distinct",
+      "passed": true,
+      "detail": "{\"measured_nan\": [[1, 0]]}"
+    },
+    {
+      "name": "a_part_query_p-b",
+      "passed": true,
+      "detail": "{\"part_id\": \"P-B-TOP234\", \"track_id\": null, \"candidate_id\": null, \"row_range\": [0, 1], \"col_range\": [1, 4], \"range_cells\": [[0, 1], [0, 2], [0, 3]], \"observed_cells\": [[0, 1], [0, 2], [0, 3]], \"shared_cells\": [[0, 1]], \"conflict_cells\": [], \"unobserved_in_range\": []}"
+    },
+    {
+      "name": "a_part_query_p-a",
+      "passed": true,
+      "detail": "{\"part_id\": \"P-A-LEFT2\", \"track_id\": null, \"candidate_id\": null, \"row_range\": [0, 2], \"col_range\": [0, 2], \"range_cells\": [[0, 0], [0, 1], [1, 0], [1, 1]], \"observed_cells\": [[0, 0], [0, 1], [1, 0], [1, 1]], \"shared_cells\": [[0, 1]], \"conflict_cells\": [], \"unobserved_in_range\": []}"
+    },
+    {
+      "name": "a_coverage_artifacts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "a_coverage_csv_eight_cells",
+      "passed": true,
+      "detail": "9 lines incl header"
+    },
+    {
+      "name": "a_report_contains_key_evidence",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "conflict_blocked_official_cloud",
+      "passed": true,
+      "detail": "ok=False cloud=False conflicts=1"
+    },
+    {
+      "name": "conflict_cell_and_two_raw_measurements",
+      "passed": true,
+      "detail": "{\"row\": 0, \"col\": 1, \"status\": \"conflict\", \"status_zh\": \"重叠冲突·点号/字段不一致\", \"source_count\": 2, \"source_parts\": [\"P-A-LEFT2\", \"P-B-DIFFERENT-POINT\"], \"observations\": [{\"part_id\": \"P-A-LEFT2\", \"track_id\": null, \"candidate_id\": null, \"pcd_index\": 1, \"sample_number\": 1, \"row\": 0, \"col\": 1, \"values\": {\"x\": 1.0, \"y\": 0.0, \"z\": 0.550000011920929, \"intensity\": 1.25, \"rgb\": 1.8583459714489994e-39, \"point_id\": 1}, \"nan_fields\": [], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a_conflict/bundle/tiles/P-A-LEFT2.pcd\"}, {\"part_id\": \"P-B-DIFFERENT-POINT\", \"track_id\": null, \"candidate_id\": null, \"pcd_index\": 0, \"sample_number\": 901, \"row\": 0, \"col\": 1, \"values\": {\"x\": 1.0, \"y\": 0.0, \"z\": 0.550000011920929, \"intensity\": 1.25, \"rgb\": 1.8583459714489994e-39, \"point_id\": 901}, \"nan_fields\": [], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_a_conflict/bundle/tiles/P-B-DIFFERENT-POINT.pcd\"}], \"field_consistency\": {\"x\": true, \"y\": true, \"z\": true, \"intensity\": true, \"rgb\": true}, \"identity_consistent\": false, \"consistent\": false, \"conflict_reasons\": [\"重叠点样点号不同：P-A-LEFT2#1=1；P-B-DIFFERENT-POINT#0=901\"], \"output_values\": {}, \"filled_from_template\": false, \"fill_template_id\": null, \"nan_fields\": [], \"notes\": [\"冲突格不挑选任何一次原测，需先按报告核验两次原测\"]}"
+    },
+    {
+      "name": "conflict_reason_reports_point_numbers",
+      "passed": true,
+      "detail": "[\"重叠点样点号不同：P-A-LEFT2#1=1；P-B-DIFFERENT-POINT#0=901\"]"
+    },
+    {
+      "name": "conflict_report_traces_both_originals",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "conflict_bundle_has_no_official_pcd",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "name": "b_four_assignments_two_feasible",
+      "passed": true,
+      "detail": "{\"assignments\": [{\"index\": 0, \"label\": \"TRK-R1=R1-C1, TRK-R2=R2-C1\", \"feasible\": false, \"conflicts\": [[0, 0]]}, {\"index\": 1, \"label\": \"TRK-R1=R1-C1, TRK-R2=R2-C2\", \"feasible\": true, \"conflicts\": []}, {\"index\": 2, \"label\": \"TRK-R1=R1-C2, TRK-R2=R2-C1\", \"feasible\": true, \"conflicts\": []}, {\"index\": 3, \"label\": \"TRK-R1=R1-C2, TRK-R2=R2-C2\", \"feasible\": false, \"conflicts\": [[0, 1]]}]}"
+    },
+    {
+      "name": "b_single_track_either_choice_passes",
+      "passed": true,
+      "detail": "{\"r1\": [[\"TRK-R1=R1-C1\", true], [\"TRK-R1=R1-C2\", true]], \"r2\": [[\"TRK-R2=R2-C1\", true], [\"TRK-R2=R2-C2\", true]]}"
+    },
+    {
+      "name": "b_same_choice_clashes_cell1",
+      "passed": true,
+      "detail": "{\"row\": 0, \"col\": 0, \"status\": \"conflict\", \"status_zh\": \"重叠冲突·点号/字段不一致\", \"source_count\": 2, \"source_parts\": [\"P-R1-TRACK\", \"P-R2-TRACK\"], \"observations\": [{\"part_id\": \"P-R1-TRACK\", \"track_id\": \"TRK-R1\", \"candidate_id\": \"R1-C1\", \"pcd_index\": 0, \"sample_number\": 101, \"row\": 0, \"col\": 0, \"values\": {\"x\": 0.0, \"y\": 0.0, \"z\": 1.0, \"intensity\": NaN, \"rgb\": 9.147676375112406e-41, \"point_id\": 101}, \"nan_fields\": [\"intensity\"], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R1-TRACK.pcd\"}, {\"part_id\": \"P-R2-TRACK\", \"track_id\": \"TRK-R2\", \"candidate_id\": \"R2-C1\", \"pcd_index\": 0, \"sample_number\": 202, \"row\": 0, \"col\": 0, \"values\": {\"x\": 0.0, \"y\": 0.0, \"z\": 1.25, \"intensity\": NaN, \"rgb\": 7.210381248183346e-41, \"point_id\": 202}, \"nan_fields\": [\"intensity\"], \"source_path\": \"/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R2-TRACK.pcd\"}], \"field_consistency\": {\"x\": true, \"y\": true, \"z\": false, \"intensity\": true, \"rgb\": false}, \"identity_consistent\": false, \"consistent\": false, \"conflict_reasons\": [\"重叠点样点号不同：P-R1-TRACK#0=101；P-R2-TRACK#0=202\", \"字段 z 取值不一致（NaN 与 NaN 视为相等）：P-R1-TRACK=1；P-R2-TRACK=1.25\", \"字段 rgb 取值不一致（NaN 与 NaN 视为相等）：P-R1-TRACK=rgb(0,255,0)；P-R2-TRACK=rgb(0,200,255)\"], \"output_values\": {}, \"filled_from_template\": false, \"fill_template_id\": null, \"nan_fields\": [\"intensity\"], \"notes\": [\"冲突格不挑选任何一次原测，需先按报告核验两次原测\"]}"
+    },
+    {
+      "name": "b_nan_equals_nan_in_field_check",
+      "passed": true,
+      "detail": "{\"x\": true, \"y\": true, \"z\": false, \"intensity\": true, \"rgb\": false}"
+    },
+    {
+      "name": "b_same_choice_clashes_cell2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "b_unshot_cell_no_constraint",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "b_multisolution_cell_dependency",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "b_report_artifacts_and_trace",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "b_two_draft_grids",
+      "passed": true,
+      "detail": "[{\"index\": 1, \"label\": \"TRK-R1=R1-C1, TRK-R2=R2-C2\", \"width\": 3, \"height\": 1}, {\"index\": 2, \"label\": \"TRK-R1=R1-C2, TRK-R2=R2-C1\", \"width\": 3, \"height\": 1}]"
+    },
+    {
+      "name": "b_gate_refuses_without_signoff",
+      "passed": true,
+      "detail": "2 jointly feasible alignments; sign one candidate combination before publishing the official PCD"
+    },
+    {
+      "name": "b_official_grid",
+      "passed": true,
+      "detail": "W=3 H=1"
+    },
+    {
+      "name": "b_official_cell_placement",
+      "passed": true,
+      "detail": "{\"c0_z\": \"1.0\", \"c1_z\": \"1.25\", \"c2_z\": \"0.9\", \"c0_int_nan\": true, \"c2_int_nan\": true}"
+    },
+    {
+      "name": "b_official_sources",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

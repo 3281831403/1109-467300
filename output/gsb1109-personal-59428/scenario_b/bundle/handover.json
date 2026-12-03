@@ -1,0 +1,52 @@
+{
+  "tracks": [
+    {
+      "track_id": "TRK-SIGNED",
+      "signed": true,
+      "candidates": [
+        {
+          "candidate_id": "FIXED-CELL3",
+          "drow": 0,
+          "dcol": 0,
+          "description": "已签轨次位置唯一：固定第3格"
+        }
+      ]
+    },
+    {
+      "track_id": "TRK-R1",
+      "signed": false,
+      "candidates": [
+        {
+          "candidate_id": "R1-C1",
+          "drow": 0,
+          "dcol": 0,
+          "description": "平移编号 C1：贴合固定边→第1格(c=0)"
+        },
+        {
+          "candidate_id": "R1-C2",
+          "drow": 0,
+          "dcol": 1,
+          "description": "平移编号 C2：同轨共用→第2格(c=1)"
+        }
+      ]
+    },
+    {
+      "track_id": "TRK-R2",
+      "signed": false,
+      "candidates": [
+        {
+          "candidate_id": "R2-C1",
+          "drow": 0,
+          "dcol": 0,
+          "description": "平移编号 C1：贴合固定边→第1格(c=0)"
+        },
+        {
+          "candidate_id": "R2-C2",
+          "drow": 0,
+          "dcol": 1,
+          "description": "平移编号 C2：同轨共用→第2格(c=1)"
+        }
+      ]
+    }
+  ]
+}

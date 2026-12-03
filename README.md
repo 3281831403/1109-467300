@@ -157,6 +157,53 @@ pc: PointCloud = PointCloud.from_list(pc_list)
 
 Please note that to concatenate PointCloud objects, they must have the exact same fields and types. If they don’t, a `ValueError` will be raised.
 
+### Merging Organized Tiles with a Coverage Table
+
+A tabletop camera can split one base image into several organized PCD tiles. Each tile declares the exact half-open `[row_start, row_end) x [col_start, col_end)` rectangle it covers in the original grid. The `pypcd4.tilemosaic` module stitches those tiles back into one still-organized 2D-grid `PointCloud` together with a coverage table, without ever filling an unphotographed cell from a neighbour:
+
+```python
+from pypcd4.tilemosaic import FillTemplate, Tile, merge_tiles
+
+tile_left = Tile.from_pcd(
+    "P-A-LEFT2", "tiles/P-A-LEFT2.pcd", row_range=(0, 2), col_range=(0, 2)
+)
+tile_top = Tile.from_pcd(
+    "P-B-TOP234", "tiles/P-B-TOP234.pcd", row_range=(0, 1), col_range=(1, 4)
+)
+fill_template = FillTemplate.from_pcd("fill_template.pcd")  # bundled small template
+
+result = merge_tiles([tile_left, tile_top], shape=(2, 4), fill_template=fill_template)
+
+result.ok                       # False if an overlap conflict blocks the grid PCD
+result.cloud                    # organized PointCloud with WIDTH=4, HEIGHT=2, POINTS=8
+result.coverage.unread_cells()  # cells the camera never read, e.g. [(1, 2), (1, 3)]
+result.coverage.repeated_cells()  # cells with >=2 real sources, e.g. [(0, 1)]
+result.coverage.part_coverage("P-B-TOP234").shared_cells  # [(0, 1)]
+
+result.save_cloud("mosaic_2x4.pcd")
+result.write_coverage("out", stem="coverage")  # coverage.csv and coverage.json
+result.write_report("out/merge_report.md")
+```
+
+At an overlap, agreeing fields (NaN compares equal to NaN) collapse to one reopened grid point while every source is kept in the coverage table with its part id, in-file point index and original sample number. Cells the camera did not read receive the bundled template fill value (the sample template is all-NaN) but are recorded as `not_shot_filled`; a genuinely measured NaN stays `measured` with its own evidence. If overlapping copies carry different original sample numbers, the cell is reported as a conflict with both raw measurements and `result.cloud` stays `None` -- the merger never picks the first measurement to complete the image. Pass `MergeConfig(raise_on_conflict=True)` to raise `MosaicConflictError` instead.
+
+Rescan tracks carry a shared set of translation candidates in a handover sheet; every tile of one track uses the same candidate id. `resolve_alignments` enumerates the candidate combinations, verifies only occupied cells (unphotographed cells impose no constraint; measured NaN still participates in sample-number verification) and reports every feasible alignment per cell:
+
+```python
+from pypcd4.tilemosaic import HandoverSheet, resolve_alignments
+
+handover = HandoverSheet.from_json("handover.json")
+report = resolve_alignments(track_tiles, shape=(1, 3), handover=handover,
+                             fill_template=fill_template)
+report.conclusion()  # "unique", "multiple" or "none"
+report.write_markdown("alignment_report.md")
+
+# Official PCD is only published for the unique solution or a signed choice:
+official = report.publish_official(choice={"TRK-R1": "R1-C1", "TRK-R2": "R2-C2"})
+```
+
+The legacy unorganized merge habits (`pc1 + pc2` and `PointCloud.from_list`) are unchanged and remain available alongside the grid reconstruction. A complete worked example with generated PCD fixtures, reports and a self-verifying check suite lives in `examples/gsb59428_tile_merge_demo.py`; run it with `.venv/bin/python examples/gsb59428_tile_merge_demo.py`.
+
 ### Filtering a PointCloud
 
 The `pypcd4` library provides a convenient way to filter a `PointCloud` using a subscript.

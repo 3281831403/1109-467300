@@ -1,0 +1,464 @@
+{
+  "grid": {
+    "rows": 1,
+    "cols": 3,
+    "points": 3
+  },
+  "output_fields": [
+    "x",
+    "y",
+    "z",
+    "intensity",
+    "rgb"
+  ],
+  "identity_field": "point_id",
+  "fill_template_id": "bundle-small-template-nan",
+  "status_counts": {
+    "measured": 3,
+    "duplicate": 0,
+    "not_shot_filled": 0,
+    "empty": 0,
+    "conflict": 0
+  },
+  "unread_cells": [],
+  "repeated_cells": [],
+  "conflict_cells": [],
+  "measured_nan_cells": [
+    {
+      "row": 0,
+      "col": 0,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-R1-TRACK"
+      ],
+      "observations": [
+        {
+          "part_id": "P-R1-TRACK",
+          "track_id": "TRK-R1",
+          "candidate_id": "R1-C1",
+          "pcd_index": 0,
+          "sample_number": 101,
+          "row": 0,
+          "col": 0,
+          "values": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0,
+            "intensity": NaN,
+            "rgb": 9.147676375112406e-41,
+            "point_id": 101
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R1-TRACK.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0,
+        "intensity": NaN,
+        "rgb": 9.147676375112406e-41
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-R2-TRACK"
+      ],
+      "observations": [
+        {
+          "part_id": "P-R2-TRACK",
+          "track_id": "TRK-R2",
+          "candidate_id": "R2-C2",
+          "pcd_index": 0,
+          "sample_number": 202,
+          "row": 0,
+          "col": 1,
+          "values": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.25,
+            "intensity": NaN,
+            "rgb": 7.210381248183346e-41,
+            "point_id": 202
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R2-TRACK.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.25,
+        "intensity": NaN,
+        "rgb": 7.210381248183346e-41
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-SGN-CELL3"
+      ],
+      "observations": [
+        {
+          "part_id": "P-SGN-CELL3",
+          "track_id": "TRK-SIGNED",
+          "candidate_id": "FIXED-CELL3",
+          "pcd_index": 0,
+          "sample_number": 3001,
+          "row": 0,
+          "col": 2,
+          "values": {
+            "x": 2.0,
+            "y": 0.0,
+            "z": 0.8999999761581421,
+            "intensity": NaN,
+            "rgb": 2.341805152028776e-38,
+            "point_id": 3001
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-SGN-CELL3.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 2.0,
+        "y": 0.0,
+        "z": 0.8999999761581421,
+        "intensity": NaN,
+        "rgb": 2.341805152028776e-38
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "row": 0,
+      "col": 0,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-R1-TRACK"
+      ],
+      "observations": [
+        {
+          "part_id": "P-R1-TRACK",
+          "track_id": "TRK-R1",
+          "candidate_id": "R1-C1",
+          "pcd_index": 0,
+          "sample_number": 101,
+          "row": 0,
+          "col": 0,
+          "values": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0,
+            "intensity": NaN,
+            "rgb": 9.147676375112406e-41,
+            "point_id": 101
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R1-TRACK.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0,
+        "intensity": NaN,
+        "rgb": 9.147676375112406e-41
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-R2-TRACK"
+      ],
+      "observations": [
+        {
+          "part_id": "P-R2-TRACK",
+          "track_id": "TRK-R2",
+          "candidate_id": "R2-C2",
+          "pcd_index": 0,
+          "sample_number": 202,
+          "row": 0,
+          "col": 1,
+          "values": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.25,
+            "intensity": NaN,
+            "rgb": 7.210381248183346e-41,
+            "point_id": 202
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-R2-TRACK.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.25,
+        "intensity": NaN,
+        "rgb": 7.210381248183346e-41
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "status": "measured",
+      "status_zh": "实拍单点",
+      "source_count": 1,
+      "source_parts": [
+        "P-SGN-CELL3"
+      ],
+      "observations": [
+        {
+          "part_id": "P-SGN-CELL3",
+          "track_id": "TRK-SIGNED",
+          "candidate_id": "FIXED-CELL3",
+          "pcd_index": 0,
+          "sample_number": 3001,
+          "row": 0,
+          "col": 2,
+          "values": {
+            "x": 2.0,
+            "y": 0.0,
+            "z": 0.8999999761581421,
+            "intensity": NaN,
+            "rgb": 2.341805152028776e-38,
+            "point_id": 3001
+          },
+          "nan_fields": [
+            "intensity"
+          ],
+          "source_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59428/workspace/output/gsb1109-personal-59428/scenario_b/bundle/tiles/P-SGN-CELL3.pcd"
+        }
+      ],
+      "field_consistency": {
+        "x": true,
+        "y": true,
+        "z": true,
+        "intensity": true,
+        "rgb": true
+      },
+      "identity_consistent": true,
+      "consistent": true,
+      "conflict_reasons": [],
+      "output_values": {
+        "x": 2.0,
+        "y": 0.0,
+        "z": 0.8999999761581421,
+        "intensity": NaN,
+        "rgb": 2.341805152028776e-38
+      },
+      "filled_from_template": false,
+      "fill_template_id": null,
+      "nan_fields": [
+        "intensity"
+      ],
+      "notes": [
+        "真实采到的 NaN 字段 intensity 保留原测证据，与未拍格的模板填充 NaN 区分"
+      ]
+    }
+  ],
+  "parts": {
+    "P-R1-TRACK": {
+      "part_id": "P-R1-TRACK",
+      "track_id": "TRK-R1",
+      "candidate_id": "R1-C1",
+      "row_range": [
+        0,
+        1
+      ],
+      "col_range": [
+        0,
+        1
+      ],
+      "range_cells": [
+        [
+          0,
+          0
+        ]
+      ],
+      "observed_cells": [
+        [
+          0,
+          0
+        ]
+      ],
+      "shared_cells": [],
+      "conflict_cells": [],
+      "unobserved_in_range": []
+    },
+    "P-R2-TRACK": {
+      "part_id": "P-R2-TRACK",
+      "track_id": "TRK-R2",
+      "candidate_id": "R2-C2",
+      "row_range": [
+        0,
+        1
+      ],
+      "col_range": [
+        1,
+        2
+      ],
+      "range_cells": [
+        [
+          0,
+          1
+        ]
+      ],
+      "observed_cells": [
+        [
+          0,
+          1
+        ]
+      ],
+      "shared_cells": [],
+      "conflict_cells": [],
+      "unobserved_in_range": []
+    },
+    "P-SGN-CELL3": {
+      "part_id": "P-SGN-CELL3",
+      "track_id": "TRK-SIGNED",
+      "candidate_id": "FIXED-CELL3",
+      "row_range": [
+        0,
+        1
+      ],
+      "col_range": [
+        2,
+        3
+      ],
+      "range_cells": [
+        [
+          0,
+          2
+        ]
+      ],
+      "observed_cells": [
+        [
+          0,
+          2
+        ]
+      ],
+      "shared_cells": [],
+      "conflict_cells": [],
+      "unobserved_in_range": []
+    }
+  }
+}
