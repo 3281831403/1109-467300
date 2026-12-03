@@ -94,6 +94,40 @@ method from the corresponding Workbook instance to turn them into ``datetime``.
    # datetime.datetime(2012, 11, 22, 10, 56, 19)
 
 
+Strike-through rich text
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Shared strings and inline strings can carry rich text runs. Pass
+``rich_text=True`` to keep the actual runs, and give ``strike_fonts`` the font
+indices the business list marks as strike-through. Cell values still return the
+original displayed text, while ``Cell.audit_lookup()`` returns the lookup value
+with the struck characters removed, the displayed value, the cell address, the
+shared string index and the removed UTF-16 code unit ranges.
+
+.. code:: python
+
+   with open_workbook('Book1.xlsb', rich_text=True, strike_fonts={7}) as wb:
+       with wb.get_sheet_by_name('Sheet1') as sheet:
+           for row in sheet.rows():
+               for cell in row:
+                   audit = cell.audit_lookup()
+                   if audit is not None:
+                       print(audit['address'], audit['lookup'],
+                             audit['display'], audit['sst_index'],
+                             audit['removed_ranges'])
+
+A run boundary that lands in the middle of a surrogate pair cannot be
+verified: that single string is flagged with ``verifiable=False`` without
+borrowing units from neighbouring runs, while every other shared string is
+read normally. The optional feature is off by default, so plain text reads and
+workbooks opened without ``rich_text`` keep their original display values.
+
+The ``ApprovalLedger`` snapshots the registered cell evidence (workbook
+version, sheet and address) so a later correction of the approved font set can
+be replayed without reopening any worksheet part. Cells registered after the
+correction and cells in other workbooks are never affected.
+
+
 Example
 -------
 
@@ -117,8 +151,8 @@ Limitations
 
 Non exhaustive list of things that are currently not supported:
 
--  Style and formatting *WIP*
--  Rich text cells (formatting is lost, but getting the text works)
+-  Style and formatting *WIP* (rich text runs and strike-through fonts can be
+   extracted with the optional ``rich_text`` mode)
 -  Encrypted (password protected) workbooks
 -  Comments and other annotations
 -  Writing (out of scope)

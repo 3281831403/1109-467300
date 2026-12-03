@@ -42,3 +42,19 @@ Cell
 .. autoclass:: Cell
    :members:
    :inherited-members:
+
+Rich text
+---------
+
+.. currentmodule:: pyxlsb2.richtext
+
+.. automodule:: pyxlsb2.richtext
+   :members:
+
+Approval ledger
+---------------
+
+.. currentmodule:: pyxlsb2.approval
+
+.. automodule:: pyxlsb2.approval
+   :members:

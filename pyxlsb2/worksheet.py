@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ElementTree
 from . import recordtypes as rt
 from .row import Row
 from .recordreader import RecordReader
+from .richtext import RichString
 
 if sys.version_info > (3,):
     xrange = range
@@ -88,11 +89,16 @@ class Worksheet(object):
                         value = self.workbook.stringtable._strings[rec.v]
                     else:
                         value = rec.v
-                    row._add_cell(rec.c, value, rec.f, rec.style)
+                    row._add_cell(rec.c, value, rec.f, rec.style,
+                                  sst_index=rec.v)
 
             elif rectype >= rt.CELL_BLANK and rectype <= rt.FMLA_ERROR:
                 if rec.v is not None and rec.c is not None:
-                    row._add_cell(rec.c, rec.v, rec.f, rec.style)
+                    rich = getattr(rec, 'rich', None)
+                    if rich is not None and not self.workbook._rich_text:
+                        rich = RichString(rich.value)
+                    row._add_cell(rec.c, rec.v, rec.f, rec.style,
+                                  rich=rich)
             elif rectype == rt.END_SHEET_DATA:
                 if row is not None:
                     yield row

@@ -9,6 +9,7 @@ from .stringtable import StringTable
 from .styles import Styles
 from .worksheet import Worksheet
 from .formula import Formula
+from .richtext import evaluate_runs
 
 if sys.version_info > (3,):
     basestring = (str, bytes)
@@ -24,10 +25,19 @@ class Workbook(object):
         sheets (list(str)): The worksheet names in this workbook.
     """
 
-    def __init__(self, pkg):
+    def __init__(self, pkg, rich_text=False, strike_fonts=None):
         self._pkg = pkg
+        self.name = getattr(pkg, '_zf_path', None)
+        self._rich_text = rich_text
+        self._strike_fonts = set(strike_fonts) if strike_fonts else set()
         self._parse()
 
+    def set_strike_fonts(self, strike_fonts):
+        """Replace the approved strike-through font indices for this workbook."""
+        self._strike_fonts = set(strike_fonts) if strike_fonts else set()
+
+    def get_strike_fonts(self):
+        return frozenset(self._strike_fonts)
 
     def __enter__(self):
         return self
@@ -71,7 +81,7 @@ class Workbook(object):
 
         ssfp = self._pkg.get_sharedstrings_part()
         if ssfp is not None:
-            self.stringtable = StringTable(ssfp)
+            self.stringtable = StringTable(ssfp, rich_text=self._rich_text)
 
         stylesfp = self._pkg.get_styles_part()
         if stylesfp is not None:
@@ -190,6 +200,66 @@ class Workbook(object):
         """
         if self.stringtable is not None and idx:
             return self.stringtable.get_string(idx)
+
+    def evaluate_shared_string(self, idx):
+        """Evaluate the lookup value of a shared string.
+
+        Args:
+            idx (int): The index of the string in the shared string table.
+
+        Returns:
+            dict: The display value, lookup value, removed UTF-16 unit ranges
+            and verification status, or None when the index is unknown.
+        """
+        if self.stringtable is None or idx is None:
+            return None
+        if idx < 0 or idx >= len(self.stringtable._strings):
+            return None
+
+        display = self.stringtable.get_string(idx)
+        result = {
+            'sst_index': idx,
+            'display': display,
+            'lookup': display,
+            'removed_ranges': (),
+            'runs': (),
+            'verifiable': True,
+        }
+        rich = self.stringtable.get_rich_string(idx)
+        if rich is not None and rich.is_rich:
+            lookup, ranges, verifiable = evaluate_runs(
+                rich.value, rich.runs, self._strike_fonts)
+            result['runs'] = tuple(
+                (run.char_index, run.font_index) for run in rich.runs)
+            result['verifiable'] = verifiable
+            if verifiable:
+                result['lookup'] = lookup
+                result['removed_ranges'] = ranges
+        return result
+
+    def evaluate_inline_string(self, rich):
+        """Evaluate the lookup value of an inline rich string."""
+        if rich is None:
+            return None
+
+        result = {
+            'sst_index': None,
+            'display': rich.value,
+            'lookup': rich.value,
+            'removed_ranges': (),
+            'runs': (),
+            'verifiable': True,
+        }
+        if rich.is_rich:
+            lookup, ranges, verifiable = evaluate_runs(
+                rich.value, rich.runs, self._strike_fonts)
+            result['runs'] = tuple(
+                (run.char_index, run.font_index) for run in rich.runs)
+            result['verifiable'] = verifiable
+            if verifiable:
+                result['lookup'] = lookup
+                result['removed_ranges'] = ranges
+        return result
 
     def convert_date(self, value):
         """Convert an Excel numeric date value to a ``datetime`` instance.

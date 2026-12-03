@@ -11,6 +11,11 @@ def open_workbook(name, *args, **kwargs):
 
     Args:
         name (str): The name of the XLSB file to open.
+        rich_text (bool, optional): Extract the actual rich text runs stored
+            in the shared string table. Defaults to False so plain text reads
+            keep their original behavior.
+        strike_fonts (iterable, optional): Font indices approved as
+            strike-through in the business list; other fonts are display only.
 
     Returns:
         Workbook: The workbook instance for the given file name.

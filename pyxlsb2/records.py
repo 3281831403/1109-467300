@@ -1,5 +1,6 @@
 from enum import Enum
 from . import recordtypes as rt
+from .richtext import RichString, RichTextRun
 
 class BaseRecord(object):
     def __repr__(self):
@@ -145,17 +146,19 @@ class ErrorValue(object):
 class CellRecord(BaseRecord):
     brt = rt.CELL_BLANK
 
-    def __init__(self, c, v, f, style):
+    def __init__(self, c, v, f, style, rich=None):
         self.c = c
         self.v = v
         self.f = f
         self.style = style
+        self.rich = rich
 
     @classmethod
     def read(cls, reader, rectype, reclen):
         col = reader.read_int()
         style = reader.read_int()
 
+        rich = None
         if rectype == rt.CELL_BLANK:
             value = None
         elif rectype == rt.CELL_RK:
@@ -167,13 +170,14 @@ class CellRecord(BaseRecord):
         elif rectype == rt.CELL_REAL:
             value = reader.read_double()
         elif rectype == rt.CELL_ST:
-            value = reader.read_string()
+            rich = _read_rich_string(reader)
+            value = rich.value
         elif rectype == rt.CELL_ISST:
             value = reader.read_int()
         else:
             raise ValueError('unknwon cell record type: ' + str(rectype))
 
-        res = cls(col, value, None, style)
+        res = cls(col, value, None, style, rich)
         res.brt = rectype
         return res
 
@@ -245,17 +249,49 @@ class StringTableRecord(BaseRecord):
         return cls(count, unique)
 
 
+def _read_rich_string(reader):
+    """Read a RichStr structure ([MS-XLSB] 2.5.114).
+
+    The displayed XLWideString is always read. Rich and extension run blocks
+    are parsed when their flags are present so the actual rich text runs are
+    preserved instead of being silently skipped.
+    """
+    flags = reader.read_byte()
+    run_count = None
+    ext_count = None
+    if flags & 0x01:
+        run_count = reader.read_int()
+    if flags & 0x02:
+        ext_count = reader.read_int()
+    value = reader.read_string()
+
+    runs = None
+    if flags & 0x01 and run_count:
+        runs = []
+        for _ in range(run_count):
+            char_index = reader.read_int()
+            font_index = reader.read_int()
+            runs.append(RichTextRun(char_index, font_index))
+
+    if flags & 0x02 and ext_count:
+        # RichStrExtRun: 4-byte iRun, 2-byte extType and an 8-byte BrtColor
+        reader.skip(ext_count * 14)
+
+    return RichString(value, runs=runs, flags=flags,
+                      run_count=run_count, ext_count=ext_count)
+
+
 class StringTableItemRecord(BaseRecord):
     brt = rt.SST_ITEM
 
-    def __init__(self, t):
+    def __init__(self, t, rich=None):
         self.t = t
+        self.rich = rich
 
     @classmethod
     def read(cls, reader, rectype, reclen):
-        reader.skip(1)
-        value = reader.read_string()
-        return cls(value)
+        rich = _read_rich_string(reader)
+        return cls(rich.value, rich)
 
 
 class ColorsRecord(BaseRecord):

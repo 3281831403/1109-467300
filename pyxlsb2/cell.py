@@ -1,4 +1,5 @@
 import sys
+from .cellreference import CellReference
 
 if sys.version_info > (3,):
     basestring = (str, bytes)
@@ -55,16 +56,21 @@ class Cell(DeprecatedCellMixin):
         value (mixed): The cell value.
         formula (bytes): The formula PTG bytes.
         style_id (int): The style index in the style table.
+        rich (RichString): The inline rich text, or None for shared/plain cells.
+        sst_index (int): The shared string table index, or None for other cells.
     """
 
-    __slots__ = ('row', 'col', 'value', 'formula', 'style_id')
+    __slots__ = ('row', 'col', 'value', 'formula', 'style_id', 'rich', 'sst_index')
 
-    def __init__(self, row, col, value=None, formula=None, style_id=None):
+    def __init__(self, row, col, value=None, formula=None, style_id=None,
+                 rich=None, sst_index=None):
         self.row = row
         self.col = col
         self.value = value
         self.formula = formula
         self.style_id = style_id
+        self.rich = rich
+        self.sst_index = sst_index
 
     def __repr__(self):
         return 'Cell(row={}, col={}, value={}, formula={}, style_id={})' \
@@ -74,6 +80,49 @@ class Cell(DeprecatedCellMixin):
     def row_num(self):
         """The row number of this cell."""
         return self.row.num
+
+    @property
+    def address(self):
+        """The A1-style address of this cell, e.g. ``B3``."""
+        return CellReference.index_to_col(self.col) + str(self.row_num + 1)
+
+    @property
+    def sheet_name(self):
+        """The name of the worksheet containing this cell."""
+        sheet = self.row.sheet
+        name = sheet.name
+        return name.name if hasattr(name, 'name') else name
+
+    def audit_lookup(self):
+        """Build the strike-through review entry for this cell.
+
+        Returns:
+            dict: The lookup value, original displayed value, actual cell
+            address, shared string index (None for inline text) and the
+            removed UTF-16 code unit ranges. None when the cell is not text.
+        """
+        workbook = self.row.sheet.workbook
+        if self.sst_index is not None:
+            result = workbook.evaluate_shared_string(self.sst_index)
+        elif self.rich is not None:
+            result = workbook.evaluate_inline_string(self.rich)
+        else:
+            return None
+
+        if result is None:
+            return None
+
+        return {
+            'workbook': getattr(workbook, 'name', None),
+            'sheet': self.sheet_name,
+            'address': self.address,
+            'lookup': result['lookup'],
+            'display': result['display'],
+            'sst_index': result['sst_index'],
+            'removed_ranges': result['removed_ranges'],
+            'runs': result['runs'],
+            'verifiable': result['verifiable'],
+        }
 
     @property
     def string_value(self):
