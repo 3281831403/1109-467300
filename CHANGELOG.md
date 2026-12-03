@@ -1,6 +1,9 @@
 0.13 (Unreleased)
 =================
-
+* Add signed batch phase certification in ``proc_batchphase``: one
+  manually approved linear phase across several complex absorption spectra,
+  continuous allowed ``p0`` intervals, trapezoidal peak checks with
+  true-frequency coverage, and batch reissue from raw samples.
 
 0.12 (2026-08-16)
 =================

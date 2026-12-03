@@ -11,6 +11,7 @@ import numpy as np
 import scipy.optimize
 
 from .proc_base import ps
+from . import proc_batchphase
 
 # fmin keyword arguments and their scipy.optimize.minimize(Nelder-Mead)
 # option equivalents, used when autops is called with p1_bounds.
@@ -358,3 +359,20 @@ def manual_ps(data, notebook=False):
         p0 = spc0.val-spc1.val*spiv.val/data.size
         p1 = spc1.val
         return p0, p1
+
+
+# Batch certification entry points live in a separate module; re-export them
+# here so callers using the autophase namespace can reach the signed batch
+# workflow without changing ordinary :func:`autops`.
+certify_batch = proc_batchphase.certify_batch
+reissue_batch = proc_batchphase.reissue_batch
+autops_batch = proc_batchphase.certify_batch
+batch_autops = proc_batchphase.certify_batch
+reissue_certificate = proc_batchphase.reissue_batch
+Spectrum = proc_batchphase.Spectrum
+ExperimentSheet = proc_batchphase.ExperimentSheet
+PeakSpec = proc_batchphase.PeakSpec
+PhaseScheme = proc_batchphase.PhaseScheme
+SignOffSheet = proc_batchphase.SignOffSheet
+PhaseCertificate = proc_batchphase.PhaseCertificate
+PeakCertificate = proc_batchphase.PeakCertificate

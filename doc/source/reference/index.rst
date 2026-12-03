@@ -32,6 +32,7 @@ process modules
     :maxdepth: 2
 
     proc_autophase
+    proc_batchphase
     proc_base
     proc_bl
     proc_lp
