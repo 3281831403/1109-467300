@@ -353,10 +353,24 @@ class _TokenizerState:
     end: int = 0
     lineno: int = 1
     column: int = 0
+    #: File offset of ``buf[0]`` for the buffer currently in use.
+    buffer_start: int = 0
+    #: Total number of bytes read from *stream* so far.
+    bytes_read: int = 0
 
     @property
     def loc(self) -> Location:
         return Location(self.lineno, self.column)
+
+    @property
+    def byte_offset(self) -> int:
+        """Offset, within the sequentially read stream, of ``buf[pos]``.
+
+        The tokenizer reads through the stream from byte zero; scanners that
+        resume partway through a file add their own starting base to this
+        value to obtain an absolute file offset.
+        """
+        return self.buffer_start + self.pos
 
     def span(self, start: Location) -> Span:
         return Span(start, self.loc)
@@ -367,6 +381,8 @@ class _TokenizerState:
         else:
             n = self.stream.readinto(self.buf)
             if n:
+                self.buffer_start = self.bytes_read
+                self.bytes_read += n
                 self.end = n - 1
                 self.pos = 0
             elif raise_on_eof:
@@ -800,3 +816,56 @@ def _parse_token(s: _TokenizerState) -> Token:
             raise VCDParseError(s.loc, f"invalid keyword ${kw}")
     else:
         raise VCDParseError(s.loc, f"confused: {chr(c)}")
+
+
+# The logical-bit window/archive entry point lives in :mod:`vcd.window`.
+# Re-export its public names lazily so that ``from vcd.reader import
+# query_window`` keeps working without importing the window module (and its
+# dependency on this parser) during reader initialization.
+_WINDOW_EXPORTS = frozenset(
+    {
+        "BitEvent",
+        "BitRef",
+        "BitSample",
+        "BitWindow",
+        "BitNotFound",
+        "Block",
+        "BlockIndex",
+        "Checkpoint",
+        "Interpretation",
+        "VcdArchive",
+        "Archive",
+        "VCDArchive",
+        "VcdFile",
+        "VCDFile",
+        "VCDReader",
+        "VcdReader",
+        "Reader",
+        "Window",
+        "WindowQuery",
+        "QueryResult",
+        "open_archive",
+        "parse_bit_ref",
+        "resolve_bit",
+        "extract_bit",
+        "normalize_time_range",
+        "query_window",
+        "query_windows",
+        "query_bit",
+        "read_window",
+        "read_bit_window",
+        "get_window",
+        "logical_window",
+        "query_logical_window",
+        "window_query",
+        "query_bit_window",
+    }
+)
+
+
+def __getattr__(name: str):
+    if name in _WINDOW_EXPORTS:
+        from vcd import window as _window
+
+        return getattr(_window, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

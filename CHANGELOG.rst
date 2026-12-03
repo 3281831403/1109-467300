@@ -1,6 +1,23 @@
 Changelog
 =========
 
+pyvcd-0.5.2 (unreleased)
+------------------------
+* feat: add ``vcd.window`` (and the ``vcd.archive`` / ``vcd.query`` alias
+  modules) for querying acquisition windows by logical bit, e.g.
+  ``query_window(vcd, "word[-1]", 9, 10)``. Declarations sharing an id code
+  but using different bit ranges, such as ``word[2:-1]`` and
+  ``alias[-1:2]``, are projected through each name's index mapping while
+  retaining the original change number (the start byte offset of each
+  change token). Short vector descriptors are right-aligned and their missing
+  high bits are padded per VCD binary convention rather than carried over from
+  the previous frame. ``VcdArchive`` indexes the file into byte blocks that
+  may split tokens or dump control blocks, and ``Checkpoint`` saves the
+  interpreted state plus the next token's start byte so a resumed read over
+  later blocks reproduces a head-first read exactly, including
+  ``$dumpoff``/``$dumpon`` recovery snapshots. The streaming ``tokenize``
+  API is unchanged.
+
 pyvcd-0.5.1 (2026-10-19)
 ------------------------
 * fix: declare the total bit width for aliases of compound vector variables
