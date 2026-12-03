@@ -100,6 +100,51 @@ r"""
     ...       array_hook=OrderedDict)
     collections.OrderedDict([('foo', 1), ('bar', 2)])
 
+    Business-aware array handling
+    =============================
+
+    A plain array hook cannot distinguish an event list (where PHP integers
+    are sequence numbers) from a hardware slot table (where the same integers
+    are real hardware ids), and it destroys duplicate keys.  The business
+    loader keeps every original key/value pair, its source position and a
+    per-path rule:
+
+    >>> result = loads_business(
+    ...     b'a:2:{i:1;s:5:"first";i:0;s:6:"second";}',
+    ...     {(): 'records'}, decode_strings=True)
+    >>> result.data
+    ['second', 'first']
+
+    ``'records'`` arrays only land when the keys are unique integers forming
+    the dense sequence ``0 .. n-1``; events are delivered ordered by key.
+    ``'slots'`` arrays keep sparse hardware numbers and the recorded order:
+
+    >>> slots = loads_business(b'a:2:{i:1;s:1:"A";i:0;s:1:"B";}',
+    ...                        {(): 'slots'}, decode_strings=True)
+    >>> slots.data.entries
+    ((1, 'A'), (0, 'B'))
+
+    Duplicate keys never collapse.  The array is unloaded to a review list
+    with both original payloads, while the other fields of the document are
+    still delivered:
+
+    >>> bad = loads_business(
+    ...     b'a:3:{i:0;s:1:"a";i:0;s:1:"b";i:1;s:1:"c";}',
+    ...     {(): 'records'}, decode_strings=True)
+    >>> isinstance(bad.data, QuarantinedArray)
+    True
+    >>> bad.review[0].find(key=0)
+    [(1, 0, 'a'), (2, 0, 'b')]
+
+    A string key such as ``"1"`` remains text and cannot fill a missing
+    integer position.  Cross-array references are addressed by source path
+    and original integer slot; a slot occurring more than once makes
+    slot-only references pending, while references that also name the entry
+    occurrence resolve independently.  `BusinessStream` pauses at every
+    nested array boundary and resumes with the same paths and occurrence
+    numbers, and `amend_import` re-lands a repaired array without discarding
+    the original evidence.
+
     Object Serialization
     ====================
 
@@ -285,7 +330,900 @@ except NameError:
 __author__ = 'Armin Ronacher <armin.ronacher@active-4.com>'
 __version__ = '1.3'
 __all__ = ('phpobject', 'convert_member_dict', 'dict_to_list', 'dict_to_tuple',
-           'load', 'loads', 'dump', 'dumps', 'serialize', 'unserialize')
+           'load', 'loads', 'dump', 'dumps', 'serialize', 'unserialize',
+           'PhpArray', 'SlotTable', 'QuarantinedArray', 'ReviewItem',
+           'BusinessRule', 'ImportResult', 'Reference', 'RefResolution',
+           'ArrayBoundary', 'BusinessStream', 'load_business',
+           'loads_business', 'amend_import', 'iter_array_boundaries',
+           'REF_RESOLVED', 'REF_PENDING', 'REF_FROZEN', 'REF_UNRESOLVED',
+           'REASON_DUPLICATE_KEY', 'REASON_NON_INTEGER_KEY',
+           'REASON_NON_SEQUENCE')
+
+
+# reference resolution statuses
+REF_RESOLVED = 'resolved'
+REF_PENDING = 'pending'
+REF_FROZEN = 'frozen'
+REF_UNRESOLVED = 'unresolved'
+
+# quarantine reasons
+REASON_DUPLICATE_KEY = 'duplicate key'
+REASON_NON_INTEGER_KEY = 'non-integer key'
+REASON_NON_SEQUENCE = 'non-sequence keys'
+
+
+def _key_equal(left, right, charset='utf-8', errors=default_errors):
+    """Compare a parsed key with a rule path component.  Parsed string keys
+    are bytes when ``decode_strings`` is disabled, so accept an equivalent
+    decoded value as well."""
+    if left == right:
+        return True
+    if isinstance(left, bytes) and isinstance(right, unicode):
+        try:
+            return left.decode(charset, errors) == right
+        except UnicodeDecodeError:
+            return False
+    if isinstance(right, bytes) and isinstance(left, unicode):
+        try:
+            return right.decode(charset, errors) == left
+        except UnicodeDecodeError:
+            return False
+    return False
+
+
+def _path_matches(rule_path, actual_path, charset='utf-8', errors=default_errors):
+    if len(rule_path) != len(actual_path):
+        return False
+    return all(_key_equal(a, b, charset, errors)
+               for a, b in zip(rule_path, actual_path))
+
+
+class PhpArray(object):
+    """Evidence preserving view of one serialized PHP array.
+
+    The original key/value pairs are kept in serialization order, including
+    duplicate keys and the original source position (occurrence) of every
+    entry.  No information is collapsed into an ordinary dict, which would
+    silently overwrite repeated keys.
+    """
+
+    __slots__ = ('path', 'occurrence', '_pairs', '_occurrences')
+
+    def __init__(self, path, occurrence, pairs, occurrences):
+        object.__setattr__(self, 'path', tuple(path))
+        object.__setattr__(self, 'occurrence', occurrence)
+        object.__setattr__(self, '_pairs', tuple(pairs))
+        object.__setattr__(self, '_occurrences', dict(
+            (key, tuple(positions)) for key, positions in occurrences.items()
+        ))
+
+    def _key_matches(self, key, charset='utf-8', errors=default_errors):
+        for existing in self._occurrences:
+            if _key_equal(existing, key, charset, errors):
+                return existing
+        return None
+
+    @property
+    def pairs(self):
+        """``(key, value)`` pairs in original entry order."""
+        return self._pairs
+
+    def keys(self):
+        return [key for key, value in self._pairs]
+
+    def values(self):
+        return [value for key, value in self._pairs]
+
+    def items(self):
+        return self._pairs
+
+    def entries(self):
+        """Yield ``(entry_occurrence, key, value)`` tuples.
+
+        ``entry_occurrence`` is the 1-based source position of the entry and
+        stays stable even when integer keys repeat.
+        """
+        for position, (key, value) in enumerate(self._pairs, 1):
+            yield position, key, value
+
+    def entry(self, occurrence):
+        """Return the ``(key, value)`` pair at a 1-based source position."""
+        if not isinstance(occurrence, (int, long)) or \
+                not 1 <= occurrence <= len(self._pairs):
+            raise KeyError(occurrence)
+        return self._pairs[occurrence - 1]
+
+    def payload_at(self, occurrence):
+        return self.entry(occurrence)[1]
+
+    def occurrences_of(self, key):
+        """1-based source positions of every entry carrying ``key``."""
+        actual = self._key_matches(key)
+        if actual is None:
+            return ()
+        return self._occurrences[actual]
+
+    @property
+    def duplicate_keys(self):
+        return frozenset(key for key, positions in self._occurrences.items()
+                         if len(positions) > 1)
+
+    @property
+    def integer_keys(self):
+        return frozenset(key for key in self._occurrences
+                         if isinstance(key, (int, long))
+                         and not isinstance(key, bool))
+
+    @property
+    def string_keys(self):
+        return frozenset(key for key in self._occurrences
+                         if isinstance(key, basestring))
+
+    def is_dense_sequence(self):
+        """True when the keys are unique integers ``0 .. n-1``."""
+        if self.duplicate_keys or self.string_keys:
+            return False
+        keys = set(key for key, value in self._pairs)
+        return keys == set(xrange(len(self._pairs)))
+
+    def to_list(self):
+        """Return the payloads ordered by their unique integer keys."""
+        if not self.is_dense_sequence():
+            raise ValueError('array at %r is not a dense sequence'
+                             % (self.path,))
+        return [value for key, value in sorted(self._pairs)]
+
+    def __iter__(self):
+        return iter(self.keys())
+
+    def __len__(self):
+        return len(self._pairs)
+
+    def __contains__(self, key):
+        return self._key_matches(key) is not None
+
+    def __getitem__(self, key):
+        actual = self._key_matches(key)
+        if actual is None:
+            raise KeyError(key)
+        positions = self._occurrences[actual]
+        if len(positions) > 1:
+            raise KeyError('key %r is ambiguous at %r; use '
+                           'occurrences_of()' % (key, self.path))
+        return self._pairs[positions[0] - 1][1]
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __repr__(self):
+        return 'PhpArray(path=%r, occurrence=%r, pairs=%r)' % (
+            self.path, self.occurrence, list(self._pairs))
+
+
+class SlotTable(object):
+    """Landed slot array: original integer hardware numbers delivered with
+    their values in the order the slots were recorded."""
+
+    __slots__ = ('path', 'occurrence', '_entries')
+
+    def __init__(self, php_array):
+        object.__setattr__(self, 'path', php_array.path)
+        object.__setattr__(self, 'occurrence', php_array.occurrence)
+        object.__setattr__(self, '_entries', tuple(php_array.pairs))
+
+    @property
+    def entries(self):
+        """``(integer_slot, value)`` tuples in recorded entry order."""
+        return self._entries
+
+    def slots(self):
+        return [slot for slot, value in self._entries]
+
+    def values(self):
+        return [value for slot, value in self._entries]
+
+    def items(self):
+        return self._entries
+
+    def __iter__(self):
+        return iter(self.slots())
+
+    def __len__(self):
+        return len(self._entries)
+
+    def __contains__(self, slot):
+        return any(existing == slot for existing, value in self._entries)
+
+    def __getitem__(self, slot):
+        for existing, value in self._entries:
+            if existing == slot:
+                return value
+        raise KeyError(slot)
+
+    def get(self, slot, default=None):
+        try:
+            return self[slot]
+        except KeyError:
+            return default
+
+    def __repr__(self):
+        return 'SlotTable(path=%r, entries=%r)' % (
+            self.path, list(self._entries))
+
+
+class QuarantinedArray(object):
+    """Placeholder left in the delivered tree where an array failed its
+    business rule.  The full evidence lives in the review list."""
+
+    __slots__ = ('path', 'occurrence', 'reasons', 'evidence')
+
+    def __init__(self, php_array, reasons):
+        object.__setattr__(self, 'path', php_array.path)
+        object.__setattr__(self, 'occurrence', php_array.occurrence)
+        object.__setattr__(self, 'reasons', tuple(reasons))
+        object.__setattr__(self, 'evidence', php_array)
+
+    def __repr__(self):
+        return 'QuarantinedArray(path=%r, occurrence=%r, reasons=%r)' % (
+            self.path, self.occurrence, self.reasons)
+
+
+class ReviewItem(object):
+    """An array unloaded to the pending-review list instead of a table."""
+
+    __slots__ = ('path', 'occurrence', 'reasons', 'evidence')
+
+    def __init__(self, php_array, reasons):
+        self.path = php_array.path
+        self.occurrence = php_array.occurrence
+        self.reasons = tuple(reasons)
+        self.evidence = php_array
+
+    def find(self, key=None, entry=None):
+        """Look up retained payloads by original key and/or source position."""
+        result = []
+        for position, original_key, value in self.evidence.entries():
+            if key is not None and not _key_equal(original_key, key):
+                continue
+            if entry is not None and position != entry:
+                continue
+            result.append((position, original_key, value))
+        return result
+
+    def __repr__(self):
+        return 'ReviewItem(path=%r, occurrence=%r, reasons=%r)' % (
+            self.path, self.occurrence, self.reasons)
+
+
+class BusinessRule(object):
+    """Declares how a business path must be treated.
+
+    ``'records'`` arrays are event lists: they land only when every key is a
+    unique integer forming the dense sequence ``0 .. n-1``, and events are
+    delivered in integer-key order.
+
+    ``'slots'`` arrays are hardware slot tables: they land only when every
+    key is a unique integer; sparse hardware numbers and the recorded entry
+    order are both preserved.
+    """
+
+    __slots__ = ('path', 'kind')
+
+    def __init__(self, path, kind):
+        if kind not in ('records', 'slots'):
+            raise ValueError('unknown business rule kind %r' % (kind,))
+        self.path = tuple(path)
+        self.kind = kind
+
+    def classify(self, php_array):
+        reasons = []
+        if php_array.duplicate_keys:
+            reasons.append(REASON_DUPLICATE_KEY)
+        if php_array.string_keys:
+            reasons.append(REASON_NON_INTEGER_KEY)
+        if self.kind == 'records' and not reasons and \
+                not php_array.is_dense_sequence():
+            reasons.append(REASON_NON_SEQUENCE)
+        return tuple(reasons)
+
+
+class Reference(object):
+    """A cross-array reference addressed by source array path, the original
+    integer slot and, optionally, the 1-based entry occurrence."""
+
+    __slots__ = ('path', 'slot', 'occurrence', 'frozen')
+
+    def __init__(self, path, slot, occurrence=None, frozen=False):
+        self.path = tuple(path)
+        self.slot = slot
+        self.occurrence = occurrence
+        self.frozen = frozen
+
+    def __repr__(self):
+        return 'Reference(path=%r, slot=%r, occurrence=%r, frozen=%r)' % (
+            self.path, self.slot, self.occurrence, self.frozen)
+
+
+class RefResolution(object):
+    """Outcome of resolving a :class:`Reference` against retained evidence."""
+
+    __slots__ = ('reference', 'status', 'payload', 'reason', 'recovered')
+
+    def __init__(self, reference, status, payload=None, reason=None,
+                 recovered=False):
+        self.reference = reference
+        self.status = status
+        self.payload = payload
+        self.reason = reason
+        self.recovered = recovered
+
+    def __repr__(self):
+        return 'RefResolution(reference=%r, status=%r, reason=%r)' % (
+            self.reference, self.status, self.reason)
+
+
+class ArrayBoundary(object):
+    """Event emitted when parsing reaches the end of a business array."""
+
+    __slots__ = ('path', 'occurrence', 'kind', 'evidence', 'landed',
+                 'quarantined', 'reasons')
+
+    def __init__(self, rule, php_array, landed, reasons):
+        self.path = php_array.path
+        self.occurrence = php_array.occurrence
+        self.kind = rule.kind
+        self.evidence = php_array
+        self.landed = landed
+        self.quarantined = isinstance(landed, QuarantinedArray)
+        self.reasons = reasons
+
+    def __repr__(self):
+        return 'ArrayBoundary(path=%r, occurrence=%r, quarantined=%r)' % (
+            self.path, self.occurrence, self.quarantined)
+
+
+class _Frame(object):
+
+    __slots__ = ('path', 'occurrence', 'pending_key', 'pairs',
+                 'occurrence_map', 'php_array')
+
+    def __init__(self, path, occurrence):
+        self.path = path
+        self.occurrence = occurrence
+        self.pending_key = None
+        self.pairs = []
+        self.occurrence_map = {}
+        self.php_array = None
+
+
+class _BusinessParser(object):
+    """Recursive deserializer used whenever business paths are configured.
+    It mirrors the tokenizer of :func:`load` but keeps a frame stack with the
+    current business path, array occurrence numbers and raw key evidence."""
+
+    def __init__(self, fp, rules, charset, errors, decode_strings,
+                 object_hook, array_hook):
+        self.fp = fp
+        self.charset = charset
+        self.errors = errors
+        self.decode_strings = decode_strings
+        self.object_hook = object_hook
+        self.array_hook = array_hook
+        self.rules = rules
+        self.array_counter = 0
+        self.stack = []
+        self.review = []
+        self.registry = {}
+
+    def _rule_for(self, path):
+        for rule in self.rules:
+            if _path_matches(rule.path, path, self.charset, self.errors):
+                return rule
+        return None
+
+    def _expect(self, expected):
+        value = self.fp.read(len(expected))
+        if value != expected:
+            raise ValueError('failed expectation, expected %r got %r'
+                             % (expected, value))
+
+    def _read_until(self, delim):
+        buf = []
+        while 1:
+            char = self.fp.read(1)
+            if char == delim:
+                break
+            elif not char:
+                raise ValueError('unexpected end of stream')
+            buf.append(char)
+        return b''.join(buf)
+
+    def _read_scalar(self, type_):
+        if type_ == b'n':
+            self._expect(b';')
+            return None
+        if type_ in b'idb':
+            self._expect(b':')
+            data = self._read_until(b';')
+            if type_ == b'i':
+                return int(data)
+            if type_ == b'd':
+                return float(data)
+            return int(data) != 0
+        if type_ == b's':
+            self._expect(b':')
+            length = int(self._read_until(b':'))
+            self._expect(b'"')
+            data = self.fp.read(length)
+            self._expect(b'"')
+            if self.decode_strings:
+                data = data.decode(self.charset, self.errors)
+            self._expect(b';')
+            return data
+        raise ValueError('unexpected opcode')
+
+    def _read_array(self):
+        # generator: yields ArrayBoundary events, returns the landed object
+        self._expect(b':')
+        item_count = int(self._read_until(b':')) * 2
+        self._expect(b'{')
+        self.array_counter += 1
+        parent = self.stack[-1] if self.stack else None
+        if parent is None:
+            path = ()
+        else:
+            path = parent.path + (parent.pending_key,)
+        frame = _Frame(path, self.array_counter)
+        self.stack.append(frame)
+        try:
+            for index in xrange(item_count):
+                value = yield from self._read_value()
+                if frame.pending_key is None:
+                    frame.pending_key = value
+                else:
+                    key = frame.pending_key
+                    frame.pairs.append((key, value))
+                    frame.occurrence_map.setdefault(key, []).append(
+                        len(frame.pairs))
+                    frame.pending_key = None
+            self._expect(b'}')
+        finally:
+            self.stack.pop()
+        landed = self._finalize(frame)
+        rule = self._rule_for(frame.path)
+        if rule is not None:
+            yield ArrayBoundary(rule, frame.php_array, landed,
+                                landed.reasons if
+                                isinstance(landed, QuarantinedArray) else ())
+        return landed
+
+    def _php_array(self, frame):
+        if frame.php_array is None:
+            frame.php_array = PhpArray(frame.path, frame.occurrence,
+                                       frame.pairs, frame.occurrence_map)
+        return frame.php_array
+
+    def _finalize(self, frame):
+        rule = self._rule_for(frame.path)
+        if rule is None:
+            # non-business array: behave exactly like a plain array_hook
+            return self.array_hook(list(frame.pairs))
+        php_array = self._php_array(frame)
+        self.registry.setdefault(frame.path, []).append(php_array)
+        reasons = rule.classify(php_array)
+        if reasons:
+            item = ReviewItem(php_array, reasons)
+            self.review.append(item)
+            return QuarantinedArray(php_array, reasons)
+        if rule.kind == 'records':
+            return php_array.to_list()
+        return SlotTable(php_array)
+
+    def _read_value(self):
+        # generator yielding boundary events, returning the parsed value
+        type_ = self.fp.read(1).lower()
+        if type_ in (b'n', b'i', b'd', b'b', b's'):
+            return self._read_scalar(type_)
+        if type_ == b'a':
+            return (yield from self._read_array())
+        if type_ == b'o':
+            if self.object_hook is None:
+                raise ValueError('object in serialization dump but '
+                                 'object_hook not given.')
+            self._expect(b':')
+            name_length = int(self._read_until(b':'))
+            self._expect(b'"')
+            name = self.fp.read(name_length)
+            self._expect(b'":')
+            if self.decode_strings:
+                name = name.decode(self.charset, self.errors)
+            return self.object_hook(name, self._read_object_members())
+        raise ValueError('unexpected opcode')
+
+    def _read_object_members(self):
+        # object member arrays stay on the legacy plain-hook path; the
+        # opening 'O:...":' colon was already consumed by the caller
+        item_count = int(self._read_until(b':')) * 2
+        self._expect(b'{')
+        result = []
+        pending = Ellipsis
+        for index in xrange(item_count):
+            item = self._read_legacy_value()
+            if pending is Ellipsis:
+                pending = item
+            else:
+                result.append((pending, item))
+                pending = Ellipsis
+        self._expect(b'}')
+        return dict(result)
+
+    def _read_legacy_value(self):
+        type_ = self.fp.read(1).lower()
+        if type_ in (b'n', b'i', b'd', b'b', b's'):
+            return self._read_scalar(type_)
+        if type_ == b'a':
+            self._expect(b':')
+            item_count = int(self._read_until(b':')) * 2
+            self._expect(b'{')
+            result = []
+            pending = Ellipsis
+            for index in xrange(item_count):
+                item = self._read_legacy_value()
+                if pending is Ellipsis:
+                    pending = item
+                else:
+                    result.append((pending, item))
+                    pending = Ellipsis
+            self._expect(b'}')
+            return self.array_hook(result)
+        if type_ == b'o':
+            if self.object_hook is None:
+                raise ValueError('object in serialization dump but '
+                                 'object_hook not given.')
+            self._expect(b':')
+            name_length = int(self._read_until(b':'))
+            self._expect(b'"')
+            name = self.fp.read(name_length)
+            self._expect(b'":')
+            if self.decode_strings:
+                name = name.decode(self.charset, self.errors)
+            return self.object_hook(name, self._read_object_members())
+        raise ValueError('unexpected opcode')
+
+    def parse(self):
+        generator = self._read_value()
+        try:
+            while 1:
+                next(generator)
+        except StopIteration as stop:
+            return stop.value
+
+    def iter_events(self):
+        return self._read_value()
+
+
+def _normalize_rules(rules):
+    if rules is None:
+        return []
+    if isinstance(rules, dict):
+        return [BusinessRule(tuple(path), kind)
+                for path, kind in rules.items()]
+    return list(rules)
+
+
+class ImportResult(object):
+    """Result of a business-aware import."""
+
+    __slots__ = ('data', 'review', 'registry', 'rules', 'review_history',
+                 '_prior_statuses')
+
+    def __init__(self, data, review, registry, rules, review_history=None,
+                 prior_statuses=None):
+        self.data = data
+        self.review = review
+        self.registry = registry
+        self.rules = rules
+        self.review_history = review_history or []
+        self._prior_statuses = prior_statuses or {}
+
+    def evidence(self, path, occurrence=None):
+        """Retained :class:`PhpArray` evidence for a business path.
+
+        Without an occurrence all stored versions are returned (amended
+        imports keep every version); otherwise the matching version.
+        """
+        versions = self._registry_entries(path)
+        if not versions:
+            raise KeyError(path)
+        if occurrence is None:
+            return list(versions)
+        for version in versions:
+            if version.occurrence == occurrence:
+                return version
+        raise KeyError((path, occurrence))
+
+    def _registry_entries(self, path):
+        for rule_path, versions in self.registry.items():
+            if _path_matches(tuple(rule_path), tuple(path)):
+                return versions
+        return []
+
+    def resolve(self, reference):
+        versions = self._registry_entries(reference.path)
+        if not versions:
+            return RefResolution(reference, REF_UNRESOLVED,
+                                 reason='unknown source path %r'
+                                        % (reference.path,))
+        php_array = versions[-1]
+        positions = php_array.occurrences_of(reference.slot)
+        if not positions:
+            return RefResolution(reference, REF_UNRESOLVED,
+                                 reason='slot %r absent at %r'
+                                        % (reference.slot, reference.path))
+        # A frozen reference belongs to an already approved outer record that
+        # points into a quarantined nested array.  It stays unresolved even
+        # when pinned to an occurrence; the pinned payload remains
+        # independently inspectable through the retained evidence, and the
+        # reference only recovers after an amendment lands.
+        if reference.frozen and reference.slot in php_array.duplicate_keys:
+            return RefResolution(
+                reference, REF_FROZEN,
+                reason='slot %r is duplicated at %r; the referencing record '
+                       'is frozen until the payload is restored'
+                       % (reference.slot, reference.path),
+                recovered=False)
+        if len(positions) == 1:
+            status, payload, reason = self._finish_resolution(
+                reference, php_array, positions[0])
+            return RefResolution(reference, status, payload, reason,
+                                 recovered=self._was_blocked(reference))
+        if reference.occurrence is None:
+            status = REF_FROZEN if reference.frozen else REF_PENDING
+            return RefResolution(
+                reference, status,
+                reason='slot %r occurs %d times at %r; an entry occurrence '
+                       'is required' % (reference.slot, len(positions),
+                                        reference.path),
+                recovered=False)
+        try:
+            key, value = php_array.entry(reference.occurrence)
+        except KeyError:
+            return RefResolution(reference, REF_UNRESOLVED,
+                                 reason='entry occurrence %r absent at %r'
+                                        % (reference.occurrence,
+                                           reference.path))
+        if not _key_equal(key, reference.slot):
+            return RefResolution(reference, REF_UNRESOLVED,
+                                 reason='entry %r at %r carries key %r, not '
+                                        '%r' % (reference.occurrence,
+                                                reference.path, key,
+                                                reference.slot))
+        status, payload, reason = self._finish_resolution(
+            reference, php_array, reference.occurrence)
+        return RefResolution(reference, status, payload, reason,
+                             recovered=self._was_blocked(reference))
+
+    def _finish_resolution(self, reference, php_array, position):
+        key, value = php_array.entry(position)
+        return REF_RESOLVED, value, None
+
+    def _was_blocked(self, reference):
+        key = (reference.path, reference.slot, reference.occurrence)
+        return self._prior_statuses.get(key) in (REF_PENDING, REF_FROZEN)
+
+    def resolve_many(self, references):
+        return [self.resolve(reference) for reference in references]
+
+    def __repr__(self):
+        return 'ImportResult(review=%d, registered=%d)' % (
+            len(self.review), len(self.registry))
+
+
+def _index_node(node, key):
+    if isinstance(node, (dict, SlotTable, PhpArray)):
+        return node[key]
+    if isinstance(node, (list, tuple)):
+        return node[key]
+    if isinstance(node, QuarantinedArray):
+        raise KeyError('path crosses quarantined array %r' % (node.path,))
+    raise KeyError(key)
+
+
+def _set_index(node, key, value):
+    if isinstance(node, dict):
+        node[key] = value
+    elif isinstance(node, list):
+        node[key] = value
+    else:
+        raise KeyError('cannot set %r on %r' % (key, type(node).__name__))
+
+
+def _replace_at_path(root, path, value):
+    if not path:
+        return value
+    node = root
+    for key in path[:-1]:
+        node = _index_node(node, key)
+    _set_index(node, path[-1], value)
+    return root
+
+
+def load_business(fp, rules, charset='utf-8', errors=default_errors,
+                  decode_strings=False, object_hook=None, array_hook=None):
+    """Read one PHP-serialized document applying per-path business rules.
+
+    ``rules`` is either a mapping of ``path -> kind`` (``'records'`` or
+    ``'slots'``) or an iterable of :class:`BusinessRule` objects.  Paths are
+    tuples of the array keys leading to the array; the root array has the
+    empty path.
+    """
+    if array_hook is None:
+        array_hook = dict
+    normalized = _normalize_rules(rules)
+    parser = _BusinessParser(fp, normalized, charset, errors, decode_strings,
+                             object_hook, array_hook)
+    root = parser.parse()
+    return ImportResult(root, parser.review, parser.registry, normalized)
+
+
+def loads_business(data, rules, charset='utf-8', errors=default_errors,
+                   decode_strings=False, object_hook=None, array_hook=None):
+    """Business-aware counterpart of :func:`loads`."""
+    return load_business(BytesIO(data), rules, charset, errors,
+                         decode_strings, object_hook, array_hook)
+
+
+def iter_array_boundaries(fp, rules, charset='utf-8', errors=default_errors,
+                          decode_strings=False, object_hook=None,
+                          array_hook=None):
+    """Yield an :class:`ArrayBoundary` at every business array boundary.
+
+    The consumer may stop consuming at any boundary and resume later; the
+    generator keeps the frame stack, business paths and occurrence counters,
+    so continuation reuses the exact paths and occurrence numbers.
+    """
+    if array_hook is None:
+        array_hook = dict
+    normalized = _normalize_rules(rules)
+    parser = _BusinessParser(fp, normalized, charset, errors, decode_strings,
+                             object_hook, array_hook)
+    return parser.iter_events()
+
+
+class BusinessStream(object):
+    """Resumable handle over :func:`iter_array_boundaries`."""
+
+    def __init__(self, fp, rules, **options):
+        self._parser = _BusinessParser(
+            fp, _normalize_rules(rules),
+            options.get('charset', 'utf-8'),
+            options.get('errors', default_errors),
+            options.get('decode_strings', False),
+            options.get('object_hook'),
+            options.get('array_hook', dict))
+        self._generator = self._parser.iter_events()
+        self._finished = False
+        self.data = None
+
+    def read_event(self):
+        """Advance to the next business array boundary.
+
+        Returns the :class:`ArrayBoundary`, or ``None`` at end of document.
+        Between calls the stream is paused with all paths and occurrence
+        numbers intact.
+        """
+        if self._finished:
+            return None
+        try:
+            return next(self._generator)
+        except StopIteration as stop:
+            self._finished = True
+            self.data = stop.value
+            return None
+
+    @property
+    def review(self):
+        return list(self._parser.review)
+
+    @property
+    def registry(self):
+        return dict(self._parser.registry)
+
+
+def amend_import(result, path, occurrence, payload, new_key=None,
+                 references=None):
+    """Return a new :class:`ImportResult` after restoring one original
+    payload at ``(path, occurrence)``.
+
+    ``payload`` replaces the value at the 1-based entry occurrence; when
+    ``new_key`` is given the entry also receives its corrected original key,
+    which is how a duplicated integer key can be repaired.  The target array
+    is re-evaluated against its rule and re-landed when it becomes valid.
+    Previously issued review items and every prior evidence version remain
+    queryable, and references that were blocked by the defect are resolved
+    against the corrected evidence.
+    """
+    path = tuple(path)
+    versions = result._registry_entries(path)
+    if not versions:
+        raise KeyError(path)
+    previous = versions[-1]
+    new_pairs = []
+    for position, key, value in previous.entries():
+        if position == occurrence:
+            value = payload
+            if new_key is not None:
+                key = new_key
+        new_pairs.append((key, value))
+    new_occurrences = {}
+    for position, (key, value) in enumerate(new_pairs, 1):
+        new_occurrences.setdefault(key, []).append(position)
+    amended = PhpArray(path, previous.occurrence, new_pairs,
+                       new_occurrences)
+    rule = None
+    for candidate in result.rules:
+        if _path_matches(candidate.path, path):
+            rule = candidate
+            break
+    if rule is None:
+        raise KeyError('no business rule for %r' % (path,))
+    reasons = rule.classify(amended)
+    new_registry = dict((key, list(value))
+                        for key, value in result.registry.items())
+    new_registry[path] = versions + [amended]
+    new_review = []
+    review_history = list(result.review_history)
+    for item in result.review:
+        if item.path == path and item.occurrence == previous.occurrence:
+            review_history.append(item)
+        else:
+            new_review.append(item)
+    if reasons:
+        landed = QuarantinedArray(amended, reasons)
+        new_review.append(ReviewItem(amended, reasons))
+    elif rule.kind == 'records':
+        landed = amended.to_list()
+    else:
+        landed = SlotTable(amended)
+    new_data = _clone_tree(result.data)
+    new_data = _replace_at_path(new_data, path, landed)
+    prior_statuses = dict(result._prior_statuses)
+    if references is None:
+        references = []
+    for reference in references:
+        prior = result.resolve(reference)
+        if prior.status in (REF_PENDING, REF_FROZEN):
+            prior_statuses[(reference.path, reference.slot,
+                            reference.occurrence)] = prior.status
+    new_result = ImportResult(new_data, new_review, new_registry,
+                              result.rules, review_history, prior_statuses)
+    return new_result
+
+
+def _clone_tree(node):
+    if isinstance(node, dict):
+        return dict((key, _clone_tree(value)) for key, value in node.items())
+    if isinstance(node, list):
+        return [_clone_tree(value) for value in node]
+    if isinstance(node, SlotTable):
+        clone = SlotTable.__new__(SlotTable)
+        object.__setattr__(clone, 'path', node.path)
+        object.__setattr__(clone, 'occurrence', node.occurrence)
+        object.__setattr__(clone, '_entries',
+                           tuple((slot, _clone_tree(value))
+                                 for slot, value in node._entries))
+        return clone
+    if isinstance(node, QuarantinedArray):
+        clone = QuarantinedArray.__new__(QuarantinedArray)
+        object.__setattr__(clone, 'path', node.path)
+        object.__setattr__(clone, 'occurrence', node.occurrence)
+        object.__setattr__(clone, 'reasons', node.reasons)
+        object.__setattr__(clone, 'evidence', node.evidence)
+        return clone
+    return node
 
 
 def _translate_member_name(name):

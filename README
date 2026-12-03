@@ -1,3 +1,40 @@
 a port of the serialize and unserialize functions of php to python. This module
 implements the python serialization interface (eg: provides dumps, loads and
 similar functions).
+
+Business-aware imports
+======================
+
+PHP serializes both lists and maps as arrays.  In the inbound manifests two
+meanings share that shape:
+
+- records: the integers are sequence numbers of ordered events
+- slots:   the integers are real hardware slot ids
+
+Passing those arrays through one plain array_hook loses ordering evidence and
+silently overwrites duplicate keys.  loads_business()/load_business() take
+per-path rules instead and keep the original key/value evidence:
+
+    result = phpserialize.loads_business(
+        payload, {('records',): 'records', ('slots',): 'slots'})
+
+- records arrays land as lists only when their keys are unique integers
+  forming the dense sequence 0..n-1; events are delivered in key order
+- slots arrays land as SlotTable objects preserving sparse integer slot
+  numbers and the recorded entry order
+- duplicate integer keys, string keys (e.g. "1" stays text) or non-sequence
+  records keys quarantine just that array into result.review with every
+  original payload and its source occurrence; all other fields still land
+- result.evidence(path, occurrence) replays the retained PhpArray pairs,
+  key occurrences and entry positions
+- Reference(path, slot, occurrence) resolves cross-array links; slot-only
+  references to a duplicated slot stay pending, occurrence-pinned references
+  resolve independently, and references from approved outer records into a
+  broken nested array are explicitly frozen rather than re-pointed
+- BusinessStream pauses at each nested array boundary and resumes with the
+  same business paths and occurrence numbers
+- amend_import() re-lands a repaired array in a new ImportResult, recovers
+  the genuinely affected references and keeps all prior evidence queryable
+
+Callers that only pass a plain array_hook to loads()/load() keep the exact
+legacy behavior.
