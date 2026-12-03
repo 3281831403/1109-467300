@@ -39,5 +39,6 @@ employee_id	job_title	salary	hire_date
 
 * [Layout format](layout-format.md)
 * [Python API](python-api.md)
+* [Batch import with ambiguous layouts](batch-import.md)
 * [CLI usage](cli.md)
 * [Cookbook](cookbook.md)

@@ -11,6 +11,14 @@ surface is deliberately small:
 * `DictReader(fileobj, fieldinfo, ...)` provides a `csv.DictReader`-like
   iterator for binary streams.
 * `register_type(name)` registers custom converters globally.
+* `fixwidth.batch` adds the multi-layout batch import workflow:
+  `stage_batch`/`stage_records` stage a one-pass source, `preview_batch`
+  reports values common to all feasible `CandidateLayout` candidates, and
+  `Preview.confirm`/`confirm_batch` apply `Signature` sheets and return a
+  `Resolution` (`confirmed` / `ambiguous` / `no_solution` with per-candidate
+  `Failure` evidence). Formal rows always use one whole layout; candidates
+  are never merged column by column. The `pyfixwidth-batch` CLI drives the
+  same flow (`fixwidth.batch_cli`).
 
 ## Layout grammar
 

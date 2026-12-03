@@ -142,6 +142,48 @@ with open('example/data1.txt', 'rb') as fh:
     print(next(reader))
 ```
 
+## Batch Import with Multiple Candidate Layouts
+
+When a batch order can be read by several factory-provided layouts (each with
+its own ranges, encoding, padding and raw skip segments), use the two-phase
+batch entry in `fixwidth.batch`: preview the values shared by every feasible
+layout, then confirm the column semantics after a later signature/stamp sheet
+eliminates whole candidates. A formal report always comes from one layout;
+columns are never mixed between candidates, and unresolved batches return
+per-candidate failure evidence or reviewable candidates instead of guessing.
+
+```python
+from fixwidth import CandidateLayout, Column, Signature, preview_batch
+
+layouts = [
+    CandidateLayout('layout-a', encoding='windows-1252', columns=[
+        Column('id', 0, 4, 'int'),
+        Column('qty', 4, 8, 'int'),
+        Column('goods', 8, 13, 'str'),
+    ]),
+    CandidateLayout('layout-b', encoding='utf-8', columns=[
+        Column('id', 0, 4, 'int'),
+        Column('qty', 4, 7, 'int'),
+        Column('label', 8, 14, 'str'),
+    ], skips=[('tag', 7, 8)]),
+]
+
+preview = preview_batch('batch-order.txt', layouts)
+print([dict(row) for row in preview.common_rows])
+
+resolution = preview.confirm([
+    Signature('approval', reject_columns=['goods']),
+    Signature('stamp', correct_ranges={'qty': (4, 8)}),
+])
+print(resolution.status)  # 'confirmed' | 'ambiguous' | 'no_solution'
+```
+
+The source is read once and raw records are staged locally, so a
+forward-only stream can be previewed and later confirmed without rereading.
+See [`docs/batch-import.md`](docs/batch-import.md) for the full workflow,
+signature grammar, evidence model and the `pyfixwidth-batch` CLI, including
+a worked scenario under `example/batch/`.
+
 ## Custom Converters
 
 Converters live in `fixwidth.converters`. To register a new one, decorate a
@@ -174,5 +216,6 @@ Additional documentation lives in [`docs/index.md`](docs/index.md):
 
 * [`docs/layout-format.md`](docs/layout-format.md)
 * [`docs/python-api.md`](docs/python-api.md)
+* [`docs/batch-import.md`](docs/batch-import.md)
 * [`docs/cli.md`](docs/cli.md)
 * [`docs/cookbook.md`](docs/cookbook.md)

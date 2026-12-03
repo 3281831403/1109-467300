@@ -1,0 +1,10 @@
+乙布局（新口径：UTF-8 跨字节合法，qty 区间左移）
+@name 乙布局
+@ranges
+@encoding utf-8
+# start	end	type	name	encoding	pad
+0	4	int	id
+4	7	int	qty
+skip	7	8	firmware_tag
+8	14	str	label	utf-8
+14	20	str	tail	utf-8

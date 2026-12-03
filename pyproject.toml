@@ -40,6 +40,7 @@ docs = ["mkdocs>=1.6"]
 
 [project.scripts]
 pyfixwidth = "fixwidth.__main__:cli"
+pyfixwidth-batch = "fixwidth.batch_cli:cli"
 
 [tool.setuptools]
 packages = ["fixwidth"]

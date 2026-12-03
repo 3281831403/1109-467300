@@ -1,0 +1,9 @@
+甲布局（旧口径：Windows-1252 切分，goods 为审批单淘汰列）
+@name 甲布局
+@ranges
+@encoding windows-1252
+# start	end	type	name	encoding	pad
+0	4	int	id
+4	8	int	qty
+8	13	str	goods	windows-1252
+13	20	str	mark	windows-1252
