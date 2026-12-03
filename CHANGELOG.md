@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
+### Added
+
+- ![R to Python conversion] Add utilities to align R `ts` objects on their
+  original equidistant time grids. The floating point `tsp` endpoints are
+  snapped to the only grids that can hold the stored values, within a
+  configurable tolerance; ambiguous or incompatible headers are reported
+  explicitly. Series can be combined on the union of their reported time
+  points (without building a common higher-frequency grid), queried by
+  time window and decomposed back into the original per-series frequencies
+  and positions. The existing `ts` to `pandas.Series` conversion is
+  preserved and now also exposes the recovered header metadata.
+
 
 ## [1.1.0] - 2026-06-11
 

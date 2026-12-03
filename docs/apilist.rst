@@ -59,6 +59,28 @@ could change in the future, if more fitting object mappings are found.
    rdata.conversion.convert_python_to_r_data
    rdata.conversion.convert_python_to_r_object
 
+Time series alignment
+^^^^^^^^^^^^^^^^^^^^^
+Functions that snap the floating point ``tsp`` headers of R ``ts`` objects to
+their real equidistant grids, combine several series on the union of their
+reported time points and split the result back into the original series.
+
+.. autosummary::
+   :toctree: modules
+
+   rdata.conversion.interpret_ts
+   rdata.conversion.resolve_ts
+   rdata.conversion.ts_interpretations
+   rdata.conversion.combine_ts
+   rdata.conversion.select_window
+   rdata.conversion.decompose_ts
+   rdata.conversion.ts_metadata
+   rdata.conversion.TSInterpretation
+   rdata.conversion.TSMetadata
+   rdata.conversion.TSSeriesRecord
+   rdata.conversion.TSPIncompatibleError
+   rdata.conversion.AmbiguousTSPError
+
 Auxiliary structures
 ^^^^^^^^^^^^^^^^^^^^
 These classes are used to represent R objects which have no clear analog in Python, so that the information

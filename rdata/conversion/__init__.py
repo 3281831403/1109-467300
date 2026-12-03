@@ -31,3 +31,19 @@ from .to_r import (
     convert_python_to_r_data as convert_python_to_r_data,
     convert_python_to_r_object as convert_python_to_r_object,
 )
+from .ts import (
+    DEFAULT_TSP_TOLERANCE as DEFAULT_TSP_TOLERANCE,
+    TS_METADATA_ATTR as TS_METADATA_ATTR,
+    AmbiguousTSPError as AmbiguousTSPError,
+    TSInterpretation as TSInterpretation,
+    TSMetadata as TSMetadata,
+    TSPIncompatibleError as TSPIncompatibleError,
+    TSSeriesRecord as TSSeriesRecord,
+    combine_ts as combine_ts,
+    decompose_ts as decompose_ts,
+    interpret_ts as interpret_ts,
+    resolve_ts as resolve_ts,
+    select_window as select_window,
+    ts_interpretations as ts_interpretations,
+    ts_metadata as ts_metadata,
+)

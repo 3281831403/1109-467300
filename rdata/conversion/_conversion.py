@@ -5,7 +5,6 @@ import warnings
 from collections import ChainMap
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
-from fractions import Fraction
 from types import MappingProxyType, SimpleNamespace
 from typing import Any, Final, NamedTuple, TypeAlias, cast
 
@@ -15,6 +14,7 @@ import xarray
 from typing_extensions import override
 
 from .. import parser
+from .ts import build_ts_series
 
 ConversionFunction: TypeAlias = Callable[[parser.RData | parser.RObject], Any]
 
@@ -515,25 +515,7 @@ def ts_constructor(
 
     frequency = int(frequency)
 
-    real_start = Fraction(
-        int(round(start * frequency)),  # noqa: RUF046
-        frequency,
-    )
-    real_end = Fraction(
-        int(round(end * frequency)),  # noqa: RUF046
-        frequency,
-    )
-
-    index: np.ndarray[Any, Any] = np.arange(
-        real_start,
-        real_end + Fraction(1, frequency),
-        Fraction(1, frequency),
-    )
-
-    if frequency == 1:
-        index = index.astype(int)
-
-    return pd.Series(obj, index=index)
+    return build_ts_series(obj, start, end, frequency)
 
 
 @dataclass
