@@ -1,0 +1,59 @@
+{
+  "case_id": "series_d",
+  "title": "系列 D：原件 A/B/C 与同指纹 A 补送件（主案例）",
+  "fingerprint_algorithm": "sha256-of-pdf-bytes",
+  "note": "intake_sha256 is the fingerprint verified by the receiving archive at registration",
+  "receipts": [
+    {
+      "receipt_id": "RCV-D-001",
+      "path": "pdfs/series-D/D-A.pdf",
+      "role": "系列 D 原件 · 实存 A（根稿，无 DerivedFrom）",
+      "received_at": "2026-01-06T09:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "original"
+      ],
+      "intake_sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af"
+    },
+    {
+      "receipt_id": "RCV-D-002",
+      "path": "pdfs/series-D/D-B.pdf",
+      "role": "系列 D · 实存 B；DerivedFrom 结构化原值同时写系列 D 与实例 A；主 Description 内嵌自带命名空间的资源，其同名 InstanceID 为 C",
+      "received_at": "2026-02-12T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-B",
+        "derived-D-A",
+        "embedded-instance-C-trap"
+      ],
+      "intake_sha256": "13341bfddc90afd775eae0382d40982e366765328bf8f0b4c1db787290321dda"
+    },
+    {
+      "receipt_id": "RCV-D-003",
+      "path": "pdfs/series-D/D-C.pdf",
+      "role": "系列 D · 实存 C；DerivedFrom 只写系列 D；最后保存日期晚于 B",
+      "received_at": "2026-03-21T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-C",
+        "derived-series-only",
+        "latest-date"
+      ],
+      "intake_sha256": "cbaa55eb6fd4a398af7ee1a076941feec72a34d34a5d2018798a6244fd9d7c66"
+    },
+    {
+      "receipt_id": "RCV-D-004",
+      "path": "pdfs/series-D/D-A-resend-same-fingerprint.pdf",
+      "role": "随后补到的声明实例 A 的来件；与 RCV-D-001 指纹相同，是已有 A 的另一个送件",
+      "received_at": "2026-04-02T14:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "resend",
+        "same-fingerprint"
+      ],
+      "intake_sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af"
+    }
+  ]
+}

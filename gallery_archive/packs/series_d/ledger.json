@@ -1,0 +1,544 @@
+{
+  "pack_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d",
+  "case_id": "series_d",
+  "title": "系列 D：原件 A/B/C 与同指纹 A 补送件（主案例）",
+  "fingerprint_algorithm": "sha256-of-pdf-bytes",
+  "generated_at": "2026-12-03T20:56:03Z",
+  "physical_groups": [
+    {
+      "group_id": "FP-13341bfddc90",
+      "sha256": "13341bfddc90afd775eae0382d40982e366765328bf8f0b4c1db787290321dda",
+      "receipt_ids": [
+        "RCV-D-002"
+      ],
+      "files": [
+        "pdfs/series-D/D-B.pdf"
+      ],
+      "declared_instance_ids": [
+        "B"
+      ]
+    },
+    {
+      "group_id": "FP-27a562515761",
+      "sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+      "receipt_ids": [
+        "RCV-D-001",
+        "RCV-D-004"
+      ],
+      "files": [
+        "pdfs/series-D/D-A.pdf",
+        "pdfs/series-D/D-A-resend-same-fingerprint.pdf"
+      ],
+      "declared_instance_ids": [
+        "A"
+      ]
+    },
+    {
+      "group_id": "FP-cbaa55eb6fd4",
+      "sha256": "cbaa55eb6fd4a398af7ee1a076941feec72a34d34a5d2018798a6244fd9d7c66",
+      "receipt_ids": [
+        "RCV-D-003"
+      ],
+      "files": [
+        "pdfs/series-D/D-C.pdf"
+      ],
+      "declared_instance_ids": [
+        "C"
+      ]
+    }
+  ],
+  "instance_index": {
+    "B": [
+      "FP-13341bfddc90"
+    ],
+    "A": [
+      "FP-27a562515761"
+    ],
+    "C": [
+      "FP-cbaa55eb6fd4"
+    ]
+  },
+  "cycles": [],
+  "checks": [
+    {
+      "id": "C1-pypdf-xmp-read-port",
+      "rule": "主/实例号一律经 pypdf PdfReader.xmp_metadata 普通属性读取",
+      "ok": true,
+      "detail": "每个送件都成功通过 pypdf XmpInformation 读取 xmpmm_document_id/xmpmm_instance_id"
+    },
+    {
+      "id": "C2-intake-fingerprint-verified",
+      "rule": "只接受入仓方已验文件指纹（重算 SHA-256 与 manifest 一致）",
+      "ok": true,
+      "detail": "全部送件指纹核验通过"
+    },
+    {
+      "id": "C3-derivedfrom-structured-only",
+      "rule": "父稿只取自原包 main Description 的 DerivedFrom 结构化原值",
+      "ok": true,
+      "detail": "所有进入裁定的父稿链接均带 DerivedFrom XPath 与结构化 stRef 原值"
+    },
+    {
+      "id": "C4-embedded-resource-not-identity",
+      "rule": "嵌入资源自带命名空间的同名 InstanceID 不得覆盖主文档实例号",
+      "ok": true,
+      "detail": "pypdf 普通读法返回的主实例号与 main-document 声明一致；嵌入资源声明仅作位置留证"
+    },
+    {
+      "id": "C5-no-first-selection-on-ambiguity",
+      "rule": "同实例号多指纹冲突时链接待核，不猜选第一份",
+      "ok": true,
+      "detail": "本包无实例号多指纹冲突"
+    },
+    {
+      "id": "C6-date-never-parent-evidence",
+      "rule": "XMP 保存日期只排序展示，不参与父稿推断",
+      "ok": true,
+      "detail": "reconcile 解析函数不接收日期字段；C 的日期最晚仍只按 DerivedFrom 系列原值裁定"
+    },
+    {
+      "id": "C7-cycle-isolation-and-branch-evidence",
+      "rule": "互指循环判冲突，同系列其他分支仍按各自实证单独裁定",
+      "ok": true,
+      "detail": "本包无互指循环"
+    }
+  ],
+  "receipts": [
+    {
+      "receipt_id": "RCV-D-001",
+      "role": "系列 D 原件 · 实存 A（根稿，无 DerivedFrom）",
+      "path": "pdfs/series-D/D-A.pdf",
+      "received_at": "2026-01-06T09:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "original"
+      ],
+      "intake_sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+      "fingerprint_verified": true,
+      "physical_group_id": "FP-27a562515761",
+      "same_physical_receipts": [
+        "RCV-D-001",
+        "RCV-D-004"
+      ],
+      "xmp": {
+        "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A.pdf",
+        "sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+        "page_count": 1,
+        "read_ok": true,
+        "read_error": null,
+        "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+        "xmp_sha256": "013482ee431a63e31f12ba00013056ef218ad3a3a5990557859e1bff3e6e8250",
+        "main_document_id": "D",
+        "main_instance_id": "A",
+        "create_date": "2026-01-05T08:00:00",
+        "modify_date": "2026-01-05T08:00:00",
+        "metadata_date": "2026-01-05T08:00:00",
+        "id_declarations": [
+          {
+            "name": "DocumentID",
+            "value": "D",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DocumentID[1]",
+              "byte_start": 749,
+              "byte_end": 787,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DocumentID>D</xmpMM:DocumentID>"
+            },
+            "namespace_redeclarations": []
+          },
+          {
+            "name": "InstanceID",
+            "value": "A",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:InstanceID[1]",
+              "byte_start": 794,
+              "byte_end": 832,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:InstanceID>A</xmpMM:InstanceID>"
+            },
+            "namespace_redeclarations": []
+          }
+        ],
+        "derived_claims": []
+      },
+      "edges": [],
+      "verdict": "主稿 A（系列 D）无 DerivedFrom 父稿声明，按系列原件/根稿登记；同物理实例送件号 RCV-D-001, RCV-D-004",
+      "verdict_status": "root-or-no-claim"
+    },
+    {
+      "receipt_id": "RCV-D-002",
+      "role": "系列 D · 实存 B；DerivedFrom 结构化原值同时写系列 D 与实例 A；主 Description 内嵌自带命名空间的资源，其同名 InstanceID 为 C",
+      "path": "pdfs/series-D/D-B.pdf",
+      "received_at": "2026-02-12T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-B",
+        "derived-D-A",
+        "embedded-instance-C-trap"
+      ],
+      "intake_sha256": "13341bfddc90afd775eae0382d40982e366765328bf8f0b4c1db787290321dda",
+      "fingerprint_verified": true,
+      "physical_group_id": "FP-13341bfddc90",
+      "same_physical_receipts": [
+        "RCV-D-002"
+      ],
+      "xmp": {
+        "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+        "sha256": "13341bfddc90afd775eae0382d40982e366765328bf8f0b4c1db787290321dda",
+        "page_count": 1,
+        "read_ok": true,
+        "read_error": null,
+        "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+        "xmp_sha256": "1be4b04a5c2303be460fefdb28f044bdc8939c3f1af5d2edf3dd4750b613e729",
+        "main_document_id": "D",
+        "main_instance_id": "B",
+        "create_date": "2026-02-10T08:00:00",
+        "modify_date": "2026-02-11T09:30:00",
+        "metadata_date": "2026-02-11T09:30:00",
+        "id_declarations": [
+          {
+            "name": "DocumentID",
+            "value": "D",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DocumentID[1]",
+              "byte_start": 749,
+              "byte_end": 787,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DocumentID>D</xmpMM:DocumentID>"
+            },
+            "namespace_redeclarations": []
+          },
+          {
+            "name": "DocumentID",
+            "value": "D",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/gal:EmbeddedFragment[1]/rdf:Description[1]/xmpMM:DocumentID[1]",
+              "byte_start": 1276,
+              "byte_end": 1314,
+              "scope": "embedded-resource:urn:gsb:embedded:series-D-instance-C",
+              "raw_snippet": "<xmpMM:DocumentID>D</xmpMM:DocumentID>"
+            },
+            "namespace_redeclarations": [
+              {
+                "prefix": "xmpMM",
+                "namespace_uri": "http://ns.adobe.com/xap/1.0/mm/"
+              }
+            ]
+          },
+          {
+            "name": "InstanceID",
+            "value": "B",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:InstanceID[1]",
+              "byte_start": 794,
+              "byte_end": 832,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:InstanceID>B</xmpMM:InstanceID>"
+            },
+            "namespace_redeclarations": []
+          },
+          {
+            "name": "InstanceID",
+            "value": "C",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/gal:EmbeddedFragment[1]/rdf:Description[1]/xmpMM:InstanceID[1]",
+              "byte_start": 1325,
+              "byte_end": 1363,
+              "scope": "embedded-resource:urn:gsb:embedded:series-D-instance-C",
+              "raw_snippet": "<xmpMM:InstanceID>C</xmpMM:InstanceID>"
+            },
+            "namespace_redeclarations": [
+              {
+                "prefix": "xmpMM",
+                "namespace_uri": "http://ns.adobe.com/xap/1.0/mm/"
+              }
+            ]
+          }
+        ],
+        "derived_claims": [
+          {
+            "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+            "scope": "main-document",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+              "byte_start": 839,
+              "byte_end": 1061,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n          <stRef:instanceID>A</stRef:instanceID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>"
+            },
+            "raw_xml": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n          <stRef:instanceID>A</stRef:instanceID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>",
+            "refs": [
+              {
+                "raw_document_id": "D",
+                "raw_instance_id": "A",
+                "document_id_location": {
+                  "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+                  "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+                  "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]/rdf:Description[1]/stRef:documentID[1]",
+                  "byte_start": 920,
+                  "byte_end": 958,
+                  "scope": "main-document",
+                  "raw_snippet": "<stRef:documentID>D</stRef:documentID>"
+                },
+                "instance_id_location": {
+                  "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+                  "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+                  "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]/rdf:Description[1]/stRef:instanceID[1]",
+                  "byte_start": 969,
+                  "byte_end": 1007,
+                  "scope": "main-document",
+                  "raw_snippet": "<stRef:instanceID>A</stRef:instanceID>"
+                },
+                "struct_xml": "<rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n          <stRef:instanceID>A</stRef:instanceID>\n        </rdf:Description>"
+              }
+            ]
+          }
+        ]
+      },
+      "edges": [
+        {
+          "child_receipt_id": "RCV-D-002",
+          "child_instance": "B",
+          "child_series": "D",
+          "raw_document_id": "D",
+          "raw_instance_id": "A",
+          "derived_xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+          "derived_scope": "main-document",
+          "evidence_location": {
+            "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-B.pdf",
+            "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+            "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+            "byte_start": 839,
+            "byte_end": 1061,
+            "scope": "main-document",
+            "raw_snippet": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n          <stRef:instanceID>A</stRef:instanceID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>"
+          },
+          "struct_xml": "<rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n          <stRef:instanceID>A</stRef:instanceID>\n        </rdf:Description>",
+          "resolution": "exact",
+          "verdict": "确切父稿：实例 A（系列 D） = 同物理实例送件 RCV-D-001, RCV-D-004；入仓指纹 sha256:27a562515761… 已核验；链接依据为本 PDF 原 XMP 中 main rdf:Description 的 xmpMM:DerivedFrom 结构化原值",
+          "candidates": [
+            {
+              "physical_group": "FP-27a562515761",
+              "sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+              "sha256_short": "27a562515761",
+              "receipt_ids": [
+                "RCV-D-001",
+                "RCV-D-004"
+              ],
+              "fingerprint_verified": true
+            }
+          ],
+          "graph_status": "ok",
+          "cycle_members": []
+        }
+      ],
+      "verdict": "确切父稿：实例 A（系列 D） = 同物理实例送件 RCV-D-001, RCV-D-004；入仓指纹 sha256:27a562515761… 已核验；链接依据为本 PDF 原 XMP 中 main rdf:Description 的 xmpMM:DerivedFrom 结构化原值",
+      "verdict_status": "exact-parent"
+    },
+    {
+      "receipt_id": "RCV-D-003",
+      "role": "系列 D · 实存 C；DerivedFrom 只写系列 D；最后保存日期晚于 B",
+      "path": "pdfs/series-D/D-C.pdf",
+      "received_at": "2026-03-21T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-C",
+        "derived-series-only",
+        "latest-date"
+      ],
+      "intake_sha256": "cbaa55eb6fd4a398af7ee1a076941feec72a34d34a5d2018798a6244fd9d7c66",
+      "fingerprint_verified": true,
+      "physical_group_id": "FP-cbaa55eb6fd4",
+      "same_physical_receipts": [
+        "RCV-D-003"
+      ],
+      "xmp": {
+        "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+        "sha256": "cbaa55eb6fd4a398af7ee1a076941feec72a34d34a5d2018798a6244fd9d7c66",
+        "page_count": 1,
+        "read_ok": true,
+        "read_error": null,
+        "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+        "xmp_sha256": "f4eefe94f70bc81ec685fb7b678d6701a462916280fcfa8c427c01282d80ff3c",
+        "main_document_id": "D",
+        "main_instance_id": "C",
+        "create_date": "2026-03-18T10:00:00",
+        "modify_date": "2026-03-20T16:40:00",
+        "metadata_date": "2026-03-20T16:40:00",
+        "id_declarations": [
+          {
+            "name": "DocumentID",
+            "value": "D",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DocumentID[1]",
+              "byte_start": 749,
+              "byte_end": 787,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DocumentID>D</xmpMM:DocumentID>"
+            },
+            "namespace_redeclarations": []
+          },
+          {
+            "name": "InstanceID",
+            "value": "C",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:InstanceID[1]",
+              "byte_start": 794,
+              "byte_end": 832,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:InstanceID>C</xmpMM:InstanceID>"
+            },
+            "namespace_redeclarations": []
+          }
+        ],
+        "derived_claims": [
+          {
+            "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+            "scope": "main-document",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+              "byte_start": 839,
+              "byte_end": 1012,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>"
+            },
+            "raw_xml": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>",
+            "refs": [
+              {
+                "raw_document_id": "D",
+                "raw_instance_id": null,
+                "document_id_location": {
+                  "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+                  "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+                  "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]/rdf:Description[1]/stRef:documentID[1]",
+                  "byte_start": 920,
+                  "byte_end": 958,
+                  "scope": "main-document",
+                  "raw_snippet": "<stRef:documentID>D</stRef:documentID>"
+                },
+                "instance_id_location": null,
+                "struct_xml": "<rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n        </rdf:Description>"
+              }
+            ]
+          }
+        ]
+      },
+      "edges": [
+        {
+          "child_receipt_id": "RCV-D-003",
+          "child_instance": "C",
+          "child_series": "D",
+          "raw_document_id": "D",
+          "raw_instance_id": null,
+          "derived_xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+          "derived_scope": "main-document",
+          "evidence_location": {
+            "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-C.pdf",
+            "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+            "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DerivedFrom[1]",
+            "byte_start": 839,
+            "byte_end": 1012,
+            "scope": "main-document",
+            "raw_snippet": "<xmpMM:DerivedFrom>\n        <rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n        </rdf:Description>\n      </xmpMM:DerivedFrom>"
+          },
+          "struct_xml": "<rdf:Description rdf:parseType=\"Resource\">\n          <stRef:documentID>D</stRef:documentID>\n        </rdf:Description>",
+          "resolution": "series-only",
+          "verdict": "未证项：DerivedFrom 结构化原值只写系列 DocumentID='D'，没有 stRef:instanceID；只能确定同系列，不能落到任何确切实存父稿",
+          "candidates": [],
+          "graph_status": "ok",
+          "cycle_members": []
+        }
+      ],
+      "verdict": "未证项：DerivedFrom 结构化原值只写系列 DocumentID='D'，没有 stRef:instanceID；只能确定同系列，不能落到任何确切实存父稿",
+      "verdict_status": "series-only-unproven"
+    },
+    {
+      "receipt_id": "RCV-D-004",
+      "role": "随后补到的声明实例 A 的来件；与 RCV-D-001 指纹相同，是已有 A 的另一个送件",
+      "path": "pdfs/series-D/D-A-resend-same-fingerprint.pdf",
+      "received_at": "2026-04-02T14:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "resend",
+        "same-fingerprint"
+      ],
+      "intake_sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+      "fingerprint_verified": true,
+      "physical_group_id": "FP-27a562515761",
+      "same_physical_receipts": [
+        "RCV-D-001",
+        "RCV-D-004"
+      ],
+      "xmp": {
+        "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A-resend-same-fingerprint.pdf",
+        "sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af",
+        "page_count": 1,
+        "read_ok": true,
+        "read_error": null,
+        "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+        "xmp_sha256": "013482ee431a63e31f12ba00013056ef218ad3a3a5990557859e1bff3e6e8250",
+        "main_document_id": "D",
+        "main_instance_id": "A",
+        "create_date": "2026-01-05T08:00:00",
+        "modify_date": "2026-01-05T08:00:00",
+        "metadata_date": "2026-01-05T08:00:00",
+        "id_declarations": [
+          {
+            "name": "DocumentID",
+            "value": "D",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A-resend-same-fingerprint.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:DocumentID[1]",
+              "byte_start": 749,
+              "byte_end": 787,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:DocumentID>D</xmpMM:DocumentID>"
+            },
+            "namespace_redeclarations": []
+          },
+          {
+            "name": "InstanceID",
+            "value": "A",
+            "location": {
+              "pdf_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59429/workspace/gallery_archive/packs/series_d/pdfs/series-D/D-A-resend-same-fingerprint.pdf",
+              "metadata_object": "PDF object 5 0 R (/Root/Metadata)",
+              "xpath": "/x:xmpmeta[1]/rdf:RDF[1]/rdf:Description[1]/xmpMM:InstanceID[1]",
+              "byte_start": 794,
+              "byte_end": 832,
+              "scope": "main-document",
+              "raw_snippet": "<xmpMM:InstanceID>A</xmpMM:InstanceID>"
+            },
+            "namespace_redeclarations": []
+          }
+        ],
+        "derived_claims": []
+      },
+      "edges": [],
+      "verdict": "主稿 A（系列 D）无 DerivedFrom 父稿声明，按系列原件/根稿登记；同物理实例送件号 RCV-D-001, RCV-D-004",
+      "verdict_status": "root-or-no-claim"
+    }
+  ]
+}

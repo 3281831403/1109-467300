@@ -1,0 +1,57 @@
+{
+  "case_id": "series_d_fp_mismatch",
+  "title": "系列 D 异指纹分支：A 声明冲突下 B→A 链接待核",
+  "fingerprint_algorithm": "sha256-of-pdf-bytes",
+  "note": "intake_sha256 is the fingerprint verified by the receiving archive at registration",
+  "receipts": [
+    {
+      "receipt_id": "RCV-FP-001",
+      "path": "pdfs/series-D-fp/D-A.pdf",
+      "role": "系列 D 原件 · 已验指纹的实存 A",
+      "received_at": "2026-01-06T09:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "original"
+      ],
+      "intake_sha256": "27a562515761ff98e0b4b8866444d9844de0424da5759c93f8b4a4a1582077af"
+    },
+    {
+      "receipt_id": "RCV-FP-002",
+      "path": "pdfs/series-D-fp/D-B.pdf",
+      "role": "系列 D · 实存 B；DerivedFrom 指向系列 D + 实例 A（含嵌入 C 资源）",
+      "received_at": "2026-02-12T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-B",
+        "derived-D-A"
+      ],
+      "intake_sha256": "13341bfddc90afd775eae0382d40982e366765328bf8f0b4c1db787290321dda"
+    },
+    {
+      "receipt_id": "RCV-FP-003",
+      "path": "pdfs/series-D-fp/D-C.pdf",
+      "role": "系列 D · 实存 C；DerivedFrom 仅系列 D",
+      "received_at": "2026-03-21T10:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-C",
+        "series-only"
+      ],
+      "intake_sha256": "cbaa55eb6fd4a398af7ee1a076941feec72a34d34a5d2018798a6244fd9d7c66"
+    },
+    {
+      "receipt_id": "RCV-FP-004",
+      "path": "pdfs/series-D-fp/D-A-declaring-different-fingerprint.pdf",
+      "role": "补来的声明实例 A 的来件，但文件指纹与已有 A 不同",
+      "received_at": "2026-05-03T09:00:00Z",
+      "tags": [
+        "series-D",
+        "instance-A",
+        "claim",
+        "different-fingerprint"
+      ],
+      "intake_sha256": "51f2a313749eabdca4c8da5b94b9935300540d038b275d4125cc3ccb079c7cf3"
+    }
+  ]
+}

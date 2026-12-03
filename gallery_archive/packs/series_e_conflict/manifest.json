@@ -1,0 +1,48 @@
+{
+  "case_id": "series_e_conflict",
+  "title": "系列 E：P↔Q 互指冲突，R 分支上下游单独实证",
+  "fingerprint_algorithm": "sha256-of-pdf-bytes",
+  "note": "intake_sha256 is the fingerprint verified by the receiving archive at registration",
+  "receipts": [
+    {
+      "receipt_id": "RCV-E-001",
+      "path": "pdfs/series-E/E-P.pdf",
+      "role": "系列 E · 实存 P；DerivedFrom 明确指向实例 Q（与 Q→P 互指）",
+      "received_at": "2026-04-02T09:00:00Z",
+      "tags": [
+        "series-E",
+        "instance-P",
+        "mutual-ref",
+        "conflict"
+      ],
+      "intake_sha256": "7b79bf10920f5c26a61d0a8b883c97afae23ecf97b9318b604e1b19b300e979a"
+    },
+    {
+      "receipt_id": "RCV-E-002",
+      "path": "pdfs/series-E/E-Q.pdf",
+      "role": "系列 E · 实存 Q；DerivedFrom 明确反向指向实例 P；同时是 R 的确切父稿",
+      "received_at": "2026-04-06T09:00:00Z",
+      "tags": [
+        "series-E",
+        "instance-Q",
+        "mutual-ref",
+        "conflict",
+        "parent-of-R"
+      ],
+      "intake_sha256": "9b56d6189daca3a92441e9bccfdd72fb5f60e64cc0b63638bb248181475b2eba"
+    },
+    {
+      "receipt_id": "RCV-E-003",
+      "path": "pdfs/series-E/E-R.pdf",
+      "role": "系列 E 另一分支 · 实存 R；DerivedFrom 指向 Q，证据独立可核",
+      "received_at": "2026-04-11T09:00:00Z",
+      "tags": [
+        "series-E",
+        "instance-R",
+        "clean-branch",
+        "derived-Q"
+      ],
+      "intake_sha256": "28bc6dda2488c8aa64ab6c9097ab95de7452074af670e5bf02b5259760542c03"
+    }
+  ]
+}
