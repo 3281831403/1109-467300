@@ -1,0 +1,42 @@
+{
+  "catalog_oid": "CAT.GSB59411.UNSUPPORTED",
+  "name": "未受支持表达式上下文目录（任意字符串不得执行）",
+  "bindings": [
+    {
+      "attachment_id": "ATT.BAD.RAW",
+      "location": "archive/unsupported/raw_formal_expression.pdf",
+      "title": "引用含任意代码文本的 ConditionDef",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["C.BAD.RAW"],
+      "depends_on": []
+    },
+    {
+      "attachment_id": "ATT.BAD.FIELD",
+      "location": "archive/unsupported/unregistered_field.pdf",
+      "title": "规则引用了上下文未登记字段",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["R.GHOST.FIELD"],
+      "depends_on": []
+    },
+    {
+      "attachment_id": "ATT.INDEP.OK",
+      "location": "archive/unsupported/independent_ok.pdf",
+      "title": "同目录内独立且受支持的附件",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["C.MIN.COMPLETE_BATCH"],
+      "depends_on": []
+    }
+  ],
+  "rules": [
+    {
+      "oid": "R.GHOST.FIELD",
+      "expression": {"eq": {"field": "GHOST_COLUMN", "value": "x"}}
+    }
+  ]
+}

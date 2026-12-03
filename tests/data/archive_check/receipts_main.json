@@ -1,0 +1,10 @@
+{
+  "source": "receipts_main.json",
+  "note": "接收端收件台账：主场景初始只收到后项表单与 V2 附件位置；最小表单附件尚未收到",
+  "received_locations": [
+    "archive/VE.V1/F.FOLLOW/follow_form.pdf",
+    "archive/VE.V2/F.MIN/min_repeat_form_v2.pdf",
+    "archive/cycle/independent.pdf"
+  ],
+  "received_attachments": []
+}

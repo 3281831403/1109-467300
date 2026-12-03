@@ -553,6 +553,58 @@ df = dataset_json_to_dataframe(ds)
 items = dataframe_to_items(df, ODM.ItemDef)
 ```
 
+## Archive Completeness Checking (Receiver-Side)
+
+`odmlib.archive_check` implements a receiver-side trial-archive completeness
+check built on the ODM 1.3.2 loader. A **catalog** explicitly binds each
+archive attachment location to condition OIDs in two non-interchangeable
+roles:
+
+- `exception_condition_oid` — an existing ODM
+  `CollectionExceptionConditionOID` from the template; per ODM semantics a
+  true result means the attachment is **not required** (exemption);
+- `positive_rules` — explicit positive receipt rules; the attachment is
+  **required** only when one/all of them evaluate true.
+
+Rules use a deliberately small, whitelisted language — `and`, `or`, field
+equality and explicit `is_null` — carried as structured AST JSON in a
+`ConditionDef/FormalExpression` with `Context="archive-rule-ast"` (or as the
+same restricted grammar as plain text). There is no `eval`/`exec` path: text
+outside the grammar, or a Context/field not registered in the template, is
+reported as `rejected`/unsupported instead of executing arbitrary strings.
+
+Evaluation is scoped per `(visit, form, repeat)` instance with Kleene
+three-valued logic: an unread column/record is `unknown` (**只待输入**), an
+explicit null (`ItemData IsNull="Yes"` / JSON `null`) makes equality against
+a literal false and only matches `is_null`, and an empty string is a concrete
+empty value. Corrections are applied by the `(visit, form, repeat)` triple and
+replace only the columns they mention. Every verdict reports
+`required` (需交), `pending_input` (只待输入), `not_required` (确定不需) or
+`rejected`, together with the real instance dependencies and the actual
+original rows used. Catalog `depends_on` edges must be acyclic; a cycle
+rejects the cyclic rules and their downstream dependents while independent
+attachments are still verified.
+
+```bash
+python -m odmlib.archive_check check \
+  --catalog tests/data/archive_check/catalog_main.json \
+  --template tests/data/archive_check/template_archive.xml \
+  --record tests/data/archive_check/records_min_v1.xml \
+  --record tests/data/archive_check/rev_r1_type_batch.xml \
+  --receipts tests/data/archive_check/receipts_main.json \
+  --format text
+```
+
+XML and JSON manual records are read through the same odmlib loaders and
+produce identical results; the committed `records_*.xml` / `records_*.json`
+twins and the staged narrative are exercised by
+`tests/test_archive_check.py` and `scripts/archive_check_demo.py`
+(`PYTHONPATH=. python scripts/archive_check_demo.py`). Fixtures include the
+two-repeat minimal form (r1 `complete`/type-unread, r2 `batch`/status-empty),
+triple-scoped corrections, a second visit reusing the same repeat keys and
+condition OID, a mutual-reference cycle catalog, and an unsupported-expression
+catalog.
+
 ## Namespace Management
 
 When creating documents from scratch, register namespaces before writing XML.

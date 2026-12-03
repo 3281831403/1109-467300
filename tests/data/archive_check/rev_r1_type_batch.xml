@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<ODM FileOID="ODM.REV.R1.TYPE.BATCH" FileType="Transactional" CreationDateTime="2026-12-04T09:00:00" ODMVersion="1.3.2" xmlns="http://www.cdisc.org/ns/odm/v1.3"><ClinicalData StudyOID="ST.GSB59411" MetaDataVersionOID="MDV.ARCHIVE.1"><SubjectData SubjectKey="SUBJ.59411"><StudyEventData StudyEventOID="VE.V1"><FormData FormOID="F.MIN" FormRepeatKey="1"><ItemGroupData ItemGroupOID="IG.MIN"><ItemData ItemOID="I.MIN.TYPE" Value="batch" /></ItemGroupData></FormData></StudyEventData></SubjectData></ClinicalData></ODM>

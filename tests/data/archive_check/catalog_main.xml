@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ArchiveCatalog OID="CAT.GSB59411.MAIN" Name="GSB1109-PERSONAL-59411 接收端档案目录（主场景）">
+  <Binding AttachmentID="ATT.MIN" Location="archive/VE.V1/F.MIN/min_repeat_form.pdf" Title="最小重复表单（同 visit 同 form 实例 complete+batch）" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="C.MIN.COMPLETE_BATCH" />
+  </Binding>
+  <Binding AttachmentID="ATT.FOLLOW" Location="archive/VE.V1/F.FOLLOW/follow_form.pdf" Title="后项附加表单（豁免由 r1 两个相等同时成立触发）" VisitOID="VE.V1" FormOID="F.FOLLOW">
+    <PositiveRule OID="C.FOLLOW.SIGNED" />
+    <ExceptionCondition OID="C.FOLLOW.EXC.R1" />
+    <ExceptionContext VisitOID="VE.V1" FormOID="F.MIN" RepeatKey="1" Aggregate="row" />
+    <DependsOn AttachmentID="ATT.MIN" />
+  </Binding>
+  <Binding AttachmentID="ATT.MIN.V2" Location="archive/VE.V2/F.MIN/min_repeat_form_v2.pdf" Title="另一访视复用同重复号与同条件 OID 的最小表单" VisitOID="VE.V2" FormOID="F.MIN">
+    <PositiveRule OID="C.MIN.COMPLETE_BATCH" />
+  </Binding>
+  <Binding AttachmentID="ATT.NULLNOTE" Location="archive/VE.V1/F.MIN/null_type_note.pdf" Title="r1 类型显式 null 时由 is_null 规则匹配的说明附件" VisitOID="VE.V1" FormOID="F.MIN" RepeatKey="1" Aggregate="row">
+    <PositiveRule OID="C.NULL.TYPE.R1" />
+  </Binding>
+</ArchiveCatalog>

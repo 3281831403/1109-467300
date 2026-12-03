@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ArchiveCatalog OID="CAT.GSB59411.UNSUPPORTED" Name="未受支持表达式上下文目录（任意字符串不得执行）">
+  <Rules>
+    <Rule OID="R.GHOST.FIELD">
+      <Eq Field="GHOST_COLUMN" Value="x" />
+    </Rule>
+  </Rules>
+  <Binding AttachmentID="ATT.BAD.RAW" Location="archive/unsupported/raw_formal_expression.pdf" Title="引用含任意代码文本的 ConditionDef" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="C.BAD.RAW" />
+  </Binding>
+  <Binding AttachmentID="ATT.BAD.FIELD" Location="archive/unsupported/unregistered_field.pdf" Title="规则引用了上下文未登记字段" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="R.GHOST.FIELD" />
+  </Binding>
+  <Binding AttachmentID="ATT.INDEP.OK" Location="archive/unsupported/independent_ok.pdf" Title="同目录内独立且受支持的附件" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="C.MIN.COMPLETE_BATCH" />
+  </Binding>
+</ArchiveCatalog>

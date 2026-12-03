@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ArchiveCatalog OID="CAT.GSB59411.CYCLE" Name="两条规则互相引用的环目录（只拒绝环与下游，独立附件仍可核证）">
+  <Rules>
+    <Rule OID="R.C1">
+      <Eq Field="STATUS" Value="complete" />
+    </Rule>
+    <Rule OID="R.C2">
+      <Eq Field="TYPE" Value="batch" />
+    </Rule>
+    <Rule OID="R.DOWN">
+      <Eq Field="STATUS" Value="complete" />
+    </Rule>
+    <Rule OID="R.INDEP">
+      <Eq Field="STATUS" Value="complete" />
+    </Rule>
+  </Rules>
+  <Binding AttachmentID="ATT.C1" Location="archive/cycle/c1.pdf" Title="环上规则 C1（依赖 C2）" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="R.C1" />
+    <DependsOn AttachmentID="ATT.C2" />
+  </Binding>
+  <Binding AttachmentID="ATT.C2" Location="archive/cycle/c2.pdf" Title="环上规则 C2（依赖 C1）" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="R.C2" />
+    <DependsOn AttachmentID="ATT.C1" />
+  </Binding>
+  <Binding AttachmentID="ATT.DOWN" Location="archive/cycle/downstream.pdf" Title="依赖环上 C1 的下游附件" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="R.DOWN" />
+    <DependsOn AttachmentID="ATT.C1" />
+  </Binding>
+  <Binding AttachmentID="ATT.INDEP" Location="archive/cycle/independent.pdf" Title="与环无关的独立附件，应仍能核证" VisitOID="VE.V1" FormOID="F.MIN">
+    <PositiveRule OID="R.INDEP" />
+  </Binding>
+</ArchiveCatalog>

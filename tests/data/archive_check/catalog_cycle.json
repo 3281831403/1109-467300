@@ -1,0 +1,64 @@
+{
+  "catalog_oid": "CAT.GSB59411.CYCLE",
+  "name": "两条规则互相引用的环目录（只拒绝环与下游，独立附件仍可核证）",
+  "bindings": [
+    {
+      "attachment_id": "ATT.C1",
+      "location": "archive/cycle/c1.pdf",
+      "title": "环上规则 C1（依赖 C2）",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["R.C1"],
+      "depends_on": ["ATT.C2"]
+    },
+    {
+      "attachment_id": "ATT.C2",
+      "location": "archive/cycle/c2.pdf",
+      "title": "环上规则 C2（依赖 C1）",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["R.C2"],
+      "depends_on": ["ATT.C1"]
+    },
+    {
+      "attachment_id": "ATT.DOWN",
+      "location": "archive/cycle/downstream.pdf",
+      "title": "依赖环上 C1 的下游附件",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["R.DOWN"],
+      "depends_on": ["ATT.C1"]
+    },
+    {
+      "attachment_id": "ATT.INDEP",
+      "location": "archive/cycle/independent.pdf",
+      "title": "与环无关的独立附件，应仍能核证",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["R.INDEP"],
+      "depends_on": []
+    }
+  ],
+  "rules": [
+    {
+      "oid": "R.C1",
+      "expression": {"eq": {"field": "STATUS", "value": "complete"}}
+    },
+    {
+      "oid": "R.C2",
+      "expression": {"eq": {"field": "TYPE", "value": "batch"}}
+    },
+    {
+      "oid": "R.DOWN",
+      "expression": {"eq": {"field": "STATUS", "value": "complete"}}
+    },
+    {
+      "oid": "R.INDEP",
+      "expression": {"eq": {"field": "STATUS", "value": "complete"}}
+    }
+  ]
+}

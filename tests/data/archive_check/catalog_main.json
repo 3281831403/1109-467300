@@ -1,0 +1,54 @@
+{
+  "catalog_oid": "CAT.GSB59411.MAIN",
+  "name": "GSB1109-PERSONAL-59411 接收端档案目录（主场景）",
+  "bindings": [
+    {
+      "attachment_id": "ATT.MIN",
+      "location": "archive/VE.V1/F.MIN/min_repeat_form.pdf",
+      "title": "最小重复表单（同 visit 同 form 实例 complete+batch）",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["C.MIN.COMPLETE_BATCH"],
+      "depends_on": []
+    },
+    {
+      "attachment_id": "ATT.FOLLOW",
+      "location": "archive/VE.V1/F.FOLLOW/follow_form.pdf",
+      "title": "后项附加表单（豁免由 r1 两个相等同时成立触发）",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.FOLLOW",
+      "aggregate": "any",
+      "positive_rules": ["C.FOLLOW.SIGNED"],
+      "exception_condition_oid": "C.FOLLOW.EXC.R1",
+      "exception_context": {
+        "visit_oid": "VE.V1",
+        "form_oid": "F.MIN",
+        "repeat_key": "1",
+        "aggregate": "row"
+      },
+      "depends_on": ["ATT.MIN"]
+    },
+    {
+      "attachment_id": "ATT.MIN.V2",
+      "location": "archive/VE.V2/F.MIN/min_repeat_form_v2.pdf",
+      "title": "另一访视复用同重复号与同条件 OID 的最小表单",
+      "visit_oid": "VE.V2",
+      "form_oid": "F.MIN",
+      "aggregate": "any",
+      "positive_rules": ["C.MIN.COMPLETE_BATCH"],
+      "depends_on": []
+    },
+    {
+      "attachment_id": "ATT.NULLNOTE",
+      "location": "archive/VE.V1/F.MIN/null_type_note.pdf",
+      "title": "r1 类型显式 null 时由 is_null 规则匹配的说明附件",
+      "visit_oid": "VE.V1",
+      "form_oid": "F.MIN",
+      "repeat_key": "1",
+      "aggregate": "row",
+      "positive_rules": ["C.NULL.TYPE.R1"],
+      "depends_on": []
+    }
+  ]
+}
