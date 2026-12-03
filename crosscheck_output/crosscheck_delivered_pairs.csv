@@ -1,0 +1,6 @@
+station_id,date,pair_key,old_delivered,old_delivered_source,new_delivered,delta_delivered,current_comparable,exclude_reasons,paired_in_previous_print
+DB-01,2026-01-05,DB-01|2026-01-05,2.91,archived_report,3.1408849054722388,0.2308849054722386,True,,True
+DB-01,2026-01-06,DB-01|2026-01-06,0.07,archived_report,0.0,-0.07,True,,True
+DB-01,2026-01-08,DB-01|2026-01-08,2.92,archived_report,2.848535637651302,-0.07146436234869791,False,old_archived_final_without_current_input_basis;withdrawn_measurement;old_gate:withdrawn:rh,True
+DB-02,2026-01-05,DB-02|2026-01-05,2.55,archived_report,2.866939577106928,0.3169395771069281,True,,False
+DB-02,2026-01-08,DB-02|2026-01-08,2.74,archived_report,2.7075423826879454,-0.032457617312054765,True,,False

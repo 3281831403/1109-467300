@@ -1,0 +1,648 @@
+{
+  "state": "current",
+  "methods": {
+    "old": "FAO56 Penman-Monteith",
+    "new": "Priestley-Taylor",
+    "diff_sign": "new_minus_old"
+  },
+  "overall": {
+    "n_common_station_days": 4,
+    "unweighted_station_mean_delta": 0.11277927451740909,
+    "legal_weighted_station_mean_delta": 0.10679647508035023,
+    "diff_sign": "new_minus_old",
+    "pooled_common_day_mean_delta": 0.11277927451740909
+  },
+  "weighted_merge": {
+    "overall": {
+      "n_common_station_days": 4,
+      "unweighted_station_mean_delta": 0.11277927451740909,
+      "legal_weighted_station_mean_delta": 0.10679647508035023,
+      "diff_sign": "new_minus_old"
+    },
+    "stations_used": [
+      "DB-01",
+      "DB-02"
+    ],
+    "zero_common_stations_excluded": [
+      "DB-03"
+    ],
+    "note": "Weights are renormalised only over stations that still have common days; zero-common stations are listed separately and receive no weight in the merge."
+  },
+  "station_weights_normalized": {
+    "DB-01": 0.6,
+    "DB-02": 0.4
+  },
+  "station_summary": [
+    {
+      "station_id": "DB-01",
+      "legal_weight": 0.6,
+      "n_table_days": 4,
+      "old_computable_days": 2,
+      "new_computable_days": 4,
+      "old_missing_reasons": {
+        "missing:rh": 1,
+        "missing:wind": 1,
+        "withdrawn:rh": 1
+      },
+      "new_missing_reasons": {},
+      "n_common": 2,
+      "common_dates": [
+        "2026-01-05",
+        "2026-01-06"
+      ],
+      "station_mean_delta_common": 0.08286527733211477,
+      "old_mean_on_common": 1.4875771754040046,
+      "new_mean_on_common": 1.5704424527361194,
+      "old_mean_own_coverage": 1.4875771754040046,
+      "new_mean_own_coverage": 1.9841560597491519,
+      "old_publication_mean": 1.97,
+      "delta_old_vs_publication": -0.4824228245959954
+    },
+    {
+      "station_id": "DB-02",
+      "legal_weight": 0.4,
+      "n_table_days": 6,
+      "old_computable_days": 2,
+      "new_computable_days": 5,
+      "old_missing_reasons": {
+        "missing:rn": 2,
+        "non_finite:rn": 1,
+        "out_of_range:rh": 1
+      },
+      "new_missing_reasons": {
+        "rn_breakpoint_unresolved:rn": 1
+      },
+      "n_common": 2,
+      "common_dates": [
+        "2026-01-05",
+        "2026-01-08"
+      ],
+      "station_mean_delta_common": 0.1426932717027034,
+      "old_mean_on_common": 2.6445477081947333,
+      "new_mean_on_common": 2.7872409798974367,
+      "old_mean_own_coverage": 2.6445477081947333,
+      "new_mean_own_coverage": 2.6080976328184446,
+      "old_publication_mean": 2.65,
+      "delta_old_vs_publication": -0.005452291805266629
+    },
+    {
+      "station_id": "DB-03",
+      "legal_weight": null,
+      "n_table_days": 3,
+      "old_computable_days": 0,
+      "new_computable_days": 2,
+      "old_missing_reasons": {
+        "missing:rh": 1,
+        "missing:tmean": 1,
+        "missing:wind": 1,
+        "out_of_range:rh": 1,
+        "out_of_range:rn": 1,
+        "out_of_range:wind": 1
+      },
+      "new_missing_reasons": {
+        "missing:tmean": 1
+      },
+      "n_common": 0,
+      "common_dates": [],
+      "station_mean_delta_common": null,
+      "old_mean_on_common": null,
+      "new_mean_on_common": null,
+      "old_mean_own_coverage": null,
+      "new_mean_own_coverage": 2.2159749866022485,
+      "old_publication_mean": null,
+      "delta_old_vs_publication": null
+    }
+  ],
+  "zero_common_stations": [
+    {
+      "station_id": "DB-03",
+      "legal_weight": null,
+      "n_table_days": 3,
+      "old_computable_days": 0,
+      "new_computable_days": 2,
+      "old_missing_reasons": {
+        "missing:rh": 1,
+        "missing:tmean": 1,
+        "missing:wind": 1,
+        "out_of_range:rh": 1,
+        "out_of_range:rn": 1,
+        "out_of_range:wind": 1
+      },
+      "new_missing_reasons": {
+        "missing:tmean": 1
+      },
+      "n_common": 0,
+      "common_dates": [],
+      "station_mean_delta_common": null,
+      "old_mean_on_common": null,
+      "new_mean_on_common": null,
+      "old_mean_own_coverage": null,
+      "new_mean_own_coverage": 2.2159749866022485,
+      "old_publication_mean": null,
+      "delta_old_vs_publication": null
+    }
+  ],
+  "formula_coverage": {
+    "old": {
+      "method": "FAO56 Penman-Monteith",
+      "total_computable_station_days": 4,
+      "total_table_station_days": 13,
+      "missing_reason_counts": {
+        "missing:rh": 2,
+        "missing:rn": 2,
+        "missing:tmean": 1,
+        "missing:wind": 2,
+        "non_finite:rn": 1,
+        "out_of_range:rh": 2,
+        "out_of_range:rn": 1,
+        "out_of_range:wind": 1,
+        "withdrawn:rh": 1
+      }
+    },
+    "new": {
+      "method": "Priestley-Taylor",
+      "total_computable_station_days": 11,
+      "total_table_station_days": 13,
+      "missing_reason_counts": {
+        "missing:tmean": 1,
+        "rn_breakpoint_unresolved:rn": 1
+      }
+    },
+    "common": {
+      "total_common_station_days": 4,
+      "pooled_mean_delta": 0.11277927451740909
+    }
+  },
+  "common_pairs": [
+    {
+      "station_id": "DB-01",
+      "date": "2026-01-05",
+      "pair_key": "DB-01|2026-01-05",
+      "tmean": 12.5,
+      "rh": 68.0,
+      "wind": 2.1,
+      "rn_effective": 10.2,
+      "rn_kind": "routine",
+      "rn_provenance": "routine",
+      "old_raw": 2.9074875708326884,
+      "old_value": 2.9074875708326884,
+      "old_clipped": false,
+      "new_raw": 3.1408849054722388,
+      "new_value": 3.1408849054722388,
+      "new_clipped": false,
+      "delta": 0.23339733463955037
+    },
+    {
+      "station_id": "DB-01",
+      "date": "2026-01-06",
+      "pair_key": "DB-01|2026-01-06",
+      "tmean": 11.0,
+      "rh": 92.0,
+      "wind": 0.8,
+      "rn_effective": -0.15,
+      "rn_kind": "routine",
+      "rn_provenance": "routine",
+      "old_raw": 0.06766677997532082,
+      "old_value": 0.06766677997532082,
+      "old_clipped": false,
+      "new_raw": -0.04451970550823776,
+      "new_value": 0.0,
+      "new_clipped": true,
+      "delta": -0.06766677997532082
+    },
+    {
+      "station_id": "DB-02",
+      "date": "2026-01-05",
+      "pair_key": "DB-02|2026-01-05",
+      "tmean": 12.0,
+      "rh": 72.0,
+      "wind": 1.7,
+      "rn_effective": 9.5,
+      "rn_kind": "routine",
+      "rn_provenance": "routine",
+      "old_raw": 2.553367871890285,
+      "old_value": 2.553367871890285,
+      "old_clipped": false,
+      "new_raw": 2.866939577106928,
+      "new_value": 2.866939577106928,
+      "new_clipped": false,
+      "delta": 0.3135717052166429
+    },
+    {
+      "station_id": "DB-02",
+      "date": "2026-01-08",
+      "pair_key": "DB-02|2026-01-08",
+      "tmean": 12.8,
+      "rh": 66.0,
+      "wind": 2.2,
+      "rn_effective": 8.8,
+      "rn_kind": "routine",
+      "rn_provenance": "routine",
+      "old_raw": 2.7357275444991815,
+      "old_value": 2.7357275444991815,
+      "old_clipped": false,
+      "new_raw": 2.7075423826879454,
+      "new_value": 2.7075423826879454,
+      "new_clipped": false,
+      "delta": -0.028185161811236092
+    }
+  ],
+  "delivered_pairs": [
+    {
+      "station_id": "DB-01",
+      "date": "2026-01-05",
+      "pair_key": "DB-01|2026-01-05",
+      "old_delivered": 2.91,
+      "old_delivered_source": "archived_report",
+      "new_delivered": 3.1408849054722388,
+      "delta_delivered": 0.2308849054722386,
+      "current_comparable": true,
+      "exclude_reasons": "",
+      "paired_in_previous_print": true
+    },
+    {
+      "station_id": "DB-01",
+      "date": "2026-01-06",
+      "pair_key": "DB-01|2026-01-06",
+      "old_delivered": 0.07,
+      "old_delivered_source": "archived_report",
+      "new_delivered": 0.0,
+      "delta_delivered": -0.07,
+      "current_comparable": true,
+      "exclude_reasons": "",
+      "paired_in_previous_print": true
+    },
+    {
+      "station_id": "DB-01",
+      "date": "2026-01-08",
+      "pair_key": "DB-01|2026-01-08",
+      "old_delivered": 2.92,
+      "old_delivered_source": "archived_report",
+      "new_delivered": 2.848535637651302,
+      "delta_delivered": -0.07146436234869791,
+      "current_comparable": false,
+      "exclude_reasons": "old_archived_final_without_current_input_basis;withdrawn_measurement;old_gate:withdrawn:rh",
+      "paired_in_previous_print": true
+    },
+    {
+      "station_id": "DB-02",
+      "date": "2026-01-05",
+      "pair_key": "DB-02|2026-01-05",
+      "old_delivered": 2.55,
+      "old_delivered_source": "archived_report",
+      "new_delivered": 2.866939577106928,
+      "delta_delivered": 0.3169395771069281,
+      "current_comparable": true,
+      "exclude_reasons": "",
+      "paired_in_previous_print": false
+    },
+    {
+      "station_id": "DB-02",
+      "date": "2026-01-08",
+      "pair_key": "DB-02|2026-01-08",
+      "old_delivered": 2.74,
+      "old_delivered_source": "archived_report",
+      "new_delivered": 2.7075423826879454,
+      "delta_delivered": -0.032457617312054765,
+      "current_comparable": true,
+      "exclude_reasons": "",
+      "paired_in_previous_print": false
+    }
+  ],
+  "previous_print_diagnosis": {
+    "recorded_previous_printed_mean_diff": 0.03,
+    "print_scope_stations": [
+      "DB-01"
+    ],
+    "legacy_pairing_rule": "旧打印脚本按“两侧都有交付数”逐站日配对：旧值优先取旧日报归档最终数（old_delivered），只要产物列有个数就入对，不复核该站日本次采用的输入规则与撤回状态。",
+    "recomputed_naive_mean_from_delivered_ledger": 0.0298068477078469,
+    "naive_pair_count": 3,
+    "naive_pairs": [
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-05",
+        "pair_key": "DB-01|2026-01-05",
+        "old_delivered": 2.91,
+        "old_delivered_source": "archived_report",
+        "new_delivered": 3.1408849054722388,
+        "delta_delivered": 0.2308849054722386,
+        "current_comparable": true
+      },
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-06",
+        "pair_key": "DB-01|2026-01-06",
+        "old_delivered": 0.07,
+        "old_delivered_source": "archived_report",
+        "new_delivered": 0.0,
+        "delta_delivered": -0.07,
+        "current_comparable": true
+      },
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-08",
+        "pair_key": "DB-01|2026-01-08",
+        "old_delivered": 2.92,
+        "old_delivered_source": "archived_report",
+        "new_delivered": 2.848535637651302,
+        "delta_delivered": -0.07146436234869791,
+        "current_comparable": false
+      }
+    ],
+    "contaminating_non_comparable_pairs": [
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-08",
+        "pair_key": "DB-01|2026-01-08",
+        "old_delivered": 2.92,
+        "new_delivered": 2.848535637651302,
+        "delta_delivered": -0.07146436234869791,
+        "exclude_reasons": "old_archived_final_without_current_input_basis;withdrawn_measurement;old_gate:withdrawn:rh"
+      }
+    ],
+    "correct_rule_common_mean_same_scope": 0.08286527733211477,
+    "correct_rule_common_dates": [
+      "DB-01|2026-01-05",
+      "DB-01|2026-01-06"
+    ],
+    "recorded_value_reproduced_by_naive_rule": true,
+    "explanation": "之前打印的均值误差来自旧日报归档列的“按产物存在即配对”口径：它把已撤回实测湿度、不再具备确认依据的站日（DB-01 2026-01-08，旧归档最终数 2.92）仍与新式当日交付值配对，且旧值用刊印/归档的两位小数；校正入口只保留按本次输入规则两式均实际可算的共同站日，并严格按原时间索引配对、按法定站权合并。"
+  },
+  "withdrawal_compare": {
+    "current": {
+      "weighted_legal_mean_delta": 0.10679647508035023,
+      "pooled_common_mean_delta": 0.11277927451740909,
+      "stations": [
+        {
+          "station_id": "DB-01",
+          "common_dates": [
+            "2026-01-05",
+            "2026-01-06"
+          ],
+          "n_common": 2,
+          "station_mean_delta_common": 0.08286527733211477,
+          "old_computable_days": 2,
+          "new_computable_days": 4,
+          "old_mean_own_coverage": 1.4875771754040046,
+          "delta_old_vs_publication": -0.4824228245959954
+        },
+        {
+          "station_id": "DB-02",
+          "common_dates": [
+            "2026-01-05",
+            "2026-01-08"
+          ],
+          "n_common": 2,
+          "station_mean_delta_common": 0.1426932717027034,
+          "old_computable_days": 2,
+          "new_computable_days": 5,
+          "old_mean_own_coverage": 2.6445477081947333,
+          "delta_old_vs_publication": -0.005452291805266629
+        },
+        {
+          "station_id": "DB-03",
+          "common_dates": [],
+          "n_common": 0,
+          "station_mean_delta_common": null,
+          "old_computable_days": 0,
+          "new_computable_days": 2,
+          "old_mean_own_coverage": null,
+          "delta_old_vs_publication": null
+        }
+      ],
+      "zero_common_stations": [
+        {
+          "station_id": "DB-03",
+          "legal_weight": null,
+          "n_table_days": 3,
+          "old_computable_days": 0,
+          "new_computable_days": 2,
+          "old_missing_reasons": {
+            "missing:rh": 1,
+            "missing:tmean": 1,
+            "missing:wind": 1,
+            "out_of_range:rh": 1,
+            "out_of_range:rn": 1,
+            "out_of_range:wind": 1
+          },
+          "new_missing_reasons": {
+            "missing:tmean": 1
+          },
+          "n_common": 0,
+          "common_dates": [],
+          "station_mean_delta_common": null,
+          "old_mean_on_common": null,
+          "new_mean_on_common": null,
+          "old_mean_own_coverage": null,
+          "new_mean_own_coverage": 2.2159749866022485,
+          "old_publication_mean": null,
+          "delta_old_vs_publication": null
+        }
+      ]
+    },
+    "pre_withdrawal": {
+      "weighted_legal_mean_delta": 0.07553689426479604,
+      "pooled_common_mean_delta": 0.08672962383778059,
+      "stations": [
+        {
+          "station_id": "DB-01",
+          "common_dates": [
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-08"
+          ],
+          "n_common": 3,
+          "station_mean_delta_common": 0.030765975972857778,
+          "old_computable_days": 3,
+          "new_computable_days": 4,
+          "old_mean_own_coverage": 1.9657075384016558,
+          "delta_old_vs_publication": -0.004292461598344177
+        },
+        {
+          "station_id": "DB-02",
+          "common_dates": [
+            "2026-01-05",
+            "2026-01-08"
+          ],
+          "n_common": 2,
+          "station_mean_delta_common": 0.1426932717027034,
+          "old_computable_days": 2,
+          "new_computable_days": 6,
+          "old_mean_own_coverage": 2.6445477081947333,
+          "delta_old_vs_publication": -0.005452291805266629
+        },
+        {
+          "station_id": "DB-03",
+          "common_dates": [],
+          "n_common": 0,
+          "station_mean_delta_common": null,
+          "old_computable_days": 0,
+          "new_computable_days": 2,
+          "old_mean_own_coverage": null,
+          "delta_old_vs_publication": null
+        }
+      ],
+      "zero_common_stations": [
+        {
+          "station_id": "DB-03",
+          "legal_weight": null,
+          "n_table_days": 3,
+          "old_computable_days": 0,
+          "new_computable_days": 2,
+          "old_missing_reasons": {
+            "missing:rh": 1,
+            "missing:tmean": 1,
+            "missing:wind": 1,
+            "out_of_range:rh": 1,
+            "out_of_range:rn": 1,
+            "out_of_range:wind": 1
+          },
+          "new_missing_reasons": {
+            "missing:tmean": 1
+          },
+          "n_common": 0,
+          "common_dates": [],
+          "station_mean_delta_common": null,
+          "old_mean_on_common": null,
+          "new_mean_on_common": null,
+          "old_mean_own_coverage": null,
+          "new_mean_own_coverage": 2.2159749866022485,
+          "old_publication_mean": null,
+          "delta_old_vs_publication": null
+        }
+      ]
+    },
+    "impact_events": [
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-08",
+        "variable": "rh",
+        "original_value": 64.0,
+        "original_source": "routine",
+        "reason": "humidity_measurement_withdrawn_no_confirmation_basis",
+        "current_input_value": null,
+        "restored_input_value": 64.0,
+        "rn_effective_current": 9.1,
+        "rn_provenance_current": "routine",
+        "rn_effective_pre": 9.1,
+        "rn_provenance_pre": "routine",
+        "old_result_current": null,
+        "old_result_pre_withdrawal": 2.9219682643969582,
+        "new_result_current": 2.848535637651302,
+        "new_result_pre_withdrawal": 2.848535637651302,
+        "comparable_current": false,
+        "comparable_pre_withdrawal": true,
+        "affected_results": [
+          "old_fao56"
+        ]
+      },
+      {
+        "station_id": "DB-02",
+        "date": "2026-01-06",
+        "variable": "rn",
+        "original_value": 9.6,
+        "original_source": "supplement:bureau_qc",
+        "reason": "approved_supplemental_net_radiation_revoked",
+        "current_input_value": null,
+        "restored_input_value": 9.6,
+        "rn_effective_current": 9.5,
+        "rn_provenance_current": "carryforward:2026-01-05:routine",
+        "rn_effective_pre": 9.6,
+        "rn_provenance_pre": "supplement:bureau_qc",
+        "old_result_current": null,
+        "old_result_pre_withdrawal": null,
+        "new_result_current": 2.881005181991013,
+        "new_result_pre_withdrawal": 2.9113315523277605,
+        "comparable_current": false,
+        "comparable_pre_withdrawal": false,
+        "affected_results": [
+          "new_pt",
+          "rn_effective"
+        ]
+      }
+    ],
+    "state_diff": [
+      {
+        "station_id": "DB-01",
+        "date": "2026-01-08",
+        "changed_fields": [
+          "old_value",
+          "old_eligible",
+          "comparable",
+          "old_reasons",
+          "pair_status"
+        ],
+        "current": {
+          "old_value": null,
+          "old_eligible": false,
+          "comparable": false,
+          "old_reasons": "withdrawn:rh",
+          "pair_status": "archived_old_without_current_basis"
+        },
+        "pre_withdrawal": {
+          "old_value": 2.9219682643969582,
+          "old_eligible": true,
+          "comparable": true,
+          "old_reasons": "",
+          "pair_status": "common"
+        }
+      },
+      {
+        "station_id": "DB-02",
+        "date": "2026-01-06",
+        "changed_fields": [
+          "rn_effective",
+          "rn_kind",
+          "rn_provenance",
+          "new_value",
+          "old_reasons"
+        ],
+        "current": {
+          "rn_effective": 9.5,
+          "rn_kind": "carryforward",
+          "rn_provenance": "carryforward:2026-01-05:routine",
+          "new_value": 2.881005181991013,
+          "old_reasons": "missing:rn"
+        },
+        "pre_withdrawal": {
+          "rn_effective": 9.6,
+          "rn_kind": "supplement",
+          "rn_provenance": "supplement:bureau_qc",
+          "new_value": 2.9113315523277605,
+          "old_reasons": "source_not_accepted:rn[kind=supplement]"
+        }
+      },
+      {
+        "station_id": "DB-02",
+        "date": "2026-01-07",
+        "changed_fields": [
+          "rn_effective",
+          "rn_kind",
+          "rn_provenance",
+          "new_value",
+          "new_eligible",
+          "new_reasons",
+          "pair_status"
+        ],
+        "current": {
+          "rn_effective": null,
+          "rn_kind": "none",
+          "rn_provenance": "",
+          "new_value": null,
+          "new_eligible": false,
+          "new_reasons": "rn_breakpoint_unresolved:rn",
+          "pair_status": "neither"
+        },
+        "pre_withdrawal": {
+          "rn_effective": 9.6,
+          "rn_kind": "carryforward",
+          "rn_provenance": "carryforward:2026-01-06:supplement:bureau_qc",
+          "new_value": 2.8828569482864004,
+          "new_eligible": true,
+          "new_reasons": "",
+          "pair_status": "new_only"
+        }
+      }
+    ]
+  }
+}

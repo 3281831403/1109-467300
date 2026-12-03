@@ -1,0 +1,3 @@
+station_id,date,variable,original_value,original_source,reason,withdrawn_at
+DB-01,2026-01-08,rh,64.0,routine,humidity_measurement_withdrawn_no_confirmation_basis,2026-01-09
+DB-02,2026-01-06,rn,9.6,supplement:bureau_qc,approved_supplemental_net_radiation_revoked,2026-01-09

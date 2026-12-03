@@ -1,0 +1,24 @@
+{
+  "ranges": {
+    "tmean": [-5.0, 40.0],
+    "rh": [0.0, 100.0],
+    "wind": [0.0, 12.0],
+    "rn": [-2.0, 60.0]
+  },
+  "approved_rn_sources": ["supplement:bureau_qc"],
+  "old_accepted_rn_sources": ["routine"],
+  "rn_carry_max_days": 1,
+  "station_weights": {
+    "DB-01": 0.6,
+    "DB-02": 0.4
+  },
+  "old_publication_means": {
+    "DB-01": 1.97,
+    "DB-02": 2.65,
+    "DB-03": null
+  },
+  "previous_printed_mean_diff": 0.03,
+  "previous_print_stations": ["DB-01"],
+  "diff_sign": "new_minus_old",
+  "clip_zero": true
+}
