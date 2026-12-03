@@ -1,0 +1,1105 @@
+{
+  "task": "GSB1109-PERSONAL-59407",
+  "description": "任务筛选书签与归档回放的真实完成路径核验",
+  "all_passed": true,
+  "checks": [
+    {
+      "code": "P1_COMMIT",
+      "name": "库甲先提交 P1，带稳定尝试号 ATT-P-1 与原任务号 P",
+      "passed": true,
+      "detail": "run=DRV-001 new=('P1',) receipt=RCP-P-1"
+    },
+    {
+      "code": "P1_NO_PREREQ",
+      "name": "P1 是源头任务，写会话不携带任何前置书签",
+      "passed": true,
+      "detail": "wire=()"
+    },
+    {
+      "code": "Q1_SEES_P1",
+      "name": "Q1 的乙库写会话实际收到并采用库甲 P1（流程声明 Q 等 P）",
+      "passed": true,
+      "detail": "wire=('P1',) observed=('P1',)"
+    },
+    {
+      "code": "Q1_COMMIT_EVIDENCE",
+      "name": "Q1 提交证据稳定标识为 ATT-Q-1 / 任务 Q / 尝试号 1，回执 RCP-Q-1",
+      "passed": true,
+      "detail": "record=ATT-Q-1"
+    },
+    {
+      "code": "W_STARTED_FROM_P1",
+      "name": "W 分支确实从 P1 起步（写会话收到 P1），但事务被撤销",
+      "passed": true,
+      "detail": "failed_run=DRV-003"
+    },
+    {
+      "code": "W_NO_COMMIT",
+      "name": "W 没有任何已提交证据，不能进入书签清单或补成功回执",
+      "passed": true,
+      "detail": "ATT-W-1 absent from commits"
+    },
+    {
+      "code": "W_RECEIPT_REFUSED",
+      "name": "对未提交撤销的 W 补成功回执被拒绝",
+      "passed": true,
+      "detail": "\"no committed evidence for attempt 'ATT-W-1'; a success receipt cannot be issued\""
+    },
+    {
+      "code": "R1_MANAGER_ONLY",
+      "name": "R1 进入共享 manager 的全局集合，但台账无已提交证据（尚未确认）",
+      "passed": true,
+      "detail": "global=['Q1', 'R1']"
+    },
+    {
+      "code": "R2_ROLLBACK_NO_BLOCK",
+      "name": "R 的另一次未提交尝试被撤销，不产生书签、不改动全局集合、不阻塞 Q",
+      "passed": true,
+      "detail": "global=['Q1', 'R1']"
+    },
+    {
+      "code": "Q_CHECK_EXACT_LIST",
+      "name": "抽查 Q 的 driver 替身恰好收到必需书签 {P1, Q1}（分库可核）",
+      "passed": true,
+      "detail": "wire=('P1', 'Q1') by_db={'jia': ['P1'], 'yi': ['Q1']}"
+    },
+    {
+      "code": "Q_CHECK_NO_R1_LEAK",
+      "name": "不因共享 manager 里更新的 R1 数值而把 R1 当作 Q 的甲库因果要求",
+      "passed": true,
+      "detail": "shared_global=['Q1', 'R1']; q_wire=('P1', 'Q1')"
+    },
+    {
+      "code": "Q_CHECK_ROLES",
+      "name": "清单角色可分别核：P1=已观测跨库来源，Q1=本任务已提交输出",
+      "passed": true,
+      "detail": "[('jia', 'P1', 'observed_input'), ('yi', 'Q1', 'committed_output')]"
+    },
+    {
+      "code": "LEGACY_STOCK_MANAGER",
+      "name": "现有 Neo4jBookmarkManager 的初始集+supplier+链式更新+consumer 行为不变",
+      "passed": true,
+      "detail": "read=['init-1', 'init-2', 'supp-1'] chained=['init-2', 'new-1', 'supp-1']"
+    },
+    {
+      "code": "LEGACY_UNSCOPED_TASK_MANAGER",
+      "name": "TaskScopedBookmarkManager 未进入任务 scope 时照常返回全局书签集合",
+      "passed": true,
+      "detail": "unscoped_wire=('Q1', 'R1') global=['Q1', 'R1']"
+    },
+    {
+      "code": "P2_COMMIT",
+      "name": "P 重试以新稳定尝试号 ATT-P-2 提交 P2，成为 P 的最新已提交项",
+      "passed": true,
+      "detail": "latest_P=ATT-P-2"
+    },
+    {
+      "code": "Q1_PINNED_TO_P1",
+      "name": "P2 出现后，已签 Q1 的验收清单仍冻结在它真实曾看的 P1，不被全局 P2 改写",
+      "passed": true,
+      "detail": "q1_list_after_p2=('P1', 'Q1')"
+    },
+    {
+      "code": "Q2_SWITCH_TO_P2",
+      "name": "明确依赖 P2 的新 Q2 写会话收到 P2（不再是 P1），验收清单为 {P2, Q2}",
+      "passed": true,
+      "detail": "q2_wire=('P2',) list=('P2', 'Q2')"
+    },
+    {
+      "code": "Q1_Q2_LISTS_DISTINCT",
+      "name": "Q1 与 Q2 两份小验收清单各自正确：Q1=P1/Q1，Q2=P2/Q2",
+      "passed": true,
+      "detail": "q1=('P1', 'Q1') q2=('P2', 'Q2') unpinned_next=('P2',)"
+    },
+    {
+      "code": "COMPACTION_PROOF_ONLY",
+      "name": "仅有库方相互包含证明才压成一条，且代表取证明指定的规范令牌（非字典序）",
+      "passed": true,
+      "detail": "lexical_min=bm-0d7c2a representative=bm-9f3a11 wire=('bm-9f3a11',)"
+    },
+    {
+      "code": "COMPACTION_NO_PROOF_KEEPS_BOTH",
+      "name": "无证明或仅有单向包含事实时不压缩，driver 替身仍收到两条",
+      "passed": true,
+      "detail": "no_proof=['bm-0d7c2a', 'bm-9f3a11'] oneway=['P1', 'P2'] control_wire=('bm-0d7c2a', 'bm-9f3a11')"
+    },
+    {
+      "code": "REPLAY_IDEMPOTENT",
+      "name": "重启回放消费日志+回执，Q1 重复条目只认一次；重送保留同一尝试号/任务号",
+      "passed": true,
+      "detail": "report=7/8 dup_log=1 dup_rcp=1 total_dup_consumptions=3"
+    },
+    {
+      "code": "REPLAY_RECOVER_Q1_P1",
+      "name": "凭 Q1 真实提交证据（其 observed 输入）补回它原来采用的 P1，而非当前最新 P",
+      "passed": true,
+      "detail": "recovered=('P1', 'Q1') observed=('P1',)"
+    },
+    {
+      "code": "REPLAY_W_NO_RECEIPT",
+      "name": "回放中 W 仅开始写并撤销，重启后同样不能给 W 补成功回执",
+      "passed": true,
+      "detail": "\"no committed evidence for attempt 'ATT-W-1'; a success receipt cannot be issued\""
+    },
+    {
+      "code": "REPLAY_P2_DOES_NOT_REWRITE_Q1",
+      "name": "重启时全局管理器的 P2 不参与 Q1 清单；补核替身仍只收到 P1/Q1",
+      "passed": true,
+      "detail": "restart_global=['P2', 'R1'] q1_replay_wire=('P1', 'Q1')"
+    }
+  ],
+  "summary": {
+    "checks_total": 24,
+    "checks_passed": 24,
+    "commits": 4,
+    "attempts": 3,
+    "receipts": 4,
+    "driver_runs": 12,
+    "duplicate_consumptions_live": 0,
+    "duplicate_consumptions_replay": 3
+  },
+  "databases": {
+    "jia": "库甲（P 清洗确认 / R 分支来源）",
+    "yi": "库乙（Q 关系导入 / W 回放分支）"
+  },
+  "flow_edges": [
+    {
+      "task": "P",
+      "database": "jia",
+      "declared_dependencies": []
+    },
+    {
+      "task": "Q",
+      "database": "yi",
+      "declared_dependencies": [
+        {
+          "task": "P",
+          "pinned_attempt_id": null
+        }
+      ]
+    },
+    {
+      "task": "R",
+      "database": "jia",
+      "declared_dependencies": []
+    },
+    {
+      "task": "W",
+      "database": "yi",
+      "declared_dependencies": [
+        {
+          "task": "P",
+          "pinned_attempt_id": null
+        }
+      ]
+    }
+  ],
+  "commit_evidence": [
+    {
+      "kind": "commit",
+      "attempt_id": "ATT-P-1",
+      "task_id": "P",
+      "attempt_no": 1,
+      "database": "jia",
+      "produced": [
+        {
+          "database": "jia",
+          "token": "P1",
+          "raw": "P1"
+        }
+      ],
+      "observed": [],
+      "receipt_id": "RCP-P-1",
+      "log_seq": 1,
+      "recorded_at": "2026-12-04T01:00:00+00:00",
+      "sources": [
+        "commit_log"
+      ]
+    },
+    {
+      "kind": "commit",
+      "attempt_id": "ATT-Q-1",
+      "task_id": "Q",
+      "attempt_no": 1,
+      "database": "yi",
+      "produced": [
+        {
+          "database": "yi",
+          "token": "Q1",
+          "raw": "Q1"
+        }
+      ],
+      "observed": [
+        {
+          "database": "jia",
+          "token": "P1",
+          "raw": "P1"
+        }
+      ],
+      "receipt_id": "RCP-Q-1",
+      "log_seq": 2,
+      "recorded_at": "2026-12-04T01:05:00+00:00",
+      "sources": [
+        "commit_log"
+      ]
+    },
+    {
+      "kind": "commit",
+      "attempt_id": "ATT-P-2",
+      "task_id": "P",
+      "attempt_no": 2,
+      "database": "jia",
+      "produced": [
+        {
+          "database": "jia",
+          "token": "P2",
+          "raw": "P2"
+        }
+      ],
+      "observed": [],
+      "receipt_id": "RCP-P-2",
+      "log_seq": 3,
+      "recorded_at": "2026-12-04T02:00:00+00:00",
+      "sources": [
+        "commit_log"
+      ]
+    },
+    {
+      "kind": "commit",
+      "attempt_id": "ATT-Q-2",
+      "task_id": "Q",
+      "attempt_no": 2,
+      "database": "yi",
+      "produced": [
+        {
+          "database": "yi",
+          "token": "Q2",
+          "raw": "Q2"
+        }
+      ],
+      "observed": [
+        {
+          "database": "jia",
+          "token": "P2",
+          "raw": "P2"
+        }
+      ],
+      "receipt_id": "RCP-Q-2",
+      "log_seq": 4,
+      "recorded_at": "2026-12-04T02:10:00+00:00",
+      "sources": [
+        "commit_log"
+      ]
+    }
+  ],
+  "attempt_journal": [
+    {
+      "kind": "attempt",
+      "attempt_id": "ATT-W-1",
+      "task_id": "W",
+      "attempt_no": 1,
+      "database": "yi",
+      "status": "rolled_back",
+      "note": "仅开始写 W，未提交后被撤销；无成功提交日志与回执",
+      "started_at": "2026-12-04T01:06:00+00:00",
+      "ended_at": "2026-12-04T01:07:00+00:00"
+    },
+    {
+      "kind": "attempt",
+      "attempt_id": "ATT-R-1",
+      "task_id": "R",
+      "attempt_no": 1,
+      "database": "jia",
+      "status": "unconfirmed",
+      "note": "驱动替身已返回 R1 并更新共享 manager，但成功日志/回执尚未确认",
+      "started_at": "2026-12-04T01:08:00+00:00",
+      "ended_at": null
+    },
+    {
+      "kind": "attempt",
+      "attempt_id": "ATT-R-2",
+      "task_id": "R",
+      "attempt_no": 2,
+      "database": "jia",
+      "status": "rolled_back",
+      "note": "R 的另一次写尝试未提交即撤销",
+      "started_at": "2026-12-03T20:02:24+00:00",
+      "ended_at": null
+    }
+  ],
+  "receipts": [
+    {
+      "kind": "receipt",
+      "receipt_id": "RCP-P-1",
+      "attempt_id": "ATT-P-1",
+      "task_id": "P",
+      "attempt_no": 1,
+      "database": "jia",
+      "bookmarks": [
+        "P1"
+      ],
+      "issued_at": "2026-12-04T01:00:00+00:00"
+    },
+    {
+      "kind": "receipt",
+      "receipt_id": "RCP-Q-1",
+      "attempt_id": "ATT-Q-1",
+      "task_id": "Q",
+      "attempt_no": 1,
+      "database": "yi",
+      "bookmarks": [
+        "Q1"
+      ],
+      "issued_at": "2026-12-04T01:05:00+00:00"
+    },
+    {
+      "kind": "receipt",
+      "receipt_id": "RCP-P-2",
+      "attempt_id": "ATT-P-2",
+      "task_id": "P",
+      "attempt_no": 2,
+      "database": "jia",
+      "bookmarks": [
+        "P2"
+      ],
+      "issued_at": "2026-12-04T02:00:00+00:00"
+    },
+    {
+      "kind": "receipt",
+      "receipt_id": "RCP-Q-2",
+      "attempt_id": "ATT-Q-2",
+      "task_id": "Q",
+      "attempt_no": 2,
+      "database": "yi",
+      "bookmarks": [
+        "Q2"
+      ],
+      "issued_at": "2026-12-04T02:10:00+00:00"
+    }
+  ],
+  "acceptance_lists": {
+    "q1_write_plan": {
+      "subject_id": "ATT-Q-1",
+      "raw_values": [
+        "P1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "declared_dependency",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q1_frozen_acceptance": {
+      "subject_id": "acceptance:ATT-Q-1",
+      "raw_values": [
+        "P1",
+        "Q1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q1",
+              "raw": "Q1"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-1"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q1_spot_check": {
+      "subject_id": "acceptance:ATT-Q-1",
+      "raw_values": [
+        "P1",
+        "Q1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q1",
+              "raw": "Q1"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-1"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q1_check_by_database": {
+      "subject_id": "acceptance:ATT-Q-1",
+      "raw_values": [
+        "P1",
+        "Q1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q1",
+              "raw": "Q1"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-1"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q1_after_p2_still_p1": {
+      "subject_id": "acceptance:ATT-Q-1",
+      "raw_values": [
+        "P1",
+        "Q1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q1",
+              "raw": "Q1"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-1"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q2_write_plan": {
+      "subject_id": "ATT-Q-2",
+      "raw_values": [
+        "P2"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P2",
+              "raw": "P2"
+            },
+            "role": "declared_dependency",
+            "task_id": "P",
+            "attempt_id": "ATT-P-2"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q2_acceptance": {
+      "subject_id": "acceptance:ATT-Q-2",
+      "raw_values": [
+        "P2",
+        "Q2"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P2",
+              "raw": "P2"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-2"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q2",
+              "raw": "Q2"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-2"
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "compaction_proven": {
+      "subject_id": "compaction_mutual_proof",
+      "raw_values": [
+        "bm-9f3a11"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "bm-9f3a11",
+              "raw": "bm-9f3a11"
+            },
+            "role": "declared_dependency",
+            "task_id": "P",
+            "attempt_id": "ATT-P-2"
+          }
+        ]
+      },
+      "compactions": [
+        {
+          "proof_id": "PRF-JIA-MUTUAL-001",
+          "database": "jia",
+          "merged_tokens": [
+            "bm-0d7c2a",
+            "bm-9f3a11"
+          ],
+          "representative": "bm-9f3a11",
+          "canonical_source": "database_proof_canonical"
+        }
+      ]
+    },
+    "compaction_no_proof": {
+      "subject_id": "compaction_no_proof_control",
+      "raw_values": [
+        "bm-0d7c2a",
+        "bm-9f3a11"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "bm-0d7c2a",
+              "raw": "bm-0d7c2a"
+            },
+            "role": "declared_dependency",
+            "task_id": null,
+            "attempt_id": null
+          },
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "bm-9f3a11",
+              "raw": "bm-9f3a11"
+            },
+            "role": "declared_dependency",
+            "task_id": null,
+            "attempt_id": null
+          }
+        ]
+      },
+      "compactions": []
+    },
+    "q1_recovered_after_restart": {
+      "subject_id": "acceptance:ATT-Q-1",
+      "raw_values": [
+        "P1",
+        "Q1"
+      ],
+      "by_database": {
+        "jia": [
+          {
+            "bookmark": {
+              "database": "jia",
+              "token": "P1",
+              "raw": "P1"
+            },
+            "role": "observed_input",
+            "task_id": "P",
+            "attempt_id": "ATT-P-1"
+          }
+        ],
+        "yi": [
+          {
+            "bookmark": {
+              "database": "yi",
+              "token": "Q1",
+              "raw": "Q1"
+            },
+            "role": "committed_output",
+            "task_id": "Q",
+            "attempt_id": "ATT-Q-1"
+          }
+        ]
+      },
+      "compactions": []
+    }
+  },
+  "driver_runs": [
+    {
+      "run_id": "DRV-001",
+      "label": "P 清洗确认提交 P1",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "write",
+      "wire_bookmarks": [],
+      "initial_bookmarks": [],
+      "new_bookmarks": [
+        "P1"
+      ],
+      "committed": true,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-P-1",
+      "error": null
+    },
+    {
+      "run_id": "DRV-002",
+      "label": "Q 依据 P1 做一笔写并提交 Q1",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "write",
+      "wire_bookmarks": [
+        "P1"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [
+        "Q1"
+      ],
+      "committed": true,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-Q-1",
+      "error": null
+    },
+    {
+      "run_id": "DRV-003",
+      "label": "回放分支 W 仅开始写（同样从 P1 起步）",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "write",
+      "wire_bookmarks": [
+        "P1"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": false,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-W-1",
+      "error": "TransactionRolledBack"
+    },
+    {
+      "run_id": "DRV-004",
+      "label": "R 写较新一项 R1（归档可能尚未确认）",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "write",
+      "wire_bookmarks": [],
+      "initial_bookmarks": [],
+      "new_bookmarks": [
+        "R1"
+      ],
+      "committed": true,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-R-1",
+      "error": null
+    },
+    {
+      "run_id": "DRV-005",
+      "label": "R 的另一次尝试（未提交）",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "write",
+      "wire_bookmarks": [],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": false,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-R-2",
+      "error": "TransactionRolledBack"
+    },
+    {
+      "run_id": "DRV-006",
+      "label": "抽查 Q1 小验收：等足 P1/Q1 的最小读取",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "read",
+      "wire_bookmarks": [
+        "P1",
+        "Q1"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": true,
+      "scope_kind": "acceptance",
+      "scope_subject": "ATT-Q-1",
+      "error": null
+    },
+    {
+      "run_id": "DRV-007",
+      "label": "未启用按任务筛选的常规 session 读取（走原接口）",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "read",
+      "wire_bookmarks": [
+        "Q1",
+        "R1"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": true,
+      "scope_kind": null,
+      "scope_subject": null,
+      "error": null
+    },
+    {
+      "run_id": "DRV-008",
+      "label": "P 的重试返回较新 P2",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "write",
+      "wire_bookmarks": [],
+      "initial_bookmarks": [],
+      "new_bookmarks": [
+        "P2"
+      ],
+      "committed": true,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-P-2",
+      "error": null
+    },
+    {
+      "run_id": "DRV-009",
+      "label": "新 Q2 明确依赖 P2，写后提交 Q2",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "write",
+      "wire_bookmarks": [
+        "P2"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [
+        "Q2"
+      ],
+      "committed": true,
+      "scope_kind": "task_attempt",
+      "scope_subject": "ATT-Q-2",
+      "error": null
+    },
+    {
+      "run_id": "DRV-010",
+      "label": "库方互含证明压缩后，替身只收到一条书签",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "read",
+      "wire_bookmarks": [
+        "bm-9f3a11"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": true,
+      "scope_kind": "selection",
+      "scope_subject": "compaction_mutual_proof",
+      "error": null
+    },
+    {
+      "run_id": "DRV-011",
+      "label": "无互含证明时两条都保留，替身收到两条",
+      "database": "jia",
+      "database_label": "库甲",
+      "mode": "read",
+      "wire_bookmarks": [
+        "bm-0d7c2a",
+        "bm-9f3a11"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": true,
+      "scope_kind": "selection",
+      "scope_subject": "compaction_no_proof_control",
+      "error": null
+    },
+    {
+      "run_id": "DRV-R-001",
+      "label": "重启后按 Q1 真实证据补核（全局此时已有 P2）",
+      "database": "yi",
+      "database_label": "库乙",
+      "mode": "read",
+      "wire_bookmarks": [
+        "P1",
+        "Q1"
+      ],
+      "initial_bookmarks": [],
+      "new_bookmarks": [],
+      "committed": true,
+      "scope_kind": "acceptance",
+      "scope_subject": "ATT-Q-1",
+      "error": null
+    }
+  ],
+  "replay": {
+    "log_entries_seen": 8,
+    "log_entries_applied": 7,
+    "log_duplicates_ignored": 1,
+    "receipts_seen": 5,
+    "receipts_applied": 4,
+    "receipts_duplicates_ignored": 1,
+    "commits": [
+      {
+        "kind": "commit",
+        "attempt_id": "ATT-P-1",
+        "task_id": "P",
+        "attempt_no": 1,
+        "database": "jia",
+        "produced": [
+          {
+            "database": "jia",
+            "token": "P1",
+            "raw": "P1"
+          }
+        ],
+        "observed": [],
+        "receipt_id": "RCP-P-1",
+        "log_seq": 1,
+        "recorded_at": "2026-12-04T01:00:00+00:00",
+        "sources": [
+          "commit_log"
+        ]
+      },
+      {
+        "kind": "commit",
+        "attempt_id": "ATT-Q-1",
+        "task_id": "Q",
+        "attempt_no": 1,
+        "database": "yi",
+        "produced": [
+          {
+            "database": "yi",
+            "token": "Q1",
+            "raw": "Q1"
+          }
+        ],
+        "observed": [
+          {
+            "database": "jia",
+            "token": "P1",
+            "raw": "P1"
+          }
+        ],
+        "receipt_id": "RCP-Q-1",
+        "log_seq": 2,
+        "recorded_at": "2026-12-04T01:05:00+00:00",
+        "sources": [
+          "commit_log"
+        ]
+      },
+      {
+        "kind": "commit",
+        "attempt_id": "ATT-P-2",
+        "task_id": "P",
+        "attempt_no": 2,
+        "database": "jia",
+        "produced": [
+          {
+            "database": "jia",
+            "token": "P2",
+            "raw": "P2"
+          }
+        ],
+        "observed": [],
+        "receipt_id": "RCP-P-2",
+        "log_seq": 3,
+        "recorded_at": "2026-12-04T02:00:00+00:00",
+        "sources": [
+          "commit_log"
+        ]
+      },
+      {
+        "kind": "commit",
+        "attempt_id": "ATT-Q-2",
+        "task_id": "Q",
+        "attempt_no": 2,
+        "database": "yi",
+        "produced": [
+          {
+            "database": "yi",
+            "token": "Q2",
+            "raw": "Q2"
+          }
+        ],
+        "observed": [
+          {
+            "database": "jia",
+            "token": "P2",
+            "raw": "P2"
+          }
+        ],
+        "receipt_id": "RCP-Q-2",
+        "log_seq": 4,
+        "recorded_at": "2026-12-04T02:10:00+00:00",
+        "sources": [
+          "commit_log"
+        ]
+      }
+    ],
+    "attempts": [
+      {
+        "kind": "attempt",
+        "attempt_id": "ATT-W-1",
+        "task_id": "W",
+        "attempt_no": 1,
+        "database": "yi",
+        "status": "rolled_back",
+        "note": "仅开始写 W，未提交后被撤销；无成功提交日志与回执",
+        "started_at": "2026-12-04T01:06:00+00:00",
+        "ended_at": "2026-12-04T01:07:00+00:00"
+      },
+      {
+        "kind": "attempt",
+        "attempt_id": "ATT-R-1",
+        "task_id": "R",
+        "attempt_no": 1,
+        "database": "jia",
+        "status": "unconfirmed",
+        "note": "驱动替身已返回 R1 并更新共享 manager，但成功日志/回执尚未确认",
+        "started_at": "2026-12-04T01:08:00+00:00",
+        "ended_at": null
+      },
+      {
+        "kind": "attempt",
+        "attempt_id": "ATT-R-2",
+        "task_id": "R",
+        "attempt_no": 2,
+        "database": "jia",
+        "status": "rolled_back",
+        "note": "R 的另一次写尝试未提交即撤销",
+        "started_at": "2026-12-03T20:02:24+00:00",
+        "ended_at": null
+      }
+    ]
+  },
+  "compaction": {
+    "proof": {
+      "proof_id": "PRF-JIA-MUTUAL-001",
+      "database": "jia",
+      "left_token": "bm-0d7c2a",
+      "right_token": "bm-9f3a11",
+      "issuer": "db-authority:jia",
+      "kind": "mutual_containment",
+      "canonical_token": "bm-9f3a11",
+      "issued_at": "2026-12-04T02:20:00+00:00"
+    },
+    "lexicographic_min": "bm-0d7c2a",
+    "proof_canonical": "bm-9f3a11",
+    "survivors": [
+      "bm-9f3a11"
+    ],
+    "records": [
+      {
+        "proof_id": "PRF-JIA-MUTUAL-001",
+        "database": "jia",
+        "merged_tokens": [
+          "bm-0d7c2a",
+          "bm-9f3a11"
+        ],
+        "representative": "bm-9f3a11",
+        "canonical_source": "database_proof_canonical"
+      }
+    ],
+    "no_proof_survivors": [
+      "bm-0d7c2a",
+      "bm-9f3a11"
+    ],
+    "no_proof_records": 0,
+    "one_way_survivors": [
+      "P1",
+      "P2"
+    ],
+    "one_way_records": 0,
+    "driver_after_compaction_wire": [
+      "bm-9f3a11"
+    ],
+    "driver_without_proof_wire": [
+      "bm-0d7c2a",
+      "bm-9f3a11"
+    ]
+  },
+  "legacy_compatibility": {
+    "stock_manager_initial_plus_supplier_read": [
+      "init-1",
+      "init-2",
+      "supp-1"
+    ],
+    "stock_manager_after_chaining_read": [
+      "init-2",
+      "new-1",
+      "supp-1"
+    ],
+    "task_manager_unscoped_read": [
+      "Q1",
+      "R1"
+    ],
+    "restart_manager_global_read_with_p2": [
+      "P2",
+      "R1"
+    ],
+    "restart_q1_acceptance_wire": [
+      "P1",
+      "Q1"
+    ]
+  },
+  "w_receipt_refused": true,
+  "w_receipt_refusal_error": "\"no committed evidence for attempt 'ATT-W-1'; a success receipt cannot be issued\""
+}

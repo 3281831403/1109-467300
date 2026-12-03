@@ -1,0 +1,3 @@
+{"kind": "attempt", "attempt_id": "ATT-W-1", "task_id": "W", "attempt_no": 1, "database": "yi", "status": "rolled_back", "note": "仅开始写 W，未提交后被撤销；无成功提交日志与回执", "started_at": "2026-12-04T01:06:00+00:00", "ended_at": "2026-12-04T01:07:00+00:00"}
+{"kind": "attempt", "attempt_id": "ATT-R-1", "task_id": "R", "attempt_no": 1, "database": "jia", "status": "unconfirmed", "note": "驱动替身已返回 R1 并更新共享 manager，但成功日志/回执尚未确认", "started_at": "2026-12-04T01:08:00+00:00", "ended_at": null}
+{"kind": "attempt", "attempt_id": "ATT-R-2", "task_id": "R", "attempt_no": 2, "database": "jia", "status": "rolled_back", "note": "R 的另一次写尝试未提交即撤销", "started_at": "2026-12-03T20:02:24+00:00", "ended_at": null}
