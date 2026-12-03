@@ -1,5 +1,16 @@
 # News
 
+## 0.3.4 - 2026-12-04
+
+### Improvements
+
+  * itunes: Added `RSS::ITunesDurationSupport` and
+    `RSS::Maker::ITunesDurationPublishing` for converting
+    `<itunes:duration>` between pure seconds and clock writings,
+    negotiating one legal writing per program for receivers with
+    different licenses, and verifying each candidate by reopening an
+    actual `RSS::Maker` product.
+
 ## 0.3.3 - 2026-06-10
 
 ### Improvements

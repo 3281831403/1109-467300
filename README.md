@@ -109,6 +109,40 @@ end
 puts rss
 ```
 
+### iTunes duration negotiation
+
+Different players accept different `<itunes:duration>` writings: a pure
+seconds count or a clock style. `RSS::ITunesDurationSupport` converts the
+imported text to one actual second count and `RSS::Maker::ITunesDurationPublishing`
+negotiates a writing that every configured receiver can read back, without
+truncating long durations.
+
+```ruby
+require "rss/maker"
+
+seconds_only = RSS::ITunesDurationSupport::Receiver.new(
+  name: "seconds-only", types: [:seconds], max_seconds_digits: 6)
+clock_only = RSS::ITunesDurationSupport::Receiver.new(
+  name: "clock-only", types: [:clock], max_hours: 99)
+
+long = RSS::Maker::ITunesDurationPublishing::Program.from_literal("long", "360001")
+short = RSS::Maker::ITunesDurationPublishing::Program.from_literal("short", "3601")
+
+result = RSS::Maker::ITunesDurationPublishing::Publisher.new(
+  receivers: [seconds_only, clock_only]).publish([long, short])
+
+result.status("long")   # => :held (100:00:01 exceeds 99 hours and 360001
+                        #     is not a clock writing); blockers report why
+result.literal_for("short") # => "3601", verified by reopening the feed
+```
+
+Each published literal is taken from a real `RSS::Maker` product and parsed
+back, so a literal the generator emits but the reader cannot parse (for
+example `100:00:01`, past the `99:59:59` clock limit) is never treated as
+readable. Programs without a duration and programs with a zero duration stay
+distinguishable, and literals stay unique inside a publishing group; a group
+that cannot satisfy the old receipt contract is retained as a whole.
+
 ## Development
 
 After checking out the repo, run `rake test` to run the tests.
