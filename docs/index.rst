@@ -68,6 +68,7 @@ Modules
    modules/literature
    modules/collection
    modules/institution
+   modules/antimeridian
 
 :doc:`modules/intro`
     Introduction to pygbif modules.
@@ -95,7 +96,10 @@ Modules
 
 :doc:`modules/institution`
     The institution module: search GRSciColl institutions.
-    
+
+:doc:`modules/antimeridian`
+    Antimeridian-aware surveys: sharded search WKTs, paging, resumable collection and location review.
+
 All the rest
 ============
 
