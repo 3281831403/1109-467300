@@ -127,3 +127,21 @@ def is_character_type(type_str: bytes) -> bool:
         a string res type, ie. b"CHAR" or b"C016".
     """
     return bool(type_str) and type_str[0:1] == b"C"
+
+
+def character_width(type_keyword: bytes) -> Union[int, None]:
+    """
+    :param type_keyword: A res type byte string such as b"CHAR" or b"C008".
+    :returns: The declared character width in bytes for fixed-width
+        character types (8 for CHAR, the two digits for C0nn), or
+        ``None`` for non-character or unrecognized type declarations.
+    """
+    if type_keyword == b"CHAR":
+        return 8
+    if (
+        len(type_keyword) == 4
+        and type_keyword[0:2] == b"C0"
+        and all(48 <= keyword_byte <= 57 for keyword_byte in type_keyword[2:4])
+    ):
+        return int(type_keyword[2:4].decode("ascii"))
+    return None

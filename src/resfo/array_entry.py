@@ -24,6 +24,7 @@ class ResArray(ABC):
         "_data_start",
         "_is_eof",
         "_array",
+        "record_index",
     )
 
     def __init__(self, stream: IO[Any]) -> None:
@@ -40,6 +41,10 @@ class ResArray(ABC):
         self._data_start: Optional[int] = None
         self._is_eof = False
         self._array: Optional[ArrayValue] = None
+        # One-based occurrence number of this record in the volume;
+        # the parser assigns it while iterating. Direct construction
+        # (e.g. in tests) treats the entry as the first record.
+        self.record_index: int = 1
 
     @property
     def is_eof(self) -> bool:

@@ -4,6 +4,7 @@ import numpy as np
 import numpy.typing as npt
 
 import resfo.types as res_types
+from resfo._formatted.escape import escape_quotes
 from resfo.errors import ResfoWriteError
 from resfo.types import MessType
 
@@ -13,6 +14,10 @@ def write_str_list(stream: IO[str], str_list: List[str]) -> None:
     Writes the given list of strings to the res file.
     The strings will have the length of the longest string,
     left-padded with space and enclosed by single-quotes.
+
+    Real single quotes inside a string are encoded with the factory
+    handover convention as two consecutive single quotes, so the output
+    stays re-readable by the quote aware formatted reader.
     """
     if len(str_list) == 0:
         return
@@ -22,7 +27,8 @@ def write_str_list(stream: IO[str], str_list: List[str]) -> None:
     for i, string in enumerate(str_list):
         if i % 7 == 0:
             stream.write("\n")
-        stream.write(f" '{string.ljust(max_len)}'")
+        rendered = escape_quotes(string.ljust(max_len))
+        stream.write(f" '{rendered}'")
 
 
 def write_np_array(stream: IO[str], array: Iterable[Any], res_type: bytes) -> None:
