@@ -1,0 +1,23 @@
+{
+  "source_artifact": "evidence/illegal_growth/device_113.npy",
+  "scratch_copy": "evidence/illegal_growth/scratch_append_b3.npy",
+  "sha256_before": "69568f66e214d851f66ddc561f7d5dfaf8278612bffcc5cdee4745e8fcbb0c68",
+  "attempted_batch_shape": [
+    1,
+    2,
+    3
+  ],
+  "library": "npy_append_array.NpyAppendArray",
+  "raised": true,
+  "error_type": "ValueError",
+  "error_message": "array shapes can only differ on append axis: 0 if C order or -1 if fortran order",
+  "sha256_after": "69568f66e214d851f66ddc561f7d5dfaf8278612bffcc5cdee4745e8fcbb0c68",
+  "scratch_unchanged": true,
+  "original_artifact_sha256": "69568f66e214d851f66ddc561f7d5dfaf8278612bffcc5cdee4745e8fcbb0c68",
+  "original_header_shape": [
+    2,
+    1,
+    3
+  ],
+  "original_still_loads_m1_m2": true
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "axisview-check/manifest-v1",
+  "name": "tsc-main-two-candidates",
+  "description": "主样例：两站(station=2)、每站三分量(component=3)，time 首片长度 1，第二时刻尾部追加各站不同读数。评估两种候选视图：A=完整反转轴序 (component,station,time)+Fortran；B=只把 time 挪到末轴、其余保持 C 排 (station,component,time) C。另含规范原头 V0 与 12 组全置换×order 矩阵。",
+  "base_dir": "..",
+  "canonical": {
+    "path": "evidence/tsc_main/device_tsc.npy",
+    "axis_names": ["time", "station", "component"],
+    "fortran_order": false,
+    "dtype": "int64"
+  },
+  "moments": [
+    {
+      "id": "m1-time-T1",
+      "label": "第一个时刻 T=1（设备档初始片）",
+      "shape": [1, 2, 3],
+      "values": [1, 2, 3, 4, 5, 6]
+    },
+    {
+      "id": "m2-time-T2",
+      "label": "第二个时刻：按实际尾部追加一片各站不同读数",
+      "shape": [1, 2, 3],
+      "values": [7, 8, 9, 10, 11, 12]
+    }
+  ],
+  "future_batches": [
+    {"id": "f1-next-T+1", "shape": [1, 2, 3], "label": "成功方案允许的下一批：Δtime=1"},
+    {"id": "f2-next-T+2", "shape": [2, 2, 3], "label": "成功方案允许的下一批：Δtime=2"}
+  ],
+  "views": [
+    {
+      "id": "V0-canonical-C",
+      "label": "设备原头 (time,station,component) C —— 普通 append 的实际目标",
+      "axis_order": [0, 1, 2],
+      "fortran_order": false,
+      "expect": "pass"
+    },
+    {
+      "id": "A-reverse-F",
+      "label": "候选 A：完整反转轴序为 (component,station,time) 并改用 Fortran",
+      "axis_order": ["component", "station", "time"],
+      "fortran_order": true,
+      "expect": "pass"
+    },
+    {
+      "id": "B-move-time-last-C",
+      "label": "候选 B：只把 time 挪到末轴，其余仍按 C 排 -> 新头序 (station,component,time) C",
+      "axis_order": ["station", "component", "time"],
+      "fortran_order": false,
+      "expect": "fail"
+    }
+  ],
+  "include_matrix": true,
+  "view_sets": [
+    {
+      "id": "two_views_compliant_V0_A",
+      "label": "同一底稿保留两个视图：规范 C 头 + 报表反序 F 头，必须解释同一追加 payload",
+      "members": ["V0-canonical-C", "A-reverse-F"],
+      "expect": "compatible"
+    },
+    {
+      "id": "two_views_conflict_V0_B",
+      "label": "若报表第二视图选用首片碰巧可读的 B：双视图对后续块增长次序要求不同",
+      "members": ["V0-canonical-C", "B-move-time-last-C"],
+      "expect": "incompatible"
+    }
+  ]
+}

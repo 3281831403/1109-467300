@@ -1,0 +1,62 @@
+{
+  "schema": "axisview-check/manifest-v1",
+  "name": "dual-views-and-illegal-axis-1-to-2",
+  "description": "双视图底稿：time 首片长度 1，第二批改 time 扩到 2（合法尾部追加）；随后第三批让原本不应增长的 station 轴从 1 改成 2，这是明确不相容用例——npy-append-array 的 append 在形状核对阶段直接拒绝。两个合规视图 V0=(time,station,component) C 与 A=(component,station,time) F 只覆盖合法前缀；坏批次不写入原文件，另在 scratch 副本上复现库的拒绝行为。",
+  "base_dir": "..",
+  "canonical": {
+    "path": "evidence/illegal_growth/device_113.npy",
+    "axis_names": ["time", "station", "component"],
+    "fortran_order": false,
+    "dtype": "int64"
+  },
+  "moments": [
+    {"id": "m1-T1-S1", "label": "第一次时点 T=1，station=1", "shape": [1, 1, 3], "values": [1, 2, 3], "append": true},
+    {"id": "m2-T2-S1", "label": "第二时刻：time 1->2，合法", "shape": [1, 1, 3], "values": [4, 5, 6], "append": true},
+    {
+      "id": "m3-station-1-to-2",
+      "label": "后一批：非增长轴 station 1->2，明确不相容（不追加到原文件）",
+      "shape": [1, 2, 3],
+      "values": [7, 8, 9, 10, 11, 12],
+      "append": false,
+      "expect_contract": "violation"
+    }
+  ],
+  "future_batches": [],
+  "views": [
+    {
+      "id": "V0-canonical-C",
+      "label": "规范底稿头 (time,station,component) C",
+      "axis_order": [0, 1, 2],
+      "fortran_order": false,
+      "expect": "pass"
+    },
+    {
+      "id": "A-reverse-F",
+      "label": "报表视图 (component,station,time) F",
+      "axis_order": ["component", "station", "time"],
+      "fortran_order": true,
+      "expect": "pass"
+    },
+    {
+      "id": "B-move-time-last-C",
+      "label": "陷阱候选 (station,component,time) C：单看 T=1 可行，跨批失败",
+      "axis_order": ["station", "component", "time"],
+      "fortran_order": false,
+      "expect": "fail"
+    }
+  ],
+  "include_matrix": true,
+  "view_sets": [
+    {
+      "id": "two_views_on_legal_prefix",
+      "label": "两个合规视图对合法前缀解释同一 payload",
+      "members": ["V0-canonical-C", "A-reverse-F"],
+      "expect": "compatible"
+    }
+  ],
+  "library_probe": {
+    "scratch_copy": "evidence/illegal_growth/scratch_append_b3.npy",
+    "bad_batch_values": [7, 8, 9, 10, 11, 12],
+    "bad_batch_shape": [1, 2, 3]
+  }
+}

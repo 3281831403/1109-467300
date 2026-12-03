@@ -1,0 +1,45 @@
+{
+  "schema": "axisview-check/manifest-v1",
+  "name": "big-legal-header-two-future-shapes",
+  "description": "很大的合法 NPY 头：声明 time=10^18、station=2、component=3 的 int64 档（声明 payload 约 4.8 EB），只写头块、不保留也不读全量数据。给出未来追加的两个 shape（Δtime=10^9 与 Δtime=2*10^9），用纯符号/大整数地址公式对每种轴置换与 C/F order 给判定。",
+  "base_dir": "..",
+  "canonical": {
+    "path": "evidence/big_header/big_legal_header.npy",
+    "axis_names": ["time", "station", "component"],
+    "fortran_order": false,
+    "dtype": "int64",
+    "initial_shape": [1000000000000000000, 2, 3]
+  },
+  "moments": [],
+  "future_batches": [
+    {"id": "future-batch-1", "shape": [1000000000, 2, 3], "label": "未来第一批 Δtime=1e9"},
+    {"id": "future-batch-2", "shape": [2000000000, 2, 3], "label": "未来第二批 Δtime=2e9"}
+  ],
+  "views": [
+    {
+      "id": "V0-canonical-C",
+      "label": "规范头 (time,station,component) C",
+      "axis_order": [0, 1, 2],
+      "fortran_order": false,
+      "expect": "pass"
+    },
+    {
+      "id": "A-reverse-F",
+      "label": "反序 + Fortran：(component,station,time) F",
+      "axis_order": ["component", "station", "time"],
+      "fortran_order": true,
+      "expect": "pass"
+    },
+    {
+      "id": "B-move-time-last-C",
+      "label": "只挪 time 到末轴仍 C：(station,component,time) C（在超大 T 下首片即冲突）",
+      "axis_order": ["station", "component", "time"],
+      "fortran_order": false,
+      "expect": "fail"
+    }
+  ],
+  "include_matrix": true,
+  "view_sets": [
+    {"id": "pair-V0-A", "members": ["V0-canonical-C", "A-reverse-F"], "expect": "compatible"}
+  ]
+}

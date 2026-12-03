@@ -1,0 +1,1846 @@
+{
+  "schema": "axisview-check/manifest-v1",
+  "name": "control-s1-singleton-station",
+  "description": "对照实验：把另一个轴 station 设成 1（只有一个站），component=3，time 首片仍为 1 后扩到 2。不能只数当前长度大于 1 的轴（首片时只有 component 一维变长）就判定布局等价；必须按地址公式与增长轴核对。",
+  "manifest_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59409/workspace/scenarios/manifest_control_s1.json",
+  "base_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59409/workspace",
+  "header": {
+    "path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59409/workspace/evidence/control_s1/device_control_s1.npy",
+    "version": [
+      1,
+      0
+    ],
+    "shape": [
+      2,
+      1,
+      3
+    ],
+    "fortran_order": false,
+    "descr": "<i8",
+    "itemsize": 8,
+    "header_length_field": 118,
+    "data_offset": 128,
+    "header_block_size": 128
+  },
+  "resolved_npy_path": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261204/control/questions/GSB1109-PERSONAL-59409/workspace/evidence/control_s1/device_control_s1.npy",
+  "axis_names": [
+    "time",
+    "station",
+    "component"
+  ],
+  "canonical_fortran_order": false,
+  "canonical_order": "C",
+  "dtype_token": "i8",
+  "itemsize": 8,
+  "data_offset": 128,
+  "stages": [
+    {
+      "stage_id": "m1-T1-S1",
+      "shape": [
+        1,
+        1,
+        3
+      ],
+      "kind": "moment"
+    },
+    {
+      "stage_id": "m2-T2-S1",
+      "shape": [
+        2,
+        1,
+        3
+      ],
+      "kind": "moment"
+    },
+    {
+      "stage_id": "f1",
+      "shape": [
+        3,
+        1,
+        3
+      ],
+      "kind": "future"
+    }
+  ],
+  "contracts": [
+    {
+      "batch_id": "m1-T1-S1",
+      "legal": true,
+      "first_moment": true,
+      "canonical_fortran_order": false,
+      "growth_axis": 0,
+      "current_shape": [
+        1,
+        1,
+        3
+      ],
+      "batch_shape": [
+        1,
+        1,
+        3
+      ],
+      "expected_non_growth_shape": [
+        1,
+        3
+      ],
+      "actual_non_growth_shape": [
+        1,
+        3
+      ],
+      "library_message": null,
+      "note": "first moment creates the file via write_array"
+    },
+    {
+      "batch_id": "m2-T2-S1",
+      "legal": true,
+      "first_moment": false,
+      "canonical_fortran_order": false,
+      "growth_axis": 0,
+      "current_shape": [
+        1,
+        1,
+        3
+      ],
+      "batch_shape": [
+        1,
+        1,
+        3
+      ],
+      "expected_non_growth_shape": [
+        1,
+        3
+      ],
+      "actual_non_growth_shape": [
+        1,
+        3
+      ],
+      "library_message": null,
+      "note": "non-growth dimensions match the npy-append-array contract"
+    }
+  ],
+  "future_contracts": [
+    {
+      "batch_id": "f1",
+      "legal": true,
+      "first_moment": false,
+      "canonical_fortran_order": false,
+      "growth_axis": 0,
+      "current_shape": [
+        2,
+        1,
+        3
+      ],
+      "batch_shape": [
+        1,
+        1,
+        3
+      ],
+      "expected_non_growth_shape": [
+        1,
+        3
+      ],
+      "actual_non_growth_shape": [
+        1,
+        3
+      ],
+      "library_message": null,
+      "note": "non-growth dimensions match the npy-append-array contract"
+    }
+  ],
+  "views": [
+    {
+      "view_id": "V0-canonical-C",
+      "label": "设备原头 (time,station,component) C",
+      "axis_order": [
+        0,
+        1,
+        2
+      ],
+      "axis_order_names": [
+        "time",
+        "station",
+        "component"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          2,
+          1,
+          3
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 3*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 3*station + 1*component)",
+      "allowed_next_batches": [
+        {
+          "batch_id": "f1",
+          "canonical_payload_shape": [
+            1,
+            1,
+            3
+          ],
+          "view_header_payload_shape": [
+            1,
+            1,
+            3
+          ],
+          "view_growth_position": 0,
+          "view_growth_axis_name": "time",
+          "byte_order_of_payload_flatten": "C",
+          "contract_ok": true
+        }
+      ],
+      "required_growth_in_view_order": null,
+      "expect": "pass",
+      "expectation_met": true
+    },
+    {
+      "view_id": "A-reverse-F",
+      "label": "候选 A：(component,station,time) F（station 长度为 1 也不影响）",
+      "axis_order": [
+        2,
+        1,
+        0
+      ],
+      "axis_order_names": [
+        "component",
+        "station",
+        "time"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 3*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 3*station + 1*component)",
+      "allowed_next_batches": [
+        {
+          "batch_id": "f1",
+          "canonical_payload_shape": [
+            1,
+            1,
+            3
+          ],
+          "view_header_payload_shape": [
+            3,
+            1,
+            1
+          ],
+          "view_growth_position": 2,
+          "view_growth_axis_name": "time",
+          "byte_order_of_payload_flatten": "F",
+          "contract_ok": true
+        }
+      ],
+      "required_growth_in_view_order": null,
+      "expect": "pass",
+      "expectation_met": true
+    },
+    {
+      "view_id": "B-move-time-last-C",
+      "label": "候选 B：(station,component,time) C；T=1 首片仍碰巧同址，T->2 后 component 步长被 T 改写",
+      "axis_order": [
+        1,
+        2,
+        0
+      ],
+      "axis_order_names": [
+        "station",
+        "component",
+        "time"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          3,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 9,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 1,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 9,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": false,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 0 的 `station`（C-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "新头增长轴步长为 9 元素，不等于原档一个时间片 slab 的 3 元素",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 9*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 9*station + 3*component)",
+      "allowed_next_batches": [
+        {
+          "batch_id": "f1",
+          "canonical_payload_shape": [
+            1,
+            1,
+            3
+          ],
+          "view_header_payload_shape": [
+            1,
+            3,
+            1
+          ],
+          "view_growth_position": 0,
+          "view_growth_axis_name": "station",
+          "byte_order_of_payload_flatten": "C",
+          "contract_ok": false
+        }
+      ],
+      "required_growth_in_view_order": {
+        "view_order": "C",
+        "native_growth_position": 0,
+        "required_growth_axis": "station",
+        "current_view_shape": [
+          1,
+          3,
+          3
+        ],
+        "next_payload_shape_in_view_order": [
+          1,
+          3,
+          1
+        ],
+        "note": "若把该新头当作追加目标，npy-append-array 会沿 `station` 增长并要求上述 payload 形状；但真实追加 payload 沿 `time` 增长，两个视图对后续块增长次序的要求不同"
+      },
+      "expect": "fail",
+      "expectation_met": true
+    }
+  ],
+  "matrix": [
+    {
+      "view_id": "matrix:C:0,1,2",
+      "label": "(time-station-component) C-order",
+      "axis_order": [
+        0,
+        1,
+        2
+      ],
+      "axis_order_names": [
+        "time",
+        "station",
+        "component"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          2,
+          1,
+          3
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 3*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 3*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:0,1,2",
+      "label": "(time-station-component) F-order",
+      "axis_order": [
+        0,
+        1,
+        2
+      ],
+      "axis_order_names": [
+        "time",
+        "station",
+        "component"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          2,
+          1,
+          3
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 2,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 2 的 `component`（F-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 3*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 3*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:C:0,2,1",
+      "label": "(time-component-station) C-order",
+      "axis_order": [
+        0,
+        2,
+        1
+      ],
+      "axis_order_names": [
+        "time",
+        "component",
+        "station"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          2,
+          3,
+          1
+        ],
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 1*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 1*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:0,2,1",
+      "label": "(time-component-station) F-order",
+      "axis_order": [
+        0,
+        2,
+        1
+      ],
+      "axis_order_names": [
+        "time",
+        "component",
+        "station"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          2,
+          3,
+          1
+        ],
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 9,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 1,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 9,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": false,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 2 的 `station`（F-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "新头增长轴步长为 9 元素，不等于原档一个时间片 slab 的 3 元素",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 9*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 9*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:C:1,0,2",
+      "label": "(station-time-component) C-order",
+      "axis_order": [
+        1,
+        0,
+        2
+      ],
+      "axis_order_names": [
+        "station",
+        "time",
+        "component"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          3,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 9,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 1,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 9,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": false,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 0 的 `station`（C-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "新头增长轴步长为 9 元素，不等于原档一个时间片 slab 的 3 元素"
+      ],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 9*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 9*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:1,0,2",
+      "label": "(station-time-component) F-order",
+      "axis_order": [
+        1,
+        0,
+        2
+      ],
+      "axis_order_names": [
+        "station",
+        "time",
+        "component"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          3,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 2,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 2 的 `component`（F-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 1*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 1*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:C:1,2,0",
+      "label": "(station-component-time) C-order",
+      "axis_order": [
+        1,
+        2,
+        0
+      ],
+      "axis_order_names": [
+        "station",
+        "component",
+        "time"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          3,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 9,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 1,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 9,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": false,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 0 的 `station`（C-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "新头增长轴步长为 9 元素，不等于原档一个时间片 slab 的 3 元素",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 9*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 9*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:1,2,0",
+      "label": "(station-component-time) F-order",
+      "axis_order": [
+        1,
+        2,
+        0
+      ],
+      "axis_order_names": [
+        "station",
+        "component",
+        "time"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          3,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 1*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 1*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:C:2,0,1",
+      "label": "(component-time-station) C-order",
+      "axis_order": [
+        2,
+        0,
+        1
+      ],
+      "axis_order_names": [
+        "component",
+        "time",
+        "station"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          2,
+          1
+        ],
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 2,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 0 的 `component`（C-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 1*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 1*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:2,0,1",
+      "label": "(component-time-station) F-order",
+      "axis_order": [
+        2,
+        0,
+        1
+      ],
+      "axis_order_names": [
+        "component",
+        "time",
+        "station"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          2,
+          1
+        ],
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 9,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 1,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 9,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": false,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 2 的 `station`（F-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "新头增长轴步长为 9 元素，不等于原档一个时间片 slab 的 3 元素"
+      ],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 9*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 9*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:C:2,1,0",
+      "label": "(component-station-time) C-order",
+      "axis_order": [
+        2,
+        1,
+        0
+      ],
+      "axis_order_names": [
+        "component",
+        "station",
+        "time"
+      ],
+      "fortran_order": false,
+      "order": "C",
+      "view_shapes": [
+        [
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 0,
+      "native_growth_axis": 2,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": false,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": false,
+      "whole_domain_alias_ok": false,
+      "payload_reception_ok": false,
+      "passed": false,
+      "failure_reasons": [
+        "新头的原生追加轴是其位置 0 的 `component`（C-order 的增长轴），但同一 payload 的实际尾部增长轴是 `time`（规范轴 0），两者不是同一个物理增长轴",
+        "进入后续 shape 阶段后，第一个时刻的部分原格不再指向各自的原始字节偏移"
+      ],
+      "first_conflict": {
+        "coord": [
+          0,
+          0,
+          1
+        ],
+        "coord_names": {
+          "time": 0,
+          "station": 0,
+          "component": 1
+        },
+        "stage_id": "m2-T2-S1",
+        "scope": "original_cells",
+        "canonical_element": 1,
+        "view_element": 2,
+        "canonical_payload_byte": 8,
+        "view_payload_byte": 16,
+        "canonical_file_offset": 136,
+        "view_file_offset": 144,
+        "canonical_value": 102,
+        "view_value_at_mapped_offset": 103,
+        "addresses_differ": true,
+        "detail": "first original cell in canonical C enumeration whose byte address changes under the new header"
+      },
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 2,
+        "f1": 2
+      },
+      "element_formula": "payload_byte = 8*(1*time + 3*station + 3*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(1*time + 3*station + 3*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    },
+    {
+      "view_id": "matrix:F:2,1,0",
+      "label": "(component-station-time) F-order",
+      "axis_order": [
+        2,
+        1,
+        0
+      ],
+      "axis_order_names": [
+        "component",
+        "station",
+        "time"
+      ],
+      "fortran_order": true,
+      "order": "F",
+      "view_shapes": [
+        [
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          1,
+          3
+        ]
+      ],
+      "axis_map": [
+        {
+          "view_position": 0,
+          "view_axis_name": "component",
+          "canonical_axis_index": 2,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 1,
+          "canonical_element_stride": 1,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 1,
+          "view_axis_name": "station",
+          "canonical_axis_index": 1,
+          "view_dimension_at_final_stage": 1,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": false,
+          "is_canonical_growth_axis": false
+        },
+        {
+          "view_position": 2,
+          "view_axis_name": "time",
+          "canonical_axis_index": 0,
+          "view_dimension_at_final_stage": 3,
+          "view_element_stride": 3,
+          "canonical_element_stride": 3,
+          "is_native_growth_position": true,
+          "is_canonical_growth_axis": true
+        }
+      ],
+      "native_growth_position": 2,
+      "native_growth_axis": 0,
+      "canonical_growth_axis": 0,
+      "growth_axis_matches": true,
+      "growth_stride_elements": 3,
+      "canonical_slab_elements": 3,
+      "growth_stride_matches": true,
+      "dtype_matches": true,
+      "first_slice_feasible": true,
+      "original_alias_ok": true,
+      "whole_domain_alias_ok": true,
+      "payload_reception_ok": true,
+      "passed": true,
+      "failure_reasons": [],
+      "first_conflict": null,
+      "conflict_counts": {
+        "m1-T1-S1": 0,
+        "m2-T2-S1": 0,
+        "f1": 0
+      },
+      "element_formula": "payload_byte = 8*(3*time + 3*station + 1*component)",
+      "byte_formula": "file_offset = data_offset(128) + 8*(3*time + 3*station + 1*component)",
+      "allowed_next_batches": [],
+      "required_growth_in_view_order": null,
+      "expect": null,
+      "expectation_met": null
+    }
+  ],
+  "view_sets": [
+    {
+      "set_id": "pair-V0-A",
+      "member_ids": [
+        "V0-canonical-C",
+        "A-reverse-F"
+      ],
+      "expect": "compatible",
+      "compatible": true,
+      "expectation_met": true,
+      "distinct_native_growth_axes": [
+        "time"
+      ],
+      "growth_order_conflict": false,
+      "members": [
+        {
+          "view_id": "V0-canonical-C",
+          "label": "设备原头 (time,station,component) C",
+          "axis_order_names": [
+            "time",
+            "station",
+            "component"
+          ],
+          "order": "C",
+          "passed": true,
+          "first_slice_feasible": true,
+          "native_growth_axis": "time",
+          "failure_reasons": [],
+          "first_conflict": null
+        },
+        {
+          "view_id": "A-reverse-F",
+          "label": "候选 A：(component,station,time) F（station 长度为 1 也不影响）",
+          "axis_order_names": [
+            "component",
+            "station",
+            "time"
+          ],
+          "order": "F",
+          "passed": true,
+          "first_slice_feasible": true,
+          "native_growth_axis": "time",
+          "failure_reasons": [],
+          "first_conflict": null
+        }
+      ]
+    }
+  ],
+  "moment_value_checks": [
+    {
+      "moment_id": "m1-T1-S1",
+      "in_file": true,
+      "values_ok": true,
+      "checked": 3,
+      "mismatches": []
+    },
+    {
+      "moment_id": "m2-T2-S1",
+      "in_file": true,
+      "values_ok": true,
+      "checked": 3,
+      "mismatches": []
+    }
+  ],
+  "illegal_growth_witness": null,
+  "expectations_met": true,
+  "errors": []
+}

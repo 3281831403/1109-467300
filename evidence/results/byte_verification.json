@@ -1,0 +1,155 @@
+{
+  "two_compliant_views_first_last_bytes": {
+    "canonical_V0": {
+      "path": "evidence/tsc_main/device_tsc.npy",
+      "header_data_offset": 128,
+      "first_cell_coord": {
+        "time": 0,
+        "station": 0,
+        "component": 0
+      },
+      "first_element": 0,
+      "first_file_offset": 128,
+      "first_raw_hex": "0100000000000000",
+      "first_value": 1,
+      "last_cell_coord": {
+        "time": 1,
+        "station": 1,
+        "component": 2
+      },
+      "last_element": 11,
+      "last_file_offset": 216,
+      "last_raw_hex": "0c00000000000000",
+      "last_value": 12
+    },
+    "view_A_reverse_F": {
+      "path": "evidence/tsc_main/views/view_A_reverse_F_shape_3_2_2.npy",
+      "header_data_offset": 128,
+      "new_header_shape": [
+        3,
+        2,
+        2
+      ],
+      "fortran_order": true,
+      "f_contiguous": true,
+      "first_cell_in_view_order": {
+        "component": 0,
+        "station": 0,
+        "time": 0
+      },
+      "first_element": 0,
+      "first_file_offset": 128,
+      "first_raw_hex": "0100000000000000",
+      "first_value": 1,
+      "last_cell_in_view_order": {
+        "component": 2,
+        "station": 1,
+        "time": 1
+      },
+      "last_element": 11,
+      "last_file_offset": 216,
+      "last_raw_hex": "0c00000000000000",
+      "last_value": 12,
+      "transpose_alias_exact": true,
+      "payload_bytes_identical_to_device_data_section": true,
+      "first_bytes_match_canonical": true,
+      "last_bytes_match_canonical": true
+    }
+  },
+  "candidate_B_stage0_lucky_readback": {
+    "path": "evidence/tsc_main/views/view_B_stage0_shape_2_3_1.npy",
+    "header_data_offset": 128,
+    "shape": [
+      2,
+      3,
+      1
+    ],
+    "fortran_order": false,
+    "reads_first_slice_exactly": true,
+    "values": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ]
+    ],
+    "canonical_first_slice_values": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ]
+    ]
+  },
+  "candidate_B_first_incompatible_coordinate": {
+    "coordinate": {
+      "time": 0,
+      "station": 0,
+      "component": 1
+    },
+    "candidate_B_header_after_m2": {
+      "shape": [
+        2,
+        3,
+        2
+      ],
+      "fortran_order": false
+    },
+    "B_logical_index": {
+      "station": 0,
+      "component": 1,
+      "time": 0
+    },
+    "canonical_element": 1,
+    "canonical_file_offset": 136,
+    "canonical_raw_hex": "0200000000000000",
+    "canonical_value": 2,
+    "B_mapped_element": 2,
+    "B_mapped_file_offset": 144,
+    "bytes_at_B_mapped_offset_hex": "0300000000000000",
+    "B_reads_coordinate_as": 3,
+    "value_physically_at_B_mapped_element": 3,
+    "addresses_differ": true,
+    "note": "同一原格 (t=0,s=0,c=1)：原 C 档在元素 1（值 2），B 的新头在 T 扩到 2 后把它映到元素 2（物理上是旧片 (t=0,s=0,c=2)，值 3）",
+    "B_stage1_full_array": [
+      [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      [
+        [
+          7,
+          8
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          11,
+          12
+        ]
+      ]
+    ]
+  }
+}
