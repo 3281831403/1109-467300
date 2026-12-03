@@ -119,6 +119,12 @@ module BSON
       # @param [ ByteBuffer ] buffer The byte buffer.
       #
       # @option options [ nil | :bson ] :mode Decoding mode to use.
+      # @option options [ true, false ] :strict_array_indexes When true,
+      #   require the literal element keys to be exactly "0", "1", "2", ...
+      #   in content order. Mismatches raise
+      #   {BSON::Error::ArrayIndexError} with the array path, seen literal
+      #   index, expected index and in-frame byte position. Aliases:
+      #   :strict_indexes, :strict.
       #
       # @return [ Array ] The decoded array.
       #
@@ -162,19 +168,65 @@ module BSON
 
       # Parse a sequence of array elements from the buffer.
       #
+      # In normal mode the literal keys are skipped and values are appended in
+      # content order, matching the historical Ruby BSON behavior. In strict
+      # array-index mode each literal key is checked against the canonical
+      # decimal key for its ordinal; a mismatch raises
+      # {BSON::Error::ArrayIndexError} carrying the array path, the seen
+      # literal, the expected key and the key's position within the frame.
+      #
       # @param [ Array ] array the array to populate
       # @param [ ByteBuf ] buffer the buffer to read from
       # @param [ Hash ] options the optional keyword arguments
       def parse_array_elements_from_buffer(array, buffer, **options)
+        strict_indexes = BSON::StrictArrayIndex.enabled?(options)
+        array_path = BSON::StrictArrayIndex.current_path
+        expected_index = 0
         while (type = buffer.get_byte) != NULL_BYTE
-          buffer.get_cstring
+          # Immediately after the type byte the read position points at the
+          # first byte of the literal key cstring; this is the in-frame
+          # position reported for a bad index.
+          key_position = buffer.read_position
+          literal_key = buffer.get_cstring
+
+          element_path = nil
+          if strict_indexes
+            BSON::StrictArrayIndex.validate_literal!(
+              literal_key,
+              expected_index,
+              array_path,
+              key_position,
+              key_position - 1
+            )
+            element_path = BSON::StrictArrayIndex.index_path(array_path, expected_index)
+          end
+
           cls = BSON::Registry.get(type)
-          value = if options.empty?
-                    cls.from_bson(buffer)
-                  else
-                    cls.from_bson(buffer, **options)
-                  end
+          value = decode_array_element(cls, buffer, options, strict_indexes, element_path)
           array << value
+          expected_index += 1
+        end
+      end
+
+      # Decode one array element value, activating its path for nested strict
+      # validation when strict index mode is on.
+      def decode_array_element(cls, buffer, options, strict_indexes, element_path)
+        if strict_indexes
+          BSON::StrictArrayIndex.with_path(element_path) do
+            decode_with_options(cls, buffer, options)
+          end
+        else
+          decode_with_options(cls, buffer, options)
+        end
+      end
+
+      # Dispatch to the registry class's from_bson with the same option
+      # compatibility rule used by the document parser.
+      def decode_with_options(cls, buffer, options)
+        if options.empty?
+          cls.from_bson(buffer)
+        else
+          cls.from_bson(buffer, **options)
         end
       end
     end

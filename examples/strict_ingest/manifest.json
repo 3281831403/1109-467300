@@ -1,0 +1,54 @@
+{
+  "format": "gsb-bson-frame-manifest/1",
+  "roll": "roll.bson",
+  "description": "Three legacy BSON frames with outer manifest offsets and lengths.",
+  "frames": [
+    {
+      "id": "frame-1",
+      "index": 0,
+      "offset": 0,
+      "length": 79,
+      "kind": "document",
+      "note": "normal sample points under samples; ordinary document key 01"
+    },
+    {
+      "id": "frame-2",
+      "index": 1,
+      "offset": 79,
+      "length": 48,
+      "kind": "array",
+      "note": "outer array[0] is a document with values keys 0, 02, 2"
+    },
+    {
+      "id": "frame-3",
+      "index": 2,
+      "offset": 127,
+      "length": 79,
+      "kind": "document",
+      "note": "byte-identical to frame-1; a separate incoming record"
+    }
+  ],
+  "expectations": {
+    "frame-1": {
+      "samples": [
+        101,
+        202,
+        303,
+        404
+      ],
+      "key_01": "legacy-index-shaped-key"
+    },
+    "frame-2": {
+      "array_path": "$[0].values",
+      "seen_index": "02",
+      "expected_index": "1",
+      "key_position": 31,
+      "element_position": 30,
+      "inner_values": [
+        10,
+        20,
+        30
+      ]
+    }
+  }
+}

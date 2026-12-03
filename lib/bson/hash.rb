@@ -130,6 +130,10 @@ module BSON
       # @param [ ByteBuffer ] buffer The byte buffer.
       #
       # @option options [ nil | :bson ] :mode Decoding mode to use.
+      # @option options [ true, false ] :strict_array_indexes When true,
+      #   nested arrays must use the canonical literal keys "0", "1", "2", ...
+      #   in order; mismatches raise BSON::Error::ArrayIndexError. Document
+      #   keys such as "01" are unaffected. Aliases: :strict_indexes, :strict.
       #
       # @return [ Hash ] The decoded hash.
       #
@@ -188,21 +192,42 @@ module BSON
       # Given an empty hash and a byte buffer, parse the key/value pairs from
       # the buffer and populate the hash with them.
       #
+      # Document keys are never subject to the strict array-index rule: a key
+      # such as "01" is an ordinary field name. The current field path is
+      # activated while decoding each value so a nested array mismatch can
+      # report its full in-frame path (e.g. "$[0].values").
+      #
       # @param [ Hash ] hash the hash to populate
       # @param [ ByteBuf ] buffer the buffer to read data from
       # @param [ Hash ] options the keyword arguments
       def parse_hash_contents(hash, buffer, **options)
+        strict_indexes = BSON::StrictArrayIndex.enabled?(options)
         while (type = buffer.get_byte) != NULL_BYTE
           field = buffer.get_cstring
           cls = BSON::Registry.get(type, field)
-          value = if options.empty?
-                    # Compatibility with the older Ruby driver versions which define
-                    # a DBRef class with from_bson accepting a single argument.
-                    cls.from_bson(buffer)
+          child_path = strict_indexes ? BSON::StrictArrayIndex.field_path(
+            BSON::StrictArrayIndex.current_path, field
+          ) : nil
+          value = if strict_indexes
+                    BSON::StrictArrayIndex.with_path(child_path) do
+                      decode_hash_value(cls, buffer, options)
+                    end
                   else
-                    cls.from_bson(buffer, **options)
+                    decode_hash_value(cls, buffer, options)
                   end
           hash.store(field, value)
+        end
+      end
+
+      # Dispatch to a value class's from_bson with the legacy single-argument
+      # compatibility rule when no options were supplied.
+      def decode_hash_value(cls, buffer, options)
+        if options.empty?
+          # Compatibility with the older Ruby driver versions which define
+          # a DBRef class with from_bson accepting a single argument.
+          cls.from_bson(buffer)
+        else
+          cls.from_bson(buffer, **options)
         end
       end
     end

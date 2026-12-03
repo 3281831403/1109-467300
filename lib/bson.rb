@@ -88,6 +88,7 @@ end
 
 require "bson/config"
 require "bson/error"
+require "bson/strict_array_index"
 require "bson/registry"
 require "bson/specialized"
 require "bson/json"
@@ -125,6 +126,7 @@ require "bson/true_class"
 require "bson/undefined"
 require "bson/vector"
 require "bson/version"
+require "bson/strict_ingest"
 
 # If we are using JRuby, attempt to load the Java extensions, if we are using
 # MRI or Rubinius, attempt to load the C extensions.

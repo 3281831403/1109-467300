@@ -130,6 +130,10 @@ extern uint32_t rb_bson_object_id_counter;
 
 extern VALUE rb_bson_registry;
 
+/* Ruby module BSON::StrictArrayIndex, which owns the canonical array-index
+ * rule and path rendering shared with the pure-Ruby decoder fallback. */
+extern VALUE rb_bson_strict_array_index;
+
 extern const rb_data_type_t rb_byte_buffer_data_type;
 
 extern VALUE _ref_str, _id_str, _db_str;

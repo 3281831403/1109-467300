@@ -27,12 +27,13 @@ static VALUE pvt_get_double(byte_buffer_t *b);
 static VALUE pvt_get_string(byte_buffer_t *b, const char *data_type);
 static VALUE pvt_get_symbol(byte_buffer_t *b, VALUE rb_buffer, int argc, VALUE *argv);
 static VALUE pvt_get_boolean(byte_buffer_t *b);
-static VALUE pvt_read_field(byte_buffer_t *b, VALUE rb_buffer, uint8_t type, int argc, VALUE *argv, int depth);
-static VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth);
-static VALUE pvt_get_array_at_depth(int argc, VALUE *argv, VALUE self, int depth);
+static VALUE pvt_read_field(byte_buffer_t *b, VALUE rb_buffer, uint8_t type, int argc, VALUE *argv, int depth, VALUE path);
+static VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth, VALUE path);
+static VALUE pvt_get_array_at_depth(int argc, VALUE *argv, VALUE self, int depth, VALUE path);
 static void pvt_check_nesting_depth(int depth);
 static void pvt_skip_cstring(byte_buffer_t *b);
 static size_t pvt_strnlen(const byte_buffer_t *b);
+static int pvt_strict_indexes_option(int argc, VALUE *argv);
 
 /* Maximum number of nested BSON documents or arrays the decoder will accept.
  * Mirrors BSON::MAX_NESTING_DEPTH in lib/bson.rb. */
@@ -50,6 +51,33 @@ void pvt_check_nesting_depth(int depth) {
       "BSON document nesting depth exceeds maximum of %d",
       BSON_RUBY_MAX_NESTING_DEPTH));
   }
+}
+
+/*
+ * Returns true when the decoder keyword options request strict array-index
+ * validation. Accepts :strict_array_indexes (the canonical option),
+ * :strict_indexes and :strict. The keyword hash arrives as the trailing
+ * argument under the same rb_scan_args(":", ...) convention used by
+ * pvt_get_mode_option.
+ */
+static int pvt_strict_indexes_option(int argc, VALUE *argv) {
+  VALUE opts;
+  static const char *option_names[] = {
+    "strict_array_indexes", "strict_indexes", "strict"
+  };
+
+  rb_scan_args(argc, argv, ":", &opts);
+  if (NIL_P(opts)) {
+    return 0;
+  }
+
+  for (size_t i = 0; i < sizeof(option_names) / sizeof(option_names[0]); i++) {
+    VALUE value = rb_hash_lookup(opts, ID2SYM(rb_intern(option_names[i])));
+    if (value != Qnil && RTEST(value)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -83,9 +111,11 @@ int32_t pvt_validate_length(byte_buffer_t *b)
 
 /**
  * Read a single field from a hash or array. `depth` is the current nesting
- * depth; nested documents/arrays bump it before recursing.
+ * depth; nested documents/arrays bump it before recursing. `path` is the
+ * rendered in-frame path of the value (Qnil when strict index validation is
+ * disabled).
  */
-VALUE pvt_read_field(byte_buffer_t *b, VALUE rb_buffer, uint8_t type, int argc, VALUE *argv, int depth)
+VALUE pvt_read_field(byte_buffer_t *b, VALUE rb_buffer, uint8_t type, int argc, VALUE *argv, int depth, VALUE path)
 {
   switch(type) {
     case BSON_TYPE_INT32: return pvt_get_int32(b);
@@ -93,8 +123,8 @@ VALUE pvt_read_field(byte_buffer_t *b, VALUE rb_buffer, uint8_t type, int argc, 
     case BSON_TYPE_DOUBLE: return pvt_get_double(b);
     case BSON_TYPE_STRING: return pvt_get_string(b, "String");
     case BSON_TYPE_SYMBOL: return pvt_get_symbol(b, rb_buffer, argc, argv);
-    case BSON_TYPE_ARRAY: return pvt_get_array_at_depth(argc, argv, rb_buffer, depth + 1);
-    case BSON_TYPE_DOCUMENT: return pvt_get_hash_at_depth(argc, argv, rb_buffer, depth + 1);
+    case BSON_TYPE_ARRAY: return pvt_get_array_at_depth(argc, argv, rb_buffer, depth + 1, path);
+    case BSON_TYPE_DOCUMENT: return pvt_get_hash_at_depth(argc, argv, rb_buffer, depth + 1, path);
     case BSON_TYPE_BOOLEAN: return pvt_get_boolean(b);
     default:
     {
@@ -414,16 +444,17 @@ static int pvt_is_dbref(VALUE doc) {
 }
 
 VALUE rb_bson_byte_buffer_get_hash(int argc, VALUE *argv, VALUE self){
-  return pvt_get_hash_at_depth(argc, argv, self, 1);
+  return pvt_get_hash_at_depth(argc, argv, self, 1, rb_str_new_cstr("$"));
 }
 
-VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth){
+VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth, VALUE path){
   VALUE doc = Qnil;
   byte_buffer_t *b = NULL;
   uint8_t type;
   VALUE cDocument = pvt_const_get_2("BSON", "Document");
   int32_t length;
   char *start_ptr;
+  int strict = pvt_strict_indexes_option(argc, argv);
 
   pvt_check_nesting_depth(depth);
 
@@ -436,8 +467,16 @@ VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth){
 
   while((type = pvt_get_type_byte(b)) != 0){
     VALUE field = rb_bson_byte_buffer_get_cstring(self);
-    rb_hash_aset(doc, field, pvt_read_field(b, self, type, argc, argv, depth));
+    VALUE child_path = path;
     RB_GC_GUARD(field);
+    if (strict) {
+      /* Document keys are never index-checked; only the path is extended so
+       * a nested array can report its identity. */
+      child_path = rb_funcall(rb_bson_strict_array_index, rb_intern("field_path"), 2, path, field);
+    }
+    VALUE value = pvt_read_field(b, self, type, argc, argv, depth, child_path);
+    rb_hash_aset(doc, field, value);
+    RB_GC_GUARD(child_path);
   }
 
   if (READ_PTR(b) - start_ptr != length) {
@@ -453,15 +492,17 @@ VALUE pvt_get_hash_at_depth(int argc, VALUE *argv, VALUE self, int depth){
 }
 
 VALUE rb_bson_byte_buffer_get_array(int argc, VALUE *argv, VALUE self){
-  return pvt_get_array_at_depth(argc, argv, self, 1);
+  return pvt_get_array_at_depth(argc, argv, self, 1, rb_str_new_cstr("$"));
 }
 
-VALUE pvt_get_array_at_depth(int argc, VALUE *argv, VALUE self, int depth){
+VALUE pvt_get_array_at_depth(int argc, VALUE *argv, VALUE self, int depth, VALUE path){
   byte_buffer_t *b;
   VALUE array = Qnil;
   uint8_t type;
   int32_t length;
   char *start_ptr;
+  long expected_index = 0;
+  int strict = pvt_strict_indexes_option(argc, argv);
 
   pvt_check_nesting_depth(depth);
 
@@ -472,8 +513,36 @@ VALUE pvt_get_array_at_depth(int argc, VALUE *argv, VALUE self, int depth){
 
   array = rb_ary_new();
   while((type = pvt_get_type_byte(b)) != 0){
-    pvt_skip_cstring(b);
-    rb_ary_push(array,  pvt_read_field(b, self, type, argc, argv, depth));
+    /* The type byte was just consumed; read_position now points at the first
+     * byte of the literal key cstring. This offset is the in-frame position
+     * reported for a bad index and matches the pure-Ruby decoder. */
+    size_t key_position = b->read_position;
+    VALUE key = Qnil;
+    VALUE element_path = Qnil;
+
+    if (strict) {
+      key = rb_bson_byte_buffer_get_cstring(self);
+      VALUE ordinal = LONG2NUM(expected_index);
+      VALUE position = SIZET2NUM(key_position);
+      VALUE element_position = SIZET2NUM(key_position > 0 ? key_position - 1 : 0);
+
+      /* The shared Ruby rule raises BSON::Error::ArrayIndexError with the
+       * array path, seen literal, expected key and both positions. */
+      rb_funcall(rb_bson_strict_array_index, rb_intern("validate_literal!"), 5,
+                key, ordinal, path, position, element_position);
+      element_path = rb_funcall(rb_bson_strict_array_index, rb_intern("index_path"), 2,
+                                path, ordinal);
+      RB_GC_GUARD(key);
+      RB_GC_GUARD(ordinal);
+      RB_GC_GUARD(position);
+      RB_GC_GUARD(element_position);
+      RB_GC_GUARD(element_path);
+    } else {
+      pvt_skip_cstring(b);
+    }
+
+    rb_ary_push(array, pvt_read_field(b, self, type, argc, argv, depth, element_path));
+    expected_index++;
   }
   RB_GC_GUARD(array);
 
