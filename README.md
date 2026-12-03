@@ -47,6 +47,70 @@ RGeo::Shapefile::Reader.open('myshpfil.shp', allow_unsafe: true) do |file|
   # ...
 end
 ```
+
+### Calibration cross-checking
+
+`RGeo::Shapefile::CalibrationVerifier` cross-checks the source MultiPoints of a
+calibration batch against the control MultiPoints, without modifying the
+originals. It sits next to the normal reader; ordinary geometry and MultiPoint
+ordering are unchanged.
+
+Each sampled point is an `Occurrence` identified by its Shapefile record number
+and its position inside the MultiPoint. Two samples with identical coordinates
+stay distinct occurrences and are never collapsed. A verifier is given:
+
+* the groups (each with its source occurrences, control occurrences, and the
+  coordinate tolerance allowed for that group);
+* the approved `Calibration`s, each a named coordinate transform;
+* optional already-verified `Pairing`s that must be honoured.
+
+One calibration must explain every group. Within a group each source uses at
+most one control occurrence, and a control record number can be used at most
+once. All one-to-one correspondences are enumerated, so coincident points are
+not resolved by table order.
+
+```ruby
+require 'rgeo/shapefile'
+
+shift = RGeo::Shapefile::Calibration.new('shift_x') { |x, y| [x + 10, y] }
+swap  = RGeo::Shapefile::Calibration.new('swap')  { |x, y| [y + 10, x] }
+
+occ = lambda do |coords, records|
+  coords.each_with_index.map do |(x, y), index|
+    RGeo::Shapefile::Occurrence.new(record: records[index], position: index, x: x, y: y)
+  end
+end
+
+groups = {
+  jia: { sources: occ.call([[0, 0], [0, 0], [1, 1]], [1, 2, 3]),
+         controls: occ.call([[10, 0], [10, 0], [11, 1]], [11, 12, 13]), tolerance: 0 },
+  yi:  { sources: occ.call([[2, 0], [0, 2]], [4, 5]),
+         controls: occ.call([[12, 0], [10, 2]], [14, 15]), tolerance: 0 }
+}
+
+known = [
+  RGeo::Shapefile::Pairing.new(
+    group: :yi,
+    source: RGeo::Shapefile::Occurrence.new(record: 4, position: 0, x: 2, y: 0),
+    control: RGeo::Shapefile::Occurrence.new(record: 15, position: 1, x: 10, y: 2)
+  )
+]
+
+report = RGeo::Shapefile::CalibrationVerifier.new(
+  groups, [shift, swap], known_relations: known
+).verify
+
+report.solvable?                  # => true
+report.common_calibration_names   # => ["swap"]
+report.confirmed_pairings         # pairings forced across every explanation
+report.solutions                  # up to two complete calibration + correspondence sets
+report.blockers                   # empty when solvable
+```
+
+When no calibration is common to every group, `report.solvable?` is false and
+`report.blockers` names the concrete original record numbers and the verified
+relation that block each candidate calibration.
+
 ## Install
 
 `RGeo::Shapefile` has the following requirements:
