@@ -23,7 +23,48 @@ from .glob import Translator
 from ._functools import save_method_args
 
 
-__all__ = ['Path']
+__all__ = [
+    'Path',
+    # Range-evidenced nested (inner) ZIP browsing.
+    'AVAILABLE',
+    'DIRECTORY_ONLY',
+    'EVIDENCE_INCOMPLETE',
+    'HEADER_ONLY',
+    'INNER_LOGICAL',
+    'KIND_INNER_MEMBER_WINDOW',
+    'KIND_INNER_TAIL_DIRECTORY',
+    'KIND_OUTER_BODY',
+    'KIND_OUTER_BODY_TAIL',
+    'KIND_OUTER_CENTRAL_DIRECTORY',
+    'KIND_OUTER_LOCAL_HEADER',
+    'MODE_DEFLATED_IMAGE',
+    'MODE_SEALED_DEFLATED',
+    'MODE_UNAVAILABLE',
+    'MODE_WINDOWED_STORED',
+    'OUTER_PHYSICAL',
+    'SEALED',
+    'ByteRange',
+    'CentralRecord',
+    'EntryCatalog',
+    'GrantedBytes',
+    'InnerMember',
+    'InnerNotAvailable',
+    'InnerVolume',
+    'LocalHeader',
+    'MemberContent',
+    'MemberEvidence',
+    'NestedVolume',
+    'NestedZipError',
+    'OuterEntry',
+    'RangeGrant',
+    'RangeNotGranted',
+    'ReadEvent',
+    'VolumeCatalog',
+    'iter_central_directory',
+    'open_inner_path',
+    'parse_local_header_bytes',
+    'survey_nested',
+]
 
 
 def _parents(path):
@@ -453,3 +494,48 @@ class Path:
         if parent_at:
             parent_at += '/'
         return self._next(parent_at)
+
+
+# Range-evidenced nested (inner) ZIP browsing of outer volume entries.
+# Imported after Path is defined because zipp.nested builds inner Paths.
+from .nested import (  # noqa: E402
+    AVAILABLE,
+    DIRECTORY_ONLY,
+    EVIDENCE_INCOMPLETE,
+    HEADER_ONLY,
+    INNER_LOGICAL,
+    KIND_INNER_MEMBER_WINDOW,
+    KIND_INNER_TAIL_DIRECTORY,
+    KIND_OUTER_BODY,
+    KIND_OUTER_BODY_TAIL,
+    KIND_OUTER_CENTRAL_DIRECTORY,
+    KIND_OUTER_LOCAL_HEADER,
+    MODE_DEFLATED_IMAGE,
+    MODE_SEALED_DEFLATED,
+    MODE_UNAVAILABLE,
+    MODE_WINDOWED_STORED,
+    OUTER_PHYSICAL,
+    SEALED,
+    ByteRange,
+    CentralRecord,
+    EntryCatalog,
+    GrantedBytes,
+    InnerMember,
+    InnerNotAvailable,
+    InnerVolume,
+    LocalHeader,
+    MemberContent,
+    MemberEvidence,
+    NestedVolume,
+    NestedZipError,
+    OuterEntry,
+    RangeGrant,
+    RangeNotGranted,
+    ReadEvent,
+    VolumeCatalog,
+    iter_central_directory,
+    open_inner_path,
+    parse_local_header_bytes,
+    survey_nested,
+)
+
