@@ -1,0 +1,39 @@
+{
+  "report_id": "GSB1109-PERSONAL-62708",
+  "title": "离线班报：三根进档机会加权（同一抽样分布）",
+  "pools": [
+    {
+      "name": "pool-3roots",
+      "roots": ["r1", "r2", "r3"],
+      "trace_records": "records_62708.jsonl",
+      "root_trace_map": {
+        "r1": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "r2": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "r3": "f0e1d2c3b4a5968778695a4b3c2d1e0f"
+      },
+      "constraints": [
+        {"label": "每个 root 自己被选的概率：P(r1 入档)=1/2", "kind": "marginal", "root": "r1", "op": "eq", "value": "1/2"},
+        {"label": "每个 root 自己被选的概率：P(r2 入档)=1/2", "kind": "marginal", "root": "r2", "op": "eq", "value": "1/2"},
+        {"label": "每个 root 自己被选的概率：P(r3 入档)=1/2", "kind": "marginal", "root": "r3", "op": "eq", "value": "1/2"},
+        {"label": "两两留档表：P(r1∩r2 一起入档)=1/4", "kind": "joint", "roots": ["r1", "r2"], "op": "eq", "value": "1/4"},
+        {"label": "两两留档表：P(r1∩r3 一起入档)=1/4", "kind": "joint", "roots": ["r1", "r3"], "op": "eq", "value": "1/4"},
+        {"label": "两两留档表：P(r2∩r3 一起入档)=1/4", "kind": "joint", "roots": ["r2", "r3"], "op": "eq", "value": "1/4"},
+        {"label": "签收上限：P(r1∩r2∩r3 三根一起) <= 1/5", "kind": "joint_cap", "roots": ["r1", "r2", "r3"], "op": "le", "value": "1/5"}
+      ],
+      "entries": [
+        {
+          "id": "E1",
+          "hours": 12,
+          "desc": "第一笔实测 12：任一 root 入档就收（ANY r1/r2/r3）",
+          "condition": {"type": "any", "roots": ["r1", "r2", "r3"]}
+        },
+        {
+          "id": "E2",
+          "hours": 3,
+          "desc": "第二笔实测 3：恰好两根 root 入档才收（EXACTLY 2 of r1/r2/r3）",
+          "condition": {"type": "exactly", "k": 2, "roots": ["r1", "r2", "r3"]}
+        }
+      ]
+    }
+  ]
+}

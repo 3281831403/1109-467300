@@ -1,0 +1,268 @@
+{
+  "report_id": "GSB1109-PERSONAL-62708",
+  "title": "离线班报：三根进档机会加权（同一抽样分布）",
+  "feasible": true,
+  "total_weighted_hours_range": {
+    "low_decimal": 19.92820323027551,
+    "high_decimal": 32.63157894736842,
+    "low_exact": null,
+    "high_exact": "620/19"
+  },
+  "conflicts": [],
+  "pools": [
+    {
+      "pool": "pool-3roots",
+      "roots": [
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "feasible": true,
+      "method": "exact_1d_interval+derivative",
+      "conflicts": [],
+      "per_entry_inclusion_bounds": {
+        "E1": {
+          "inclusion_min": "3/4",
+          "inclusion_max": "19/20"
+        },
+        "E2": {
+          "inclusion_min": "3/20",
+          "inclusion_max": "3/4"
+        }
+      },
+      "minimum_endpoint": {
+        "endpoint": "minimum",
+        "weight": {
+          "decimal": 19.92820323027551,
+          "exact": null,
+          "exact_arithmetic": false,
+          "unbounded": false
+        },
+        "parameter": {
+          "parameter": "t",
+          "t_interval_exact": [
+            "0",
+            "1/5"
+          ],
+          "t_decimal": 0.025990762260204123,
+          "stationary": true,
+          "note": "interior convex optimum; exact radical form for the GSB-62708 instance is documented in SHIFT_REPORT.md"
+        },
+        "inclusion_probability": {
+          "E1": {
+            "condition": "至少一个入档: r1, r2, r3",
+            "hours": "12",
+            "inclusion_probability_exact": null,
+            "inclusion_probability_decimal": 0.7759907622602041,
+            "contribution_exact": null,
+            "contribution_decimal": 15.464101615137755
+          },
+          "E2": {
+            "condition": "恰好 2 根入档: r1, r2, r3",
+            "hours": "3",
+            "inclusion_probability_exact": null,
+            "inclusion_probability_decimal": 0.6720277132193876,
+            "contribution_exact": null,
+            "contribution_decimal": 4.464101615137754
+          }
+        },
+        "distribution": [
+          {
+            "outcome_mask": 0,
+            "outcome": "∅",
+            "probability_exact": null,
+            "probability_decimal": 0.22400923773979586
+          },
+          {
+            "outcome_mask": 1,
+            "outcome": "{r1}",
+            "probability_exact": null,
+            "probability_decimal": 0.025990762260204123
+          },
+          {
+            "outcome_mask": 2,
+            "outcome": "{r2}",
+            "probability_exact": null,
+            "probability_decimal": 0.025990762260204123
+          },
+          {
+            "outcome_mask": 3,
+            "outcome": "{r1,r2}",
+            "probability_exact": null,
+            "probability_decimal": 0.22400923773979586
+          },
+          {
+            "outcome_mask": 4,
+            "outcome": "{r3}",
+            "probability_exact": null,
+            "probability_decimal": 0.025990762260204123
+          },
+          {
+            "outcome_mask": 5,
+            "outcome": "{r1,r3}",
+            "probability_exact": null,
+            "probability_decimal": 0.22400923773979586
+          },
+          {
+            "outcome_mask": 6,
+            "outcome": "{r2,r3}",
+            "probability_exact": null,
+            "probability_decimal": 0.22400923773979586
+          },
+          {
+            "outcome_mask": 7,
+            "outcome": "{r1,r2,r3}",
+            "probability_exact": null,
+            "probability_decimal": 0.025990762260204123
+          }
+        ]
+      },
+      "maximum_endpoint": {
+        "endpoint": "maximum",
+        "weight": {
+          "decimal": 32.63157894736842,
+          "exact": "620/19",
+          "exact_arithmetic": true,
+          "unbounded": false
+        },
+        "parameter": {
+          "parameter": "t",
+          "t_interval_exact": [
+            "0",
+            "1/5"
+          ],
+          "t_exact": "1/5",
+          "t_decimal": 0.2
+        },
+        "inclusion_probability": {
+          "E1": {
+            "condition": "至少一个入档: r1, r2, r3",
+            "hours": "12",
+            "inclusion_probability_exact": "19/20",
+            "inclusion_probability_decimal": 0.95,
+            "contribution_exact": "240/19",
+            "contribution_decimal": 12.631578947368421
+          },
+          "E2": {
+            "condition": "恰好 2 根入档: r1, r2, r3",
+            "hours": "3",
+            "inclusion_probability_exact": "3/20",
+            "inclusion_probability_decimal": 0.15,
+            "contribution_exact": "20",
+            "contribution_decimal": 20.0
+          }
+        },
+        "distribution": [
+          {
+            "outcome_mask": 0,
+            "outcome": "∅",
+            "probability_exact": "1/20",
+            "probability_decimal": 0.05
+          },
+          {
+            "outcome_mask": 1,
+            "outcome": "{r1}",
+            "probability_exact": "1/5",
+            "probability_decimal": 0.2
+          },
+          {
+            "outcome_mask": 2,
+            "outcome": "{r2}",
+            "probability_exact": "1/5",
+            "probability_decimal": 0.2
+          },
+          {
+            "outcome_mask": 3,
+            "outcome": "{r1,r2}",
+            "probability_exact": "1/20",
+            "probability_decimal": 0.05
+          },
+          {
+            "outcome_mask": 4,
+            "outcome": "{r3}",
+            "probability_exact": "1/5",
+            "probability_decimal": 0.2
+          },
+          {
+            "outcome_mask": 5,
+            "outcome": "{r1,r3}",
+            "probability_exact": "1/20",
+            "probability_decimal": 0.05
+          },
+          {
+            "outcome_mask": 6,
+            "outcome": "{r2,r3}",
+            "probability_exact": "1/20",
+            "probability_decimal": 0.05
+          },
+          {
+            "outcome_mask": 7,
+            "outcome": "{r1,r2,r3}",
+            "probability_exact": "1/5",
+            "probability_decimal": 0.2
+          }
+        ]
+      },
+      "trace_resolution": {
+        "row_root": {
+          "R1-root": "r1",
+          "R1-subtask-a": "r1",
+          "R1-subtask-b": "r1",
+          "R2-root": "r2",
+          "R2-subtask-a": "r2",
+          "R3-root": "r3",
+          "R3-subtask-a": "r3",
+          "LINK-restart-1": "trace:9c8d7e6f504132210afbe09d8c7b6a59",
+          "LINK-cross-trace-2": "trace:1234567890abcdef1234567890abcdef"
+        },
+        "root_trace_ids": {
+          "r1": "4bf92f3577b34da6a3ce929d0e0e4736",
+          "r2": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "r3": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+          "trace:9c8d7e6f504132210afbe09d8c7b6a59": "9c8d7e6f504132210afbe09d8c7b6a59",
+          "trace:1234567890abcdef1234567890abcdef": "1234567890abcdef1234567890abcdef"
+        },
+        "inheritance_groups": {
+          "r1": [
+            "R1-root",
+            "R1-subtask-a",
+            "R1-subtask-b"
+          ],
+          "r2": [
+            "R2-root",
+            "R2-subtask-a"
+          ],
+          "r3": [
+            "R3-root",
+            "R3-subtask-a"
+          ],
+          "trace:9c8d7e6f504132210afbe09d8c7b6a59": [
+            "LINK-restart-1"
+          ],
+          "trace:1234567890abcdef1234567890abcdef": [
+            "LINK-cross-trace-2"
+          ]
+        },
+        "link_only_rows": [
+          "LINK-cross-trace-2",
+          "LINK-restart-1"
+        ],
+        "malformed": [],
+        "link_relations": [
+          {
+            "source_row": "LINK-restart-1",
+            "linked_trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "linked_span_id": "00f067aa0ba902b7",
+            "same_root_as_source": false
+          },
+          {
+            "source_row": "LINK-cross-trace-2",
+            "linked_trace_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+            "linked_span_id": "1111222233334444",
+            "same_root_as_source": false
+          }
+        ]
+      }
+    }
+  ]
+}
