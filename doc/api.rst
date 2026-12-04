@@ -10,12 +10,14 @@ Some parts of the API are described on separate pages:
    api/format
    api/convert
    api/reader
+   api/revision
    api/writer
 
 - :mod:`sdmx.model`: :doc:`api/model`.
 - :mod:`sdmx.format`: :doc:`api/format`.
 - :mod:`sdmx.convert`: :doc:`api/convert`.
 - :mod:`sdmx.reader`: :doc:`api/reader`.
+- :mod:`sdmx.revision`: :doc:`api/revision`.
 - :mod:`sdmx.writer`: :doc:`api/writer`.
 - :mod:`sdmx.source` on the page :doc:`sources`.
 

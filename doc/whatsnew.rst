@@ -3,8 +3,15 @@
 What's new?
 ***********
 
-.. Next release
-.. ============
+Next release
+============
+
+- Add :mod:`sdmx.revision`, which replays successive data releases with explicit
+  partial revisions and revocations, and :func:`sdmx.read_observations`, a pandas
+  reader returning the effective observations of one series for a half-open date window
+  with the original ``TIME_PERIOD``, the true half-open effective and observation
+  boundaries, the release identifier, the applicable structure version and the
+  identifier of any revoked prior revision. See :doc:`howto/revisions`.
 
 v2.28.0 (2026-10-18)
 ====================
