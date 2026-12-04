@@ -95,6 +95,21 @@ from .create import create, create_with
 from .segy import SegyFile, spec
 from .tools import dt, sample_indexes, create_text_header, native
 from .tools import collect, cube
+from .sparse import (
+    PhysicalTrace,
+    RevisionVolume,
+    RevisionManifest,
+    Resolution,
+    SparseRequest,
+    TraceReading,
+    SparseResult,
+    SampleReader,
+    SegySampleReader,
+    WindowCache,
+    SparseGather,
+    SegySparseSource,
+    sparse_gather,
+)
 
 __copyright__  = 'Copyright 2016, Statoil ASA'
 __license__    = 'GNU Lesser General Public License version 3'

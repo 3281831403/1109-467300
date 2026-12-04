@@ -66,6 +66,18 @@ Group
 .. autoclass:: segyio.gather.Groups()
     :special-members: __getitem__, __len__, __contains__, __iter__
 
+Sparse gather (irregular revision volumes)
+------------------------------------------
+The sparse gather entry point batches sample windows located by the actual
+INLINE_3D / CROSSLINE_3D header words and an exact integer offset across
+several uneven revision volumes. It reports the physical trace(s) actually
+selected, missing coordinates and measured true-zero samples, and coalesces
+read windows by physical trace identity.
+
+.. automodule:: segyio.sparse
+    :members:
+    :undoc-members:
+
 Depth
 -----
 .. autoclass:: segyio.depth.Depth()
