@@ -596,10 +596,20 @@ class Logger
   #   when creating a new log file. The default is +false+, meaning
   #   the header will be written as usual.
   #
+  # - +index+: If +true+, maintains a small local index next to the log
+  #   file (see +index_dir+) mapping each written entry's occurrence number
+  #   to its concrete volume and half-open byte interval.  Only available for
+  #   regular files; streams that cannot give stable physical bytes are not
+  #   indexed. The default is +false+.
+  #
+  # - +index_dir+: Directory in which index files are stored. Defaults to
+  #   a hidden +.logger-index+ directory beside the log file.
+  #
   def initialize(logdev, shift_age = 0, shift_size = 1048576, level: DEBUG,
                  progname: nil, formatter: nil, datetime_format: nil,
                  binmode: false, shift_period_suffix: '%Y%m%d',
-                 reraise_write_errors: [], skip_header: false)
+                 reraise_write_errors: [], skip_header: false,
+                 index: false, index_dir: nil)
     self.level = level
     self.progname = progname
     @default_formatter = Formatter.new
@@ -619,7 +629,9 @@ class Logger
         shift_period_suffix: shift_period_suffix,
         binmode: binmode,
         reraise_write_errors: reraise_write_errors,
-        skip_header: skip_header)
+        skip_header: skip_header,
+        index: index,
+        index_dir: index_dir)
     end
   end
 
@@ -720,6 +732,25 @@ class Logger
   #
   def <<(msg)
     @logdev&.write(msg)
+  end
+
+  # Returns the indexed +Logger::LogIndex::Record+ for +occurrence+, or +nil+
+  # when no such occurrence is indexed (or the index is not enabled).
+  #
+  # The lookup uses the stored byte interval directly; no volume is scanned
+  # and no line is guessed to be a record header.
+  def indexed_record(occurrence)
+    @logdev&.index&.find(occurrence)
+  end
+
+  # Returns the exact bytes written for +occurrence+ after verifying them
+  # against the stored digest, or +nil+ when the occurrence is not indexed.
+  # Raises +Logger::LogIndex::IndexCorruptedError+ if the volume changed.
+  def indexed_bytes(occurrence)
+    record = indexed_record(occurrence)
+    return nil unless record
+
+    record.verify!(record.file)
   end
 
   # Equivalent to calling #add with severity <tt>Logger::DEBUG</tt>.

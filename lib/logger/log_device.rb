@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'period'
+require_relative 'index/log_index'
 
 class Logger
   # Device used for logging messages.
@@ -9,19 +10,24 @@ class Logger
 
     attr_reader :dev
     attr_reader :filename
+    attr_reader :index
     include MonitorMixin
 
     def initialize(
       log = nil, shift_age: nil, shift_size: nil, shift_period_suffix: nil,
-      binmode: false, reraise_write_errors: [], skip_header: false
+      binmode: false, reraise_write_errors: [], skip_header: false,
+      index: false, index_dir: nil
     )
       @dev = @filename = @shift_age = @shift_size = @shift_period_suffix = nil
       @binmode = binmode
       @reraise_write_errors = reraise_write_errors
       @skip_header = skip_header
+      @index_enabled = index
+      @index_dir = index_dir
       mon_initialize
       set_dev(log)
       set_file(shift_age, shift_size, shift_period_suffix) if @filename
+      setup_index if @index_enabled
     end
 
     def write(message)
@@ -30,7 +36,16 @@ class Logger
           if @shift_age and @dev.respond_to?(:stat)
             handle_write_errors("shifting") {check_shift_log}
           end
-          handle_write_errors("writing") {@dev.write(message)}
+          token = safe_index { prepare_index_token(message) }
+          written =
+            begin
+              @dev.write(message)
+            rescue Exception
+              safe_index { @index&.cancel_record(token) }
+              raise
+            end
+          safe_index { @index&.confirm_record(token) }
+          written
         end
       end
     end
@@ -57,6 +72,7 @@ class Logger
           end
           set_dev(log)
           set_file(shift_age, shift_size, shift_period_suffix) if @filename
+          setup_index if @index_enabled
         end
       end
       self
@@ -98,6 +114,40 @@ class Logger
         base_time = @dev.respond_to?(:stat) ? @dev.stat.mtime : Time.now
         @next_rotate_time = next_rotate_time(base_time, @shift_age)
       end
+    end
+
+    def setup_index
+      return @index = nil unless @index_enabled && @filename
+
+      regular_file =
+        begin
+          @dev.respond_to?(:stat) && @dev.stat.file?
+        rescue SystemCallError, IOError
+          false
+        end
+      return @index = nil unless regular_file
+
+      @index = safe_index { build_index(@filename).recover! }
+    end
+
+    def build_index(filename)
+      LogIndex.new(filename, dir: @index_dir)
+    end
+
+    def prepare_index_token(message)
+      return nil unless @index
+
+      @index.prepare_record(message, dev: @dev, filename: @filename)
+    end
+
+    # Indexing is auxiliary to the log itself: an index failure must never
+    # prevent the entry from being written.  Errors are reported like other
+    # non-fatal device errors instead of propagating into the caller.
+    def safe_index
+      yield
+    rescue Exception
+      warn("log indexing failed. #{$!}")
+      nil
     end
 
     if MODE_TO_OPEN == MODE

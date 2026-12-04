@@ -43,6 +43,32 @@ error_log = Logger.new(STDERR)
 error_log = error_log.error("fatal error")
 ```
 
+### Local occurrence index
+
+Pass `index: true` to keep an optional on-disk index beside a regular log
+file. Each written entry gets an occurrence number that maps directly to its
+concrete (possibly rotated) volume and half-open byte interval, so a record
+can be located without scanning the volume or guessing which line is a
+header:
+
+```ruby
+logger = Logger.new('t.log', 3, 1024, index: true)
+logger.error('first')   # occurrence 1
+logger.error('second')  # occurrence 2
+
+record = logger.indexed_record(1)
+record.file    # path of the volume holding the entry, e.g. "t.log.0"
+record.range   # half-open byte interval (start...finish)
+logger.indexed_bytes(1) # the exact bytes written, verified by digest
+```
+
+The index only records byte facts (offset, length, SHA-256 and volume
+identity). Messages filtered out by the log level are never evaluated or
+indexed, and recovery after a crash never re-runs the formatter or replays a
+message. Devices that cannot provide stable physical bytes (pipes, sockets,
+other non-seekable streams) are simply not indexed. Use `index_dir:` to choose
+where the index files are stored.
+
 ## Development
 
 After checking out the repo, run the following to install dependencies.
