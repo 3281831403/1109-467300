@@ -5,6 +5,16 @@
 - ❎ Breaking Changes:
   - Drop support for Python 3.8 and below
 
+- New:
+  - Versioned, transactional lazy expansion: parse with `autoload=False` and
+    resolve all `Data` placeholders via `Constructor.expand()` (or the
+    package-level `expand()`) against one pinned directory version. A file
+    replaced mid-expansion raises `IncludeSnapshotError` and leaves the
+    original lazy graph untouched; file-include cycles raise
+    `IncludeCycleError` and stay distinct from legal YAML anchor/alias cycles.
+  - Optional `revision_of` constructor hook to supply explicit file revision
+    tokens (defaults to an `fsspec` `info()` based token).
+
 ## 2.2
 
 > 📅 **Date** 2024-11-9

@@ -186,6 +186,22 @@ class Constructor:
         typing.Any: The parsed result.
     """
 
+    revision_of: Callable[[Any, str], object] | None = None
+    """Optional callable returning an opaque revision token for an included file.
+
+    It is called as ``revision_of(fs, resolved_path)`` and must raise
+    :class:`FileNotFoundError` when the file does not exist. Equal tokens mean
+    the same directory version; different tokens mean the file was replaced
+    between two reads of one snapshot expansion.
+
+    When ``None``, the snapshot machinery derives a token from
+    :meth:`fsspec.spec.AbstractFileSystem.info` (ETag/checksum, else
+    modification time and size), which works for the local file-system.
+
+    Only used by the snapshot-based lazy expansion (:meth:`expand`); ordinary
+    :attr:`autoload` behaviour is unaffected.
+    """
+
     @contextmanager
     def managed_autoload(self, autoload: bool) -> Iterator[Self]:
         """Context manager for temporarily setting the :attr:`autoload` attribute.
@@ -216,6 +232,32 @@ class Constructor:
             yield self
         finally:
             self.autoload = saved
+
+    def expand(
+        self,
+        obj: Any,
+        loader_type: type[_Loader | _CLoader],
+        source: str | None = None,
+    ) -> Any:
+        """Expand a lazy object graph (built with ``autoload=False``) in one directory version.
+
+        All included files are read against a single pinned revision: if any
+        included file is replaced while the expansion is in progress, the
+        temporary expansion is discarded, the original lazy object graph is
+        left untouched, and an :class:`.IncludeSnapshotError` is raised.
+
+        Args:
+            obj: The object graph containing :class:`.Data` placeholders.
+            loader_type: The PyYAML Loader class used to parse included files.
+            source: Optional path of the document owning ``obj``; used only to
+                label the include chain carried by raised errors.
+
+        Returns:
+            A new, fully expanded object graph. The input is not modified.
+        """
+        from .snapshot import expand as _expand
+
+        return _expand(obj, loader_type, self, source)
 
     def __call__(self, loader: _Loader | _CLoader, node: yaml.Node) -> Data | Any:
         val: Sequence | Mapping | str
