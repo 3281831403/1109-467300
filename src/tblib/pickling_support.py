@@ -26,7 +26,51 @@ def pickle_traceback(tb, *, get_locals=None):
     )
 
 
+# State keys that describe exception chaining rather than instance contents.
+_LINK_STATE_KEYS = ('__cause__', '__context__', '__traceback__', '__suppress_context__', '__notes__')
+
+
+def _attach_exception_state(inst):
+    """Give ``inst`` a temporary ``__setstate__`` that applies its pickle state.
+
+    The chaining links (``__cause__``/``__context__``/...) are carried in the pickle *state* instead
+    of the constructor arguments so that back-references resolved through the pickle memo (an exception
+    shared between several references, or a cause/context cycle) can be attached after construction.
+    Putting them in the constructor arguments makes the pickler recurse forever on a cycle.
+
+    The temporary attribute removes itself once the state has been applied.
+    """
+
+    def apply_state(state):
+        for key in _LINK_STATE_KEYS:
+            if key in state:
+                setattr(inst, key, state[key])
+        if 'args' in state:
+            inst.args = state['args']
+        if '__dict__' in state:
+            inst.__dict__.update(state['__dict__'])
+        for key, value in state.items():
+            if key in _LINK_STATE_KEYS or key in ('args', '__dict__'):
+                continue
+            setattr(inst, key, value)
+        inst.__dict__.pop('__setstate__', None)
+
+    inst.__setstate__ = apply_state
+    return inst
+
+
+def unpickle_exception_state(func, args, state=None):
+    """Reconstruct an exception through its constructor, then apply the memoized state."""
+    return _attach_exception_state(func(*args))
+
+
+def unpickle_exception_without_init(func, args, state=None):
+    """Reconstruct an exception without running its (possibly incompatible) ``__init__``."""
+    return _attach_exception_state(func.__new__(func, *args))
+
+
 def unpickle_exception_with_attrs(func, attrs, cause, tb, context, suppress_context, notes, args=()):
+    """Reader for pickle archives produced by tblib <= 3.2.x (the busted-constructor layout)."""
     inst = func.__new__(func, *args)
     for key, value in attrs.items():
         setattr(inst, key, value)
@@ -42,6 +86,7 @@ def unpickle_exception_with_attrs(func, attrs, cause, tb, context, suppress_cont
 # Note: Older versions of tblib will generate pickle archives that call unpickle_exception() with
 # fewer arguments. We assign default values to some of the arguments to support this.
 def unpickle_exception(func, args, cause, tb, context=None, suppress_context=False, notes=None):
+    """Reader for pickle archives produced by tblib <= 3.2.x (the constructor-argument layout)."""
     inst = func(*args)
     inst.__cause__ = cause
     inst.__traceback__ = tb
@@ -63,60 +108,54 @@ def pickle_exception(
     # Detect busted objects: they have a custom __init__ but no __reduce__.
     # This also means the resulting exceptions may be a bit "dulled" down - the args from __reduce__ are discarded.
     if func.__reduce__ in builtin_reducers and func.__init__ not in builtin_inits:
-        _, args, *optionals = reduced_value
-        attrs = {
+        args = ()
+        state = {
             '__dict__': obj.__dict__,
             'args': obj.args,
         }
-        args = ()
         if isinstance(obj, OSError):
             # Only set OSError-specific attributes if they are not None
             # Setting them to None explicitly breaks the string representation
             if obj.errno is not None:
-                attrs['errno'] = obj.errno
+                state['errno'] = obj.errno
             if obj.strerror is not None:
-                attrs['strerror'] = obj.strerror
+                state['strerror'] = obj.strerror
             if (winerror := getattr(obj, 'winerror', None)) is not None:
-                attrs['winerror'] = winerror
+                state['winerror'] = winerror
             if obj.filename is not None:
-                attrs['filename'] = obj.filename
+                state['filename'] = obj.filename
             if obj.filename2 is not None:
-                attrs['filename2'] = obj.filename2
+                state['filename2'] = obj.filename2
         if ExceptionGroup is not None and isinstance(obj, ExceptionGroup):
-            args = (obj.message, obj.exceptions)
-
-        return (
-            unpickle_exception_with_attrs,
-            (
-                func,
-                attrs,
-                obj.__cause__,
-                obj.__traceback__,
-                obj.__context__,
-                obj.__suppress_context__,
-                # __notes__ doesn't exist prior to Python 3.11; and even on Python 3.11 it may be absent
-                getattr(obj, '__notes__', None),
-                args,
-            ),
-            *optionals,
-        )
+            # message/exceptions are readonly slots, so they must be passed to __new__
+            args = (obj.message, list(obj.exceptions))
+        reconstruct = unpickle_exception_without_init
     else:
         func, args, *optionals = reduced_value
+        state = dict(optionals[0]) if optionals and optionals[0] else {}
+        reconstruct = unpickle_exception_state
+        if ExceptionGroup is not None and isinstance(obj, ExceptionGroup):
+            # message/exceptions are readonly slots, so they must be passed to the constructor
+            args = (obj.message, list(obj.exceptions))
 
-        return (
-            unpickle_exception,
-            (
-                func,
-                args,
-                obj.__cause__,
-                obj.__traceback__,
-                obj.__context__,
-                obj.__suppress_context__,
-                # __notes__ doesn't exist prior to Python 3.11; and even on Python 3.11 it may be absent
-                getattr(obj, '__notes__', None),
-            ),
-            *optionals,
-        )
+    # Chaining links live in the state so memoized back-references (shared exceptions, cause/context
+    # cycles) are attached after construction instead of blowing the recursion limit while pickling.
+    state['__cause__'] = obj.__cause__
+    state['__context__'] = obj.__context__
+    state['__traceback__'] = obj.__traceback__
+    state['__suppress_context__'] = obj.__suppress_context__
+    # __notes__ doesn't exist prior to Python 3.11; and even on Python 3.11 it may be absent
+    if (notes := getattr(obj, '__notes__', None)) is not None:
+        state['__notes__'] = notes
+
+    if reconstruct is unpickle_exception_without_init:
+        return reconstruct, (func, args), state
+    return (
+        reconstruct,
+        (func, args),
+        state,
+        *optionals[1:],
+    )
 
 
 def _get_subclasses(cls):

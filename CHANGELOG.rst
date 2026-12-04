@@ -2,6 +2,23 @@
 Changelog
 =========
 
+unreleased
+~~~~~~~~~~
+
+* Fixed pickling of exceptions whose ``__cause__``/``__context__`` form a cycle (including a self
+  reference).  The chaining links are now carried in the pickle state instead of the constructor
+  arguments, so back-references resolve through the pickle memo: cycles no longer raise
+  ``RecursionError`` and an exception object shared between several group positions stays one object
+  after unpickling.  Group nesting, tracebacks, explicit causes, implicit context, suppression
+  markers and notes are preserved.  Archives written by older tblib versions still load through the
+  retained ``unpickle_exception``/``unpickle_exception_with_attrs`` readers.
+* Added the ``tblib.archive`` module for persisting a batch ``ExceptionGroup`` to disk and reopening
+  it from a new process.  It indexes every reachable exception (group members and cause/context
+  chains) with stable ids, verifies shared identity on load, emits finite traversal and plain-data
+  evidence (positions, sharing, links, traceback presence), and drives an approval/rerun workflow
+  with position-keyed receipts, countable local rerun stand-ins and tickets that a late result only
+  settles for its own request.
+
 3.2.2 (2025-11-12)
 ~~~~~~~~~~~~~~~~~~
 
