@@ -1,0 +1,66 @@
+{
+  "conflict_statuses": [
+    "applied",
+    "pending_review"
+  ],
+  "conflict_second_pending": true,
+  "conflict_c_excluded": true,
+  "conflict_tracks": 2,
+  "conflict_merged_early": false,
+  "conflict_c_locator": [
+    {
+      "sample": "C",
+      "original_slot": 2,
+      "segment": null,
+      "index_in_segment": null,
+      "when": null,
+      "lon": null,
+      "lat": null,
+      "alt": null,
+      "concentration": "5.5",
+      "concentration_revision": 1,
+      "status": "missing_position",
+      "reason": "no confirmed position at watermark"
+    }
+  ],
+  "b_signoff": {
+    "status": "applied",
+    "msg_id": "signoff-b"
+  },
+  "b_only_publish": true,
+  "no_bridge_before": true,
+  "bridge_after": {
+    "C": [
+      {
+        "sample": "C",
+        "original_slot": 2,
+        "segment": 1,
+        "index_in_segment": 2,
+        "when": "2026-12-05T14:34:00Z",
+        "lon": "121.52",
+        "lat": "31.22",
+        "alt": "4.0",
+        "time_revision": 1,
+        "position_revision": 1,
+        "concentration_revision": 1,
+        "concentration": "5.5"
+      }
+    ],
+    "D": [
+      {
+        "sample": "D",
+        "original_slot": 3,
+        "segment": 1,
+        "index_in_segment": 3,
+        "when": "2026-12-05T14:40:00Z",
+        "lon": "121.53",
+        "lat": "31.23",
+        "alt": "4.0",
+        "time_revision": 1,
+        "position_revision": 1,
+        "concentration_revision": 0,
+        "concentration": null
+      }
+    ]
+  }
+}

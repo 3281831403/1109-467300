@@ -1,0 +1,362 @@
+{
+  "publications": [
+    {
+      "publication": 1,
+      "evidence_hash": "cd20e43e8c94043c81b9032f69a1910a5e384e66cfa2074d69012e07bd2493c7",
+      "locator_count": 4,
+      "locators": [
+        {
+          "sample": "A",
+          "original_slot": 0,
+          "segment": 1,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.5",
+          "lat": "31.2",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        },
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 1,
+          "concentration": "3.2"
+        },
+        {
+          "sample": "D",
+          "original_slot": 3,
+          "segment": 2,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:40:00Z",
+          "lon": "121.53",
+          "lat": "31.23",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        },
+        {
+          "sample": "C",
+          "original_slot": 2,
+          "segment": null,
+          "index_in_segment": null,
+          "when": null,
+          "lon": null,
+          "lat": null,
+          "alt": null,
+          "concentration": "5.5",
+          "concentration_revision": 1,
+          "status": "missing_position",
+          "reason": "no confirmed position at watermark"
+        }
+      ]
+    },
+    {
+      "publication": 2,
+      "evidence_hash": "b27316f05e9ff6e52286c8dfd27f23c04578a7f0d9a1db8f15a8e3f662d0d913",
+      "locator_count": 4,
+      "locators": [
+        {
+          "sample": "A",
+          "original_slot": 0,
+          "segment": 1,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.5",
+          "lat": "31.2",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        },
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 2,
+          "concentration": "0.0"
+        },
+        {
+          "sample": "C",
+          "original_slot": 2,
+          "segment": 1,
+          "index_in_segment": 2,
+          "when": "2026-12-05T14:34:00Z",
+          "lon": "121.52",
+          "lat": "31.22",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 2,
+          "concentration_revision": 1,
+          "concentration": "5.5"
+        },
+        {
+          "sample": "D",
+          "original_slot": 3,
+          "segment": 1,
+          "index_in_segment": 3,
+          "when": "2026-12-05T14:40:00Z",
+          "lon": "121.53",
+          "lat": "31.23",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "publication": 1,
+      "query": {
+        "sample": "A"
+      },
+      "matches": [
+        {
+          "sample": "A",
+          "original_slot": 0,
+          "segment": 1,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.5",
+          "lat": "31.2",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 1,
+      "query": {
+        "sample": "B"
+      },
+      "matches": [
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 1,
+          "concentration": "3.2"
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 1,
+      "query": {
+        "sample": "C"
+      },
+      "matches": [
+        {
+          "sample": "C",
+          "original_slot": 2,
+          "segment": null,
+          "index_in_segment": null,
+          "when": null,
+          "lon": null,
+          "lat": null,
+          "alt": null,
+          "concentration": "5.5",
+          "concentration_revision": 1,
+          "status": "missing_position",
+          "reason": "no confirmed position at watermark"
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 1,
+      "query": {
+        "sample": "D"
+      },
+      "matches": [
+        {
+          "sample": "D",
+          "original_slot": 3,
+          "segment": 2,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:40:00Z",
+          "lon": "121.53",
+          "lat": "31.23",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 1,
+      "query": {
+        "segment": 1,
+        "index": 1
+      },
+      "matches": [
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 1,
+          "concentration": "3.2"
+        }
+      ]
+    },
+    {
+      "publication": 2,
+      "query": {
+        "sample": "A"
+      },
+      "matches": [
+        {
+          "sample": "A",
+          "original_slot": 0,
+          "segment": 1,
+          "index_in_segment": 0,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.5",
+          "lat": "31.2",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 2,
+      "query": {
+        "sample": "B"
+      },
+      "matches": [
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 2,
+          "concentration": "0.0"
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 2,
+      "query": {
+        "sample": "C"
+      },
+      "matches": [
+        {
+          "sample": "C",
+          "original_slot": 2,
+          "segment": 1,
+          "index_in_segment": 2,
+          "when": "2026-12-05T14:34:00Z",
+          "lon": "121.52",
+          "lat": "31.22",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 2,
+          "concentration_revision": 1,
+          "concentration": "5.5"
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 2,
+      "query": {
+        "sample": "D"
+      },
+      "matches": [
+        {
+          "sample": "D",
+          "original_slot": 3,
+          "segment": 1,
+          "index_in_segment": 3,
+          "when": "2026-12-05T14:40:00Z",
+          "lon": "121.53",
+          "lat": "31.23",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 0,
+          "concentration": null
+        }
+      ],
+      "unique": true
+    },
+    {
+      "publication": 2,
+      "query": {
+        "segment": 1,
+        "index": 1
+      },
+      "matches": [
+        {
+          "sample": "B",
+          "original_slot": 1,
+          "segment": 1,
+          "index_in_segment": 1,
+          "when": "2026-12-05T14:30:00Z",
+          "lon": "121.51",
+          "lat": "31.21",
+          "alt": "4.0",
+          "time_revision": 1,
+          "position_revision": 1,
+          "concentration_revision": 2,
+          "concentration": "0.0"
+        }
+      ]
+    }
+  ]
+}

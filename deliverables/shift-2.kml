@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+    <Document id="1">
+        <name>出厂巡检轨迹</name>
+        <open>1</open>
+        <Schema name="track_arrays" id="2">
+            <gx:SimpleArrayField type="string" name="original_sample">
+                <displayName>原采样号</displayName>
+            </gx:SimpleArrayField>
+            <gx:SimpleArrayField type="float" name="concentration">
+                <displayName>浓度</displayName>
+            </gx:SimpleArrayField>
+            <gx:SimpleArrayField type="int" name="time_revision">
+                <displayName>时刻修订</displayName>
+            </gx:SimpleArrayField>
+            <gx:SimpleArrayField type="int" name="position_revision">
+                <displayName>位置修订</displayName>
+            </gx:SimpleArrayField>
+            <gx:SimpleArrayField type="int" name="concentration_revision">
+                <displayName>浓度修订</displayName>
+            </gx:SimpleArrayField>
+        </Schema>
+        <Schema name="sample_records" id="8">
+            <SimpleField type="string" name="original_sample">
+                <displayName>原采样号</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="original_slot">
+                <displayName>原序位</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="segment">
+                <displayName>所在段</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="index_in_segment">
+                <displayName>段内序号</displayName>
+            </SimpleField>
+            <SimpleField type="float" name="concentration">
+                <displayName>浓度</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="time_revision">
+                <displayName>时刻修订</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="position_revision">
+                <displayName>位置修订</displayName>
+            </SimpleField>
+            <SimpleField type="int" name="concentration_revision">
+                <displayName>浓度修订</displayName>
+            </SimpleField>
+            <SimpleField type="string" name="evidence_hash">
+                <displayName>证据哈希</displayName>
+            </SimpleField>
+        </Schema>
+        <Folder id="18">
+            <name>轨迹段</name>
+            <Placemark id="20">
+                <name>段 1（4 点）</name>
+                <gx:Track>
+                    <when>2026-12-05T14:30:00Z</when>
+                    <when>2026-12-05T14:30:00Z</when>
+                    <when>2026-12-05T14:34:00Z</when>
+                    <when>2026-12-05T14:40:00Z</when>
+                    <gx:coord>121.5 31.2 4.0</gx:coord>
+                    <gx:coord>121.51 31.21 4.0</gx:coord>
+                    <gx:coord>121.52 31.22 4.0</gx:coord>
+                    <gx:coord>121.53 31.23 4.0</gx:coord>
+                    <altitudeMode>clampToGround</altitudeMode>
+                    <ExtendedData>
+                        <SchemaData schemaUrl="#2">
+                            <gx:SimpleArrayData name="original_sample">
+                                <gx:value>A</gx:value>
+                                <gx:value>B</gx:value>
+                                <gx:value>C</gx:value>
+                                <gx:value>D</gx:value>
+                            </gx:SimpleArrayData>
+                            <gx:SimpleArrayData name="concentration">
+                                <gx:value/>
+                                <gx:value>0.0</gx:value>
+                                <gx:value>5.5</gx:value>
+                                <gx:value/>
+                            </gx:SimpleArrayData>
+                            <gx:SimpleArrayData name="time_revision">
+                                <gx:value>1</gx:value>
+                                <gx:value>1</gx:value>
+                                <gx:value>1</gx:value>
+                                <gx:value>1</gx:value>
+                            </gx:SimpleArrayData>
+                            <gx:SimpleArrayData name="position_revision">
+                                <gx:value>1</gx:value>
+                                <gx:value>1</gx:value>
+                                <gx:value>2</gx:value>
+                                <gx:value>1</gx:value>
+                            </gx:SimpleArrayData>
+                            <gx:SimpleArrayData name="concentration_revision">
+                                <gx:value>0</gx:value>
+                                <gx:value>2</gx:value>
+                                <gx:value>1</gx:value>
+                                <gx:value>0</gx:value>
+                            </gx:SimpleArrayData>
+                        </SchemaData>
+                    </ExtendedData>
+                </gx:Track>
+            </Placemark>
+        </Folder>
+        <Folder id="28">
+            <name>原采样点</name>
+            <Placemark id="30">
+                <name>A / 段1 #0</name>
+                <ExtendedData>
+                    <SchemaData schemaUrl="#8">
+                        <SimpleData name="original_sample">A</SimpleData>
+                        <SimpleData name="original_slot">0</SimpleData>
+                        <SimpleData name="segment">1</SimpleData>
+                        <SimpleData name="index_in_segment">0</SimpleData>
+                        <SimpleData name="concentration"/>
+                        <SimpleData name="time_revision">1</SimpleData>
+                        <SimpleData name="position_revision">1</SimpleData>
+                        <SimpleData name="concentration_revision">0</SimpleData>
+                        <SimpleData name="evidence_hash">b27316f05e9ff6e52286c8dfd27f23c04578a7f0d9a1db8f15a8e3f662d0d913</SimpleData>
+                    </SchemaData>
+                </ExtendedData>
+                <Point id="29">
+                    <coordinates>121.5,31.2,4.0</coordinates>
+                </Point>
+            </Placemark>
+            <Placemark id="43">
+                <name>B / 段1 #1</name>
+                <ExtendedData>
+                    <SchemaData schemaUrl="#8">
+                        <SimpleData name="original_sample">B</SimpleData>
+                        <SimpleData name="original_slot">1</SimpleData>
+                        <SimpleData name="segment">1</SimpleData>
+                        <SimpleData name="index_in_segment">1</SimpleData>
+                        <SimpleData name="concentration">0.0</SimpleData>
+                        <SimpleData name="time_revision">1</SimpleData>
+                        <SimpleData name="position_revision">1</SimpleData>
+                        <SimpleData name="concentration_revision">2</SimpleData>
+                        <SimpleData name="evidence_hash">b27316f05e9ff6e52286c8dfd27f23c04578a7f0d9a1db8f15a8e3f662d0d913</SimpleData>
+                    </SchemaData>
+                </ExtendedData>
+                <Point id="42">
+                    <coordinates>121.51,31.21,4.0</coordinates>
+                </Point>
+            </Placemark>
+            <Placemark id="56">
+                <name>C / 段1 #2</name>
+                <ExtendedData>
+                    <SchemaData schemaUrl="#8">
+                        <SimpleData name="original_sample">C</SimpleData>
+                        <SimpleData name="original_slot">2</SimpleData>
+                        <SimpleData name="segment">1</SimpleData>
+                        <SimpleData name="index_in_segment">2</SimpleData>
+                        <SimpleData name="concentration">5.5</SimpleData>
+                        <SimpleData name="time_revision">1</SimpleData>
+                        <SimpleData name="position_revision">2</SimpleData>
+                        <SimpleData name="concentration_revision">1</SimpleData>
+                        <SimpleData name="evidence_hash">b27316f05e9ff6e52286c8dfd27f23c04578a7f0d9a1db8f15a8e3f662d0d913</SimpleData>
+                    </SchemaData>
+                </ExtendedData>
+                <Point id="55">
+                    <coordinates>121.52,31.22,4.0</coordinates>
+                </Point>
+            </Placemark>
+            <Placemark id="69">
+                <name>D / 段1 #3</name>
+                <ExtendedData>
+                    <SchemaData schemaUrl="#8">
+                        <SimpleData name="original_sample">D</SimpleData>
+                        <SimpleData name="original_slot">3</SimpleData>
+                        <SimpleData name="segment">1</SimpleData>
+                        <SimpleData name="index_in_segment">3</SimpleData>
+                        <SimpleData name="concentration"/>
+                        <SimpleData name="time_revision">1</SimpleData>
+                        <SimpleData name="position_revision">1</SimpleData>
+                        <SimpleData name="concentration_revision">0</SimpleData>
+                        <SimpleData name="evidence_hash">b27316f05e9ff6e52286c8dfd27f23c04578a7f0d9a1db8f15a8e3f662d0d913</SimpleData>
+                    </SchemaData>
+                </ExtendedData>
+                <Point id="68">
+                    <coordinates>121.53,31.23,4.0</coordinates>
+                </Point>
+            </Placemark>
+        </Folder>
+    </Document>
+</kml>

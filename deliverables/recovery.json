@@ -1,0 +1,30 @@
+{
+  "publication": 1,
+  "evidence_hash": "cd20e43e8c94043c81b9032f69a1910a5e384e66cfa2074d69012e07bd2493c7",
+  "same_evidence": true,
+  "kml_sha256": "e6b2ae7374a370bb8db10a5270ac7f0e575f3f4c6a19901591a4b78fba6a5ed5",
+  "locators_sha256": "1cf8216714e2226a77aba75f771fdf7810defc4b23a3cadfd5a96addf956ebae",
+  "arrays": [
+    {
+      "segment": 1,
+      "samples": [
+        "A",
+        "B"
+      ],
+      "point_count": 2
+    },
+    {
+      "segment": 2,
+      "samples": [
+        "D"
+      ],
+      "point_count": 1
+    }
+  ],
+  "duplicate_after_recovery": {
+    "status": "duplicate",
+    "msg_id": "in-a-time-1"
+  },
+  "kml_before_crash_sha256": "e6b2ae7374a370bb8db10a5270ac7f0e575f3f4c6a19901591a4b78fba6a5ed5",
+  "locators_before_crash_sha256": "1cf8216714e2226a77aba75f771fdf7810defc4b23a3cadfd5a96addf956ebae"
+}
