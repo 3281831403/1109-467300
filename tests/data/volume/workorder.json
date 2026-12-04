@@ -1,0 +1,21 @@
+{
+  "models": {
+    "P1": "P1.city.json",
+    "P2": "P2.city.json",
+    "S": "S.city.json",
+    "DUP": "DUP.city.json"
+  },
+  "tolerance": 0.001,
+  "boundaries": [
+    {
+      "id": "shared-P1-P2",
+      "faces": [
+        {"model": "P1", "cityobject": "P1", "geometry": 0, "shell": 0, "face": 3},
+        {"model": "P2", "cityobject": "P2", "geometry": 0, "shell": 0, "face": 5}
+      ],
+      "approved": true
+    }
+  ],
+  "withdrawn": [],
+  "duplicates": [{"model": "DUP", "of": "P1"}]
+}

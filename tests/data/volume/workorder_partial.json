@@ -1,0 +1,53 @@
+{
+  "models": {
+    "P1": "P1.city.json",
+    "P2": "P2.city.json",
+    "P3": "P3.city.json"
+  },
+  "tolerance": 0.001,
+  "boundaries": [
+    {
+      "id": "shared-P1-P2",
+      "faces": [
+        {
+          "model": "P1",
+          "cityobject": "P1",
+          "geometry": 0,
+          "shell": 0,
+          "face": 3
+        },
+        {
+          "model": "P2",
+          "cityobject": "P2",
+          "geometry": 0,
+          "shell": 0,
+          "face": 5
+        }
+      ],
+      "approved": true
+    },
+    {
+      "id": "shared-P2-P3",
+      "faces": [
+        {
+          "model": "P2",
+          "cityobject": "P2",
+          "geometry": 0,
+          "shell": 0,
+          "face": 3
+        },
+        {
+          "model": "P3",
+          "cityobject": "P3",
+          "geometry": 0,
+          "shell": 0,
+          "face": 5
+        }
+      ],
+      "approved": true,
+      "connected_area": 2.0,
+      "partial": true,
+      "note": "lower half only"
+    }
+  ]
+}

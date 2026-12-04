@@ -1,3 +1,4 @@
+import json
 import os
 import os.path
 from click.testing import CliRunner
@@ -623,3 +624,61 @@ class TestCLI:
         )
         assert result.exit_code != 0
         assert "File type not supported" in result.output
+
+
+class TestVolumeCLI:
+    def test_volume_workorder_cli(self, data_dir, data_output_dir):
+        base = os.path.join(data_dir, "volume")
+        p_in = os.path.join(base, "P1.city.json")
+        p_wo = os.path.join(base, "workorder.json")
+        p_out = os.path.join(data_output_dir, "volume_report.json")
+        p_tsv = os.path.join(data_output_dir, "volume_faces.tsv")
+        runner = CliRunner()
+        result = runner.invoke(
+            cjio.cli,
+            args=[
+                p_in,
+                "volume",
+                "--workorder",
+                p_wo,
+                "--output",
+                p_out,
+                "--tsv",
+                p_tsv,
+            ],
+        )
+        assert result.exit_code == 0
+        assert os.path.exists(p_out)
+        assert os.path.exists(p_tsv)
+
+        with open(p_out) as f:
+            report = json.load(f)
+        assert report["totals"]["approved_solid_volume"] == pytest.approx(23.0)
+        assert report["totals"]["duplicate_excluded_volume"] == pytest.approx(8.0)
+        assert len(report["bodies"]) == 2
+        with open(p_tsv) as f:
+            lines = f.readlines()
+        assert len(lines) > 1
+        assert "interior-shared" in "".join(lines)
+
+        os.remove(p_out)
+        os.remove(p_tsv)
+
+    def test_volume_chain_save_cli(self, data_dir, data_output_dir):
+        base = os.path.join(data_dir, "volume")
+        p_in = os.path.join(base, "S.city.json")
+        p_out = os.path.join(data_output_dir, "volume_chain.city.json")
+        runner = CliRunner()
+        result = runner.invoke(
+            cjio.cli, args=[p_in, "volume", "save", p_out]
+        )
+        assert result.exit_code == 0
+        assert os.path.exists(p_out)
+        os.remove(p_out)
+
+    def test_volume_without_workorder_cli(self, sample_input_path):
+        runner = CliRunner()
+        result = runner.invoke(cjio.cli, args=[sample_input_path, "volume"])
+        assert result.exit_code == 0
+        assert '"solids"' in result.output
+        assert '"totals"' in result.output

@@ -1,0 +1,2 @@
+id,model_a,path_a,co_a,geometry_a,shell_a,face_a,model_b,path_b,co_b,geometry_b,shell_b,face_b,approved,connected_area,partial,note
+shared-P1-P2,P1,P1.city.json,P1,0,0,3,P2,P2.city.json,P2,0,0,5,true,4.0,false,confirmed

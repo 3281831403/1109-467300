@@ -99,6 +99,54 @@ possibilities:
         upgrade                   Upgrade the CityJSON to the latest version.
         validate                  Validate the CityJSON: (1) against its schemas (2) against the (potential) Extensions schemas (3) extra validations
         vertices_clean            Remove duplicate vertices + orphan vertices
+        volume                    Audit real closed volume and shared boundaries (offline).
+
+
+Volume and shared-boundary audit
+--------------------------------
+
+``cjio ... volume`` computes real closed volumes (outer shell minus verified inner
+shells) and checks that a wall shared by two packages is removed from the combined
+exterior exactly once. It is offline and needs no triangulation library.
+
+The optional interface work order is the authority for which source faces are the
+same physical boundary, how much of that boundary is actually connected, and which
+packages were withdrawn or are duplicate stock. Source faces are referenced by
+CityJSON model, City Object, geometry, shell and face (plus solid for
+Multi/Extended solids), so a wall may have different vertex numbering in each
+package.
+
+.. code:: console
+
+    cjio P1.city.json volume --workorder wo.json --models P2=city-p2.json \
+        --output report.json --tsv faces.tsv
+
+Example work order:
+
+.. code:: json
+
+    {
+      "models": {"P1": "P1.city.json", "P2": "P2.city.json"},
+      "tolerance": 0.001,
+      "boundaries": [{
+        "id": "shared-wall",
+        "faces": [
+          {"model": "P1", "cityobject": "P1", "geometry": 0, "shell": 0, "face": 3},
+          {"model": "P2", "cityobject": "P2", "geometry": 0, "shell": 0, "face": 5}
+        ],
+        "approved": true,
+        "connected_area": 2.0
+      }],
+      "withdrawn": [],
+      "duplicates": [{"model": "DUP", "of": "P1"}]
+    }
+
+A partially connected wall is marked ``approved-partial``: only the connected area
+becomes interior, the remainder stays exterior. Same-area faces in different
+planes are never paired on area alone. A model withdrawn by field confirmation is
+excluded, but the surviving package is accepted only where its own shells are
+provably closed. Faces that are not approved to be closed stay ``pending`` and are
+never silently treated as closed.
 
 
 Or see the command-specific help by calling ``--help`` after a command:

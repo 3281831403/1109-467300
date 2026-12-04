@@ -802,6 +802,187 @@ def metadata_remove_cmd():
     return processor
 
 
+@cli.command("volume")
+@click.option(
+    "--workorder",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Interface work order (JSON or CSV) with source-face confirmations.",
+)
+@click.option(
+    "--models",
+    multiple=True,
+    help="Additional model as MODEL_ID=PATH; can be used multiple times.",
+)
+@click.option(
+    "--output",
+    type=click.Path(dir_okay=False),
+    help="Write the JSON report to this file (default: stdout).",
+)
+@click.option(
+    "--tsv",
+    type=click.Path(dir_okay=False),
+    help="Also write a face-level TSV ledger to this file.",
+)
+@click.option(
+    "--tolerance",
+    type=float,
+    help="Coordinate tolerance in real units (default: work order or 1e-6).",
+)
+def volume_cmd(workorder, models, output, tsv, tolerance):
+    """Audit real closed volume and shared-boundary accounting.
+
+    The input CityJSON is the first model. Further models are loaded with
+    --models. The work order names the packages, the source faces that form
+    one physical boundary, how much of each boundary is actually connected,
+    and which packages were withdrawn or are duplicate inventory items.
+
+    Faces that are not approved to be closed stay pending; they are never
+    silently absorbed into the exterior.
+
+    \b
+        cjio P1.city.json volume --workorder wo.json --models P2=P2.city.json
+        cjio P1.city.json volume --workorder wo.csv --output report.json --tsv faces.tsv
+    """
+
+    def processor(cm):
+        from cjio import volume
+
+        if workorder is None:
+            wo = {
+                "models": [],
+                "boundaries": [],
+                "withdrawn": [],
+                "duplicates": [],
+                "tolerance": None,
+                "known_model_ids": set(),
+                "path": None,
+            }
+            first_id = os.path.splitext(os.path.basename(cm.path or "input"))[0]
+        else:
+            wo = volume.load_workorder(workorder)
+            first_id = None
+            if wo["models"]:
+                first_id = wo["models"][0]["id"]
+            if first_id is None:
+                first_id = os.path.splitext(os.path.basename(cm.path or "input"))[0]
+
+        model_items = {first_id: cm}
+        for spec in models:
+            if "=" not in spec:
+                raise click.ClickException(
+                    "--models must be MODEL_ID=PATH, got %r" % spec
+                )
+            model_id, path = spec.split("=", 1)
+            try:
+                f = click.open_file(path, mode="r", encoding="utf-8-sig")
+                model_items[model_id] = cityjson.reader(file=f)
+            except IOError as err:
+                raise click.ClickException('Invalid model "%s": %s' % (path, err))
+
+        # Load any model named by the work order that was not given in the
+        # pipeline or on the command line.
+        for entry in wo["models"]:
+            if entry["id"] in model_items:
+                continue
+            if not entry.get("path"):
+                continue
+            try:
+                f = click.open_file(entry["path"], mode="r", encoding="utf-8-sig")
+                model_items[entry["id"]] = cityjson.reader(file=f)
+            except IOError as err:
+                raise click.ClickException(
+                    'Invalid model "%s" for %s: %s'
+                    % (entry["path"], entry["id"], err)
+                )
+
+        if tolerance is not None:
+            wo["tolerance"] = tolerance
+        report = volume.audit_volume(model_items, wo)
+        print_cmd_status("Volume audit")
+        print_cmd_info(
+            "approved solid volume = %.6f (%d solid(s)); pending solids = %d"
+            % (
+                report["totals"]["approved_solid_volume"],
+                report["totals"]["approved_solid_count"],
+                report["totals"]["pending_solid_count"],
+            )
+        )
+        for body in report["bodies"]:
+            print_cmd_info(
+                "body %s: volume=%s status=%s members=%s"
+                % (
+                    body["body_id"],
+                    "pending" if body["volume"] is None else "%.6f" % body["volume"],
+                    body["status"],
+                    ",".join(body["members"]),
+                )
+            )
+        for boundary in report["boundaries"]:
+            print_cmd_info(
+                "boundary %s: %s connected_area=%.6f"
+                % (boundary["id"], boundary["status"], boundary["connected_area"])
+            )
+        if output is not None:
+            out_path = utils.verify_filename(output)["path"]
+            os.makedirs(os.path.dirname(out_path), exist_ok=True)
+            with click.open_file(out_path, mode="w") as fo:
+                json.dump(report, fo, indent=2)
+            print_cmd_status("Report written to %s" % out_path)
+        else:
+            print_cmd_info(json.dumps(report, indent=2))
+        if tsv is not None:
+            import csv
+
+            tsv_path = utils.verify_filename(tsv)["path"]
+            os.makedirs(os.path.dirname(tsv_path), exist_ok=True)
+            with click.open_file(tsv_path, mode="w", encoding="utf-8") as fo:
+                writer = csv.writer(fo, delimiter="\t", lineterminator="\n")
+                writer.writerow(
+                    [
+                        "body_id",
+                        "face_id",
+                        "model",
+                        "cityobject",
+                        "geometry",
+                        "solid",
+                        "shell",
+                        "face",
+                        "area",
+                        "volume_sign",
+                        "volume_term",
+                        "included_as",
+                        "interior_area",
+                        "exterior_area",
+                        "reason",
+                    ]
+                )
+                for body in report["bodies"]:
+                    for face in body["face_ledger"]:
+                        writer.writerow(
+                            [
+                                body["body_id"],
+                                face["face_id"],
+                                face["model"],
+                                face["cityobject"],
+                                face["geometry"],
+                                "" if face["solid"] is None else face["solid"],
+                                face["shell"],
+                                face["face"],
+                                "%.6f" % face["area"],
+                                "%.3f" % face["volume_sign"],
+                                "%.6f" % face["volume_term"],
+                                face["included_as"],
+                                "%.6f" % face["interior_area"],
+                                "%.6f" % face["exterior_area"],
+                                face["reason"],
+                            ]
+                        )
+            print_cmd_status("Face ledger written to %s" % tsv_path)
+        return cm
+
+    return processor
+
+
 @cli.command("triangulate")
 @click.option(
     "--sloppy",
