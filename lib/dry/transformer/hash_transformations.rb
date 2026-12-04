@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "pure"
+
 module Dry
   module Transformer
     # Transformation functions for Hash objects
@@ -174,13 +176,15 @@ module Dry
       #
       # @api public
       def self.copy_keys(source_hash, mapping)
-        Hash[source_hash].tap do |hash|
+        result = Hash[source_hash].tap do |hash|
           mapping.each do |original_key, new_keys|
             [*new_keys].each do |new_key|
               hash[new_key] = hash[original_key]
             end
           end
         end
+        Pure.track_copy(mapping)
+        result
       end
 
       # Rejects specified keys from a hash
@@ -227,7 +231,9 @@ module Dry
       #
       # @api public
       def self.map_value(hash, key, fn)
-        hash.merge(key => fn[hash[key]])
+        Pure.with_key(key) do
+          hash.merge(key => fn[hash[key]])
+        end
       end
 
       # Nest values from specified keys under a new key

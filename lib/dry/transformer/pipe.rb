@@ -49,6 +49,14 @@ module Dry
 
       attr_reader :transproc
 
+      # The pure-conversion run (cache and event log) of the most recent
+      # {#call}.
+      #
+      # @return [Dry::Transformer::Pure::Run, nil]
+      #
+      # @api public
+      attr_reader :last_pure_run
+
       # Execute the transformation pipeline with the given input.
       #
       # @example
@@ -60,14 +68,23 @@ module Dry
       #   SymbolizeKeys.new.call('name' => 'Jane')
       #   # => {:name=>"Jane"}
       #
-      # @param [mixed] input The input to pass to the pipeline
+      # @param [mixed] input The input to pass to the pipeline. A symbol-keyed
+      #   hash passed as a bare `key: value` argument is accepted as the input,
+      #   matching the classic `call(input)` convention.
+      # @param [Pure::Recorder, #record, nil] recorder Optional recorder
+      #   receiving every pure-conversion and recorded function event
       #
       # @return [mixed] output The output returned from the pipeline
       #
       # @api public
-      def call(input)
-        transproc.call(input)
+      def call(input = nil, recorder: nil, **options)
+        input = options if input.nil? && !options.empty?
+
+        run = Pure::Run.new(recorder: recorder)
+        @last_pure_run = run
+        Pure.with_run(run) { transproc.call(input) }
       end
+      alias_method :[], :call
     end
   end
 end
