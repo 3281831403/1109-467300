@@ -201,6 +201,94 @@ This will result in the following:
 ```
 
 
+Composing corrected copies
+--------------------------
+
+`Diffy::Compose` builds one receiving list from a base list and two corrected
+copies. Each document registers its materials by original number with the
+physical line ranges that belong to them. Revisions are then aligned by
+material, so a whole block moved to another shelf is not mistaken for a text
+edit of some line, and two materials with identical text stay separate.
+
+```ruby
+base = Diffy::Compose.document(<<~TEXT,
+  A 10.00
+  A 10.00
+  B 20.00
+  B 20.00
+TEXT
+  :items => { "A" => { :range => 1..2, :shelf => "east" },
+              "B" => { :range => 3..4, :shelf => "east" } })
+
+# Inventory moved A from east to north and changed no text.
+inventory = Diffy::Compose.document(<<~TEXT,
+  B 20.00
+  B 20.00
+  A 10.00
+  A 10.00
+TEXT
+  :items => { "A" => { :range => 3..4, :shelf => "north" },
+              "B" => { :range => 1..2, :shelf => "east" } })
+
+# Pricing left A where it was and changed one price line.
+pricing = Diffy::Compose.document(<<~TEXT,
+  A 11.00
+  A 10.00
+  B 20.00
+  B 20.00
+TEXT
+  :items => { "A" => { :range => 1..2, :shelf => "east" },
+              "B" => { :range => 3..4, :shelf => "east" } })
+
+compose = Diffy::Compose.new(base,
+  :inventory => inventory, :pricing => pricing)
+
+compose.composed_text
+# => "A 11.00\nA 10.00\nB 20.00\nB 20.00\n"
+
+compose.report[:items]
+# => [{ :id => "A", :shelf => "north", :base_shelf => "east", :moved => true, ... },
+#     { :id => "B", :shelf => "east", :base_shelf => "east", :moved => false, ... }]
+
+compose.pending
+# => [] when there is nothing to review
+
+compose.diff
+# => Diffy::Diff, the ordinary line-by-line view
+```
+
+Each entry in `compose.report[:items]` carries `:base_lines` (the original
+physical lines), `:output_lines` (where the material landed in the composed
+document), `:changed_lines` with `:base_lines` and `:sources` for every line
+taken from a correction, and `:sources` with `:changed` per copy.
+
+When the two copies move the same material to different shelves, the base
+placement stays in the draft and both destinations are returned under
+`compose.report[:pending]` as mutually exclusive candidates. Materials can be
+inserted by giving them a range and an `:before` or `:after` anchor:
+
+```ruby
+inventory = Diffy::Compose.document(text,
+  :items => {
+    "N1" => { :range => 1..1, :before => "A" },
+    "N2" => { :range => 2..2, :before => "A" },
+    "A"  => 3..4,
+    "B"  => 5..6,
+  },
+  :precedes => { "N1" => "N2" })
+```
+
+The `:precedes` relation, or a `:must_precede` on the inserted item, decides
+which insert comes first even when the two copies list them in opposite
+physical order. If the constraints form a cycle, the cycle is reported under
+`compose.pending` with the material numbers involved, and the draft still
+contains all materials.
+
+`compose.pending` also reports a material deleted by only one copy, and
+competing edits to the same original line. A material may be removed from
+both copies with `:deleted => true`.
+
+
 Other Diff Options
 ------------------
 
