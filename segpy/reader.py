@@ -15,6 +15,7 @@ from segpy.binary_reel_header import BinaryReelHeader
 from segpy.dataset import Dataset
 from segpy.encoding import ASCII
 from segpy.packer import make_header_packer
+from segpy.survey_manifest import SurveyManifest
 from segpy.trace_header import TraceHeaderRev1
 from segpy.util import file_length, filename_from_handle, make_sorted_distinct_sequence, hash_for_file, UNKNOWN_FILENAME
 from segpy.datatypes import SEG_Y_TYPE_TO_CTYPE, size_in_bytes
@@ -513,6 +514,142 @@ class SegYReader(Dataset):
         pos = self._trace_offset_catalog[trace_index]
         trace_header = read_trace_header(self._fh, header_packer, pos)
         return trace_header
+
+    def survey_manifest(self, lines, base_offset=None):
+        """Build an approved survey manifest aligned with this reel.
+
+        Use this rather than computing evenly-spaced indexes from grid cell
+        numbers when a re-surveyed reel contains missed cells (with no
+        placeholder traces) and traces of differing sample counts.
+
+        Args:
+            lines: An iterable of ``segpy.survey_manifest.LineManifest`` objects
+                describing each inline in real reel order. Each manifest must
+                be specific to this reel -- a source segment with different
+                sample counts needs its own manifest.
+
+            base_offset: The byte offset of the first trace header. If omitted
+                it is taken from this reader's trace-offset catalog.
+
+        Returns:
+            A ``segpy.survey_manifest.SurveyManifest`` whose computed trace
+            indexes cover exactly the traces in this reel.
+
+        Raises:
+            ValueError: If the manifest accounts for a different number of
+                traces than the reel, or if an explicit ``base_offset`` does
+                not match the first trace header location on the reel.
+        """
+        if base_offset is None:
+            if self.num_traces() == 0:
+                raise ValueError(
+                    "Cannot determine the base offset from a reel with no traces; "
+                    "supply base_offset explicitly.")
+            base_offset = self._trace_offset_catalog[next(iter(self._trace_offset_catalog))]
+        elif self.num_traces() > 0:
+            first_offset = self._trace_offset_catalog[next(iter(self._trace_offset_catalog))]
+            if base_offset != first_offset:
+                raise ValueError(
+                    "base_offset {} does not match the first trace header offset {} "
+                    "recorded in the trace catalog".format(base_offset, first_offset))
+
+        manifest = SurveyManifest(lines,
+                                  bytes_per_sample=self.bytes_per_sample,
+                                  base_offset=base_offset,
+                                  trace_header_num_bytes=TRACE_HEADER_NUM_BYTES)
+        if manifest.num_traces != self.num_traces():
+            raise ValueError(
+                "The survey manifest accounts for {} traces but the reel "
+                "contains {} traces. A reel with different source segments "
+                "needs its own manifest.".format(manifest.num_traces, self.num_traces()))
+        return manifest
+
+    def grid_trace(self, manifest, inline, crossline):
+        """Locate one acquired grid cell against the real trace catalog.
+
+        Args:
+            manifest: A :class:`~segpy.survey_manifest.SurveyManifest` obtained
+                from :meth:`survey_manifest`.
+            inline: The inline number.
+            crossline: The crossline number.
+
+        Returns:
+            A ``GridTraceEntry``. The ``trace_index`` can be used with the
+            existing trace_header() and trace_samples() interfaces. The
+            computed header offset is verified against the trace-offset
+            catalog before the entry is returned.
+
+        Raises:
+            KeyError: If the cell was not acquired.
+            ValueError: If the manifest does not line up with this reel.
+        """
+        entry = manifest.entry(inline, crossline)
+        self._verify_grid_entry(entry)
+        return entry
+
+    def grid_trace_at_index(self, manifest, trace_index):
+        """Reverse-locate a real reel trace index back to a grid cell.
+
+        Args:
+            manifest: A :class:`~segpy.survey_manifest.SurveyManifest` obtained
+                from :meth:`survey_manifest`.
+            trace_index: A zero-based trace index in real reel order, usable
+                with the existing trace_header() and trace_samples()
+                interfaces.
+
+        Returns:
+            A ``GridTraceEntry`` whose ``trace_index`` equals the argument.
+            The header offset is verified against the trace-offset catalog.
+
+        Raises:
+            IndexError: If the trace index is outside the manifest.
+            ValueError: If the manifest does not line up with this reel.
+        """
+        entry = manifest.entry_at_trace_index(trace_index)
+        self._verify_grid_entry(entry)
+        return entry
+
+    def grid_window(self, manifest, inline, crossline_start, crossline_end):
+        """Resolve an inclusive crossline window against one inline.
+
+        Acquired entries come back in real reel (sweep) order; missed cells
+        are reported separately without offsets and never trigger payload
+        reads. Only the traces in the requested window are checked against
+        the trace-offset catalog, so narrow windows do not build a dense
+        catalog of every cell.
+
+        Args:
+            manifest: A :class:`~segpy.survey_manifest.SurveyManifest` obtained
+                from :meth:`survey_manifest`.
+            inline: The inline number.
+            crossline_start: The inclusive lower crossline bound.
+            crossline_end: The inclusive upper crossline bound.
+
+        Returns:
+            A ``GridWindow``.
+
+        Raises:
+            ValueError: If the window is invalid or the manifest does not line
+                up with this reel.
+        """
+        window = manifest.window(inline, crossline_start, crossline_end)
+        for entry in window.entries:
+            self._verify_grid_entry(entry)
+        return window
+
+    def _verify_grid_entry(self, entry):
+        try:
+            catalog_offset = self._trace_offset_catalog[entry.trace_index]
+        except KeyError:
+            raise ValueError(
+                "Manifest entry {} maps to trace index {} which is not in the "
+                "trace catalog.".format((entry.inline, entry.crossline), entry.trace_index))
+        if catalog_offset != entry.header_offset:
+            raise ValueError(
+                "Manifest entry {} predicts header offset {} but the trace "
+                "catalog records {} for trace index {}.".format(
+                    (entry.inline, entry.crossline), entry.header_offset,
+                    catalog_offset, entry.trace_index))
 
     @property
     def trace_header_format_class(self):
