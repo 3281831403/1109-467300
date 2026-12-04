@@ -16,6 +16,9 @@ class HTTP::Cookie::Scanner < StringScanner
   # A pattern that matches the comma in a (typically date) value.
   RE_COOKIE_COMMA = /,(?=#{RE_WSP}?#{RE_NAME}=)/
 
+  # Attribute names defined in RFC 6265 5.2.
+  KNOWN_ATTRS = %w[domain path expires max-age secure httponly].freeze
+
   def initialize(string, logger = nil)
     @logger = logger
     super(string)
@@ -154,7 +157,14 @@ class HTTP::Cookie::Scanner < StringScanner
     tuple_to_time(day_of_month, month, year, time)
   end
 
-  def scan_set_cookie
+  # Scans a Set-Cookie header value.  If +origins+ is given as an
+  # array, the byte range of every cookie definition and each of its
+  # attributes is recorded into it so that a parsed cookie (or an
+  # attribute that was accepted, rejected or unknown) can be traced
+  # back to the original header text.  Each cookie origin entry is
+  # pushed immediately before the corresponding cookie is yielded,
+  # in the same order.
+  def scan_set_cookie(origins = nil)
     # RFC 6265 4.1.1 & 5.2
     until eos?
       start = pos
@@ -170,6 +180,7 @@ class HTTP::Cookie::Scanner < StringScanner
         value = nil
       end
       attrs = {}
+      attr_origins = origins && []
 
       case
       when skip(/,/)
@@ -179,30 +190,55 @@ class HTTP::Cookie::Scanner < StringScanner
         break
       when skip(/;/)
         skip_wsp
+        attr_start = pos
         aname, avalue = scan_name_value(true)
+        attr_end = pos
+        attr_origin = if origins && !aname.empty?
+          (attr_origins << {
+            :name => aname.downcase,
+            :range => (attr_start...attr_end),
+            :raw => string[attr_start...attr_end],
+            :known => false,
+            :accepted => false,
+          }).last
+        end
         next if aname.empty? || value.nil?
         aname.downcase!
+        accepted = false
         case aname
         when 'expires'
           # RFC 6265 5.2.1
-          avalue &&= parse_cookie_date(avalue) or next
+          if avalue
+            parsed = parse_cookie_date(avalue)
+            if parsed
+              avalue = parsed
+              accepted = true
+            end
+          end
         when 'max-age'
           # RFC 6265 5.2.2
-          next unless /\A-?\d+\z/.match(avalue)
+          accepted = true if /\A-?\d+\z/.match(avalue)
         when 'domain'
           # RFC 6265 5.2.3
           # An empty value SHOULD be ignored.
-          next if avalue.nil? || avalue.empty?
+          unless avalue.nil? || avalue.empty?
+            accepted = true
+          end
         when 'path'
           # RFC 6265 5.2.4
           # A relative path must be ignored rather than normalizing it
           # to "/".
-          next unless /\A\//.match(avalue)
+          accepted = true if /\A\//.match(avalue)
         when 'secure', 'httponly'
           # RFC 6265 5.2.5, 5.2.6
           avalue = true
+          accepted = true
         end
-        attrs[aname] = avalue
+        if attr_origin
+          attr_origin[:known] = KNOWN_ATTRS.include?(aname)
+          attr_origin[:accepted] = accepted
+        end
+        attrs[aname] = avalue if accepted
       end until eos?
 
       len ||= pos - start
@@ -212,7 +248,16 @@ class HTTP::Cookie::Scanner < StringScanner
         next
       end
 
-      yield name, value, attrs if value
+      if value
+        if origins
+          origins << {
+            :range => (start...(start + len)),
+            :raw => string[start...(start + len)],
+            :attributes => attr_origins,
+          }
+        end
+        yield name, value, attrs
+      end
     end
   end
 

@@ -252,6 +252,13 @@ class HTTP::Cookie
     # :created_at
     # : The creation time of the cookies parsed.
     #
+    # :origins
+    # : If an array is given, an origin trace hash is appended to it
+    # for each cookie returned, describing the byte range of the
+    # cookie definition in `set_cookie` and every one of its
+    # attributes (with whether the attribute was accepted, rejected
+    # or unknown), in the same order as the returned cookies.
+    #
     # :logger
     # : Logger object useful for debugging
     #
@@ -277,17 +284,19 @@ class HTTP::Cookie
       if options
         logger = options[:logger]
         created_at = options[:created_at]
+        origins = options[:origins]
       end
       origin = HTTP::Cookie::URIParser.parse(origin)
 
       [].tap { |cookies|
-        Scanner.new(set_cookie, logger).scan_set_cookie { |name, value, attrs|
+        Scanner.new(set_cookie, logger).scan_set_cookie(origins) { |name, value, attrs|
           break if name.nil? || name.empty?
 
           begin
             cookie = new(name, value)
           rescue => e
             logger.warn("Invalid name or value: #{e}") if logger
+            origins.pop if origins
             next
           end
           cookie.created_at = created_at if created_at
@@ -320,7 +329,10 @@ class HTTP::Cookie
 
           cookie.origin = origin
 
-          cookie.acceptable? or next
+          unless cookie.acceptable?
+            origins.pop if origins
+            next
+          end
 
           yield cookie if block_given?
 

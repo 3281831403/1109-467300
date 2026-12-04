@@ -121,6 +121,45 @@ Or install it yourself as:
     header['Set-Cookie'] = cookie2.set_cookie_value
 
 
+## Replaying historical receipts
+
+Given archived Set-Cookie receipts (header value, request origin and a
+fixed receive time), `HTTP::CookieJar#replay` builds a local,
+deterministic replayer that feeds each receipt through the same
+parsing and jar recording code as ordinary responses and keeps a full
+event log.
+
+    replay = jar.replay
+
+    receipt = replay.replay(set_cookie, origin,
+                            received_at: Time.utc(2026, 1, 1),
+                            occurrence: 1)
+
+    # Cookies that would really be selected at a fixed point in time.
+    picks = replay.cookies('http://example.org/parts',
+                           Time.utc(2026, 1, 1, 1))
+    pick = picks.first
+
+    # Which response header and occurrence occupied the slot.
+    pick.event.receipt.set_cookie
+    pick.event.occurrence
+
+    # When earlier same-name declarations were replaced or deleted.
+    pick.history.map(&:action)
+
+    # The exact attribute ranges that won or lost, including unknown
+    # attributes, as byte ranges into the original header text.
+    pick.attribute_origins.each do |attribute|
+      attribute[:name]            # "max-age", "x-tag", ...
+      attribute[:known]           # false for unknown attributes
+      attribute[:accepted]        # false for rejected attributes
+      receipt.slice(attribute)    # the original source substring
+    end
+
+Replaying an occurrence number that was already processed is a no-op;
+the same header text under a new occurrence number is recorded as a
+genuine update.
+
 ## Incompatibilities with Mechanize::Cookie/CookieJar
 
 There are several incompatibilities between

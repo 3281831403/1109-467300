@@ -63,8 +63,8 @@ class HTTP::CookieJar
       self
     end
 
-    def each(uri = nil) # :yield: cookie
-      now = Time.now
+    def each(uri = nil, time: nil) # :yield: cookie
+      now = time || Time.now
       if uri
         tpath = uri.path
         @jar.each { |domain, paths|

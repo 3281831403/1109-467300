@@ -12,6 +12,8 @@ class HTTP::CookieJar
 
   attr_reader :store
 
+  autoload :Replay, 'http/cookie_jar/replay'
+
   def get_impl(base, value, *args)
     case value
     when base
@@ -110,8 +112,11 @@ class HTTP::CookieJar
   # Gets an array of cookies sorted by the path and creation time.  If
   # `url` is given, only ones that should be sent to the URL/URI are
   # selected, with the access time of each of them updated.
-  def cookies(url = nil)
-    each(url).sort
+  #
+  # The optional `:time` keyword fixes the clock used for expiry
+  # checks and access time updates; it defaults to the current time.
+  def cookies(url = nil, time: nil)
+    each(url, time: time).sort
   end
 
   # Tests if the jar is empty.  If `url` is given, tests if there is
@@ -135,15 +140,18 @@ class HTTP::CookieJar
   #
   # If (and only if) the `uri` option is given, last access time of
   # each cookie is updated to the current time.
-  def each(uri = nil, &block) # :yield: cookie
-    block_given? or return enum_for(__method__, uri)
+  #
+  # The optional `:time` keyword fixes the clock used for expiry
+  # checks and access time updates; it defaults to the current time.
+  def each(uri = nil, time: nil, &block) # :yield: cookie
+    block_given? or return enum_for(__method__, uri, time: time)
 
     if uri
       uri = HTTP::Cookie::URIParser.parse(uri)
       return self unless URI::HTTP === uri && uri.host
     end
 
-    @store.each(uri, &block)
+    @store.each(uri, time: time, &block)
     self
   end
   include Enumerable
@@ -323,6 +331,13 @@ class HTTP::CookieJar
   def cleanup(session = false)
     @store.cleanup session
     self
+  end
+
+  # Returns a HTTP::CookieJar::Replay backed by this jar for replaying
+  # historical Set-Cookie receipts with fixed inputs and a fixed
+  # clock.
+  def replay
+    Replay.new(self)
   end
 end
 

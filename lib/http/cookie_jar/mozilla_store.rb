@@ -461,8 +461,8 @@ class HTTP::CookieJar
               expiry >= :expiry
     SQL
 
-    def each(uri = nil, &block) # :yield: cookie
-      now = Time.now
+    def each(uri = nil, time: nil, &block) # :yield: cookie
+      now = time || Time.now
       if uri
         thost = DomainName.new(uri.host)
 
@@ -497,7 +497,7 @@ class HTTP::CookieJar
             yield cookie
           end
         }
-        @sjar.each(uri, &block)
+        @sjar.each(uri, time: now, &block)
       else
         @stmt[:all_cookies].execute({
             :appId => @app_id,
@@ -518,7 +518,7 @@ class HTTP::CookieJar
 
           yield cookie
         }
-        @sjar.each(&block)
+        @sjar.each(time: now, &block)
       end
       self
     end
