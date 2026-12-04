@@ -1,0 +1,711 @@
+{
+  "question_id": "GSB1109-PERSONAL-59491",
+  "thrift_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59491/workspace/task_59491/collect.thrift",
+  "thrift_services": {
+    "StationTable": {
+      "methods": [
+        "fetch",
+        "notify"
+      ],
+      "oneway": {
+        "fetch": false,
+        "notify": true
+      }
+    },
+    "TableCode": {
+      "methods": [
+        "fetch"
+      ],
+      "oneway": {
+        "fetch": false
+      }
+    }
+  },
+  "canonical_rows": [
+    {
+      "lineno": 1,
+      "conn": "A",
+      "api": "站表:fetch",
+      "mtype": "CALL",
+      "seqid": 0,
+      "note": "A 调「站表:fetch」，序号 0，需回复",
+      "wire_header": {
+        "api": "站表:fetch",
+        "mtype": "CALL",
+        "seqid": 0
+      },
+      "payload_summary": {
+        "resolved": "StationTable:fetch",
+        "args": "fetch_args()"
+      },
+      "header_matches_transcript": true
+    },
+    {
+      "lineno": 2,
+      "conn": "B",
+      "api": "表码:fetch",
+      "mtype": "CALL",
+      "seqid": 0,
+      "note": "B 调「表码:fetch」，序号 0，需回复",
+      "wire_header": {
+        "api": "表码:fetch",
+        "mtype": "CALL",
+        "seqid": 0
+      },
+      "payload_summary": {
+        "resolved": "TableCode:fetch",
+        "args": "fetch_args()"
+      },
+      "header_matches_transcript": true
+    },
+    {
+      "lineno": 3,
+      "conn": "A",
+      "api": "站表:notify",
+      "mtype": "ONEWAY",
+      "seqid": 0,
+      "note": "A 的序号 0 单向通知（题面未给方法名，以 notify 代表）",
+      "wire_header": {
+        "api": "站表:notify",
+        "mtype": "ONEWAY",
+        "seqid": 0
+      },
+      "payload_summary": {
+        "resolved": "StationTable:notify [oneway]",
+        "args": "notify_args(event='collector-notice')"
+      },
+      "header_matches_transcript": true
+    },
+    {
+      "lineno": 4,
+      "conn": null,
+      "api": "fetch",
+      "mtype": "REPLY",
+      "seqid": 0,
+      "note": "无连接号回复，只写方法名 fetch，带原有返回值",
+      "wire_header": {
+        "api": "fetch",
+        "mtype": "REPLY",
+        "seqid": 0
+      },
+      "payload_summary": {
+        "reply_candidates": [
+          {
+            "resolved": "StationTable:fetch",
+            "oneway_result_class": false,
+            "success": "FetchData(lines=['line-1', 'line-2'])"
+          },
+          {
+            "resolved": "TableCode:fetch",
+            "oneway_result_class": false,
+            "success": "FetchData(lines=['line-1', 'line-2'])"
+          }
+        ]
+      },
+      "header_matches_transcript": true
+    },
+    {
+      "lineno": 5,
+      "conn": "B",
+      "api": "fetch",
+      "mtype": "EXCEPTION",
+      "seqid": 0,
+      "note": "确定来自 B 的 fetch 异常回执（仅截档二包含）",
+      "wire_header": {
+        "api": "fetch",
+        "mtype": "EXCEPTION",
+        "seqid": 0
+      },
+      "payload_summary": {
+        "exception": {
+          "type_code": 6,
+          "type_name": "INTERNAL_ERROR",
+          "message": "fetch failed"
+        }
+      },
+      "header_matches_transcript": true
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S0",
+      "title": "截档一：时序表止于第 4 行（无连接号 fetch 回复）",
+      "mutation": "基础截档，无第 5 行异常回执",
+      "visible_linenos": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "rows": [
+        {
+          "lineno": 1,
+          "conn": "A",
+          "api": "站表:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "A 调「站表:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 2,
+          "conn": "B",
+          "api": "表码:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "B 调「表码:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "TableCode:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 3,
+          "conn": "A",
+          "api": "站表:notify",
+          "mtype": "ONEWAY",
+          "seqid": 0,
+          "note": "A 的序号 0 单向通知（题面未给方法名，以 notify 代表）",
+          "wire_header": {
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:notify [oneway]",
+            "args": "notify_args(event='collector-notice')"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 4,
+          "conn": null,
+          "api": "fetch",
+          "mtype": "REPLY",
+          "seqid": 0,
+          "note": "无连接号回复，只写方法名 fetch，带原有返回值",
+          "wire_header": {
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "reply_candidates": [
+              {
+                "resolved": "StationTable:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              },
+              {
+                "resolved": "TableCode:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              }
+            ]
+          },
+          "header_matches_transcript": true
+        }
+      ],
+      "analysis": {
+        "candidates": {
+          "4": [
+            1,
+            2
+          ]
+        },
+        "solutions": [
+          {
+            "4": 1
+          },
+          {
+            "4": 2
+          }
+        ],
+        "receipts": [
+          {
+            "lineno": 4,
+            "conn": null,
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0,
+            "candidate_request_linenos": [
+              1,
+              2
+            ],
+            "confirmed_request_lineno": null,
+            "attribution_zh": "相容来源：第 1 行、第 2 行"
+          }
+        ],
+        "requests": [
+          {
+            "lineno": 1,
+            "conn": "A",
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "ambiguous",
+            "status_zh": "归属不唯一：需列全部相容归属",
+            "answers": [
+              {
+                "receipt_lineno": 4,
+                "outcome": "success",
+                "outcome_zh": "成功回复",
+                "detail": "success=FetchData(lines=['line-1', 'line-2'])",
+                "receipt_conn": null,
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": true,
+            "possible_solutions": 2
+          },
+          {
+            "lineno": 2,
+            "conn": "B",
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "ambiguous",
+            "status_zh": "归属不唯一：需列全部相容归属",
+            "answers": [
+              {
+                "receipt_lineno": 4,
+                "outcome": "success",
+                "outcome_zh": "成功回复",
+                "detail": "success=FetchData(lines=['line-1', 'line-2'])",
+                "receipt_conn": null,
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": true,
+            "possible_solutions": 2
+          },
+          {
+            "lineno": 3,
+            "conn": "A",
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0,
+            "status": "no_reply_needed",
+            "status_zh": "无需回复",
+            "reason": "oneway 单向方法：协议定义上不产生回执，回复栏恒空",
+            "answers": [],
+            "cutoff_unanswered_possible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "title": "截档二：追加第 5 行——确定来自 B 的 fetch 异常回执",
+      "mutation": "在 S0 后追加 B 的异常回执，且此前无 B 的新 fetch",
+      "visible_linenos": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "rows": [
+        {
+          "lineno": 1,
+          "conn": "A",
+          "api": "站表:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "A 调「站表:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 2,
+          "conn": "B",
+          "api": "表码:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "B 调「表码:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "TableCode:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 3,
+          "conn": "A",
+          "api": "站表:notify",
+          "mtype": "ONEWAY",
+          "seqid": 0,
+          "note": "A 的序号 0 单向通知（题面未给方法名，以 notify 代表）",
+          "wire_header": {
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:notify [oneway]",
+            "args": "notify_args(event='collector-notice')"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 4,
+          "conn": null,
+          "api": "fetch",
+          "mtype": "REPLY",
+          "seqid": 0,
+          "note": "无连接号回复，只写方法名 fetch，带原有返回值",
+          "wire_header": {
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "reply_candidates": [
+              {
+                "resolved": "StationTable:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              },
+              {
+                "resolved": "TableCode:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              }
+            ]
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 5,
+          "conn": "B",
+          "api": "fetch",
+          "mtype": "EXCEPTION",
+          "seqid": 0,
+          "note": "确定来自 B 的 fetch 异常回执（仅截档二包含）",
+          "wire_header": {
+            "api": "fetch",
+            "mtype": "EXCEPTION",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "exception": {
+              "type_code": 6,
+              "type_name": "INTERNAL_ERROR",
+              "message": "fetch failed"
+            }
+          },
+          "header_matches_transcript": true
+        }
+      ],
+      "analysis": {
+        "candidates": {
+          "4": [
+            1,
+            2
+          ],
+          "5": [
+            2
+          ]
+        },
+        "solutions": [
+          {
+            "4": 1,
+            "5": 2
+          }
+        ],
+        "receipts": [
+          {
+            "lineno": 4,
+            "conn": null,
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0,
+            "candidate_request_linenos": [
+              1
+            ],
+            "confirmed_request_lineno": 1,
+            "attribution_zh": "唯一归属第 1 行"
+          },
+          {
+            "lineno": 5,
+            "conn": "B",
+            "api": "fetch",
+            "mtype": "EXCEPTION",
+            "seqid": 0,
+            "candidate_request_linenos": [
+              2
+            ],
+            "confirmed_request_lineno": 2,
+            "attribution_zh": "唯一归属第 2 行"
+          }
+        ],
+        "requests": [
+          {
+            "lineno": 1,
+            "conn": "A",
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "confirmed",
+            "status_zh": "已确认：成功回复（第 4 行）",
+            "answers": [
+              {
+                "receipt_lineno": 4,
+                "outcome": "success",
+                "outcome_zh": "成功回复",
+                "detail": "success=FetchData(lines=['line-1', 'line-2'])",
+                "receipt_conn": null,
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": false,
+            "possible_solutions": 1
+          },
+          {
+            "lineno": 2,
+            "conn": "B",
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "confirmed",
+            "status_zh": "已确认：异常答复（第 5 行）",
+            "answers": [
+              {
+                "receipt_lineno": 5,
+                "outcome": "exception",
+                "outcome_zh": "异常答复",
+                "detail": "TApplicationException(INTERNAL_ERROR=6, message='fetch failed')",
+                "receipt_conn": "B",
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": false,
+            "possible_solutions": 1
+          },
+          {
+            "lineno": 3,
+            "conn": "A",
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0,
+            "status": "no_reply_needed",
+            "status_zh": "无需回复",
+            "reason": "oneway 单向方法：协议定义上不产生回执，回复栏恒空",
+            "answers": [],
+            "cutoff_unanswered_possible": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "title": "截档三：删去第 5 行异常回执后独立重算（回到前 4 行）",
+      "mutation": "删除最后一行异常回执；禁止沿用 S1 的匹配",
+      "visible_linenos": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "rows": [
+        {
+          "lineno": 1,
+          "conn": "A",
+          "api": "站表:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "A 调「站表:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 2,
+          "conn": "B",
+          "api": "表码:fetch",
+          "mtype": "CALL",
+          "seqid": 0,
+          "note": "B 调「表码:fetch」，序号 0，需回复",
+          "wire_header": {
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "TableCode:fetch",
+            "args": "fetch_args()"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 3,
+          "conn": "A",
+          "api": "站表:notify",
+          "mtype": "ONEWAY",
+          "seqid": 0,
+          "note": "A 的序号 0 单向通知（题面未给方法名，以 notify 代表）",
+          "wire_header": {
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "resolved": "StationTable:notify [oneway]",
+            "args": "notify_args(event='collector-notice')"
+          },
+          "header_matches_transcript": true
+        },
+        {
+          "lineno": 4,
+          "conn": null,
+          "api": "fetch",
+          "mtype": "REPLY",
+          "seqid": 0,
+          "note": "无连接号回复，只写方法名 fetch，带原有返回值",
+          "wire_header": {
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0
+          },
+          "payload_summary": {
+            "reply_candidates": [
+              {
+                "resolved": "StationTable:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              },
+              {
+                "resolved": "TableCode:fetch",
+                "oneway_result_class": false,
+                "success": "FetchData(lines=['line-1', 'line-2'])"
+              }
+            ]
+          },
+          "header_matches_transcript": true
+        }
+      ],
+      "analysis": {
+        "candidates": {
+          "4": [
+            1,
+            2
+          ]
+        },
+        "solutions": [
+          {
+            "4": 1
+          },
+          {
+            "4": 2
+          }
+        ],
+        "receipts": [
+          {
+            "lineno": 4,
+            "conn": null,
+            "api": "fetch",
+            "mtype": "REPLY",
+            "seqid": 0,
+            "candidate_request_linenos": [
+              1,
+              2
+            ],
+            "confirmed_request_lineno": null,
+            "attribution_zh": "相容来源：第 1 行、第 2 行"
+          }
+        ],
+        "requests": [
+          {
+            "lineno": 1,
+            "conn": "A",
+            "api": "站表:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "ambiguous",
+            "status_zh": "归属不唯一：需列全部相容归属",
+            "answers": [
+              {
+                "receipt_lineno": 4,
+                "outcome": "success",
+                "outcome_zh": "成功回复",
+                "detail": "success=FetchData(lines=['line-1', 'line-2'])",
+                "receipt_conn": null,
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": true,
+            "possible_solutions": 2
+          },
+          {
+            "lineno": 2,
+            "conn": "B",
+            "api": "表码:fetch",
+            "mtype": "CALL",
+            "seqid": 0,
+            "status": "ambiguous",
+            "status_zh": "归属不唯一：需列全部相容归属",
+            "answers": [
+              {
+                "receipt_lineno": 4,
+                "outcome": "success",
+                "outcome_zh": "成功回复",
+                "detail": "success=FetchData(lines=['line-1', 'line-2'])",
+                "receipt_conn": null,
+                "receipt_api": "fetch"
+              }
+            ],
+            "cutoff_unanswered_possible": true,
+            "possible_solutions": 2
+          },
+          {
+            "lineno": 3,
+            "conn": "A",
+            "api": "站表:notify",
+            "mtype": "ONEWAY",
+            "seqid": 0,
+            "status": "no_reply_needed",
+            "status_zh": "无需回复",
+            "reason": "oneway 单向方法：协议定义上不产生回执，回复栏恒空",
+            "answers": [],
+            "cutoff_unanswered_possible": false
+          }
+        ]
+      }
+    }
+  ]
+}
