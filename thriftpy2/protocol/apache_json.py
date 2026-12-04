@@ -5,12 +5,12 @@ unfortunately, thriftpy2's TJSONProtocol is not compatible with apache's
 
 import json
 import base64
-from typing import Any
-
-import ijson
+from typing import Any, NamedTuple
 
 from thriftpy2.protocol import TProtocolBase
+from thriftpy2.protocol.exc import TMessageTruncatedException
 from thriftpy2.thrift import TType
+from thriftpy2.transport.base import TTransportException
 
 
 CTYPES = {
@@ -31,6 +31,28 @@ CTYPES = {
 JTYPES = {v: k for k, v in CTYPES.items()}
 
 VERSION = 1
+
+# Bytes with structural meaning outside JSON strings.
+_QUOTE = ord('"')
+_BACKSLASH = ord('\\')
+_OPEN_BRACKET = ord('[')
+_CLOSE_BRACKET = ord(']')
+_WHITESPACE = frozenset((ord(' '), ord('\t'), ord('\n'), ord('\r')))
+
+# Default block size pulled from the transport on each read.
+DEFAULT_READ_SIZE = 4096
+
+
+class Message(NamedTuple):
+    """One fully read Apache JSON message.
+
+    ``start``/``end`` are absolute byte offsets in the transport stream
+    (``end`` exclusive, not counting leading whitespace) and ``data`` holds
+    the raw JSON bytes of the message.
+    """
+    start: int
+    end: int
+    data: bytes
 
 
 def _spec_ttype(spec):
@@ -57,23 +79,110 @@ def _ensure_b64_encode(val):
     return val
 
 
-class _ListSink:
-    """Minimal coroutine-like sink for ijson's items_coro pipeline.
+class JSONArchiveReader:
+    """Splits a stream of concatenated Apache JSON messages into records.
 
-    ijson's chained-coroutine API calls ``target.send(item)`` on its sink, so
-    a plain ``list.append`` won't work as a target. This wrapper exposes a
-    ``send`` (and ``close``) so a list can act as the sink directly.
+    The archive has no length prefix: messages are top-level JSON arrays,
+    separated by arbitrary whitespace. The reader pulls blocks from a
+    transport whose ``read`` may return fewer bytes than requested, keeps the
+    unused tail of each block in memory, and hands back one message at a time
+    together with its raw byte range. A multi-byte UTF-8 character or an
+    escape sequence may be split across block reads: scanning is purely
+    byte-wise and structural bytes are only recognised outside strings, so
+    partial sequences are simply completed by the next block.
     """
-    __slots__ = ('_target',)
 
-    def __init__(self, target):
-        self._target = target
+    def __init__(self, trans, read_size=DEFAULT_READ_SIZE):
+        self._trans = trans
+        self._read_size = read_size
+        self._pending = b''
+        # Absolute stream offset of the first byte currently in ``_pending``.
+        self._pending_start = 0
 
-    def send(self, item):
-        self._target.append(item)
+    def _pull_block(self):
+        try:
+            block = self._trans.read(self._read_size)
+        except TTransportException as exc:
+            # Exact-read transports (e.g. readall-based ones) signal EOF with
+            # an exception instead of an empty chunk. Anything already held in
+            # ``_pending`` is untouched and can still be scanned.
+            if exc.type != TTransportException.END_OF_FILE:
+                raise
+            block = b''
+        if block:
+            self._pending += block
+        return block
 
-    def close(self):
-        pass
+    def _discard(self, count):
+        self._pending = self._pending[count:]
+        self._pending_start += count
+
+    def _skip_whitespace(self):
+        """Drop whitespace, pulling blocks as needed. False means clean EOF."""
+        while True:
+            pending = self._pending
+            for index, byte in enumerate(pending):
+                if byte not in _WHITESPACE:
+                    self._discard(index)
+                    return True
+            self._discard(len(pending))
+            if not self._pull_block():
+                return False
+
+    def read_message(self):
+        """Return the next :class:`Message`, or ``None`` at clean EOF.
+
+        Raises :class:`TMessageTruncatedException` if the stream ends in the
+        middle of a message. The exception's ``start`` attribute is the
+        absolute offset of the truncated message; earlier messages stay
+        valid.
+        """
+        if not self._skip_whitespace():
+            return None
+
+        start = self._pending_start
+        depth = 0
+        in_string = False
+        escaped = False
+        scanned = 0
+
+        while True:
+            pending = self._pending
+            complete = False
+            while scanned < len(pending):
+                byte = pending[scanned]
+                scanned += 1
+
+                if in_string:
+                    if escaped:
+                        escaped = False
+                    elif byte == _BACKSLASH:
+                        escaped = True
+                    elif byte == _QUOTE:
+                        in_string = False
+                    continue
+
+                if byte == _QUOTE:
+                    in_string = True
+                elif byte == _OPEN_BRACKET:
+                    depth += 1
+                elif byte == _CLOSE_BRACKET:
+                    depth -= 1
+                    if depth == 0:
+                        complete = True
+                        break
+
+            if complete:
+                end = self._pending_start + scanned
+                data = self._pending[:scanned]
+                self._discard(scanned)
+                return Message(start, end, data)
+
+            # The closing bracket is not in the bytes seen so far. Reuse the
+            # bytes already buffered (they may even hold whole extra messages)
+            # and only go back to the transport when more input is needed.
+            if not self._pull_block():
+                raise TMessageTruncatedException(start)
 
 
 class TApacheJSONProtocolFactory:
@@ -89,41 +198,57 @@ class TApacheJSONProtocol(TProtocolBase):
     def __init__(self, trans):
         TProtocolBase.__init__(self, trans)
         self._req: Any = None
+        self._archive: JSONArchiveReader | None = None
+        self._message_range: tuple[int, int] | None = None
+        self._getvalue_failed = False
+
+    def get_message_range(self):
+        """Return ``(start, end)`` raw byte offsets of the current message.
+
+        The range covers exactly the JSON bytes of the message, excluding
+        leading whitespace, and stays available after ``read_message_end``
+        until the next message is loaded.
+        """
+        return self._message_range
 
     def _load_data(self):
         # Fast path: transports that buffer the whole message expose getvalue()
-        getvalue = getattr(self.trans, 'getvalue', None)
+        getvalue = None if self._getvalue_failed \
+            else getattr(self.trans, 'getvalue', None)
         if getvalue is not None:
             try:
                 data = getvalue()
-                self._req = json.loads(data.decode('utf8')) if data else None
+                parsed = json.loads(data.decode('utf8')) if data else None
+            except Exception:
+                # Concatenated messages make getvalue() invalid JSON; use the
+                # streaming archive reader for this and every later message.
+                self._getvalue_failed = True
+            else:
+                self._req = parsed
+                self._message_range = (0, len(data)) if data else None
                 return
-            except Exception:
-                pass
 
-        # Streaming path: feed bytes to ijson's push parser; stop the moment
-        # the top-level value is fully materialized. trans.read(n) blocks until
-        # exactly n bytes arrive and Apache JSON has no length prefix, so we
-        # must read one byte at a time to avoid consuming past the message end.
-        items = []
-        sink = _ListSink(items)
-        coro = ijson.items_coro(sink, '')
-        try:
-            while not items:
-                chunk = self.trans.read(1)
-                if not chunk:
-                    break
-                coro.send(chunk)
-        finally:
-            try:
-                coro.close()
-            except Exception:
-                pass
+        # Streaming path: read blocks rather than one byte at a time, keep
+        # unused bytes between messages and tolerate split escape sequences
+        # and split multi-byte UTF-8 characters.
+        if self._archive is None:
+            self._archive = JSONArchiveReader(self.trans)
 
-        self._req = items[0] if items else None
+        message = self._archive.read_message()
+        if message is None:
+            self._req = None
+            self._message_range = None
+            return
+
+        self._message_range = (message.start, message.end)
+        self._req = json.loads(message.data.decode('utf8'))
 
     def read_message_begin(self):
         self._load_data()
+        if self._req is None:
+            raise TTransportException(
+                TTransportException.END_OF_FILE,
+                "End of file reading Apache JSON message")
         return self._req[1:4]
 
     def read_message_end(self):

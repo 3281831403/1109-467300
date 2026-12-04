@@ -30,3 +30,19 @@ class TProtocolException(TException):
             return 'Bad version'
         else:
             return 'Default (unknown) TProtocolException'
+
+
+class TMessageTruncatedException(TProtocolException):
+    """Raised when an Apache JSON message ends before its array closes.
+
+    ``start`` is the absolute byte offset of the truncated message inside the
+    transport stream, not counting leading whitespace. Messages fully read
+    before the truncated one remain valid.
+    """
+
+    def __init__(self, start, message=None):
+        super().__init__(
+            TProtocolException.INVALID_DATA,
+            message or 'Apache JSON message was truncated before its '
+                       'closing bracket')
+        self.start = start

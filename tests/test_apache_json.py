@@ -134,12 +134,13 @@ def test_streaming_parse_backslash_string():
     the old byte-by-byte scanner because it treated the closing quote of
     ``"\\"`` as escaped, leaving in_string=True and never closing the array.
 
-    The streaming path (no getvalue) must parse this correctly via ijson.
+    The streaming path (no getvalue) must parse this correctly via the
+    block-wise archive scanner.
     """
     inner = chr(0x5C)  # single backslash
     doc = [1, "x", 1, 0, {"1": {"rec": {"7": {"str": inner}}}}]
     payload = json.dumps(doc, separators=(",", ":")).encode("utf8")
-    # TFileObjectTransport has no getvalue(), so we hit the ijson path.
+    # TFileObjectTransport has no getvalue(), so we hit the streaming path.
     trans = TFileObjectTransport(BytesIO(payload))
     assert not hasattr(trans, "getvalue")
     proto = TApacheJSONProtocol(trans)
