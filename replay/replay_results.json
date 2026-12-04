@@ -1,0 +1,1706 @@
+{
+  "environment": {
+    "python": "3.11.13",
+    "executable": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59505/workspace/.venv/bin/python",
+    "adtk_version": "0.6.2",
+    "adtk_file": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59505/workspace/src/adtk/__init__.py",
+    "pandas": "1.5.3",
+    "numpy": "1.26.4",
+    "window": "DoubleRollingAggregate(window=1, agg='mean', diff='diff', center=True)",
+    "detector": "QuantileAD(low=None, high=q); threshold=Series.quantile(q), flag=feature>threshold"
+  },
+  "tables": {
+    "w1_features": [
+      {
+        "x": 0,
+        "raw": [
+          0,
+          0,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          0.0,
+          10.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 1,
+        "raw": [
+          0,
+          1,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          1.0,
+          9.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 2,
+        "raw": [
+          0,
+          2,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          2.0,
+          8.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 3,
+        "raw": [
+          0,
+          3,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          3.0,
+          7.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 4,
+        "raw": [
+          0,
+          4,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          4.0,
+          6.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 5,
+        "raw": [
+          0,
+          5,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          5.0,
+          5.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 6,
+        "raw": [
+          0,
+          6,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          6.0,
+          4.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 7,
+        "raw": [
+          0,
+          7,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          7.0,
+          3.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 8,
+        "raw": [
+          0,
+          8,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          8.0,
+          2.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 9,
+        "raw": [
+          0,
+          9,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          9.0,
+          1.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      },
+      {
+        "x": 10,
+        "raw": [
+          0,
+          10,
+          10,
+          20,
+          24
+        ],
+        "feature_F": [
+          null,
+          10.0,
+          0.0,
+          10.0,
+          4.0
+        ],
+        "match": true
+      }
+    ],
+    "T1": [
+      {
+        "q": 1.0,
+        "x": 0,
+        "train": [
+          0.0,
+          10.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 1,
+        "train": [
+          1.0,
+          9.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 2,
+        "train": [
+          2.0,
+          8.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 3,
+        "train": [
+          3.0,
+          7.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 4,
+        "train": [
+          4.0,
+          6.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 5,
+        "train": [
+          5.0,
+          5.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 6,
+        "train": [
+          6.0,
+          4.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 7,
+        "train": [
+          7.0,
+          3.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 8,
+        "train": [
+          8.0,
+          2.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 9,
+        "train": [
+          9.0,
+          1.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 1.0,
+        "x": 10,
+        "train": [
+          10.0,
+          0.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 0,
+        "train": [
+          0.0,
+          10.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 1,
+        "train": [
+          1.0,
+          9.0,
+          10.0
+        ],
+        "threshold": 9.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 2,
+        "train": [
+          2.0,
+          8.0,
+          10.0
+        ],
+        "threshold": 8.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 3,
+        "train": [
+          3.0,
+          7.0,
+          10.0
+        ],
+        "threshold": 7.0,
+        "label_T6": false,
+        "label_T8": true,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 4,
+        "train": [
+          4.0,
+          6.0,
+          10.0
+        ],
+        "threshold": 6.0,
+        "label_T6": false,
+        "label_T8": true,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 5,
+        "train": [
+          5.0,
+          5.0,
+          10.0
+        ],
+        "threshold": 5.0,
+        "label_T6": true,
+        "label_T8": true,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 6,
+        "train": [
+          6.0,
+          4.0,
+          10.0
+        ],
+        "threshold": 6.0,
+        "label_T6": false,
+        "label_T8": true,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 7,
+        "train": [
+          7.0,
+          3.0,
+          10.0
+        ],
+        "threshold": 7.0,
+        "label_T6": false,
+        "label_T8": true,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 8,
+        "train": [
+          8.0,
+          2.0,
+          10.0
+        ],
+        "threshold": 8.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 9,
+        "train": [
+          9.0,
+          1.0,
+          10.0
+        ],
+        "threshold": 9.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "q": 0.5,
+        "x": 10,
+        "train": [
+          10.0,
+          0.0,
+          10.0
+        ],
+        "threshold": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "T2_q1": [
+      {
+        "x": 0,
+        "train": [
+          0.0,
+          10.0,
+          4.0
+        ],
+        "threshold_q1": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 1,
+        "train": [
+          1.0,
+          9.0,
+          4.0
+        ],
+        "threshold_q1": 9.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 2,
+        "train": [
+          2.0,
+          8.0,
+          4.0
+        ],
+        "threshold_q1": 8.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 3,
+        "train": [
+          3.0,
+          7.0,
+          4.0
+        ],
+        "threshold_q1": 7.0,
+        "label_T6": false,
+        "label_T8": true,
+        "pair": [
+          false,
+          true
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 4,
+        "train": [
+          4.0,
+          6.0,
+          4.0
+        ],
+        "threshold_q1": 6.0,
+        "label_T6": false,
+        "label_T8": true,
+        "pair": [
+          false,
+          true
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 5,
+        "train": [
+          5.0,
+          5.0,
+          4.0
+        ],
+        "threshold_q1": 5.0,
+        "label_T6": true,
+        "label_T8": true,
+        "pair": [
+          true,
+          true
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 6,
+        "train": [
+          6.0,
+          4.0,
+          4.0
+        ],
+        "threshold_q1": 6.0,
+        "label_T6": false,
+        "label_T8": true,
+        "pair": [
+          false,
+          true
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 7,
+        "train": [
+          7.0,
+          3.0,
+          4.0
+        ],
+        "threshold_q1": 7.0,
+        "label_T6": false,
+        "label_T8": true,
+        "pair": [
+          false,
+          true
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 8,
+        "train": [
+          8.0,
+          2.0,
+          4.0
+        ],
+        "threshold_q1": 8.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 9,
+        "train": [
+          9.0,
+          1.0,
+          4.0
+        ],
+        "threshold_q1": 9.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "x": 10,
+        "train": [
+          10.0,
+          0.0,
+          4.0
+        ],
+        "threshold_q1": 10.0,
+        "label_T6": false,
+        "label_T8": false,
+        "pair": [
+          false,
+          false
+        ],
+        "train_row_labels": [
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "T3_4": [
+      {
+        "x": 0,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 1,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 2,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 3,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 4,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 5,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 6,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 7,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 8,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 9,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 10,
+        "train": [
+          4.0
+        ],
+        "threshold_q1": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      }
+    ],
+    "T2_q05": [
+      {
+        "x": 0,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 1,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 2,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 3,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 4,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 5,
+        "threshold_q05": 5.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 6,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 7,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 8,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 9,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      },
+      {
+        "x": 10,
+        "threshold_q05": 4.0,
+        "label_T6": true,
+        "label_T8": true
+      }
+    ],
+    "w2_q05": [
+      {
+        "x": 0,
+        "F2_centerTrue": [
+          null,
+          null,
+          15.0,
+          17.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          15.0,
+          17.0
+        ],
+        "complete_rows": [
+          15.0,
+          17.0
+        ],
+        "threshold_q05_on_complete_rows": 16.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 1,
+        "F2_centerTrue": [
+          null,
+          null,
+          14.5,
+          16.5,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          14.5,
+          16.5
+        ],
+        "complete_rows": [
+          14.5,
+          16.5
+        ],
+        "threshold_q05_on_complete_rows": 15.5,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 2,
+        "F2_centerTrue": [
+          null,
+          null,
+          14.0,
+          16.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          14.0,
+          16.0
+        ],
+        "complete_rows": [
+          14.0,
+          16.0
+        ],
+        "threshold_q05_on_complete_rows": 15.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 3,
+        "F2_centerTrue": [
+          null,
+          null,
+          13.5,
+          15.5,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          13.5,
+          15.5
+        ],
+        "complete_rows": [
+          13.5,
+          15.5
+        ],
+        "threshold_q05_on_complete_rows": 14.5,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 4,
+        "F2_centerTrue": [
+          null,
+          null,
+          13.0,
+          15.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          13.0,
+          15.0
+        ],
+        "complete_rows": [
+          13.0,
+          15.0
+        ],
+        "threshold_q05_on_complete_rows": 14.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 5,
+        "F2_centerTrue": [
+          null,
+          null,
+          12.5,
+          14.5,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          12.5,
+          14.5
+        ],
+        "complete_rows": [
+          12.5,
+          14.5
+        ],
+        "threshold_q05_on_complete_rows": 13.5,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 6,
+        "F2_centerTrue": [
+          null,
+          null,
+          12.0,
+          14.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          12.0,
+          14.0
+        ],
+        "complete_rows": [
+          12.0,
+          14.0
+        ],
+        "threshold_q05_on_complete_rows": 13.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 7,
+        "F2_centerTrue": [
+          null,
+          null,
+          11.5,
+          13.5,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          11.5,
+          13.5
+        ],
+        "complete_rows": [
+          11.5,
+          13.5
+        ],
+        "threshold_q05_on_complete_rows": 12.5,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 8,
+        "F2_centerTrue": [
+          null,
+          null,
+          11.0,
+          13.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          11.0,
+          13.0
+        ],
+        "complete_rows": [
+          11.0,
+          13.0
+        ],
+        "threshold_q05_on_complete_rows": 12.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 9,
+        "F2_centerTrue": [
+          null,
+          null,
+          10.5,
+          12.5,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          10.5,
+          12.5
+        ],
+        "complete_rows": [
+          10.5,
+          12.5
+        ],
+        "threshold_q05_on_complete_rows": 11.5,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      },
+      {
+        "x": 10,
+        "F2_centerTrue": [
+          null,
+          null,
+          10.0,
+          12.0,
+          null
+        ],
+        "F2_centerFalse": [
+          null,
+          null,
+          null,
+          10.0,
+          12.0
+        ],
+        "complete_rows": [
+          10.0,
+          12.0
+        ],
+        "threshold_q05_on_complete_rows": 11.0,
+        "complete_row_labels": [
+          false,
+          true
+        ]
+      }
+    ],
+    "evidence_consistency": [
+      {
+        "x": 0,
+        "origins": [
+          0,
+          0,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          0,
+          10,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 1,
+        "origins": [
+          0,
+          1,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          1,
+          9,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 2,
+        "origins": [
+          0,
+          2,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          2,
+          8,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 3,
+        "origins": [
+          0,
+          3,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          3,
+          7,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 4,
+        "origins": [
+          0,
+          4,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          4,
+          6,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 5,
+        "origins": [
+          0,
+          5,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          5,
+          5,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 6,
+        "origins": [
+          0,
+          6,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          6,
+          4,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 7,
+        "origins": [
+          0,
+          7,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          7,
+          3,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 8,
+        "origins": [
+          0,
+          8,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          8,
+          2,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 9,
+        "origins": [
+          0,
+          9,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          9,
+          1,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      },
+      {
+        "x": 10,
+        "origins": [
+          0,
+          10,
+          10,
+          20,
+          24
+        ],
+        "segment_sums": [
+          10,
+          0,
+          10,
+          4
+        ],
+        "all_in_ranges": true,
+        "telescoping_24": true,
+        "segments_nonneg": true
+      }
+    ]
+  },
+  "conclusions": {
+    "T2": {
+      "T6_alarm_x": [
+        5
+      ],
+      "T8_normal_x": [
+        0,
+        1,
+        2,
+        8,
+        9,
+        10
+      ],
+      "combo_T6alarm_T8normal_x": [],
+      "both_alarm_feasible_x": [
+        5
+      ],
+      "equality_T6_threshold_x": [
+        4,
+        6
+      ],
+      "equality_T8_threshold_x": [
+        2,
+        8
+      ]
+    },
+    "equality_audit": {
+      "T1_q1_threshold_is_10_for_all_x": {
+        "ticket6_equal_x": [],
+        "ticket8_equal_x": [],
+        "training_row_value_equals_threshold": "第三个训练号 10 == H(=10) 对全部 x 成立（训练行自身被判正常）"
+      },
+      "T1_q05": {
+        "ticket6_equal_x": [
+          4,
+          6
+        ],
+        "ticket8_equal_x": [
+          2,
+          8
+        ]
+      },
+      "T2_q1": {
+        "ticket6_equal_x": [
+          4,
+          6
+        ],
+        "ticket8_equal_x": [
+          2,
+          8
+        ]
+      },
+      "T2_q05": {
+        "ticket6_equal_x": [],
+        "ticket8_equal_x": [],
+        "note": "H∈{4,5}，6/8 均严格大于"
+      },
+      "T3_q1_[4]": {
+        "ticket6_equal_x": [],
+        "ticket8_equal_x": [],
+        "note": "H=4"
+      },
+      "w2_q05_complete_rows": {
+        "row_equal_threshold": [],
+        "ticket6_equal": false,
+        "ticket8_equal": false
+      }
+    },
+    "evidence_conflicts_x": [],
+    "group_feasibility": {
+      "组 {T6,T8}（两张旧报警票，留存标签均=报警）": {
+        "T1_q1_[x,10-x,10]": {
+          "feasible_x": [],
+          "verdict": "不能出自该训练（任何 x 下两票都不报警，H=10）"
+        },
+        "T1_q0.5_[x,10-x,10]": {
+          "feasible_x": [
+            5
+          ],
+          "verdict": "可出自该训练，唯一整数历史 x=5，H=5.0"
+        },
+        "T2_q1_[x,10-x,4]": {
+          "feasible_x": [
+            5
+          ],
+          "verdict": "可出自该次训练，唯一整数历史 x=5，实际高界 5.0"
+        },
+        "T2_q0.5_[x,10-x,4]": {
+          "feasible_x": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "verdict": "任意 x 下两票均过 q=0.5 界"
+        },
+        "T3_q1_[4]_剔除x项": {
+          "feasible_x": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "verdict": "重训后 H=4.0，两票都过高界（与 x 历史无关）"
+        }
+      },
+      "争议标签组合 {T6=报警, T8=不报警}": {
+        "T2_q1": {
+          "feasible_x": [],
+          "verdict": "不可能：不存在任何整数 x 使该组合在同一次 T2 训练下成立"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "w=1 DoubleRolling 特征逐 x 等于相邻差 [NaN, x, 10-x, 10, 4]",
+      "passed": true,
+      "detail": "11 个整数 x 全部与库输出一致；首行因左侧无完整窗为 NaN（min_periods=window=1 语义）"
+    },
+    {
+      "name": "T1 q=1 高界恒为 10（第三个训练号固定为 10，且 x、10-x<=10）",
+      "passed": true,
+      "detail": "H_T1(q=1)=max(x,10-x,10)=10.0；两张票 6、8 均严格小于界 -> 全部不报警"
+    },
+    {
+      "name": "T1 q=1 无法解释两张旧报警票（留存标签均为报警）",
+      "passed": true,
+      "detail": "能让 (T6,T8) 同时复现报警的 x 集合=[]；失配来自训练行选择/阈值设定，不是段合计与范围冲突"
+    },
+    {
+      "name": "T1 q=0.5 下两张报警票仅在 x=5 同时过界（中位数界=max(x,10-x)=5）",
+      "passed": true,
+      "detail": "可行 x 集合=[5]；T6 仅 x=5 报警，T8 在 x=3..7 报警，交集为 {5}"
+    },
+    {
+      "name": "T2 q=1：特征6 的票可以报警，且仅在 x=5（H=max(x,10-x,4)=5，6>5）",
+      "passed": true,
+      "detail": "集合=[5]"
+    },
+    {
+      "name": "T2 q=1：特征8 的票可以不报警（含等号 x=2,8 与低于界 x=0,1,9,10）",
+      "passed": true,
+      "detail": "集合=[0, 1, 2, 8, 9, 10]；x=2/8 时 H=8 与特征严格相等，QuantileAD 用严格 > 故不报警"
+    },
+    {
+      "name": "T2 q=1：(特征6报警, 特征8不报警) 两张一起不可能出自同一次训练",
+      "passed": true,
+      "detail": "两个标签约束的 x 集合不相交：{5} ∩ {0,1,2,8,9,10} = ∅"
+    },
+    {
+      "name": "T2 q=1：两张旧报警票(留存标签均报警)可出自同一份训练的唯一整数历史 x=5",
+      "passed": true,
+      "detail": "x=5 时 T2=[5,5,4]，库拟合 abs_high_=5.0；6>5、8>5 均报警，与两张报警票留存标签一致"
+    },
+    {
+      "name": "宽范围方法学：用线性/极值不等式直接钉住 x=5，无需枚举整个 32 位范围",
+      "passed": true,
+      "detail": "6>H2(x)（整数严格）=> max(x,10-x,4)≤5；又 max(x,10-x)≥5 => x=5"
+    },
+    {
+      "name": "T3=[4] q=1：实际阈值 4.0，特征 6 与 8 都过高界（两张都报警）",
+      "passed": true,
+      "detail": "借 x 的两项 [x,10-x] 被剔后，训练只剩最后一个差 4；6>4 且 8>4"
+    },
+    {
+      "name": "T2 q=0.5：三值中位数界 x≠5 时为 4、x=5 时为 5；6、8 对所有 x 都过界",
+      "passed": true,
+      "detail": "pandas linear 对 3 点 q=0.5 即中间序统计量；[x,10-x,4] 的中位数除 x=5 外恒为 4"
+    },
+    {
+      "name": "w=2 c=True 在 x=5 的完整特征行为 [12.5, 14.5]（库输出），q=0.5 线性插值界=13.5",
+      "passed": true,
+      "detail": "H=(12.5+14.5)/2=13.5；严格判定下 12.5 正常、14.5 报警（阈值恰在两行中点，无等号）"
+    },
+    {
+      "name": "w=2 多点窗特征一般式 A=15-x/2、B=17-x/2，q=0.5 界=16-x/2（与库逐 x 一致）",
+      "passed": true,
+      "detail": "等号审计：A/B 与界恒差 ±1，不发生相等；外部票特征 6、8 落在界 [11,16] 之下，亦无等号"
+    },
+    {
+      "name": "w=3 双侧完整窗在 5 点段上无任何完整特征行（全 NaN），QuantileAD 真实抛出 RuntimeError",
+      "passed": true,
+      "detail": "ADTK _fit_core 先检查 s.count()==0；不会产生 NaN 阈值或静默训练"
+    },
+    {
+      "name": "更短复检段（2 点）配 w=2 同样凑不齐两侧完整窗 -> 全 NaN -> 训练被库拒绝",
+      "passed": true,
+      "detail": "这就是‘全段不够形成训练特征’时的真实结果：该段不能作为训练项，应单列/补采样，而非判为分类器误差"
+    },
+    {
+      "name": "部分缺失时库按有效行结算；检测到 NaN 特征的票标签为 NaN（缺失），不会被当成正常",
+      "passed": true,
+      "detail": "labels=[True, True, None]"
+    },
+    {
+      "name": "本实例中段合计与原点整数范围无冲突（x∈0..10 全部自洽，四段和恒为 24）",
+      "passed": true,
+      "detail": "若保留的段合计曾固定为与 x∈[0,10] 矛盾的值，应在此单列‘证据冲突’，不得把失配归为分类器误差；本工单不存在该项"
+    },
+    {
+      "name": "端到端复放 x=5/T2/q=1：实际阈值 5.0，两张票标签 [报警, 报警]，与旧报警票留存一致",
+      "passed": true,
+      "detail": "abs_high_=5.0, labels=[True, True]"
+    },
+    {
+      "name": "端到端对照 T3/[4]/q=1：实际阈值 4.0，两张票均报警",
+      "passed": true,
+      "detail": "abs_high_=4.0, labels=[True, True]"
+    }
+  ],
+  "all_checks_passed": true
+}
