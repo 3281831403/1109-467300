@@ -4,6 +4,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [3.5.3](https://github.com/Ousret/charset_normalizer/compare/3.5.2...3.5.3) (2026-11-23)
 
+### Added
+
+- Offline audit for volumes stitched together from several encoded segments
+  (`audit_volume`, `VolumeSpec`, `SeamMark`, `FieldCopy`).  The audit verifies
+  seam journal entries against the allowed encoding table, the encoding change
+  budget and copied business fields; it replays every conclusion from the
+  original volume blocks.  A `--audit-volume` CLI mode is also available.
+
 ### Changed
 
 - Faster noise scoring in both the pure-Python and Cython implementations by reusing

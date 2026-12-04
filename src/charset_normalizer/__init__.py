@@ -26,6 +26,13 @@ import logging
 from .api import from_bytes, from_fp, from_path, is_binary
 from .legacy import detect
 from .models import CharsetMatch, CharsetMatches
+from .seams import (
+    FieldCopy,
+    SeamMark,
+    VolumeSpec,
+    audit_spec_file,
+    audit_volume,
+)
 from .utils import set_logging_handler
 from .version import VERSION, __version__
 
@@ -40,6 +47,11 @@ __all__ = (
     "__version__",
     "VERSION",
     "set_logging_handler",
+    "SeamMark",
+    "FieldCopy",
+    "VolumeSpec",
+    "audit_volume",
+    "audit_spec_file",
 )
 
 # Attach a NullHandler to the top level logger by default

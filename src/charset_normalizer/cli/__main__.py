@@ -100,7 +100,7 @@ def cli_detect(argv: list[str] | None = None) -> int:
     )
 
     parser.add_argument(
-        "files", type=FileType("rb"), nargs="+", help="File(s) to be analysed"
+        "files", type=FileType("rb"), nargs="*", help="File(s) to be analysed"
     )
     parser.add_argument(
         "-v",
@@ -179,8 +179,74 @@ def cli_detect(argv: list[str] | None = None) -> int:
         ),
         help="Show version information and exit.",
     )
+    parser.add_argument(
+        "--audit-volume",
+        action="store",
+        default=None,
+        dest="audit_volume",
+        metavar="SPEC",
+        help="Offline audit of a stitched volume described by a JSON spec. "
+        "The spec is printed as JSON and no file is normalized.",
+    )
+    parser.add_argument(
+        "--audit-output",
+        action="store",
+        default=None,
+        dest="audit_output",
+        metavar="PATH",
+        help="Write --audit-volume JSON to PATH instead of stdout.",
+    )
 
     args = parser.parse_args(argv)
+
+    if args.audit_volume:
+        if args.files:
+            for my_file in args.files:
+                my_file.close()
+        if any(
+            (
+                args.normalize,
+                args.replace,
+                args.force,
+                args.alternatives,
+                args.minimal,
+            )
+        ):
+            print(
+                "--audit-volume cannot be combined with normalization options.",
+                file=sys.stderr,
+            )
+            return 1
+        from charset_normalizer.seams import audit_spec_file
+
+        try:
+            audit = audit_spec_file(args.audit_volume)
+        except (OSError, ValueError, TypeError) as error:
+            print("Unable to audit volume: {}".format(error), file=sys.stderr)
+            return 2
+
+        payload = audit.to_json(indent=2)
+        if args.audit_output:
+            from pathlib import Path
+
+            Path(args.audit_output).write_text(payload + "\n", encoding="utf-8")
+        else:
+            print(payload)
+        return 0 if audit.layouts else 1
+
+    if args.audit_output:
+        if args.files:
+            for my_file in args.files:
+                my_file.close()
+        print("--audit-output requires --audit-volume.", file=sys.stderr)
+        return 1
+
+    if not args.files:
+        print(
+            "No file to analyse. Provide one or more paths, or use --audit-volume.",
+            file=sys.stderr,
+        )
+        return 1
 
     if args.replace is True and args.normalize is False:
         if args.files:

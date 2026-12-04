@@ -25,6 +25,32 @@ Those functions are publicly exposed and are protected through our BC guarantee.
 .. autofunction:: charset_normalizer.utils.set_logging_handler
 
 
+Stitched Volume Audit
+---------------------
+
+.. autofunction:: charset_normalizer.seams.audit_volume
+
+.. autoclass:: charset_normalizer.seams.VolumeSpec
+    :members:
+
+.. autoclass:: charset_normalizer.seams.SeamMark
+    :members:
+
+.. autoclass:: charset_normalizer.seams.FieldCopy
+    :members:
+
+.. autoclass:: charset_normalizer.seams.VolumeAudit
+    :members:
+
+.. autoclass:: charset_normalizer.seams.SeamLayout
+    :members:
+
+.. autoclass:: charset_normalizer.seams.SeamVerdict
+    :members:
+
+.. autoclass:: charset_normalizer.seams.ByteSource
+
+
 Mess Detector
 -------------
 
