@@ -90,6 +90,44 @@ writer.close
 
 ```
 
+### Auditing old location transfers (852/876)
+
+`MARC::TransferAudit` reconstructs which physical copy each ordered
+transfer actually moved. It pairs 852 and 876 fields by their `$8` link
+number but treats a link number as provenance evidence rather than an
+identity, since a copy sent to another library may be re-numbered there.
+Each transfer must move one copy that is physically present at the
+sending library; receiving never creates a copy.
+
+```ruby
+audit = MARC::TransferAudit.new
+audit.add_copy("jia", origin_library: "east",
+  origin_copy_number: "K-1", barcodes: ["K"], origins: ["L1"])
+audit.add_copy("yi", origin_library: "east",
+  origin_copy_number: "K-2", barcodes: ["K"], origins: ["L2"])
+
+# barcode plus the allowed original-field provenances
+audit.add_event(1, from: "east", to: "west", barcode: "K",
+  allowed_origins: ["L1", "L2"])
+# only part of the physical copy number is known
+audit.add_event(2, from: "east", to: "north", barcode: "K",
+  copy_number: "K", partial: true)
+# this slip's $8 happens to reuse jia's old link number
+audit.add_event(3, from: "west", to: "east", links: ["L1"])
+
+result = audit.solve
+result.status        # :confirmed, :ambiguous, or :unsolvable
+result.trajectories  # up to two full, individually valid trajectories
+result.conflicts     # interlocking originals when nothing solves
+result.orphan_links  # link numbers seen only on foreign libraries
+```
+
+A shared barcode never excludes a copy by itself, an ambiguous audit
+returns two complete trajectories instead of guessing an identity from
+the final headcount, and a foreign-only link number is reported as an
+orphan rather than used to invent a missing copy. Records can also be
+fed in directly with `MARC::TransferAudit.from_marc(records, ...)`.
+
 ### Reading/Writing MARC-XML
 
 MARC-XML is an XML-based serialiation format for MARC records. It is,

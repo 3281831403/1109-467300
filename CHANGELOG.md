@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `MARC::TransferAudit` for reconstructing physical copy trajectories
+  from ordered 852/876 transfer records, including ambiguous,
+  unsolvable, and foreign-only (orphan) link number cases.
+
 ## [1.4] - 2026-01-22
 
 ### Breaking Change
