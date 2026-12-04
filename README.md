@@ -272,6 +272,43 @@ Dotenv.parse(".env.local", ".env")
 
 This method returns a hash of the ENV var name/value pairs.
 
+### Trial Configuration Ledger
+
+`Dotenv::Ledger` layers trial sheets on top of a formal mapping without touching `ENV`. This is useful when a collector subprocess needs a dry run of a configuration before it is promoted.
+
+```ruby
+ledger = Dotenv::Ledger.new({"HOST" => "west", "TOKEN" => "live"})
+ledger.accept("A", {"URL" => "$HOST"})
+ledger.accept("B", {"HOST" => "east"})
+ledger.accept("C", {"COPY" => "${URL}", "TOKEN" => Dotenv::Ledger::DELETE})
+
+ledger.mapping
+# => {"HOST" => "east", "URL" => "east", "COPY" => "east"}
+
+ledger.withdraw("B")
+ledger.mapping
+# => {"HOST" => "west", "TOKEN" => "live", "URL" => "west", "COPY" => "west"}
+```
+
+Sheets are applied in acceptance order, so a later sheet wins. `nil` and `Dotenv::Ledger::DELETE` mask a lower layer; an empty string is a real value. References (`$KEY` or `${KEY}`) resolve against the currently effective declarations, never against the parent process's `ENV`, and are re-resolved whenever their source changes. A sheet that would close a reference cycle is rejected atomically: the current version, accepted sheets, and deletions are left untouched.
+
+```ruby
+ledger.source("HOST")           # => "formal" (or the sheet that declared it)
+ledger.chain("COPY").to_a       # => ["URL", "HOST"]
+ledger.version_at(3)            # any committed Version
+ledger.previous_changes         # the value-level increment from the prior version
+ledger.changes_since(version)   # compare two committed versions
+```
+
+`Version#mapping` is the effective string mapping. `Version#changes` (also `Version#child_env`) computes the real delta against the environment the child would inherit, including deletions:
+
+```ruby
+child = ledger.child_env  # a Hash for Process.spawn(env, ...)
+child.changes             # => {"HOST" => "west", "URL" => "west", ...}
+```
+
+Replacing only a few related keys with `replace_sheet` re-evaluates just those keys and their dependents; `Version#evaluated_keys` reports exactly what was expanded.
+
 ### Templates
 
 You can use the `-t` or `--template` flag on the dotenv cli to create a template of your `.env` file.
