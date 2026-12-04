@@ -56,6 +56,7 @@ module JSON
             buffer_initial_length: buffer_initial_length,
             sort_keys: sort_keys,
             rfc8785: rfc8785?,
+            validate_fragments: validate_fragments?,
           }
 
           allow_duplicate_key = allow_duplicate_key?
@@ -65,6 +66,11 @@ module JSON
 
           result
         end
+
+        alias_method :check_fragments?, :validate_fragments?
+        alias_method :check_fragments=, :validate_fragments=
+        alias_method :fragment_check?, :validate_fragments?
+        alias_method :fragment_check=, :validate_fragments=
 
         alias_method :to_hash, :to_h
       end

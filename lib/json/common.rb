@@ -223,15 +223,29 @@ module JSON
   # been persisted somewhere without having to parse them nor resorting
   # to string interpolation.
   #
-  # Note: no validation is performed on the provided string. It is the
-  # responsibility of the caller to ensure the string contains valid JSON.
+  # A +source+ label can be passed as the second positional argument or as
+  # a <tt>source:</tt> keyword; it is included in errors raised by the
+  # +validate_fragments+ generation option.
+  #
+  #   fragment = JSON::Fragment.new("[1, 2, 3]", source: "cache-key-42")
+  #
+  # Note: by default no validation is performed on the provided string. It is
+  # the responsibility of the caller to ensure the string contains valid JSON,
+  # or to enable the +validate_fragments+ generation option.
   Fragment = Struct.new(:json) do
-    def initialize(json)
+    # Optional label used when reporting problems with this fragment.
+    attr_accessor :source
+    alias_method :origin, :source
+    alias_method :origin=, :source=
+
+    def initialize(json, source = nil, **options)
       unless string = String.try_convert(json)
         raise TypeError, "no implicit conversion of #{json.class} into String"
       end
 
       super(string)
+      @source = options.fetch(:source, source)
+      @source = options[:origin] if @source.nil? && options.key?(:origin)
     end
 
     def to_json(state = nil, *)

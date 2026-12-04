@@ -139,6 +139,35 @@ posts_json.map! { |post_json| JSON::Fragment.new(post_json) }
 JSON.generate({ posts: posts_json, count: posts_json.count })
 ```
 
+Fragments are inserted verbatim by default. To check them, pass
+`validate_fragments: true`. Each fragment must then contain exactly one JSON
+value, and its nesting is counted from the slot it is included in:
+
+```ruby
+fragment = JSON::Fragment.new('[1, [2]]', source: 'post-cache') # source labels errors
+JSON.generate({ a: fragment }, validate_fragments: true, max_nesting: 3)
+# => '{"a":[1, [2]]}'
+
+JSON.generate({ a: [fragment] }, validate_fragments: true, max_nesting: 3)
+# => JSON::FragmentNestingError (nesting of 4 is too deep for fragment ... at $.a[0])
+
+JSON.generate({ a: JSON::Fragment.new('1 2') }, validate_fragments: true)
+# => JSON::FragmentError (contains more than one JSON value; the second value starts at byte offset 2)
+```
+
+With `ascii_only: true`, non-ASCII characters inside fragment strings are
+escaped, while number literals such as `9007199254740993123.0100` keep their
+exact bytes.
+
+For JSON Lines or other append-only outputs, `JSON::RecordWriter` checks a
+whole record in a temporary file before appending it, so a rejected record
+leaves nothing after its starting offset:
+
+```ruby
+writer = JSON::RecordWriter.new(io, validate_fragments: true)
+writer.write({ id: 1, payload: fragment })
+```
+
 ## Pretty Printing
 
 `JSON.generate` always creates the shortest possible string representation of a

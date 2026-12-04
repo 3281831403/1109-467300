@@ -94,6 +94,9 @@ module JSON
     Ext::Parser::Config = Ext::ParserConfig
     JSON.parser = Ext::Parser
 
+    require 'json/fragment'
+    require 'json/record_writer'
+
     generator = if RUBY_ENGINE == 'truffleruby'
       require 'json/truffle_ruby/generator'
       JSON::TruffleRuby::Generator

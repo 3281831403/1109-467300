@@ -367,6 +367,7 @@ class JSONGeneratorTest < Test::Unit::TestCase
       space_before: "",
       sort_keys: false,
       rfc8785: false,
+      validate_fragments: false,
     }.sort_by { |n,| n.to_s }.to_h, state.to_h.sort_by { |n,| n.to_s }.to_h)
 
     state = JSON::State.new(allow_duplicate_key: true)
@@ -387,6 +388,7 @@ class JSONGeneratorTest < Test::Unit::TestCase
       space_before: "",
       sort_keys: false,
       rfc8785: false,
+      validate_fragments: false,
     }.sort_by { |n,| n.to_s }, state.to_h.sort_by { |n,| n.to_s })
   end
 
@@ -1168,6 +1170,108 @@ class JSONGeneratorTest < Test::Unit::TestCase
     fragment = JSON::Fragment.new(" 42")
     assert_equal '{"number": 42}', JSON.generate({ number: fragment })
     assert_equal '{"number": 42}', JSON.generate({ number: fragment }, strict: true)
+  end
+
+  BIG_NUMBER = "9007199254740993123.0100"
+
+  def test_checked_fragment_repeats_and_keeps_number_bytes
+    fragment = JSON::Fragment.new(%({"n": #{BIG_NUMBER}, "s": "仓"}), source: "archived")
+    json = JSON.generate({ "a" => fragment, "b" => fragment }, validate_fragments: true)
+    assert_equal %({"a":{"n": #{BIG_NUMBER}, "s": "仓"},"b":{"n": #{BIG_NUMBER}, "s": "仓"}}), json
+    assert_include json, BIG_NUMBER
+    assert_equal 2, json.scan(BIG_NUMBER).size
+    assert_equal "仓", JSON.parse(json)["a"]["s"]
+  end
+
+  def test_checked_fragment_ascii_only_rewrites_strings_only
+    fragment = JSON::Fragment.new(%([#{BIG_NUMBER}, "仓", "\\ud83d\\ude00", "already\\u4ed3"]))
+    json = JSON.generate({ "x" => fragment }, validate_fragments: true, ascii_only: true)
+    assert_equal %({"x":[#{BIG_NUMBER}, "\\u4ed3", "\\ud83d\\ude00", "already\\u4ed3"]}), json
+    assert_equal true, json.ascii_only?
+    assert_equal [9.007199254740993e+18, "仓"], [JSON.parse(json, max_nesting: false)["x"][0], JSON.parse(json)["x"][1]]
+  end
+
+  def test_checked_fragment_depth_follows_inclusion_slot
+    fragment = JSON::Fragment.new(%q({"k": [[1]]}), source: "source-a")
+    shallow = { "a" => fragment }
+    assert_equal %({"a":{"k": [[1]]}}), JSON.generate(shallow, validate_fragments: true, max_nesting: 4)
+
+    deep = { "a" => [{ "b" => fragment }] }
+    error = assert_raise(JSON::FragmentNestingError) do
+      JSON.generate(deep, validate_fragments: true, max_nesting: 4)
+    end
+    assert_equal "$.a[0].b", error.json_path
+    assert_equal "source-a", error.source
+    assert_same fragment, error.fragment
+    assert_match(/nesting of 6 is too deep/, error.message)
+  end
+
+  def test_checked_fragment_rejects_second_root_at_actual_offset
+    fragment = JSON::Fragment.new(%q({"a": 1} {"b": 2}), source: "dup")
+    error = assert_raise(JSON::FragmentError) do
+      JSON.generate({ "end" => fragment }, validate_fragments: true)
+    end
+    assert_equal :multiple_roots, error.reason
+    assert_equal 9, error.byte_offset
+    assert_equal "$.end", error.json_path
+    assert_equal "dup", error.source
+    assert_equal fragment, error.fragment
+    assert_match(/second value starts at byte offset 9/, error.message)
+  end
+
+  def test_checked_fragment_rejects_invalid_fragment
+    fragment = JSON::Fragment.new(%q({"a": 01}))
+    error = assert_raise(JSON::FragmentError) do
+      JSON.generate([fragment], validate_fragments: true)
+    end
+    assert_equal :invalid_json, error.reason
+    assert_equal "$[0]", error.json_path
+    refute error.json_path.nil?
+  end
+
+  def test_checked_fragment_honors_disabled_max_nesting
+    fragment = JSON::Fragment.new("[[[1]]]")
+    [false, nil, 0].each do |limit|
+      assert_equal "[[[[1]]]]", JSON.generate([fragment], validate_fragments: true, max_nesting: limit)
+    end
+  end
+
+  def test_checked_fragment_ascii_only_preserves_existing_escapes
+    fragment = JSON::Fragment.new(%q(["\u4ed3", "\\u4ed3", "\ud83d\ude00"]))
+    json = JSON.generate([fragment], validate_fragments: true, ascii_only: true)
+    assert_equal %q([["\u4ed3", "\\u4ed3", "\ud83d\ude00"]]), json
+    assert_equal ["仓", "仓", "😀"], JSON.parse(json)[0]
+  end
+
+  def test_checked_fragment_source_label
+    fragment = JSON::Fragment.new("[1]", source: "cache-1")
+    assert_equal "cache-1", fragment.source
+    assert_equal "cache-1", JSON::Fragment.new("[1]", "cache-1").source
+    error = assert_raise(JSON::FragmentNestingError) do
+      JSON.generate([fragment], validate_fragments: true, max_nesting: 1)
+    end
+    assert_equal "cache-1", error.source
+    assert_equal "$[0]", error.json_path
+  end
+
+  def test_unchecked_fragment_behavior_unchanged
+    fragment = JSON::Fragment.new(" 42")
+    assert_equal '{"number": 42}', JSON.generate({ number: fragment })
+    assert_equal '{"number": 42}', JSON.generate({ number: fragment }, strict: true)
+
+    assert_equal '{"n":1 2}', JSON.generate({ n: JSON::Fragment.new("1 2") })
+    assert_equal '{"n":[[[[1]]]]}', JSON.generate({ n: JSON::Fragment.new("[[[[1]]]]") }, max_nesting: 1)
+  end
+
+  def test_state_validate_fragments_accessor
+    state = JSON::State.new(validate_fragments: true)
+    assert_equal true, state.validate_fragments?
+    assert_equal true, state.to_h[:validate_fragments]
+    assert_equal false, JSON::State.new.validate_fragments?
+
+    assert_raise(FrozenError) do
+      JSON::State.new.freeze.validate_fragments = false
+    end
   end
 
   def test_json_generate_as_json_convert_to_proc

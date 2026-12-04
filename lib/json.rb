@@ -423,6 +423,32 @@ require 'json/common'
 #   JSON.dump defaults +allow_nan+ to +false+ when +rfc8785+ is enabled.
 #   JSON::Fragment contents are inserted as is; the caller must ensure they are canonical.
 #
+# Option +validate_fragments+ (boolean) enables checked inclusion of
+# JSON::Fragment values; defaults to +false+, which keeps the unchecked
+# behavior.
+#
+# With +true+, each fragment must contain exactly one JSON value, surrounded
+# only by JSON whitespace. Its own nesting is counted from the depth of the
+# slot where it is included, using the same +max_nesting+ limit as ordinary
+# objects:
+#
+#   fragment = JSON::Fragment.new('[1, [2]]')
+#   JSON.generate({a: fragment}, validate_fragments: true, max_nesting: 3) # => '{"a":[1, [2]]}'
+#   JSON.generate({a: [fragment]}, validate_fragments: true, max_nesting: 3)
+#   # Raises JSON::FragmentNestingError (nesting of 4 is too deep for fragment ... at $.a[0])
+#
+# A fragment with a second root value raises JSON::FragmentError, which
+# exposes the byte offset of the second value. Both errors expose the
+# fragment, its +source+ label when given, and the +json_path+ of the
+# inclusion slot.
+#
+# See also JSON::RecordWriter for appending complete records to JSON Lines
+# or other append-only outputs.
+#
+# With +ascii_only+ as well, non-ASCII characters inside fragment string
+# literals are emitted as JSON unicode escapes. Number literals, existing
+# escapes, and all other bytes of a valid fragment are copied unchanged.
+#
 # In this example, +obj+ is used first to generate the shortest
 # \JSON data (no whitespace), then again with all formatting options
 # specified:

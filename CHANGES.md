@@ -2,6 +2,14 @@
 
 ### Unreleased
 
+* Added `validate_fragments: true` generation option to check `JSON::Fragment` contents at each real inclusion depth.
+  Fragments are scanned without parsing, must hold exactly one JSON value, and report `JSON::FragmentError` or
+  `JSON::FragmentNestingError` with the fragment source and `json_path`. When `ascii_only: true`, non-ASCII string
+  contents are escaped while number literals and existing escapes keep their exact bytes.
+* Added `JSON::RecordWriter` to append complete JSON records to an output that may already hold other records. Each
+  record is serialized and verified in a temporary file before its bytes are streamed, so a rejected record leaves
+  nothing after its starting offset.
+
 ### 2026-11-24 (3.2.0)
 
 * The `script_safe: true` option of `JSON.generate` no longer escapes forward slashes `/`, and instead escapes script tag

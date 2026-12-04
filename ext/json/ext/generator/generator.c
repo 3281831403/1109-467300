@@ -28,15 +28,17 @@ typedef struct JSON_Generator_StateStruct {
     bool script_safe;
     bool strict;
     bool rfc8785;
+    bool checked_fragments;
     VALUE sort_keys;
 } JSON_Generator_State;
 
 static VALUE mJSON, cState, cFragment, eGeneratorError, eNestingError, Encoding_UTF_8, default_sort_keys_proc,
              rfc8785_number_formatter_proc, rfc8785_sort_keys_proc;
 
-static ID i_to_s, i_to_json, i_new, i_encode;
+static ID i_to_s, i_to_json, i_new, i_encode, i_render_checked_fragment;
 static VALUE sym_indent, sym_space, sym_space_before, sym_object_nl, sym_array_nl, sym_max_nesting, sym_allow_nan, sym_allow_duplicate_key,
-             sym_ascii_only, sym_depth, sym_buffer_initial_length, sym_script_safe, sym_strict, sym_as_json, sym_sort_keys, sym_rfc8785;
+             sym_ascii_only, sym_depth, sym_buffer_initial_length, sym_script_safe, sym_strict, sym_as_json, sym_sort_keys, sym_rfc8785,
+             sym_checked_fragments, sym_validate_fragments, sym_check_fragments, sym_fragment_check;
 
 
 #define GET_STATE_TO(self, state) \
@@ -57,6 +59,7 @@ struct generate_json_data {
     VALUE obj;
     generator_func func;
     long depth;
+    VALUE path;
 };
 
 #if defined(HAVE_SIMD) && defined(HAVE_SIMD_SSE2)
@@ -1082,7 +1085,14 @@ json_object_i(VALUE key, VALUE val, VALUE _arg)
     if (RB_UNLIKELY(state->space_before)) fbuffer_append_str(buffer, data->state->space_before);
     fbuffer_append_char(buffer, ':');
     if (RB_UNLIKELY(state->space)) fbuffer_append_str(buffer, data->state->space);
-    generate_json(buffer, data, val);
+
+    if (RB_UNLIKELY(state->checked_fragments)) {
+        rb_ary_push(data->path, key_to_s);
+        generate_json(buffer, data, val);
+        rb_ary_pop(data->path);
+    } else {
+        generate_json(buffer, data, val);
+    }
 
     return ST_CONTINUE;
 }
@@ -1154,7 +1164,13 @@ static void generate_json_array(FBuffer *buffer, struct generate_json_data *data
         if (RB_UNLIKELY(data->state->indent)) {
             fbuffer_append_str_repeat(buffer, data->state->indent, depth);
         }
+        if (RB_UNLIKELY(data->state->checked_fragments)) {
+            rb_ary_push(data->path, LONG2NUM(i));
+        }
         generate_json(buffer, data, RARRAY_AREF(obj, i));
+        if (RB_UNLIKELY(data->state->checked_fragments)) {
+            rb_ary_pop(data->path);
+        }
     }
     data->depth = --depth;
     if (RB_UNLIKELY(data->state->array_nl)) {
@@ -1262,7 +1278,20 @@ static void generate_json_fragment(FBuffer *buffer, struct generate_json_data *d
 {
     VALUE fragment = RSTRUCT_GET(obj, 0);
     Check_Type(fragment, T_STRING);
-    fbuffer_append_str(buffer, fragment);
+
+    if (RB_UNLIKELY(data->state->checked_fragments)) {
+        // The Ruby side scans, validates and optionally rewrites this fragment
+        // against the depth of the slot it is actually included in.
+        VALUE rendered = rb_funcall(mJSON, i_render_checked_fragment, 6,
+            obj, LONG2NUM(data->depth), LONG2NUM(data->state->max_nesting),
+            data->state->ascii_only ? Qtrue : Qfalse,
+            data->state->script_safe ? Qtrue : Qfalse,
+            data->path);
+        Check_Type(rendered, T_STRING);
+        fbuffer_append_str(buffer, rendered);
+    } else {
+        fbuffer_append_str(buffer, fragment);
+    }
 }
 
 static inline void generate_json_general(FBuffer *buffer, struct generate_json_data *data, VALUE obj, bool fallback)
@@ -1412,7 +1441,8 @@ static inline VALUE cState_partial_generate(VALUE self, VALUE obj, generator_fun
         .state = state,
         .depth = state->depth,
         .obj = obj,
-        .func = func
+        .func = func,
+        .path = state->checked_fragments ? rb_ary_new() : Qnil,
     };
     return rb_ensure(generate_json_try, (VALUE)&data, generate_json_ensure, (VALUE)&data);
 }
@@ -1960,6 +1990,20 @@ static VALUE cState_depth_set(VALUE self, VALUE depth)
     return Qnil;
 }
 
+static VALUE cState_validate_fragments_p(VALUE self)
+{
+    GET_STATE(self);
+    return state->checked_fragments ? Qtrue : Qfalse;
+}
+
+static VALUE cState_validate_fragments_set(VALUE self, VALUE value)
+{
+    rb_check_frozen(self);
+    GET_STATE(self);
+    state->checked_fragments = RTEST(value);
+    return Qnil;
+}
+
 /*
  * call-seq: buffer_initial_length
  *
@@ -2028,6 +2072,10 @@ static int configure_state_i(VALUE key, VALUE val, VALUE _arg)
     else if (key == sym_strict)                { state->strict = RTEST(val); }
     else if (key == sym_allow_duplicate_key)   { state->allow_duplicate_key = RTEST(val); }
     else if (key == sym_rfc8785)               { state->rfc8785 = RTEST(val); }
+    else if (key == sym_validate_fragments)    { state->checked_fragments = RTEST(val); }
+    else if (key == sym_checked_fragments)     { state->checked_fragments = RTEST(val); }
+    else if (key == sym_check_fragments)       { state->checked_fragments = RTEST(val); }
+    else if (key == sym_fragment_check)        { state->checked_fragments = RTEST(val); }
     else if (key == sym_as_json)               {
         VALUE proc = RTEST(val) ? as_json_config(val) : Qfalse;
         state->as_json_single_arg = proc && rb_proc_arity(proc) == 1;
@@ -2092,6 +2140,7 @@ static VALUE cState_m_do_generate(VALUE klass, VALUE obj, VALUE opts, VALUE io, 
         .depth = state.depth,
         .obj = obj,
         .func = func,
+        .path = state.checked_fragments ? rb_ary_new() : Qnil,
     };
     return rb_ensure(generate_json_try, (VALUE)&data, generate_json_ensure, (VALUE)&data);
 }
@@ -2180,6 +2229,10 @@ void Init_generator(void)
     rb_define_method(cState, "sort_keys=", cState_sort_keys_set, 1);
     rb_define_method(cState, "rfc8785?", cState_rfc8785_p, 0);
     rb_define_method(cState, "rfc8785=", cState_rfc8785_set, 1);
+    rb_define_method(cState, "validate_fragments?", cState_validate_fragments_p, 0);
+    rb_define_method(cState, "validate_fragments=", cState_validate_fragments_set, 1);
+    rb_define_alias(cState, "checked_fragments?", "validate_fragments?");
+    rb_define_alias(cState, "checked_fragments=", "validate_fragments=");
 
     rb_define_private_method(cState, "allow_duplicate_key?", cState_allow_duplicate_key_p, 0);
 
@@ -2193,6 +2246,7 @@ void Init_generator(void)
     i_to_json = rb_intern("to_json");
     i_new = rb_intern("new");
     i_encode = rb_intern("encode");
+    i_render_checked_fragment = rb_intern("_render_checked_fragment");
 
     sym_indent = ID2SYM(rb_intern("indent"));
     sym_space = ID2SYM(rb_intern("space"));
@@ -2210,6 +2264,10 @@ void Init_generator(void)
     sym_allow_duplicate_key = ID2SYM(rb_intern("allow_duplicate_key"));
     sym_sort_keys = ID2SYM(rb_intern("sort_keys"));
     sym_rfc8785 = ID2SYM(rb_intern("rfc8785"));
+    sym_checked_fragments = ID2SYM(rb_intern("checked_fragments"));
+    sym_validate_fragments = ID2SYM(rb_intern("validate_fragments"));
+    sym_check_fragments = ID2SYM(rb_intern("check_fragments"));
+    sym_fragment_check = ID2SYM(rb_intern("fragment_check"));
 
     usascii_encindex = rb_usascii_encindex();
     utf8_encindex = rb_utf8_encindex();
