@@ -1,0 +1,20 @@
+{
+  "dispatch_signoffs": [
+    {
+      "signoff_id": "DSP-59488-L1-X-001",
+      "shipment_id": "SHP-59488-RED-001",
+      "po_number": "PO-59488",
+      "po1_line": "1",
+      "allocation_id": "ALLOC-PO-59488-L1-X",
+      "ack_id": "PO-59488-R2-L1-A1",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "quantity": 6,
+      "uom": "PC",
+      "status": "departed_signed",
+      "signed_at": "2026-12-05T10:15:00+08:00",
+      "carrier": "LOCAL-DISPATCH",
+      "source": "dispatch-departure-signoff"
+    }
+  ]
+}

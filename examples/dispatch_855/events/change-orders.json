@@ -1,0 +1,19 @@
+{
+  "change_orders": [
+    {
+      "change_id": "CHG-59488-L1-OUTER-Y",
+      "source_kind": "subsequent-revision-order",
+      "source_revision": "REV-03-MOVE-REQUEST",
+      "po_number": "PO-59488",
+      "po1_line": "1",
+      "requested_quantity": 24,
+      "uom": "PC",
+      "from_batch": "X",
+      "from_outer_package": "OUTER-X",
+      "to_batch": "Y",
+      "to_outer_package": "OUTER-Y",
+      "requested_at": "2026-12-05T11:30:00+08:00",
+      "instruction": "move-entire-PO1-line-to-another-outer-package"
+    }
+  ]
+}

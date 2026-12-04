@@ -1,0 +1,39 @@
+{
+  "batches": [
+    {
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "signed_quantity": 24,
+      "uom": "PC",
+      "signer": "WAREHOUSE-PALLET-CLERK-07",
+      "signed_at": "2026-12-01T08:30:00+08:00",
+      "source": "warehouse-pallet-count"
+    }
+  ],
+  "ack_signatures": [
+    {
+      "ack_id": "PO-59488-R2-L1-A1",
+      "po_number": "PO-59488",
+      "po1_line": "1",
+      "batch_number": "X",
+      "signed_quantity": 12,
+      "uom": "PC",
+      "signer": "DISPATCH-DESK-03",
+      "signed_at": "2026-12-04T16:20:00+08:00",
+      "source": "signed-new-855-ack"
+    }
+  ],
+  "unresolved_confirmations": [
+    {
+      "confirmation_id": "WH-CONF-59488-U1",
+      "source": "warehouse-shared-batch-scan",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "claimed_quantity": 3,
+      "uom": "PC",
+      "received_at": "2026-12-05T11:05:00+08:00",
+      "reason": "original-PO1-line-not-determinable",
+      "retain_provable_part": true
+    }
+  ]
+}

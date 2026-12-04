@@ -1,0 +1,16 @@
+{
+  "documents": [
+    {
+      "file": "edi/PO-59488-855-revision-01.edi",
+      "revision": 1,
+      "received_at": "2026-12-01T09:05:00+08:00",
+      "arrival_sequence": 1
+    },
+    {
+      "file": "edi/PO-59488-855-revision-02.edi",
+      "revision": 2,
+      "received_at": "2026-12-04T16:05:00+08:00",
+      "arrival_sequence": 2
+    }
+  ]
+}

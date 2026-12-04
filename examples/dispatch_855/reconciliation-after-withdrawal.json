@@ -1,0 +1,385 @@
+{
+  "report_type": "dispatch_855_reconciliation",
+  "po_number": "PO-59488",
+  "order_line_count": 2,
+  "order_lines": [
+    {
+      "po_number": "PO-59488",
+      "line_number": "1",
+      "sku": "RED-BUCKLE",
+      "description": "RED-BUCKLE",
+      "ordered_quantity": 24,
+      "uom": "PC",
+      "pack_allowances": [
+        {
+          "pieces_per_package": 12,
+          "package_uom": "CA",
+          "segment_index": 0
+        }
+      ]
+    },
+    {
+      "po_number": "PO-59488",
+      "line_number": "2",
+      "sku": "BLUE-BUCKLE",
+      "description": "BLUE-BUCKLE",
+      "ordered_quantity": 24,
+      "uom": "PC",
+      "pack_allowances": [
+        {
+          "pieces_per_package": 6,
+          "package_uom": "CA",
+          "segment_index": 0
+        }
+      ]
+    }
+  ],
+  "revision_analysis": [
+    {
+      "source_file": "PO-59488-855-revision-01.edi",
+      "revision": 1,
+      "revision_reference": "REV-01",
+      "purpose_code": "00",
+      "ack_type_code": "AC",
+      "document_date": "2026-12-01",
+      "control_number": "0001",
+      "batch_claims": [
+        {
+          "batch_number": "X",
+          "outer_package": [
+            "OUTER-X"
+          ],
+          "gross_claimed_pieces": 36,
+          "warehouse_signed_pieces": 24,
+          "common_excess_pieces": 12,
+          "affected_po1_lines": [
+            "1",
+            "2"
+          ],
+          "line_claims": [
+            {
+              "ack_id": "PO-59488-R1-L1-A1",
+              "po1_line": "1",
+              "sku": "RED-BUCKLE",
+              "status_code": "IP",
+              "reported_quantity": 2,
+              "uom": "CA",
+              "batch_number": "X",
+              "outer_package": "OUTER-X",
+              "pieces": 24,
+              "measurement_basis": "2 CA × 12 PC/CA = 24 PC"
+            },
+            {
+              "ack_id": "PO-59488-R1-L2-A1",
+              "po1_line": "2",
+              "sku": "BLUE-BUCKLE",
+              "status_code": "IP",
+              "reported_quantity": 2,
+              "uom": "CA",
+              "batch_number": "X",
+              "outer_package": "OUTER-X",
+              "pieces": 12,
+              "measurement_basis": "2 CA × 6 PC/CA = 12 PC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source_file": "PO-59488-855-revision-02.edi",
+      "revision": 2,
+      "revision_reference": "REV-02",
+      "purpose_code": "04",
+      "ack_type_code": "AC",
+      "document_date": "2026-12-04",
+      "control_number": "0002",
+      "batch_claims": [
+        {
+          "batch_number": "X",
+          "outer_package": [
+            "OUTER-X"
+          ],
+          "gross_claimed_pieces": 12,
+          "warehouse_signed_pieces": 24,
+          "common_excess_pieces": 0,
+          "affected_po1_lines": [
+            "1"
+          ],
+          "line_claims": [
+            {
+              "ack_id": "PO-59488-R2-L1-A1",
+              "po1_line": "1",
+              "sku": "RED-BUCKLE",
+              "status_code": "IA",
+              "reported_quantity": 12,
+              "uom": "PC",
+              "batch_number": "X",
+              "outer_package": "OUTER-X",
+              "pieces": 12,
+              "measurement_basis": "12 PC directly confirmed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "common_overage": {
+    "batch_number": "X",
+    "outer_package": [
+      "OUTER-X"
+    ],
+    "revision": 1,
+    "source_file": "PO-59488-855-revision-01.edi",
+    "gross_claimed_pieces": 36,
+    "warehouse_signed_pieces": 24,
+    "common_excess_pieces": 12,
+    "affected_po1_lines": [
+      "1",
+      "2"
+    ],
+    "decision": "list_common_excess_and_await_line_level_signature",
+    "auto_sign_gross_as_36": false,
+    "reason": "warehouse batch count is shared and authoritative; ACK package extrapolations are not separate physical counts"
+  },
+  "batch_ledger": [
+    {
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "warehouse_signed_quantity": 24,
+      "signer": "WAREHOUSE-PALLET-CLERK-07",
+      "signed_at": "2026-12-01T08:30:00+08:00",
+      "allocated_confirmed_quantity": 24,
+      "active_delivered_quantity": 0,
+      "remaining_to_deliver": 24,
+      "physical_on_hand_after_active_dispatch": 24,
+      "capacity_balance_after_confirmations": 0,
+      "shared_by_po1_lines": true,
+      "po1_lines": [
+        "1",
+        "2"
+      ],
+      "distinct_outer_packages_read": [
+        "OUTER-X"
+      ],
+      "counted_once_by_warehouse_signature": true
+    }
+  ],
+  "effective_confirmation_items": [
+    {
+      "allocation_id": "ALLOC-PO-59488-L1-X",
+      "po_number": "PO-59488",
+      "line_number": "1",
+      "sku": "RED-BUCKLE",
+      "revision": 2,
+      "ack_id": "PO-59488-R2-L1-A1",
+      "ack_status_code": "IA",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "reported_quantity": 12,
+      "reported_uom": "PC",
+      "confirmed_quantity": 12,
+      "delivered_quantity": 0,
+      "locked_delivered_quantity": 0,
+      "modifiable_quantity": 12,
+      "confirmation_status": "signed_new_ack",
+      "signature_id": "DISPATCH-DESK-03",
+      "signed_at": "2026-12-04T16:20:00+08:00",
+      "measurement_basis": "12 PC directly confirmed",
+      "shared_physical_batch": true,
+      "source_file": "PO-59488-855-revision-02.edi"
+    },
+    {
+      "allocation_id": "ALLOC-PO-59488-L2-X",
+      "po_number": "PO-59488",
+      "line_number": "2",
+      "sku": "BLUE-BUCKLE",
+      "revision": 1,
+      "ack_id": "PO-59488-R1-L2-A1",
+      "ack_status_code": "IP",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "reported_quantity": 2,
+      "reported_uom": "CA",
+      "confirmed_quantity": 12,
+      "delivered_quantity": 0,
+      "locked_delivered_quantity": 0,
+      "modifiable_quantity": 12,
+      "confirmation_status": "effective_original_allowance",
+      "signature_id": null,
+      "signed_at": null,
+      "measurement_basis": "2 CA × 6 PC/CA = 12 PC",
+      "shared_physical_batch": true,
+      "source_file": "PO-59488-855-revision-01.edi"
+    }
+  ],
+  "delivery_records": [
+    {
+      "delivery_id": "DSP-59488-L1-X-001",
+      "signoff_id": "DSP-59488-L1-X-001",
+      "shipment_id": "SHP-59488-RED-001",
+      "allocation_id": "ALLOC-PO-59488-L1-X",
+      "po_number": "PO-59488",
+      "po1_line": "1",
+      "ack_id": "PO-59488-R2-L1-A1",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "quantity": 6,
+      "uom": "PC",
+      "status": "withdrawn",
+      "signed_at": "2026-12-05T10:15:00+08:00",
+      "carrier": "LOCAL-DISPATCH",
+      "source": "dispatch-departure-signoff",
+      "withdrawal_id": "WD-59488-L1-X-001",
+      "withdrawn_at": "2026-12-05T13:00:00+08:00",
+      "withdrawal_reason": "departure-signoff-withdrawn-before-final-handover"
+    }
+  ],
+  "relocation_plans": [
+    {
+      "change_id": "CHG-59488-L1-OUTER-Y",
+      "source_kind": "subsequent-revision-order",
+      "source_revision": "REV-03-MOVE-REQUEST",
+      "po_number": "PO-59488",
+      "po1_line": "1",
+      "requested_quantity": 24,
+      "uom": "PC",
+      "from_batch": "X",
+      "from_outer_package": "OUTER-X",
+      "to_batch": "Y",
+      "to_outer_package": "OUTER-Y",
+      "allocation_id": "ALLOC-PO-59488-L1-X",
+      "preserved_delivered_quantity_on_original_batch": 0,
+      "releasable_undelivered_original_share": 12,
+      "unconfirmed_order_balance": 12,
+      "proposed_new_target_share": 24,
+      "target_share_breakdown": {
+        "undelivered_confirmed_share_moved": 12,
+        "unconfirmed_order_balance_to_new_outer": 12
+      },
+      "status": "pending_target_warehouse_confirmation",
+      "rule_checks": {
+        "requested_equals_preserved_plus_new_share": true,
+        "delivered_association_remains_on_from_batch": false,
+        "delivered_quantity_not_released": true
+      }
+    }
+  ],
+  "pending_review": [
+    {
+      "confirmation_id": "WH-CONF-59488-U1",
+      "source": "warehouse-shared-batch-scan",
+      "batch_number": "X",
+      "outer_package": "OUTER-X",
+      "claimed_quantity": 3,
+      "uom": "PC",
+      "received_at": "2026-12-05T11:05:00+08:00",
+      "reason": "original-PO1-line-not-determinable",
+      "po_number": "PO-59488",
+      "po1_line": null,
+      "resolution_status": "unresolved_original_po1_line",
+      "publication_status": "pending_review",
+      "included_in_confirmed_totals": false,
+      "provable_part_retained": {
+        "batch_number": "X",
+        "outer_package": "OUTER-X",
+        "claimed_quantity": 3,
+        "source": "warehouse-shared-batch-scan"
+      }
+    }
+  ],
+  "document_receipts": [
+    {
+      "source_file": "PO-59488-855-revision-01.edi",
+      "revision": 1,
+      "revision_reference": "REV-01",
+      "control_number": "0001",
+      "received_at": "2026-12-01T09:05:00+08:00",
+      "arrival_sequence": 1,
+      "late_arrival": false,
+      "disposition": "received_in_revision_order",
+      "line_dispositions": [
+        {
+          "po1_line": "1",
+          "revision": 1,
+          "effective_revision": 2,
+          "disposition": "superseded_by_newer_line_ack"
+        },
+        {
+          "po1_line": "2",
+          "revision": 1,
+          "effective_revision": 1,
+          "disposition": "retained_as_effective_original_receipt"
+        }
+      ]
+    },
+    {
+      "source_file": "PO-59488-855-revision-02.edi",
+      "revision": 2,
+      "revision_reference": "REV-02",
+      "control_number": "0002",
+      "received_at": "2026-12-04T16:05:00+08:00",
+      "arrival_sequence": 2,
+      "late_arrival": false,
+      "disposition": "received_in_revision_order",
+      "line_dispositions": [
+        {
+          "po1_line": "1",
+          "revision": 2,
+          "effective_revision": 2,
+          "disposition": "retained_as_effective_original_receipt"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "ordered_pieces": 48,
+    "effective_confirmed_pieces": 24,
+    "active_delivered_pieces": 0,
+    "withdrawn_delivered_pieces": 6,
+    "currently_modifiable_pieces": 24,
+    "pending_unresolved_claimed_pieces": 3,
+    "initial_common_excess_pieces": 12
+  },
+  "invariants": [
+    {
+      "id": "shared_physical_batch_counted_once",
+      "passed": true,
+      "detail": "Batch X warehouse signature is 24 pieces and is shared by PO1 lines 1 and 2; the same OUTER-X label does not create a second physical count."
+    },
+    {
+      "id": "initial_common_excess_not_signed_as_36",
+      "passed": true,
+      "detail": "Revision 1 extrapolates 24 pieces for line 1 and 12 for line 2; the 12-piece common excess is published as an exception."
+    },
+    {
+      "id": "new_line1_confirmation_is_effective",
+      "passed": true,
+      "detail": "Line 1 uses the signed REV-02 ACK for 12 pieces; line 2 retains its REV-01 allowance of 2 boxes × 6 pieces = 12."
+    },
+    {
+      "id": "six_shipped_pieces_remain_linked_to_original_batch",
+      "passed": true,
+      "detail": "Withdrawal WD-59488-L1-X-001 marks DSP-59488-L1-X-001 withdrawn while retaining the original PO1/batch/outer association; line 1 modifiable share returns to 12."
+    },
+    {
+      "id": "relocation_new_share_excludes_locked_delivery",
+      "passed": true,
+      "detail": "After the withdrawal signoff is received, the 6 pieces are no longer locked and the full 24-piece line balance is recalculated for the new outer package."
+    },
+    {
+      "id": "unresolved_shared_batch_confirmation_is_separated",
+      "passed": true,
+      "detail": "WH-CONF-59488-U1 is listed as pending review while its batch X, OUTER-X and 3-piece provable claim are retained."
+    },
+    {
+      "id": "late_old_revision_does_not_replace_new_confirmation",
+      "passed": true,
+      "detail": "Revision selection is line-aware; a reversed arrival order is covered by the late-arrival specification."
+    },
+    {
+      "id": "withdrawal_signoff_recalculates_available_quantity",
+      "passed": true,
+      "detail": "The withdrawn departure signoff removes the 6-piece delivery lock; batch X available/modifiable shares are recalculated from 18 to 24 pieces."
+    }
+  ]
+}
