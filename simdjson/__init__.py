@@ -29,7 +29,22 @@ __all__ = [
     'dump',
     'dumps',
     'JSONEncoder',
+    'load_sample',
+    'parse_sample',
+    'Sample',
+    'Occurrence',
+    'ArraySlice',
+    'ProjectionError',
 ]
+
+from .sampling import (
+    ArraySlice,
+    Occurrence,
+    ProjectionError,
+    Sample,
+    load_sample,
+    parse_sample,
+)
 
 
 def load(fp, *, cls=None, object_hook=None, parse_float=None, parse_int=None,

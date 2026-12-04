@@ -5,6 +5,7 @@ from typing import (
     BinaryIO,
     Dict,
     Final,
+    Iterable,
     Iterator,
     List,
     Literal,
@@ -182,6 +183,131 @@ class DocumentStream(Iterator[UnboxedValue]):
 
     def close(self) -> None:
         ...
+
+
+class ProjectionError(ValueError):
+    line: Optional[int]
+    path: Optional[str]
+
+
+class Occurrence:
+    name: str
+    occurrence: int
+    projection: str
+    path: str
+
+    def __init__(
+        self,
+        name: KeyInput,
+        occurrence: int,
+        projection: KeyInput = ...,
+        path: KeyInput = ...,
+    ) -> None:
+        ...
+
+
+class ArraySlice:
+    path: str
+    start: int
+    stop: int
+    field: str
+    projection: str
+
+    def __init__(
+        self,
+        path: KeyInput,
+        start: int,
+        stop: int,
+        field: KeyInput = ...,
+        projection: KeyInput = ...,
+    ) -> None:
+        ...
+
+
+class Destination:
+    projection: str
+    position: int
+
+
+class Materialization:
+    order: int
+    path: str
+    destinations: List[Destination]
+    occurrence: Optional[int]
+    value: Any
+
+
+class SampleReceipt:
+    entries: List[Materialization]
+
+    def __iter__(self) -> Iterator[Materialization]:
+        ...
+
+    def __len__(self) -> int:
+        ...
+
+
+class SampleRecord:
+    line: int
+    values: Dict[str, List[Any]]
+    receipt: SampleReceipt
+
+    @property
+    def materialized(self) -> int:
+        ...
+
+
+class Sample:
+    def __init__(self, selections: Iterable[Union[Occurrence, ArraySlice]]) -> None:
+        ...
+
+    @property
+    def labels(self) -> Tuple[str, ...]:
+        ...
+
+
+class SampleStream(Iterator[SampleRecord]):
+    bytes_read: int
+    lines_seen: int
+    records_emitted: int
+    materialized_total: int
+
+    def __enter__(self) -> SampleStream:
+        ...
+
+    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
+        ...
+
+    @property
+    def closed(self) -> bool:
+        ...
+
+    def __iter__(self) -> SampleStream:
+        ...
+
+    def __next__(self) -> SampleRecord:
+        ...
+
+    def close(self) -> None:
+        ...
+
+
+def parse_sample(
+    src: ParseInput,
+    sample: Sample,
+    *,
+    batch_size: int = ...,
+) -> SampleStream:
+    ...
+
+
+def load_sample(
+    source: Union[PathInput, BinaryIO],
+    sample: Sample,
+    *,
+    batch_size: int = ...,
+) -> SampleStream:
+    ...
 
 
 def parse_many(src: ParseInput, *, batch_size: int = ...) -> DocumentStream:

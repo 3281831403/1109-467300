@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add `parse_sample()` and `load_sample()` for projection-based JSON Lines
+  sampling. A `Sample` combines `Occurrence` (nth duplicate field by decoded
+  key name) and `ArraySlice` (subfield over an array index range) projections
+  applied in one single-pass walk per line. Every line is fully syntax
+  checked, only requested nodes become Python objects, shared positions are
+  materialized once with a `SampleReceipt` of destinations, and selected
+  integers are checked against the signed 32-bit range.
+
 ## 8.0.0
 
 Upstream improvements have improved number-heavy benchmarks by about 4.2%.
