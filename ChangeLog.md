@@ -1,6 +1,11 @@
 ## Changes between Bunny 3.6.0 and 3.7.0 (in development)
 
-No changes yet.
+### Local Replay Toolkit for Archived FIFO Queues
+
+New `Bunny::Replay` namespace replays archived delivery logs without a broker
+- `Bunny::Replay::MessageRecord` reads `expiration` through `Bunny::MessageProperties` and applies the earlier of the message TTL and the queue TTL, measured from the original enqueue time
+- `Bunny::Replay::QueueReplay` keeps expired tickets occupying the queue until a local get or consumer delivery sweeps the head, restores requeued tickets to their original position without restarting the deadline, counts only the waiting physical queue, and issues dead-letter receipts only on real arrival evidence
+- `Bunny::Replay::Reconciliation` merges two monitoring feeds by the archiver global event id, enumerates every feed-order-compatible interleaving without relying on incomparable absolute clocks, and separates certain conclusions from undetermined boundaries with their occupancies
 
 
 ## Changes between Bunny 3.5.0 and 3.6.0 (Nov 9, 2026)
