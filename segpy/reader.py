@@ -14,6 +14,10 @@ from segpy import __version__
 from segpy.binary_reel_header import BinaryReelHeader
 from segpy.dataset import Dataset
 from segpy.encoding import ASCII
+from segpy.inventory import (inventory_reel,
+                             confirmed_from_inventory,
+                             select_trace_start,
+                             read_extended_pages)
 from segpy.packer import make_header_packer
 from segpy.trace_header import TraceHeaderRev1
 from segpy.util import file_length, filename_from_handle, make_sorted_distinct_sequence, hash_for_file, UNKNOWN_FILENAME
@@ -28,6 +32,7 @@ from segpy.toolkit import (extract_revision,
                            TRACE_HEADER_NUM_BYTES,
                            read_textual_reel_header,
                            read_extended_textual_headers,
+                           num_extended_textual_headers,
                            guess_textual_header_encoding)
 
 
@@ -256,7 +261,27 @@ def _make_reader(fh, encoding, binary_reel_header_format, trace_header_format, e
         encoding = ASCII
     textual_reel_header = read_textual_reel_header(fh, encoding)
     binary_reel_header = read_binary_reel_header(fh, binary_reel_header_format, endian=endian)
-    extended_textual_header = read_extended_textual_headers(fh, binary_reel_header, encoding)
+
+    text_header_inventory = None
+    text_header_candidate = None
+    if num_extended_textual_headers(binary_reel_header) < 0:
+        # Legacy, variable-length textual section. The body start is signed
+        # only by a syntactically valid end-text page whose following physical
+        # records independently match a trace catalogue.
+        text_header_inventory = inventory_reel(
+            fh, binary_reel_header, trace_header_format, endian, progress)
+        confirmed = confirmed_from_inventory(text_header_inventory)
+        # Raises AmbiguousBodyError (with every original candidate) if more
+        # than one distinct start fully explains the reel.
+        text_header_candidate = select_trace_start(confirmed)
+        extended_textual_header = read_extended_pages(
+            fh, text_header_inventory, text_header_candidate.end_text_page_index)
+        fh.seek(text_header_candidate.trace_start_offset)
+    else:
+        # An explicit, non-negative page count is honoured by length; text
+        # content must never relocate the body for such reels.
+        extended_textual_header = read_extended_textual_headers(fh, binary_reel_header, encoding)
+
     bps = bytes_per_sample(binary_reel_header)
 
     trace_offset_catalog, trace_length_catalog, cdp_catalog, line_catalog = catalog_traces(fh, bps, trace_header_format,
@@ -278,14 +303,19 @@ def _make_reader(fh, encoding, binary_reel_header_format, trace_header_format, e
         in (trace_offset_catalog, trace_length_catalog, cdp_catalog, line_catalog))
 
     if dimensionality == 1:
-        return SegYReader(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
-                          trace_length_catalog, trace_header_format, encoding, endian)
+        reader = SegYReader(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
+                            trace_length_catalog, trace_header_format, encoding, endian)
     elif dimensionality == 2:
-        return SegYReader2D(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
+        reader = SegYReader2D(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
                             trace_length_catalog, cdp_catalog, trace_header_format, encoding, endian)
     elif dimensionality == 3:
-        return SegYReader3D(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
+        reader = SegYReader3D(fh, textual_reel_header, binary_reel_header, extended_textual_header, trace_offset_catalog,
                             trace_length_catalog, line_catalog, trace_header_format, encoding, endian)
+
+    # Retain the evidence behind the chosen body start for later re-audit.
+    reader._text_header_inventory = text_header_inventory
+    reader._text_header_candidate = text_header_candidate
+    return reader
 
 
 class SegYReader(Dataset):
@@ -361,6 +391,12 @@ class SegYReader(Dataset):
         self._revision = extract_revision(self._binary_reel_header)
         self._bytes_per_sample = bytes_per_sample(self._binary_reel_header)
         self._max_num_trace_samples = None
+
+        # For variable-length (-1) textual sections these retain the page and
+        # candidate evidence so the body start can be re-audited later against
+        # a different catalogue; otherwise they are None.
+        self._text_header_inventory = None
+        self._text_header_candidate = None
 
     def __getstate__(self):
         """Copy the reader's state to a pickleable dictionary.
@@ -577,6 +613,28 @@ class SegYReader(Dataset):
         """The endianness of the data in the underlying file. Either '>' for big-endian or '<' for
            little endian or None."""
         return self._endian
+
+    @property
+    def text_header_inventory(self):
+        """The textual-header inventory for variable-length reels, or None.
+
+        When the binary reel header declares a variable number of extended
+        textual pages (a negative count) this is a TextHeaderInventory recording
+        every physical page, the encoding approved for each, and each candidate
+        body start. It allows the chosen trace start to be re-audited against a
+        different catalogue without re-reading the reel. Reels with an explicit
+        page count report None, since they use length-based semantics.
+        """
+        return self._text_header_inventory
+
+    @property
+    def text_header_candidate(self):
+        """The confirmed end-text candidate used to locate the body, or None.
+
+        Only present for variable-length reels; its trace catalogue can be
+        checked independently by a receiving station.
+        """
+        return self._text_header_candidate
 
 
 class SegYReader3D(SegYReader):
