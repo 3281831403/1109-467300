@@ -1,3 +1,7 @@
+## Unreleased
+
+- Added opt-in `restore_timeouts` mode and `StrongMigrations::TimeoutSession` for snapshotting and restoring the actual `lock_timeout`, `statement_timeout`, and `transaction_timeout` values of each borrowed connection around real migration operations, with per-connection support detection and operation events
+
 ## 2.8.0 (2026-05-14)
 
 - Added check for `rename_enum_value`

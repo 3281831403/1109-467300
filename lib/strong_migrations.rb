@@ -10,6 +10,7 @@ require_relative "strong_migrations/adapters/postgresql_adapter"
 # modules
 require_relative "strong_migrations/checks"
 require_relative "strong_migrations/safe_methods"
+require_relative "strong_migrations/timeout_session"
 require_relative "strong_migrations/checker"
 require_relative "strong_migrations/migration"
 require_relative "strong_migrations/migration_context"
@@ -29,7 +30,8 @@ module StrongMigrations
       :target_postgresql_version, :target_mysql_version, :target_mariadb_version,
       :enabled_checks, :lock_timeout, :statement_timeout, :check_down, :target_version,
       :safe_by_default, :target_sql_mode, :lock_timeout_retries, :lock_timeout_retry_delay,
-      :alphabetize_schema, :skipped_databases, :remove_invalid_indexes, :transaction_timeout
+      :alphabetize_schema, :skipped_databases, :remove_invalid_indexes, :transaction_timeout,
+      :restore_timeouts, :timeout_observer
     attr_writer :lock_timeout_limit
   end
   self.auto_analyze = false
@@ -42,6 +44,9 @@ module StrongMigrations
   self.alphabetize_schema = false
   self.skipped_databases = []
   self.remove_invalid_indexes = false
+  # opt-in: snapshot and restore the timeout values of each borrowed
+  # connection around real migration operations (see TimeoutSession)
+  self.restore_timeouts = false
 
   # private
   def self.developer_env?
@@ -88,6 +93,30 @@ module StrongMigrations
 
   def self.skip_database(database)
     self.skipped_databases << database
+  end
+
+  # Opt-in block usage for snapshotting and restoring the timeouts of the
+  # connections used by a block of work (typically a migration run). The
+  # session defaults to the configured `lock_timeout`, `statement_timeout` and
+  # `transaction_timeout` values; pass any of them as keyword arguments to
+  # override. The block receives the `TimeoutSession`, whose
+  # `with_timeouts(connection)` wraps each real database operation.
+  #
+  #   StrongMigrations.with_timeout_restore do |session|
+  #     session.with_timeouts(connection) { connection.execute("SELECT 1") }
+  #   end
+  def self.with_timeout_restore(observer: nil, **settings, &block)
+    resolved = {
+      lock_timeout: self.lock_timeout,
+      statement_timeout: self.statement_timeout,
+      transaction_timeout: self.transaction_timeout
+    }
+    resolved.merge!(settings)
+    resolved.compact!
+
+    session = TimeoutSession.new(resolved, observer: observer)
+    yield(session) if block_given?
+    session
   end
 end
 

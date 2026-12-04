@@ -974,6 +974,41 @@ ALTER ROLE myuser SET statement_timeout = '1h';
 
 Note: If you use a connection pooler like PgBouncer in transaction mode, you must set timeouts on the database user.
 
+## Restoring Connection Timeouts
+
+The migration timeouts are set on the connection borrowed from the application’s pool and, with the default behavior, stay set when the migration finishes. The connection is then returned to the application, whose own timeout values (for example, from `config/database.yml` `variables` or from earlier use of the connection) may have been overwritten.
+
+For an opt-in mode that snapshots the timeout values actually present on each connection when it is used, applies the migration values around each real database operation, and restores the captured values when the operation finishes (including when it raises), set:
+
+```ruby
+StrongMigrations.restore_timeouts = true
+StrongMigrations.lock_timeout = 200.ms
+StrongMigrations.statement_timeout = 20.seconds
+StrongMigrations.transaction_timeout = 1.second
+```
+
+The three timeouts (`lock_timeout`, `statement_timeout`, and `transaction_timeout`) are tracked per actual connection. If a connection does not provide a timeout — for example, `transaction_timeout` on a PostgreSQL connection older than 17 — that timeout is skipped for this connection and the event records that this particular connection does not provide it. The configured `target_postgresql_version` / `target_version` is still used for version checks and other checks; it is not used to decide whether the live connection supports the variable. If a retry returns the connection and borrows another one, the new connection’s actual values are snapshotted and used.
+
+The same behavior is available directly as `StrongMigrations::TimeoutSession`, which works with any connection-like object that responds to `select_all` (so it is easy to test with local connection doubles):
+
+```ruby
+session = StrongMigrations::TimeoutSession.new(
+  lock_timeout: "200ms",
+  statement_timeout: "20s",
+  transaction_timeout: "10s",
+  observer: ->(event) { puts event[:timeouts].inspect }
+)
+
+session.with_timeouts(connection) do |connection|
+  connection.execute("ALTER TABLE collection_items ADD COLUMN source_id bigint")
+end
+# the connection's original timeout values are restored here, even on error
+```
+
+Each operation adds an event to `session.events` (and passes it to the observer) with, for all three timeouts, the status (`:applied`, `:unsupported`, or `:not_configured`), the value applied, and the captured original value. `TimeoutSession#with_pool_connection` checks out a connection from a pool-like object and checks it back in after the restore scope. `StrongMigrations.with_timeout_restore` builds a session from the configured timeout values and yields it.
+
+When `restore_timeouts` is not enabled (the default), the existing `StrongMigrations.lock_timeout=`, `statement_timeout=`, and `transaction_timeout=` entry points continue to work exactly as before.
+
 ## App Timeouts
 
 We recommend adding timeouts to `config/database.yml` to prevent connections from hanging and individual queries from taking up too many resources in controllers, jobs, the Rails console, and other places.

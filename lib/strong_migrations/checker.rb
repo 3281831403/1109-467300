@@ -38,7 +38,22 @@ module StrongMigrations
 
       check_adapter
       check_version_supported
-      set_timeouts
+
+      if restore_timeouts?
+        # opt-in mode: snapshot the connection's actual timeouts, apply the
+        # migration values around this real operation, and restore the
+        # connection's borrowed values afterwards (also on error). A
+        # connection swapped in during a retry gets its own baseline.
+        timeout_session.with_timeouts(connection) do
+          perform_operation(method, *args, &block)
+        end
+      else
+        set_timeouts
+        perform_operation(method, *args, &block)
+      end
+    end
+
+    def perform_operation(method, *args, &block)
       check_lock_timeout
 
       if !safe? || safe_by_default_method?(method)
@@ -154,6 +169,10 @@ module StrongMigrations
     end
 
     def set_transaction_timeout
+      # in restore mode, the TimeoutSession applies (and restores) the
+      # transaction timeout per real operation using the actual connection's
+      # support, so the version-gated one-shot SET here is skipped
+      return if restore_timeouts?
       return if defined?(@transaction_timeout_set)
 
       if StrongMigrations.transaction_timeout
@@ -164,6 +183,19 @@ module StrongMigrations
     end
 
     private
+
+    def restore_timeouts?
+      StrongMigrations.restore_timeouts
+    end
+
+    def timeout_session
+      @timeout_session ||= StrongMigrations::TimeoutSession.new(
+        lock_timeout: StrongMigrations.lock_timeout,
+        statement_timeout: StrongMigrations.statement_timeout,
+        transaction_timeout: StrongMigrations.transaction_timeout,
+        observer: StrongMigrations.timeout_observer
+      )
+    end
 
     def check_adapter
       return if defined?(@adapter_checked)

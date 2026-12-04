@@ -5,6 +5,11 @@ StrongMigrations.start_after = <%= start_after %>
 StrongMigrations.lock_timeout = 10.seconds
 StrongMigrations.statement_timeout = 1.hour
 
+# Restore the application's own timeout values on borrowed connections
+# after each migration operation (snapshots the actual connection values,
+# skips timeouts the connection does not provide, and restores on error)
+# StrongMigrations.restore_timeouts = true
+
 # Analyze tables after indexes are added
 # Outdated statistics can sometimes hurt performance
 StrongMigrations.auto_analyze = true
