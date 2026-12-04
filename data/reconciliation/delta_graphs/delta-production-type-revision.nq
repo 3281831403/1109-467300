@@ -1,0 +1,1 @@
+<http://monitor.example/meter/prod/09> <http://monitor.example/vocab/reading> "9007199254740993"^^<http://www.w3.org/2001/XMLSchema#double> <http://monitor.example/graph/2026-12-05/production-main> .

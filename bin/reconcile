@@ -1,0 +1,121 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Command-line entry for the exact-value billing reconciliation.
+#
+#   bin/reconcile report [PACK_DIR] [--delta] [--policy common|fixed]
+#   bin/reconcile verify
+#   bin/reconcile boundary
+#
+# Default PACK_DIR is data/reconciliation relative to the repository root.
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+begin
+  require "bundler/setup"
+rescue LoadError
+  # The locked GEM_HOME already provides the runtime gems.
+end
+require "rdf/reconciliation"
+
+module RDF
+  module Reconciliation
+    module CLI
+      module_function
+
+      def root
+        File.expand_path("..", __dir__)
+      end
+
+      def run(argv)
+        command = argv.shift || "report"
+        case command
+        when "verify", "check", "self-check"
+          load File.join(root, "examples", "reconciliation", "verify.rb")
+        when "boundary", "demo"
+          boundary_demo
+        when "report", "reconcile"
+          pack_dir = argv.first && !argv.first.start_with?("--") ? argv.shift : File.join(root, "data", "reconciliation")
+          options = parse_options!(argv)
+          report_pack(pack_dir, options)
+        when "-h", "--help", "help"
+          puts help_text
+        else
+          warn "unknown command #{command.inspect}\n#{help_text}"
+          exit 2
+        end
+      end
+
+      def parse_options!(argv)
+        options = { delta: false, policy: "common" }
+        argv.delete_if do |arg|
+          case arg
+          when "--delta" then options[:delta] = true
+          when "--policy=fixed" then options[:policy] = "fixed"
+          when "--policy=common" then options[:policy] = "common"
+          else false
+          end
+        end
+        options
+      end
+
+      def report_pack(pack_dir, options)
+        pack = FixturePack.new(pack_dir)
+        names = pack.registry.groups.map(&:name)
+        policy = options[:policy] == "fixed" ? SelectionPolicy.fixed_point : SelectionPolicy.default
+        service = pack.service
+
+        v1 = service.publish(id: "DAILY", graph_groups: names, policy: policy)
+        puts Renderer.report_text(v1)
+        puts "\nSegment summary (v1):"
+        v1.result.segment_summary.each do |segment, summary|
+          puts "  #{segment}: included=#{summary[:included_count]} excluded=#{summary[:excluded_count]} groups=#{summary[:groups].inspect}"
+        end
+
+        if options[:delta] && pack.delta
+          BatchLoader.load_graph_files!(
+            pack.repository,
+            pack.delta["graph_files"].map { |name| name.include?("/") ? File.join(pack_dir, name) : File.join(pack_dir, "graphs", name) }
+          )
+          v2 = service.publish_delta(id: "DAILY", delta: pack.delta, graph_groups: names, policy: policy, repository: nil)
+          puts "\n#{Renderer.report_text(v2)}"
+          puts "\nIncremental build stats: #{v2.result.build_stats.inspect}"
+        end
+      end
+
+      def boundary_demo
+        terms = [
+          ["integer", RDF::Literal::Integer.new("9007199254740992")],
+          ["decimal fixed-point", RDF::Literal::Decimal.new("9007199254740993")],
+          ["double (lexical 9007199254740993)", RDF::Literal::Double.new("9007199254740993")],
+          ["double -0.0", RDF::Literal::Double.new("-0.0")],
+          ["integer 0", RDF::Literal::Integer.new("0")]
+        ]
+        terms.each do |label, term|
+          key = ValueKey.for_term(term)
+          puts format("%-38s -> key=%s (%s)", label, key.label, key.value.inspect)
+        end
+        puts "\nOrdinary RDF comparison wrongly returns decimal 9007199254740993 <=> double 9007199254740993 = " \
+             "#{RDF::Literal::Decimal.new('9007199254740993') <=> RDF::Literal::Double.new('9007199254740993')}"
+      end
+
+      def help_text
+        <<~HELP
+          Usage: bin/reconcile <command> [options]
+
+          Commands:
+            report [PACK_DIR]   Reconcile a batch pack (default: data/reconciliation)
+            verify              Run the acceptance probe and exit with its status
+            boundary            Show the exact-key boundary example
+            help                Show this help
+
+          Options for report:
+            --delta             Apply data/reconciliation/delta-v2.json and publish v2 incrementally
+            --policy=common     All numeric families on the exact common basis (default)
+            --policy=fixed      Only xsd:integer/xsd:decimal fixed-point in the included view
+        HELP
+      end
+    end
+  end
+end
+
+RDF::Reconciliation::CLI.run(ARGV) if __FILE__ == $PROGRAM_NAME

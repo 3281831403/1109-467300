@@ -1,0 +1,106 @@
+{
+  "batch_id": "batch-20261205-v2-delta",
+  "generated_at": "2026-12-05T18:30:00+08:00",
+  "note": "Only 8 of 172 original occurrences change; incremental report build touches just those ids.",
+  "graph_files": [
+    "delta_graphs/delta-corrected-shift.nq",
+    "delta_graphs/delta-production-type-revision.nq"
+  ],
+  "changes": [
+    {
+      "event": "revoked",
+      "seq": 1001,
+      "occurrence_id": "O-2001",
+      "at": "2026-12-05T17:00:00+08:00",
+      "reason": "source-alpha withdrew the duplicate; source-beta occurrence O-2002 survives"
+    },
+    {
+      "event": "submitted",
+      "seq": 1002,
+      "occurrence_id": "O-2003",
+      "source": "site-beta",
+      "graph": "http://monitor.example/graph/2026-12-05/corrected-shift",
+      "subject": "http://monitor.example/meter/dual/01",
+      "predicate": "http://monitor.example/vocab/reading",
+      "term": {
+        "lexical": "1200",
+        "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+      },
+      "shift": "2026-12-05-day",
+      "segment": "seg-delta",
+      "batch_id": "batch-20261205-v2-delta",
+      "makeup_of": "O-2002",
+      "submitted_at": "2026-12-05T17:05:00+08:00"
+    },
+    {
+      "event": "revised",
+      "seq": 1003,
+      "occurrence_id": "O-4001",
+      "at": "2026-12-05T17:10:00+08:00",
+      "reason": "publication type correction: decimal fixed-point restated as xsd:double exact binary",
+      "term": {
+        "lexical": "9007199254740993",
+        "datatype": "http://www.w3.org/2001/XMLSchema#double"
+      }
+    },
+    {
+      "event": "revoked",
+      "seq": 1004,
+      "occurrence_id": "O-6010",
+      "at": "2026-12-05T17:15:00+08:00",
+      "reason": "meter replaced and reading withdrawn"
+    },
+    {
+      "event": "revoked",
+      "seq": 1005,
+      "occurrence_id": "O-6120",
+      "at": "2026-12-05T17:16:00+08:00",
+      "reason": "duplicate upload revoked"
+    },
+    {
+      "event": "revised",
+      "seq": 1006,
+      "occurrence_id": "O-6055",
+      "at": "2026-12-05T17:20:00+08:00",
+      "reason": "sensor channel datatype fix decimal -> double",
+      "term": {
+        "lexical": "12.34",
+        "datatype": "http://www.w3.org/2001/XMLSchema#double"
+      }
+    },
+    {
+      "event": "submitted",
+      "seq": 1007,
+      "occurrence_id": "O-9001",
+      "source": "site-04",
+      "graph": "http://monitor.example/graph/2026-12-05/site-04",
+      "subject": "http://monitor.example/meter/site-04/meter-9001",
+      "predicate": "http://monitor.example/vocab/reading",
+      "term": {
+        "lexical": "77.77",
+        "datatype": "http://www.w3.org/2001/XMLSchema#decimal"
+      },
+      "shift": "2026-12-05-day",
+      "segment": "seg-delta",
+      "batch_id": "batch-20261205-v2-delta",
+      "submitted_at": "2026-12-05T17:25:00+08:00"
+    },
+    {
+      "event": "submitted",
+      "seq": 1008,
+      "occurrence_id": "O-9002",
+      "source": "site-04",
+      "graph": "http://monitor.example/graph/2026-12-05/site-04",
+      "subject": "http://monitor.example/meter/site-04/meter-9002",
+      "predicate": "http://monitor.example/vocab/reading",
+      "term": {
+        "lexical": "78",
+        "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+      },
+      "shift": "2026-12-05-day",
+      "segment": "seg-delta",
+      "batch_id": "batch-20261205-v2-delta",
+      "submitted_at": "2026-12-05T17:26:00+08:00"
+    }
+  ]
+}

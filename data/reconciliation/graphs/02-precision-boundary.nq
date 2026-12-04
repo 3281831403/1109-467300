@@ -1,0 +1,5 @@
+<http://monitor.example/meter/prec/01> <http://monitor.example/vocab/reading> "9007199254740992"^^<http://www.w3.org/2001/XMLSchema#integer> <http://monitor.example/graph/2026-12-05/precision-boundary> .
+<http://monitor.example/meter/prec/02> <http://monitor.example/vocab/reading> "9007199254740993"^^<http://www.w3.org/2001/XMLSchema#decimal> <http://monitor.example/graph/2026-12-05/precision-boundary> .
+<http://monitor.example/meter/prec/03> <http://monitor.example/vocab/reading> "9007199254740993"^^<http://www.w3.org/2001/XMLSchema#double> <http://monitor.example/graph/2026-12-05/precision-boundary> .
+<http://monitor.example/meter/prec/04> <http://monitor.example/vocab/reading> "-0.0"^^<http://www.w3.org/2001/XMLSchema#double> <http://monitor.example/graph/2026-12-05/precision-boundary> .
+<http://monitor.example/meter/prec/05> <http://monitor.example/vocab/reading> "0"^^<http://www.w3.org/2001/XMLSchema#integer> <http://monitor.example/graph/2026-12-05/precision-boundary> .

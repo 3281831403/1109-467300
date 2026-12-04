@@ -1,0 +1,58 @@
+{
+  "description": "Graph groups for the 2026-12-05 monitoring billing reconciliation",
+  "groups": [
+    {
+      "name": "gg-raw",
+      "classification": "included",
+      "description": "原始当班图组：双来源同图相同语句",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/raw-shift"
+      ]
+    },
+    {
+      "name": "gg-corrected",
+      "classification": "included",
+      "description": "新图补交图组（v2 起有证据）",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/corrected-shift"
+      ]
+    },
+    {
+      "name": "gg-precision",
+      "classification": "included",
+      "description": "精确值边界图组",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/precision-boundary"
+      ]
+    },
+    {
+      "name": "gg-production",
+      "classification": "included",
+      "description": "生产读数主图组",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/production-main"
+      ]
+    },
+    {
+      "name": "gg-sites",
+      "classification": "included",
+      "description": "六个站点常规图组",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/site-01",
+        "http://monitor.example/graph/2026-12-05/site-02",
+        "http://monitor.example/graph/2026-12-05/site-03",
+        "http://monitor.example/graph/2026-12-05/site-04",
+        "http://monitor.example/graph/2026-12-05/site-05",
+        "http://monitor.example/graph/2026-12-05/site-06"
+      ]
+    },
+    {
+      "name": "gg-quarantine",
+      "classification": "excluded",
+      "description": "校准/隔离图组，只对账不出账",
+      "graphs": [
+        "http://monitor.example/graph/2026-12-05/calibration-quarantine"
+      ]
+    }
+  ]
+}

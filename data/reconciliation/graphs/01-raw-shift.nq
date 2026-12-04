@@ -1,0 +1,1 @@
+<http://monitor.example/meter/dual/01> <http://monitor.example/vocab/reading> "1200"^^<http://www.w3.org/2001/XMLSchema#integer> <http://monitor.example/graph/2026-12-05/raw-shift> .

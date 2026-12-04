@@ -53,6 +53,9 @@ module RDF
   # RDF querying
   autoload :Query,             'rdf/query'
 
+  # Exact-value billing reconciliation over repositories and occurrence ledgers
+  autoload :Reconciliation,    'rdf/reconciliation'
+
   # RDF vocabularies
   autoload :Vocabulary,        'rdf/vocabulary'
   autoload :StrictVocabulary,  'rdf/vocabulary'

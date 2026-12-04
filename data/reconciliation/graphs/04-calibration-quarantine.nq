@@ -1,0 +1,2 @@
+<http://monitor.example/meter/cal/01> <http://monitor.example/vocab/reading> "0.1"^^<http://www.w3.org/2001/XMLSchema#double> <http://monitor.example/graph/2026-12-05/calibration-quarantine> .
+<http://monitor.example/meter/cal/02> <http://monitor.example/vocab/reading> "calibration-ok"^^<http://www.w3.org/2001/XMLSchema#string> <http://monitor.example/graph/2026-12-05/calibration-quarantine> .
