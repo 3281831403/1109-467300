@@ -1,5 +1,9 @@
 20XX-XX-XX   1.4.5:
 -------------------
+  * add windowed, provenance-aware reconstruction from partial BSDIFF40
+    patch histories (`bsdiff4.evidence`), including backward inference of
+    missing old bytes from signed later plaintext, localized conflict
+    reporting and an evidence-only window manifest
 
 
 2026-11-20   1.4.4:

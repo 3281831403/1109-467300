@@ -59,3 +59,56 @@ Example:
    153
    >>> bsdiff4.patch(a, p) == b
    True
+
+
+Evidence windows
+================
+
+``bsdiff4.evidence`` resolves a byte window of one version from a graph of
+BSDIFF40 patches without materializing any whole version.  This is intended
+for archival volumes with partial histories: several patches may relate the
+same pair of versions, old copies may be missing bytes, and only sparse
+plaintext bytes are signed.
+
+A history is described by version lengths, original patch files, and signed
+bytes::
+
+    from bsdiff4.evidence import History, resolve_window
+
+    history = History({'A': 120, 'B': 120, 'C': 120})
+    history.add_file('A', 'B', 'A-B.bsdiff40')
+    history.add_file('B', 'C', 'B-C.bsdiff40')
+    history.sign('C', 54, 0xE0, 'C[54]')
+
+    window = resolve_window(history, 'B', 40, 16)
+
+``window.bytes()`` returns bytes for positions with a complete chain of
+evidence and ``None`` for the rest.  ``window.readbacks`` locates contiguous
+known runs; ``window.gaps`` and ``window.conflicts`` describe unresolved
+ranges, distinguishing absent old bytes (``missing``), disagreeing patches
+(``patch_conflict``), and signed plaintext contradicting a patch
+(``plaintext_conflict``), plus ``unread`` for a requested range beyond the
+declared target length.  Each conflict records the competing values and
+the original patches behind them.  ``window.sources`` gives per-byte
+provenance through patch equations.
+
+``build_window_files(history, window, target_path, evidence_path)`` writes
+the evidence-only window and a JSON manifest.  The window file contains
+only resolved bytes, concatenated in target order; unresolved positions are
+absent rather than replaced by zero or a sentinel.  The manifest maps each
+known span's ``output_offset`` in that file to its absolute
+``target_start``.  Direct payload reads also carry ``block_file_offset``
+and ``payload_offset`` into the original patch, while gaps and conflicts
+remain target-only records with absolute offsets.
+
+A JSON history can be resolved from the command line::
+
+    python -m bsdiff4.evidence history.json B 40 16 -o window.bin -e window.json
+
+The JSON description names version lengths, patch paths (relative to the
+JSON file), and signed offsets::
+
+    {"versions": {"A": 120, "B": 120, "C": 120},
+     "patches": [{"src": "A", "dst": "B", "path": "A-B.bsdiff40"},
+                 {"src": "B", "dst": "C", "path": "B-C.bsdiff40"}],
+     "signed": {"C": [[54, 224, "C[54]"]]}}

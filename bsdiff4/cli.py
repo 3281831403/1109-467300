@@ -149,3 +149,11 @@ def main_bspatch4():
         sys.exit("%s: %s" % (p.prog, str(e) or type(e).__name__))
     if args.verbose:
         show_filesizes(*args.paths)
+
+
+def main_bspatch4_window():
+    """
+    Resolve a window of one version from a JSON patch history.
+    """
+    from bsdiff4.evidence import main as window_main
+    return window_main()
