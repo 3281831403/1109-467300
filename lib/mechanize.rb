@@ -1410,4 +1410,5 @@ require 'mechanize/robots_disallowed_error'
 require 'mechanize/unauthorized_error'
 require 'mechanize/unsupported_scheme_error'
 require 'mechanize/util'
+require 'mechanize/ledger'
 

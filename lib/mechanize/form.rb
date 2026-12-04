@@ -301,9 +301,23 @@ class Mechanize::Form
     query = []
     @mech.log.info("form encoding: #{encoding}") if @mech && @mech.log
 
+    successful_controls.each do |ctrl| # DOM order
+      qval = proc_query(ctrl)
+      query.push(*qval)
+    end
+
+    query
+  end
+
+  # Returns the controls that are successful for the current
+  # {#clicked_buttons} selection, sorted in document order.  Disabled controls
+  # and controls with an empty name are excluded; checked checkboxes and the
+  # selected radio in each group are included; every clicked submit button is
+  # appended.  This is the exact control set {#build_query} encodes.
+  def successful_controls
     save_hash_field_order
 
-    successful_controls = []
+    controls = []
 
     (fields + checkboxes).reject do |f|
       f.node["disabled"] || f.node["name"] == ""
@@ -311,10 +325,10 @@ class Mechanize::Form
       case f
       when Mechanize::Form::CheckBox
         if f.checked
-          successful_controls << f
+          controls << f
         end
       when Mechanize::Form::Field
-        successful_controls << f
+        controls << f
       end
     end
 
@@ -326,8 +340,8 @@ class Mechanize::Form
     end
 
     # take one radio button from each group
-    radio_groups.each_value do |g|
-      checked = g.select(&:checked)
+    radio_groups.each_value do |group|
+      checked = group.select(&:checked)
 
       if checked.uniq.size > 1 then
         values = checked.map(&:value).join(', ').inspect
@@ -336,20 +350,15 @@ class Mechanize::Form
               "radiobuttons #{values} are checked in the #{name} group, " \
               "only one is allowed"
       else
-        successful_controls << checked.first unless checked.empty?
+        controls << checked.first unless checked.empty?
       end
     end
 
-    @clicked_buttons.each { |b|
-      successful_controls << b
+    @clicked_buttons.each { |button|
+      controls << button
     }
 
-    successful_controls.sort.each do |ctrl| # DOM order
-      qval = proc_query(ctrl)
-      query.push(*qval)
-    end
-
-    query
+    controls.sort
   end
 
   # This method adds an index to all fields that have Hash nodes. This
