@@ -259,6 +259,96 @@ padding_to_multiple(initial_size, alignment)
 Compute the padding to add to go from `initial_size` to the next multiple of `alignment`
 Ex. align 13 to the next multiple of 4 -> return 3 (13 + 3 = 16)
 
+### Box reading from a manifest
+
+```python
+read_box(manifest, data, box=None, include_receipt=True)
+replay_box(receipt, data=None, reading=None)
+read_boxes(manifest, data, **kwargs)
+```
+
+`read_box` reads one whole box from `data`, guided by a manifest that gives
+the box interval and an ordered list of cells. It never reads outside the
+declared interval: a box that does not fit is a `"no-solution"` result, not an
+invitation to borrow bytes from the next box.
+
+A manifest is a mapping (or JSON text / path to a JSON file):
+
+```python
+manifest = {
+	"start": 0, "end": 5,          # box boundary, end is exclusive
+	"groups": {"route": ["one", "two"]},
+	"cells": [
+		{"label": "bytes", "format": "2B", "expected": [1, 2]},
+		{"label": "space-a", "format": "x"},
+		{"label": "space-b", "format": "x"},
+		{"label": "tail", "group": "route", "alternatives": [
+			{"format": "B", "expected": 9},
+			{"format": "B", "expected": 5},
+		]},
+	],
+}
+result = rawutil.read_box(manifest, b"\x01\x02\x00\x00\x05")
+```
+
+Each cell may declare:
+
+- `format`: any rawutil format string.
+- `start`/`end`: a checked (already verified) byte position, or an extent.
+  When present, the actual read must land exactly there.
+- `expected`: a checked value, or a list of checked values.
+- `alternatives`: possible routes, each a format string or a mapping with its
+  own `format`, `start`, `end`, `expected`, `refdata` and `candidates`.
+- `optional`: allow the empty route (`""`).
+- `refdata`: external counts for `#n` references, exactly as in `unpack`.
+- `candidates`: possible external counts; the reader tries each. A plain
+  `refdata` vector stays a single fixed reading.
+- `group` (and optional `group_options`): a named choice group.
+
+A cell does not need a `start` unless the slip gives a checked one. Cells are
+read consecutively from the box start; every cell must end where the next
+begins and the final cell must end exactly at the box end. Zero-width cells
+are legal, so two spaces can share an offset and still keep separate
+identities and ranges.
+
+**Shared choice groups.** Options may be plain counts, labels, or mappings
+with `counts`, `format`, `label` and per-cell `members`. A group is selected
+once and the same selection is used by every occurrence of that group in the
+box, including when alternatives are indexed by the group. Declaring the same
+group name twice with different options is a manifest error.
+
+`read_box` returns a mapping with attribute access:
+
+- `status`: `"ok"`, `"ambiguous"` or `"no-solution"`.
+- `cells`: one report per cell with `start`, `end`, `range`/`byte_range`,
+  `values`, and `status`. On an unresolved reading the report also gives
+  `candidate_ranges`, `candidate_values`, `common_values` and `common_prefix`.
+- `pending`: the cells still needing verification, with their possible ranges.
+- `conflicts`: for `"no-solution"`, the real clashes, e.g. `scope="box_bounds"`
+  with `missing`, `scope="cell_extent"` with `overflow`, or `type="value"`
+  with `expected`/`actual`. On a successful or ambiguous read, `conflicts` is
+  empty.
+- `rejected`: alternative routes that were tried and did not fit. These are
+  kept separate from `conflicts` so a resolved box is not polluted by failed
+  candidates.
+- `receipt`: a JSON-safe, replayable record of the whole box combination,
+  including the box bytes digest and every legal reading.
+
+```python
+>>> result.status
+'ambiguous'
+>>> result.cell("tail").values
+[5]
+>>> result.pending[0]["candidate_ranges"]
+[[0, 1], [0, 2]]
+>>> rawutil.replay_box(result.receipt, data).status
+'ambiguous'
+```
+
+`replay_box` re-reads the recorded box bytes (or the supplied `data` interval)
+and verifies the box digest and each cell value/range. `reading=` selects one
+recorded alternative of an ambiguous receipt.
+
 ### Exceptions
 
 Rawutil defines several exception types :

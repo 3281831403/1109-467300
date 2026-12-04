@@ -1320,3 +1320,56 @@ def packed_size(structure, *data, refdata=()):
 			the structure (e.g. `#1` uses refdata[1] as a count)"""
 	stct = Struct(structure)
 	return stct.packed_size(*data, refdata=refdata)
+
+
+# Manifest-driven box reading.  Imported lazily to keep rawutil importable
+# without boxlayout and to avoid any behaviour change for existing calls.
+def read_box(manifest, data, box=None, *, include_receipt=True):
+	"""Read one bounded box according to a manifest.
+
+	``manifest`` gives the box interval and the ordered cells, with the
+	optional checked starts, expected values, external counts and shared
+	choice groups.  Reading never leaves the interval.  The result's status
+	is ``"ok"``, ``"ambiguous"`` or ``"no-solution"`` and includes per-cell
+	byte ranges plus a replayable receipt.
+
+	See :mod:`boxlayout` for the full manifest format and result semantics.
+	"""
+	from boxlayout import read_box as _read_box
+	return _read_box(manifest, data, box=box, include_receipt=include_receipt)
+
+
+def replay_box(receipt, data=None, reading=None):
+	"""Replay and verify a receipt produced by :func:`read_box`."""
+	from boxlayout import replay_box as _replay_box
+	return _replay_box(receipt, data=data, reading=reading)
+
+
+def read_external(structure, data, refdata=(), offset=None, **kwargs):
+	"""Original single external-count read, kept as a direct entry point.
+
+	This is a thin spelling of ``unpack``/``unpack_from`` for callers that
+	want to keep reading one value with an external count (``#n``) without
+	going through a box manifest.  All the usual rawutil arguments apply.
+	"""
+	if offset is None:
+		return unpack(structure, data, refdata=refdata, **kwargs)
+	return unpack_from(structure, data, offset, refdata=refdata, **kwargs)
+
+read_one_external = read_external
+unpack_external = read_external
+
+unpack_box = read_box
+read_manifest = read_box
+unpack_manifest = read_box
+replay_receipt = replay_box
+verify_receipt = replay_box
+
+
+def __getattr__(name):
+	# Expose the box-reading support classes without importing boxlayout at
+	# module import time.
+	if name in ("BoxResult", "BoxReceipt", "BoxManifestError", "read_boxes"):
+		import boxlayout
+		return getattr(boxlayout, name)
+	raise AttributeError(name)

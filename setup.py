@@ -37,6 +37,6 @@ setup(
 		"Operating System :: OS Independent",
 	],
 	keywords = "structures struct binary bytes formats",
-	py_modules = ["rawutil"],
+	py_modules = ["rawutil", "boxlayout"],
 	python_requires = ">=3.6",
 )

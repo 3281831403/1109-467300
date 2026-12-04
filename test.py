@@ -1,5 +1,6 @@
 import io
 import sys
+import json
 import math
 import struct
 import unittest
@@ -787,6 +788,182 @@ class StructureTestCase (unittest.TestCase):
 					self.assertEqual(structure.pack(value, byteorder=correct_byteorder), correct_data)
 					self.assertEqual(rawutil.unpack(wrong_mark + format, correct_data, byteorder=correct_byteorder)[0], value)
 					self.assertEqual(rawutil.pack(wrong_mark + format, value, byteorder=correct_byteorder), correct_data)
+
+
+class BoxReadTestCase (unittest.TestCase):
+	"""Tests for bounded, manifest-driven box reading."""
+
+	def test_two_bytes_two_spaces_one_tail(self):
+		manifest = {
+			"start": 0, "end": 5,
+			"cells": [
+				{"label": "bytes", "format": "2B", "expected": [1, 2]},
+				{"label": "space-a", "format": "x"},
+				{"label": "space-b", "format": "x"},
+				{"label": "tail", "format": "B", "expected": 255},
+			],
+		}
+		result = rawutil.read_box(manifest, b"\x01\x02\x00\x00\xff")
+		self.assertEqual(result.status, "ok")
+		self.assertEqual([(cell.start, cell.end) for cell in result.cells],
+		                 [(0, 2), (2, 3), (3, 4), (4, 5)])
+		self.assertEqual(result.cells[1].label, "space-a")
+		self.assertEqual(result.cells[2].label, "space-b")
+
+	def test_empty_spaces_share_an_offset_but_keep_identities(self):
+		manifest = {
+			"start": 0, "end": 3,
+			"cells": [
+				{"label": "bytes", "format": "2B", "expected": [1, 2]},
+				{"label": "space-a", "format": "x", "optional": True},
+				{"label": "space-b", "format": "x", "optional": True},
+				{"label": "tail", "format": "B", "expected": 255},
+			],
+		}
+		result = rawutil.read_box(manifest, b"\x01\x02\xff")
+		self.assertEqual(result.status, "ok")
+		self.assertEqual(result.cells[1].label, "space-a")
+		self.assertEqual(result.cells[2].label, "space-b")
+		self.assertEqual((result.cells[1].start, result.cells[1].end), (2, 2))
+		self.assertEqual((result.cells[2].start, result.cells[2].end), (2, 2))
+		self.assertEqual(len(result.receipt.readings[0].cells), 4)
+
+	def test_two_routes_to_a_verified_next_position(self):
+		# The first cell may read one or two bytes; the next cell may read
+		# zero or one.  Both routes land exactly on the checked start of the
+		# next cell.
+		manifest = {
+			"start": 0, "end": 3,
+			"groups": {"route": ["one", "two"]},
+			"cells": [
+				{"label": "first", "group": "route", "alternatives": ["B", "2B"]},
+				{"label": "second", "group": "route", "alternatives": ["B", ""]},
+				{"label": "next", "format": "B", "start": 2, "expected": 5},
+			],
+		}
+		result = rawutil.read_box(manifest, b"\x03\x04\x05")
+		self.assertEqual(result.status, "ambiguous")
+		self.assertEqual(result.pending[0]["cell"], 0)
+		self.assertEqual(result.cell("next").values, [5])
+
+	def test_shared_choice_is_selected_once_for_a_group(self):
+		# Both routes reach the anchor, but at the tail the same group choice
+		# must satisfy the signed value: only the one-byte route fits 0x08.
+		manifest = {
+			"start": 0, "end": 4,
+			"groups": {"route": ["one", "two"]},
+			"cells": [
+				{"label": "first", "group": "route", "alternatives": ["B", "2B"]},
+				{"label": "second", "group": "route", "alternatives": ["B", ""]},
+				{"label": "anchor", "format": "B", "start": 2},
+				{"label": "tail", "group": "route", "alternatives": [
+					{"format": "B", "expected": 8},
+					{"format": "B", "expected": 9},
+				]},
+			],
+		}
+		one = rawutil.read_box(manifest, b"\x03\x04\x05\x08")
+		two = rawutil.read_box(manifest, b"\x03\x04\x05\x09")
+		self.assertEqual(one.status, "ok")
+		self.assertEqual(two.status, "ok")
+		self.assertEqual(one.receipt.readings[0].choices["route"].label, "one")
+		self.assertEqual(two.receipt.readings[0].choices["route"].label, "two")
+		self.assertEqual(one.values[3], [8])
+		self.assertEqual(two.values[3], [9])
+
+	def test_repeated_group_declaration_must_agree(self):
+		manifest = {
+			"start": 0, "end": 2,
+			"groups": {"g": [1, 2]},
+			"cells": [
+				{"label": "a", "group": "g", "group_options": [2, 3], "format": "B"},
+				{"label": "b", "format": "B"},
+			],
+		}
+		with self.assertRaises(rawutil.BoxManifestError):
+			rawutil.read_box(manifest, b"\x01\x02")
+
+	def test_ambiguous_reading_reports_common_and_pending(self):
+		# One-byte first cell plus a one-byte second cell, or a two-byte first
+		# cell plus an empty second cell: both fill the same two-byte box.
+		manifest = {
+			"start": 0, "end": 2,
+			"groups": {"route": ["one", "two"]},
+			"cells": [
+				{"label": "first", "group": "route", "alternatives": ["B", "2B"]},
+				{"label": "second", "group": "route", "alternatives": ["B", ""]},
+			],
+		}
+		result = rawutil.read_box(manifest, b"\x01\x02")
+		self.assertEqual(result.status, "ambiguous")
+		self.assertTrue(result.cells[0].pending)
+		self.assertEqual(result.cells[0].candidate_ranges, [[0, 1], [0, 2]])
+		self.assertEqual(result.cells[0].candidate_values, [[1], [1, 2]])
+		self.assertEqual(result.cells[0].common_prefix, [1])
+
+	def test_no_solution_never_borrows_from_the_next_box(self):
+		manifest = {
+			"start": 0, "end": 2,
+			"cells": [
+				{"label": "a", "format": "B"},
+				{"label": "b", "format": "B", "expected": 9},
+			],
+		}
+		result = rawutil.read_box(manifest, b"\x01\x02" + b"\x09")
+		self.assertEqual(result.status, "no-solution")
+		self.assertTrue(any(conflict["type"] == "value" for conflict in result.conflicts))
+
+	def test_short_box_reports_the_real_boundary(self):
+		manifest = {"start": 0, "end": 4, "cells": [{"format": "4B"}]}
+		result = rawutil.read_box(manifest, b"\x01\x02")
+		self.assertEqual(result.status, "no-solution")
+		self.assertEqual(result.conflicts[0]["type"], "boundary")
+		self.assertEqual(result.conflicts[0]["scope"], "box_bounds")
+		self.assertEqual(result.conflicts[0]["missing"], 2)
+
+	def test_cell_extent_overflow_is_a_boundary_conflict(self):
+		manifest = {"start": 0, "end": 1, "cells": [{"format": "2B"}]}
+		result = rawutil.read_box(manifest, b"\x01\x02")
+		self.assertEqual(result.status, "no-solution")
+		self.assertEqual(result.conflicts[0]["scope"], "cell_extent")
+		self.assertEqual(result.conflicts[0]["overflow"], 1)
+
+	def test_receipt_round_trip(self):
+		manifest = {
+			"start": 0, "end": 3,
+			"groups": {"g": [1, 2]},
+			"cells": [
+				{"label": "first", "group": "g", "alternatives": ["B", "2B"]},
+				{"label": "second", "group": "g", "alternatives": ["B", ""]},
+				{"label": "anchor", "format": "B", "start": 2},
+			],
+		}
+		data = b"\x03\x04\x05"
+		result = rawutil.read_box(manifest, data)
+		self.assertEqual(result.status, "ambiguous")
+		encoded = result.receipt.to_json()
+		restored = rawutil.BoxReceipt(json.loads(encoded))
+		replayed = restored.replay(data)
+		self.assertEqual(replayed.status, result.status)
+		self.assertEqual(len(replayed.readings), len(result.readings))
+
+	def test_replay_detects_changed_bytes(self):
+		manifest = {"start": 0, "end": 2, "cells": [{"format": "2B", "expected": [1, 2]}]}
+		result = rawutil.read_box(manifest, b"\x01\x02")
+		replayed = result.replay(b"\x01\x03")
+		self.assertEqual(replayed.status, "no-solution")
+		self.assertEqual(replayed.conflicts[0]["scope"], "box_digest")
+
+	def test_legacy_external_reference_reading_unchanged(self):
+		self.assertEqual(rawutil.unpack("B #0s", b"\x01AB", refdata=(2, )),
+		                 [1, b"AB"])
+		self.assertEqual(rawutil.pack("B #0s", 1, b"AB", refdata=(2, )),
+		                 b"\x01AB")
+		self.assertEqual(rawutil.read_external("B #0s", b"\x01AB", refdata=(2, )),
+		                 [1, b"AB"])
+		self.assertEqual(rawutil.read_external("B #0s", b"\x01AB", refdata=(2, ),
+		                                       offset=0, getptr=True),
+		                 ([1, b"AB"], 3))
 
 
 def run_timings():
