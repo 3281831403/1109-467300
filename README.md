@@ -90,6 +90,43 @@ writer.close
 
 ```
 
+### Identity-aware, license-controlled Dublin Core (`MARC::AccessCatalog`)
+
+For catalogs where individual field occurrences carry different licenses,
+`MARC::AccessCatalog` builds two distinct Dublin Core views from the same
+marc-in-json source:
+
+* the **internal catalog** (librarians only) reads every whole JSONL line back
+  verbatim and keeps every occurrence, including internal-only ones;
+* the **public catalog** exposes only licensed occurrences. Subject headings
+  merge on a whitespace-stripped, case-insensitive key. Display text, ordering
+  and links are computed solely from licensed occurrences, so an unlicensed
+  spelling can never drive a public value or leak via counts or sort keys.
+
+Licenses live in an append-only, hash-chained `LicenseLedger`. A correction
+revokes an occurrence, returns a signed `WithdrawalReceipt` listing every
+published artifact to withdraw and snapshot to reissue, and withdraws those
+artifacts. Public readers then get an `ArtifactWithdrawn` denial carrying the
+receipt; librarians retain the historical bytes. Snapshots are immutable and
+content-addressed, and each heading cites byte-level provenance (file, line,
+field index, SHA-256) that can be re-verified against the source JSONL.
+
+```ruby
+require "marc/access_catalog"
+
+catalog = MARC::AccessCatalog::PublicCatalog.from_jsonl("corpus.jsonl")
+catalog.grant("A-003", at: Time.utc(2026, 1, 1))
+snapshot = catalog.take_snapshot("S1", at: Time.utc(2026, 1, 2))
+receipt  = catalog.revoke("A-003", at: Time.utc(2026, 3, 1), reason: "corrected")
+
+catalog.internal_catalog(MARC::AccessCatalog::Identity.librarian) # whole lines
+catalog.public_dublin_core                                         # licensed only
+catalog.audit_heading("S1", "oceans")                              # signed basis
+```
+
+See `examples/access_catalog_scenario.rb` for a full runnable timeline and
+`test/tc_access_catalog.rb` for the enforced rules.
+
 ### Reading/Writing MARC-XML
 
 MARC-XML is an XML-based serialiation format for MARC records. It is,
