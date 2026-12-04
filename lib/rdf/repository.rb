@@ -221,13 +221,102 @@ module RDF
 
     ##
     # A queryable snapshot of the repository for isolated reads.
-    # 
+    #
     # @return [Dataset] an immutable Dataset containing a current snapshot of
     #   the Repository contents.
     def snapshot
       raise NotImplementedError.new("#{self.class}#snapshot")
     end
-    
+
+    ##
+    # The certification port (核证口) for this repository.
+    #
+    # The returned {RDF::Certification::Registry} keeps the per-occurrence
+    # ledger of parsed outermost quads (原发生号), the graph-scoped evidence
+    # indexes for top-level assertions versus nested triple-object mentions,
+    # the issued certification history and the signed revocation tickets.
+    #
+    # @example
+    #   cert = repository.certification
+    #   cert.ingest(quad, occurrence: "receipt-1")
+    #   cert.certify(RDF::URI("http://example/north"), relation)
+    #
+    # @param [Hash{Symbol => Object}] options
+    #   Options passed to {RDF::Certification::Registry#initialize} on first use.
+    # @return [RDF::Certification::Registry]
+    def certification(**options)
+      @certification ||= RDF::Certification::Registry.new(self, **options)
+    end
+    alias_method :certifier, :certification
+    alias_method :certification_registry, :certification
+    alias_method :auditor, :certification
+
+    ##
+    # Binds an externally constructed certification registry to this
+    # repository so that ordinary write primitives (`#insert`, `#<<`,
+    # `#load`) feed its occurrence ledger as well.
+    #
+    # @param [RDF::Certification::Registry] registry
+    # @return [RDF::Certification::Registry]
+    def attach_certification(registry)
+      @certification = registry
+    end
+
+    ##
+    # Certifies a concrete triple relation against the given real graph via
+    # the {#certification} port.
+    #
+    # @param [Object] graph graph name, or `nil`/`false` for the default graph
+    # @param [RDF::Statement, Array, Hash] triple the concrete ternary relation
+    # @param [Hash{Symbol => Object}] options keyword arguments forwarded to
+    #   {RDF::Certification::Registry#certify}
+    # @return [RDF::Certification::Verdict]
+    def certify(graph, triple = nil, **options)
+      certification.certify(graph, triple, **options)
+    end
+    alias_method :certification_status, :certify
+    alias_method :certify_relation, :certify
+    alias_method :audit, :certify
+
+    ##
+    # Feeds one parsed outermost quad and its original occurrence number into
+    # the certification port (and writes the quad into the repository).
+    #
+    # @param [RDF::Statement, Array, Hash] statement the outermost quad
+    # @param [Object] occurrence_id the original occurrence number
+    # @param [Hash{Symbol => Object}] options forwarded to the registry
+    # @return [RDF::Certification::Occurrence]
+    def receive_certified_quad(statement, occurrence_id = nil, **options)
+      certification.ingest(statement, occurrence_id, **options)
+    end
+    alias_method :receive_quad, :receive_certified_quad
+    alias_method :ingest_quad, :receive_certified_quad
+    alias_method :record_occurrence, :receive_certified_quad
+
+    ##
+    # Issues a signed revocation ticket naming one original occurrence.
+    #
+    # @param [Object] occurrence_id
+    # @param [Hash{Symbol => Object}] options
+    # @return [RDF::Certification::Ticket]
+    def issue_certification_ticket(occurrence_id, **options)
+      certification.issue_ticket(occurrence_id, **options)
+    end
+
+    ##
+    # Applies a signed certification ticket, revoking the named occurrence once
+    # and re-checking only the affected reference chains and graphs.
+    #
+    # @param [RDF::Certification::Ticket, Hash, Object] ticket
+    # @param [Hash{Symbol => Object}] options
+    # @return [RDF::Certification::Correction]
+    def apply_certification_ticket(ticket, **options)
+      certification.apply_ticket(ticket, **options)
+    end
+
+    # The certification port class, reachable as `RDF::Repository::Certification`.
+    Certification = RDF::Certification::Registry
+
     protected
 
       ##
@@ -380,6 +469,7 @@ module RDF
         end
         changeset.inserts.each { |ins| data = insert_to(data, ins) }
         @data = data
+        changeset.inserts.each { |ins| @certification&.note_repository_write(ins) }
       end
 
       ##
@@ -462,6 +552,7 @@ module RDF
       # @see RDF::Mutable#insert
       def insert_statement(statement)
         @data = insert_to(@data, statement)
+        @certification&.note_repository_write(statement)
       end
 
       ##

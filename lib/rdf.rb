@@ -48,6 +48,7 @@ module RDF
   autoload :Changeset,         'rdf/changeset'
   autoload :Dataset,           'rdf/model/dataset'
   autoload :Repository,        'rdf/repository'
+  autoload :Certification,     'rdf/certification'
   autoload :Transaction,       'rdf/transaction'
 
   # RDF querying

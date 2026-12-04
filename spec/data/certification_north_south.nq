@@ -1,0 +1,17 @@
+# GSB1109-PERSONAL-59474 certification fixture (native RDF-star triple terms).
+#
+# Graph north: one outer receipt whose object's object is the relation D
+# (D therefore appears only as a depth-2 triple-object mention).
+<http://gsb.example/s0> <http://gsb.example/p0> <<( <http://gsb.example/s1> <http://gsb.example/p1> <<( <http://gsb.example/dS> <http://gsb.example/dP> <http://gsb.example/dO> )>> )>> <http://gsb.example/north> .
+
+# Graph south: D is directly stated once (must not upgrade north's mention).
+<http://gsb.example/dS> <http://gsb.example/dP> <http://gsb.example/dO> <http://gsb.example/south> .
+
+# Graph north: D is received twice as identical outermost quads.  The normal
+# Repository stores the content once; the certification ledger keeps two
+# original occurrence numbers.
+<http://gsb.example/dS> <http://gsb.example/dP> <http://gsb.example/dO> <http://gsb.example/north> .
+<http://gsb.example/dS> <http://gsb.example/dP> <http://gsb.example/dO> <http://gsb.example/north> .
+
+# Default graph carries unrelated data but never D.
+<http://gsb.example/defaultS> <http://gsb.example/defaultP> <http://gsb.example/defaultO> .

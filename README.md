@@ -297,6 +297,62 @@ By default, the N-Triples reader will reject a document containing a subject res
     end
     # => RDF::ReaderError
 
+## Certification audits
+
+`RDF::Repository#certification` adds an audit port (核证口) that keeps every
+received outermost quad under its own original occurrence number (原发生号),
+even when the ordinary repository deduplicates identical content.  For a real
+graph and one concrete triple it reports one of three statuses:
+
+- `:stated` - the relation was written as a top-level quad in that graph;
+- `:mentioned` - the relation only occurs as a nested triple-term object (any
+  number of object layers deep), with the outermost occurrence number and the
+  traversed object depth recorded;
+- `:absent` - the graph has no evidence for the relation.
+
+Named graphs and the default graph are audited independently; a direct
+declaration in another named graph never upgrades a mention.  Nested triples
+stay native `RDF::Statement` objects (`<<( ... )>>` terms) and are not rewritten
+into old-style reification.
+
+    repo = RDF::Repository.new
+    cert = repo.certification(signing_key: "audit-secret")
+    north = RDF::URI("http://example/north")
+    south = RDF::URI("http://example/south")
+    d = RDF::Statement.new(d_s, d_p, d_o)
+
+    # Outer north receipt whose object's object is D (depth 2).
+    cert.ingest(RDF::Statement.new(s0, p0,
+      RDF::Statement.new(s1, p1, d, tripleTerm: true), graph_name: north),
+      occurrence: "outer-1")
+    # D directly stated in south only.
+    cert.ingest(RDF::Statement.new(d_s, d_p, d_o, graph_name: south),
+      occurrence: "south-d-1")
+
+    cert.certify(north, d).status                #=> :mentioned
+    cert.certify(north, d).mentions.first.depth  #=> 2
+    cert.certify(north, d).mentions.first.outer_occurrence_id #=> "outer-1"
+    cert.certify(south, d).status                #=> :stated
+    cert.certify(nil, d).status                  #=> :absent (default graph)
+
+    # Receive D twice in north under distinct occurrence numbers.
+    cert.ingest(RDF::Statement.new(d_s, d_p, d_o, graph_name: north), occurrence: "north-d-1")
+    cert.ingest(RDF::Statement.new(d_s, d_p, d_o, graph_name: north), occurrence: "north-d-2")
+    cert.certify(north, d).status               #=> :stated
+
+    # A signed ticket revokes exactly one named occurrence, once. Only the
+    # reference chains/graphs affected by that occurrence are re-checked;
+    # earlier verdicts remain available through cert.history.
+    cert.apply_ticket(cert.issue_ticket("north-d-1"))
+    cert.certify(north, d).status               #=> :stated (north-d-2 remains)
+    cert.apply_ticket(cert.issue_ticket("north-d-2"))
+    cert.certify(north, d).status               #=> :mentioned (outer-1 chain)
+
+The same ledger can be populated from native RDF readers with
+`cert.read_text(nq, format: :nquads, rdfstar: true)` or
+`cert.read_file("receipts.nq")`; every parsed outermost statement becomes a
+separate occurrence.
+
 ## Documentation
 
 <https://ruby-rdf.github.io/rdf>
