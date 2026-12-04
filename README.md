@@ -195,12 +195,32 @@ Members of the profile:
   Rails' `Hash.from_xml`. A `type="integer"` no longer casts, a `type="array"`
   no longer folds children into an Array, and both stay visible as ordinary
   attributes. Only the prefixed `xsi:nil="true"` still marks an element nil,
-  because that convention comes from XML Schema Instance itself.
+  because that convention comes from XML Schema Instance itself. Under
+  `standards: true` the prefix must also be bound to the standard XML Schema
+  Instance namespace (`http://www.w3.org/2001/XMLSchema-instance`): the same
+  `nil` spelling in a supplier-private namespace is ordinary attribute data.
 
   ```ruby
   Nori.new(:standards => true).parse('<id type="integer">123</id>')
   # => {"id"=>"123"}    (with "type" accessible via #attributes)
+
+  Nori.new(:standards => true).parse(
+    '<zone xsi:nil="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"/>'
+  )
+  # => {"zone"=>nil}
+
+  Nori.new(:standards => true).parse(
+    '<zone xsi:nil="true" xmlns:xsi="urn:example:not-xsi"/>'
+  )
+  # => {"zone"=>""}      # the non-standard nil spelling is not a cancellation
   ```
+
+- **namespace-aware node tree.** `Nori#parse_tree` (and the parser modules'
+  `parse_tree`) returns the root `Nori::XMLUtilityNode` instead of a Hash. Each
+  node exposes `#qualified_name`, `#local_name`, `#namespace_uri`, `#qname`
+  (`[uri, local_name]`) and `#nil_element?`, so callers can identify elements
+  by the actual namespace plus local name rather than the presentation prefix.
+  `Nori.parse(xml, options)` is a class-level convenience entry point.
 
 ## serializable
 
@@ -245,3 +265,69 @@ Members of the profile:
   Nori.new(:serializable => true).parse('<doc type="file" name="x.pdf">aGVsbG8=</doc>')
   # => {"doc"=>{"#text"=>"aGVsbG8=", "@type"=>"file", "@name"=>"x.pdf"}}
   ```
+
+## Position merge (仓位合单)
+
+`Nori::PositionMerge` is the receiving ledger for supplier position tickets
+(仓位 XML). It sits on top of Nori's standards parsing and keeps the merge
+correct when tickets arrive out of order. Precedence follows the supplier's
+original supplement order number (原补单号, e.g. `<supplementNo>10</supplementNo>`
+or a `:order` metadata override), never the receipt order.
+
+Identity is the real namespace URI plus local name: `pos:zone` in URI `U1` and
+`oth:zone` in URI `U2` are different groups, and a prefix-stripped legacy
+dashboard can still resolve a bare `zone` key to the affected QName group via
+`#groups_by_local_name` / `#find_group`. Only `xsi:nil="true"` bound to the
+standard XML Schema Instance namespace is a cancellation; a `nil` spelling in
+any other namespace is ignored as a clear (it is reported as a warning).
+
+Merge rules:
+
+- A whole-group clear (`<zone xsi:nil="true"/>`) suppresses every child change
+  ordered before it. A later child ticket only sets its own field.
+- A review voucher cancels exactly one specified group clear
+  (`#revoke_clear("20", voucher_no: "RV-20")`, or feed the voucher XML to
+  `#receive`). Old values restore only when no other active clear and no later
+  real child change still covers them.
+- Repeated delivery of the same original ticket (same supplement number /
+  voucher number / seal account) is idempotent; `#acknowledge` records
+  repeatable receipts without touching other tickets.
+- `#seal("SEAL-1", through: "30")` records the supplier seal account (封账号),
+  rejects later tickets at or before the cutoff as `:closed_period`, and
+  returns the old clears that remain cancellable (`#cancellable_clears`).
+- The table is reduced from retained normalized events, so sealing or pruning
+  raw XML bodies (`#prune_bodies!`) never requires re-reading old XML. Every
+  retained original — accepted change or rejection — can be re-checked through
+  both Nori parser entries with `#verify_originals` or
+  `#original_hash(ticket_id, parser: :nokogiri|:rexml)`.
+
+```ruby
+ledger = Nori::PositionMerge.new(parser: :nokogiri) # or :rexml
+ledger.receive(baseline_xml)   # order 1:  shelf=S1, bin=B6
+ledger.receive(clear20_xml)    # order 20: whole-group xsi:nil
+ledger.receive(shelf30_xml)    # order 30: shelf=S2
+ledger.receive(bin10_xml)      # order 10: bin=B7, deliberately received late
+
+ledger.value("zone", "bin", uri: "urn:supplier:position") # => nil  (clear 20 covers #10)
+ledger.value("zone", "shelf", uri: "urn:supplier:position") # => "S2"
+
+ledger.revoke_clear("20", voucher_no: "RV-20")
+ledger.value("zone", "bin", uri: "urn:supplier:position") # => "B7" (restored from #10)
+ledger.value("zone", "shelf", uri: "urn:supplier:position") # => "S2"
+
+ledger.receive(clear25_xml)                       # another whole-group clear at #25
+ledger.revoke_clear("20", voucher_no: "RV-20-again") # #20 already revoked -> no change
+ledger.value("zone", "bin", uri: "urn:supplier:position") # => nil  (#25 still covers)
+
+ledger.seal("SEAL-59471", through: "30")
+ledger.cancellable_clears.map(&:number)           # => ["25"]
+ledger.revoke_clear("25", voucher_no: "RV-25")
+ledger.value("zone", "bin", uri: "urn:supplier:position") # => "B7"
+```
+
+The full clause-by-clause scenario (late ordering, overlapping clears, seal,
+namespace controls, non-standard nil, idempotent receipts, rejected originals
+and both parser entries) is executable as `spec/nori/position_merge_spec.rb`,
+which runs the scenario under both `:nokogiri` and `:rexml`. The class is also
+available as `Nori::PositionLedger`, `Nori::PositionMerger` and via
+`Nori.position_ledger`.

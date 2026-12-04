@@ -11,6 +11,24 @@ class Nori
     name
   end
 
+  # Convenience entry point: parse +xml+ with a fresh {Nori} instance.
+  # Both parser backends are reachable through the +:parser+ option, so the
+  # same original ticket can be checked through either Nori parsing entry.
+  def self.parse(xml, options = {})
+    new(options).parse(xml)
+  end
+
+  # Builds the position merge (仓位合单) receiving ledger on top of Nori's
+  # namespace-aware parsing. Requires "nori/position_merge", which is loaded
+  # automatically with the nori gem.
+  def self.position_merge(options = {})
+    PositionMerge.new(options)
+  end
+
+  def self.position_ledger(options = {})
+    PositionMerge.new(options)
+  end
+
   PARSERS = { :rexml => "REXML", :nokogiri => "Nokogiri" }
 
   def initialize(options = {})
@@ -49,6 +67,20 @@ class Nori
 
     parser = load_parser @options[:parser]
     parser.parse(cleaned_xml, @options)
+  end
+
+  # Parses +xml+ into the root {Nori::XMLUtilityNode} tree instead of a
+  # Hash. The tree keeps namespace URI + local name identity and the
+  # recognized nil marker, which the position merge receiving flow uses.
+  #
+  # @param xml [String] the XML document
+  # @return [Nori::XMLUtilityNode, nil] the root node, or nil for empty input
+  def parse_tree(xml)
+    cleaned_xml = scrub_xml(xml).strip
+    return nil if cleaned_xml.empty?
+
+    parser = load_parser @options[:parser]
+    parser.parse_tree(cleaned_xml, @options)
   end
 
   private
@@ -118,8 +150,10 @@ class Nori
         end
       end
     else
-      string 
+      string
     end
   end
 
 end
+
+require "nori/position_merge"

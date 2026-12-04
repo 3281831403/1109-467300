@@ -5,6 +5,7 @@ require "bigdecimal"
 
 require "nori/string_with_attributes"
 require "nori/string_io_file"
+require "nori/namespace_support"
 
 class Nori
 
@@ -83,8 +84,19 @@ class Nori
 
     self.available_typecasts = self.typecasts.keys
 
-    def initialize(options, name, attributes = {})
+    def initialize(options, name, attributes = {}, namespace_metadata = nil)
       @options = options
+
+      # Identity of the element in the XML infoset: the raw qualified name
+      # and the namespace URI bound to its prefix. The output key (@name) may
+      # still be stripped or converted by options, but merge layers that need
+      # actual namespace + local name identity read these accessors.
+      @qualified_name = name.to_s
+      @local_name = Nori::NamespaceSupport.local_name_of(@qualified_name)
+      @namespace_scope = (namespace_metadata && namespace_metadata[:scope]) || {}
+      @namespace_uri = (namespace_metadata && namespace_metadata[:uri]) ||
+                       Nori::NamespaceSupport.uri_for(@qualified_name, @namespace_scope)
+
       @name = Nori.hash_key(name, options)
 
       if converter = options[:convert_attributes_to]
@@ -97,8 +109,10 @@ class Nori
       @nil_element = false
       attributes.keys.each do |key|
         if result = nil_attribute_pattern.match(key)
-          @nil_element = attributes.delete(key) == "true"
-          attributes.delete("xmlns:#{result[2]}") if result[1]
+          if nil_vocabulary_recognized?(key, result)
+            @nil_element = attributes.delete(key) == "true"
+            attributes.delete("xmlns:#{result[2]}") if result[1]
+          end
         end
         attributes.delete(key) if @options[:delete_namespace_attributes] && key[/^(xmlns|xsi)/]
       end
@@ -108,6 +122,22 @@ class Nori
     end
 
     attr_accessor :name, :attributes, :children, :type
+    attr_reader :qualified_name, :local_name, :namespace_uri, :namespace_scope
+
+    # Whether this element carried a recognized empty-value nil marker with
+    # the literal value "true". Under +:standards+ only the standard XML
+    # Schema Instance vocabulary (`xsi:nil` bound to
+    # +http://www.w3.org/2001/XMLSchema-instance+) qualifies.
+    def nil_element?
+      @nil_element
+    end
+
+    # The namespace-qualified identity of this node as a
+    # +[namespace_uri, local_name]+ pair. Two nodes with the same local name
+    # but different namespace URIs are different identities.
+    def qname
+      [@namespace_uri, @local_name]
+    end
 
     def prefixed_attributes
       attributes.inject({}) do |memo, (key, value)|
@@ -243,6 +273,25 @@ class Nori
     # @return [Regexp] the pattern, with the prefix in capture group 2
     def nil_attribute_pattern
       @options[:standards] ? /^((.+):)nil$/ : /^((.*):)?nil$/
+    end
+
+    # Whether a matched nil attribute is part of the empty-value vocabulary
+    # Nori honors. Without the +:standards+ profile every historical spelling
+    # is accepted. Under +:standards+ the prefix must resolve to the standard
+    # XML Schema Instance namespace URI, so a same-looking `nil` attribute in
+    # a supplier-private namespace stays ordinary data.
+    #
+    # @param key [String] the raw attribute key
+    # @param match [MatchData] the {#nil_attribute_pattern} match
+    # @return [Boolean]
+    def nil_vocabulary_recognized?(key, match)
+      return true unless @options[:standards]
+
+      prefix = match[2]
+      return false unless prefix
+
+      uri = @namespace_scope[prefix] || @namespace_scope[prefix.to_s]
+      uri == Nori::NamespaceSupport::XSI_NAMESPACE_URI
     end
 
     # Decodes the base64 content of a node typed as "file" into a

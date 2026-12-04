@@ -1,4 +1,5 @@
 require "nokogiri"
+require "nori/namespace_support"
 
 class Nori
   module Parser
@@ -30,10 +31,19 @@ class Nori
           @space_stack ||= []
         end
 
+        # Tracks the prefix => namespace URI scope for each open element so
+        # nodes can carry their actual namespace identity.
+        def namespace_scopes
+          @namespace_scopes ||= []
+        end
+
         def start_element(name, attrs = [])
           attributes = Hash[*attrs.flatten]
+          scope = Nori::NamespaceSupport.scope_for(attributes, namespace_scopes.last)
+          namespace_scopes.push(scope)
           space_stack.push xml_space(attributes)
-          stack.push Nori::XMLUtilityNode.new(options, name, attributes)
+          metadata = { :uri => Nori::NamespaceSupport.uri_for(name, scope), :scope => scope }
+          stack.push Nori::XMLUtilityNode.new(options, name, attributes, metadata)
         end
 
         # To keep backward behaviour compatibility
@@ -43,6 +53,7 @@ class Nori
         def end_element(name)
           preserve = preserve_whitespace?
           space_stack.pop
+          namespace_scopes.pop
           if stack.size > 1
             last = stack.pop
             maybe_string = last.children.last
@@ -99,6 +110,17 @@ class Nori
         parser = ::Nokogiri::XML::SAX::Parser.new document
         parser.parse xml
         document.stack.length > 0 ? document.stack.pop.to_hash : {}
+      end
+
+      # Parses +xml+ and returns the root {Nori::XMLUtilityNode} instead of
+      # folding the tree into a Hash. The nodes carry namespace URI and local
+      # name identity, which namespace-aware merge layers need.
+      def self.parse_tree(xml, options)
+        document = Document.new
+        document.options = options
+        parser = ::Nokogiri::XML::SAX::Parser.new document
+        parser.parse xml
+        document.stack.last
       end
 
     end

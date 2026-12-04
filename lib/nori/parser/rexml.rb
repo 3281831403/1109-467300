@@ -1,6 +1,7 @@
 require "rexml/parsers/baseparser"
 require "rexml/text"
 require "rexml/document"
+require "nori/namespace_support"
 
 class Nori
   module Parser
@@ -11,10 +12,19 @@ class Nori
     module REXML
 
       def self.parse(xml, options)
+        root = parse_tree(xml, options)
+        root ? root.to_hash : {}
+      end
+
+      # Runs the pull loop and returns the root {Nori::XMLUtilityNode} with
+      # namespace identity metadata, or +nil+ for an empty document.
+      def self.parse_tree(xml, options)
         stack = []
         # Tracks the xml:space value in effect for each open element so
         # whitespace-only text can be kept under xml:space="preserve".
         space_stack = []
+        # Tracks the prefix => namespace URI scope for each open element.
+        namespace_scopes = []
         parser = ::REXML::Parsers::BaseParser.new(xml)
 
         while true
@@ -26,9 +36,14 @@ class Nori
           when :end_doctype, :start_doctype
             # do nothing
           when :start_element
-            space_stack.push xml_space(event[2], space_stack)
-            stack.push Nori::XMLUtilityNode.new(options, event[1], event[2])
+            attributes = event[2] || {}
+            scope = Nori::NamespaceSupport.scope_for(attributes, namespace_scopes.last)
+            namespace_scopes.push(scope)
+            space_stack.push xml_space(attributes, space_stack)
+            metadata = { :uri => Nori::NamespaceSupport.uri_for(event[1], scope), :scope => scope }
+            stack.push Nori::XMLUtilityNode.new(options, event[1], attributes, metadata)
           when :end_element
+            namespace_scopes.pop
             space_stack.pop
             if stack.size > 1
               temp = stack.pop
@@ -45,7 +60,7 @@ class Nori
             stack.last.add_node(raw_data[1]) unless stack.empty?
           end
         end
-        stack.length > 0 ? stack.pop.to_hash : {}
+        stack.length > 0 ? stack.pop : nil
       end
 
       # The xml:space value for an element: its own declaration if it has

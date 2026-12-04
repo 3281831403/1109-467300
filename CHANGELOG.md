@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+* Add `Nori::PositionMerge` (仓位合单), a namespace-aware position-ticket
+  receiving ledger built on Nori's standards parsing. Tickets are ordered by
+  the supplier's original supplement number rather than receipt order; groups
+  and child fields are identified by namespace URI plus local name; only the
+  standard XML Schema Instance `xsi:nil="true"` vocabulary cancels. It supports
+  whole-group clears with ordered suppression, review-voucher revocation of one
+  specified clear (with cover-aware value restoration), idempotent receipt
+  delivery, supplier seal accounts with a list of still-cancellable clears and
+  closed-period rejection, prefix-stripped dashboard resolution, dual-parser
+  source verification (`:nokogiri` and `:rexml`), body pruning and plain-data
+  snapshot/restore. Aliases `Nori::PositionLedger`, `Nori::PositionMerger`,
+  `Nori.position_ledger` and `Nori.position_merge` are provided.
+* Add `Nori#parse_tree` and `Nori::Parser::{Nokogiri,REXML}.parse_tree`, which
+  return the root `Nori::XMLUtilityNode` carrying `#qualified_name`,
+  `#local_name`, `#namespace_uri`, `#qname` and `#nil_element?`. Both parsers now
+  track in-scope namespace prefixes from `xmlns` declarations.
+* Under `:standards`, a prefixed `nil` attribute is honored as the empty-value
+  marker only when its prefix is bound to the standard XML Schema Instance
+  namespace (`http://www.w3.org/2001/XMLSchema-instance`); the same spelling in
+  another namespace stays ordinary data.
+* Add the `Nori.parse(xml, options)` class-level convenience entry point.
+
 ## [2.9.1] - 2026-07-05
 
 ### Fixed
