@@ -86,6 +86,20 @@ module DBF
       end
     end
 
+    # The undecoded bytes of one column, before type casting. Reconciliation
+    # uses this to keep Currency and fixed-point Number amounts exact instead
+    # of going through the Float values #to_a returns.
+    #
+    # @param index [Integer] column position
+    # @return [String, nil]
+    def raw_value(index)
+      column = @context.column_at(index)
+      return nil unless column
+
+      col_offset = @offset + @context.column_offset(index)
+      @data.byteslice(col_offset, column.length)
+    end
+
     private
 
     def decode_memo_value(raw) # :nodoc:

@@ -350,6 +350,63 @@ contacts = DBF::Database::Foxpro.new('contact_database.dbc').contacts
 my_contact = contacts.record(1).spouses_interests
 ```
 
+## Incremental reconciliation
+
+`DBF::Reconciliation` keeps an exact inventory detail when detail lines arrive
+incrementally from more than one DBF volume. FoxPro Currency (`Y`) cells are
+read as their signed ten-thousandths and Number (`N`) cells with the column's
+fixed-point decimal definition; amounts are `Rational`, so a difference stays
+exact instead of rounding through `Float`. The tables are still opened and read
+through the ordinary `DBF::Table` port.
+
+```ruby
+require 'dbf'
+
+volume_a = DBF::Table.new('volume_a.dbf')   # FoxPro Currency volume
+volume_b = DBF::Table.new('volume_b.dbf')   # dBase Number volume
+ledger = DBF::Reconciliation::Ledger.new
+
+a_entries = DBF::Reconciliation::DbfReader
+  .new(volume_a)
+  .entries(currency: 'CUR', product: 'PRD', amount: 'AMT')
+b_entries = DBF::Reconciliation::DbfReader
+  .new(volume_b)
+  .entries(currency: 'CUR', product: 'PRD', amount: 'AMT')
+
+ledger.submit(DBF::Reconciliation::Manifest.build(
+  id: 'A', version: 'v1', revision: 1, entries: a_entries
+))
+ledger.submit(DBF::Reconciliation::Manifest.build(
+  id: 'B', version: 'v1', revision: 1, entries: b_entries
+))
+
+ledger.group_totals('v1', currency: 'CNY', product: 'G1')
+# => #<data DBF::Reconciliation::GroupTotals currency="CNY", product="G1",
+#       amount=(1/10000), reported_count=2, missing_count=0>
+```
+
+Group keys are the currency and product. Each group reports the exact amount,
+the reported count, and the missing (blank-cell) count. A replacement manifest
+names the old manifest id and the approved revision it replaces; accepting it
+reverses the old contribution and applies the new one in the same version, even
+if the currency, product, or reported/empty status changed. Repeated deliveries
+of an identical revision are ignored, future revisions wait for their chain to
+fill, and competing content for one revision waits for an explicit `#sign_off`
+while unrelated manifests keep posting.
+
+```ruby
+receipt = ledger.submit(correction_manifest)   # :applied, :pending, :duplicate, or :conflict
+receipt.sources                               # Source locations behind the posting
+receipt.reversed                              # Sources the correction cancelled
+ledger.history('v1')                          # Published views, one per applied manifest
+ledger.audit                                  # Every posting, with reversal links
+ledger.segments('v1')                         # DBF table/row segments backing a version
+```
+
+A blank Currency or Number cell becomes a missing report; an explicit zero is a
+reported zero. Use `Ledger#affected_segments` on a manifest that is still waiting
+so same-day catch-up only re-reads the DBF segments it touches.
+
 ## dBase version compatibility
 
 The basic dBase data types are generally supported well. Support for the

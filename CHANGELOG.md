@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `DBF::Reconciliation`: incremental reconciliation ledger for detail migrated from more than one DBF volume. `DbfReader` reads FoxPro Currency (Y) cells as signed ten-thousandths and Number (N) cells with their fixed-point decimal definition, returning exact `Rational` amounts, while tables still open through the ordinary `DBF::Table` port. `Ledger#submit` posts manifests per inbound version with group keys of currency and product, exact group amounts, and reported/missing counts. Replacement revisions name the old manifest id and approved revision; accepting one reverses the old contribution and applies the new one in the same version even across currency/product/empty changes. Identical redeliveries are ignored, future revisions wait for their chain, competing revision content waits for `Ledger#sign_off` while unrelated manifests keep posting, and receipts, an audit trail with reversal links, published version history, and affected DBF segments are available
+
 ### Fixed
 
 - Security (CWE-248): `DBF::Database::Foxpro.new` raises `DBF::FileNotFoundError` for a path containing a null byte instead of `ArgumentError`, as `Table.new` already did
