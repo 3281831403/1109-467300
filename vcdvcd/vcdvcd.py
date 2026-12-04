@@ -28,11 +28,118 @@ except (ValueError, AttributeError):
 pp = PrettyPrinter()
 _RE_TYPE = type(re.compile(''))
 
+_TIMESTAMP_RE = re.compile(r'#(\d+)')
+_WHITESPACE_CHARS = frozenset(' \t\r\n\v\f')
+
+
+class VCDParseError(ValueError):
+    """
+    Raised when a VCD stream is malformed or truncated before a complete
+    token sequence could be read.
+
+    The position attributes locate the offending token in the input:
+    ``line`` and ``column`` are 1-based, while ``offset`` is a 0-based
+    character offset.  ``token`` is the text of the token at that position.
+    """
+
+    def __init__(self, message, line=None, column=None, offset=None, token=None):
+        super(VCDParseError, self).__init__(message)
+        self.message = message
+        self.line = line
+        self.lineno = line
+        self.column = column
+        self.col = column
+        self.offset = offset
+        self.token = token
+        self.position = (line, column) if line is not None else None
+
+    def __str__(self):
+        location = ''
+        if self.line is not None:
+            location = ' at line {}, column {} (offset {})'.format(
+                self.line, self.column, self.offset)
+        return 'VCD parse error: {}{}'.format(self.message, location)
+
+
+# Backwards/forwards friendly alias for callers that prefer a generic name.
+ParseError = VCDParseError
+
+
+class _Token(object):
+    """A whitespace-delimited VCD token together with its source position."""
+
+    __slots__ = ('text', 'offset', 'line', 'column')
+
+    def __init__(self, text, offset, line, column):
+        self.text = text
+        self.offset = offset
+        self.line = line
+        self.column = column
+
+    def __repr__(self):
+        return '_Token({!r}, line={}, column={})'.format(
+            self.text, self.line, self.column)
+
+
+def _tokenize_vcd(vcd_file):
+    """
+    Yield ``_Token`` objects for a VCD file object.
+
+    VCD grammar only cares about whitespace as a token separator: line
+    breaks, tabs and runs of spaces are equivalent.  Tokenizing instead of
+    dispatching on physical lines lets a reflowed VCD (directives packed on
+    one line, several changes of one timestamp squeezed onto one line) parse
+    to exactly the same events as the original line-oriented dump.  Tokens
+    keep their original line/column so truncated or malformed items can be
+    reported at the position of their value or identifier marker.
+    """
+    offset = 0
+    for line_number, raw_line in enumerate(vcd_file, start=1):
+        line_length = len(raw_line)
+        index = 0
+        column = 0
+        while index < line_length:
+            char = raw_line[index]
+            if char in _WHITESPACE_CHARS:
+                index += 1
+                column += 1
+                continue
+            start_column = column + 1
+            start_offset = offset + index
+            end = index + 1
+            while end < line_length and raw_line[end] not in _WHITESPACE_CHARS:
+                end += 1
+            yield _Token(
+                raw_line[index:end],
+                start_offset,
+                line_number,
+                start_column,
+            )
+            column += end - index
+            index = end
+        offset += line_length
+
+
 class VCDVCD(object):
 
     # Verilog standard terminology.
     _VALUE = set(('0', '1', 'x', 'X', 'z', 'Z'))
     _VECTOR_VALUE_CHANGE = set(('b', 'B', 'r', 'R'))
+    # Characters allowed inside a real payload after the r/R prefix.
+    _REAL_VALUE_CHARS = frozenset('0123456789.eE+-')
+    # Directives whose bodies contain ordinary value-change tokens.  Their
+    # keyword is consumed like any other directive start, but the body is
+    # left in the token stream so the normal change parser handles it.
+    _DUMP_DIRECTIVES = frozenset((
+        '$dumpvars',
+        '$dumpall',
+        '$dumpoff',
+        '$dumpon',
+        '$dumpports',
+        '$dumpportsall',
+        '$dumpportsoff',
+        '$dumpportson',
+    ))
 
     def __init__(
         self,
@@ -155,128 +262,218 @@ class VCDVCD(object):
         time = 0
         first_time = True
 
-        def handle_value_change(line):
-            value = line[0]
-            identifier_code = line[1:]
-            self._add_value_identifier_code(
-                time, value, identifier_code, cur_sig_vals, callbacks)
-
-        def handle_vector_value_change(line):
-            value, identifier_code = line[1:].split()
-            self._add_value_identifier_code(
-                time, value, identifier_code, cur_sig_vals, callbacks)
-
         if vcd_string is not None:
             vcd_file = io.StringIO(vcd_string)
         else:
             vcd_file = open(vcd_path, 'r')
-        while True:
-            line = vcd_file.readline()
-            if line == '':
-                break
-            line0 = line[0]
-            line = line.strip()
-            if line == '':
-                continue
-            if line0 == '#':
-                callbacks.time(self, time, cur_sig_vals)
-                time = int(line.split()[0][1:])
-                if first_time:
-                    self.begintime = time
-                    first_time = False
-                self.endtime = time
-                self.signal_changed = False
-                if to_time is not None and time > to_time:
-                    break
-                # If value change happens on same line, handle them here
-                changes = list(filter(None, line.split()[1:]))
-                if len(changes) > 0:
-                    for change in changes:
-                        if change[0] in self._VALUE:
-                            handle_value_change(change)
-                        elif change[0] in  self._VECTOR_VALUE_CHANGE:
-                            # This is not supported by this simple parser,
-                            # because the value and identifier are separated by
-                            # whitespace
-                            raise Exception("Vector value changes have to be on a separate line!")
-            elif line0 in self._VECTOR_VALUE_CHANGE:
-                handle_vector_value_change(line)
-            elif line0 in self._VALUE:
-                handle_value_change(line)
-            elif '$enddefinitions' in line:
-                if only_sigs:
-                    break
-                callbacks.enddefinitions(self, signals, cur_sig_vals)
-            elif '$scope' in line:
-                scope_name = line.split()[2]
-                hier.append(scope_name)
 
-                if store_scopes:
-                    full_scope_name              = '.'.join(hier)
-                    new_scope                    = Scope(full_scope_name,self)
-                    scopes_stack[-1][scope_name] = new_scope
-                    self.scopes[full_scope_name] = new_scope
-                    scopes_stack.append(new_scope)
-            elif '$upscope' in line:
-                hier.pop()
-                if store_scopes:
-                    scopes_stack.pop()
-            elif '$var' in line:
-                ls = line.split()
-                type = ls[1]
-                size = ls[2]
-                identifier_code = ls[3]
-                name = ''.join(ls[4:-1])
-                path = '.'.join(hier)
-                if path:
-                    reference = path + '.' + name
+        # Whitespace-insensitive token stream.  Unlike a line-oriented
+        # reader this keeps parsing identical when a reflow tool packs several
+        # directives or several changes of one timestamp onto short lines.
+        token_iter = _tokenize_vcd(vcd_file)
+
+        def next_token():
+            try:
+                return next(token_iter)
+            except StopIteration:
+                return None
+
+        def handle_change_token(tok):
+            text = tok.text
+            first_char = text[0]
+            if first_char in self._VALUE:
+                # Scalar change: one value character immediately followed by
+                # the identifier code, e.g. ``1!`` or ``0#``.
+                self._add_value_identifier_code(
+                    time, text[0], text[1:], cur_sig_vals, callbacks)
+                return
+            if first_char in self._VECTOR_VALUE_CHANGE:
+                # Vector/real change: the payload follows the b/B/r/R prefix
+                # (the prefix is dropped from the stored value) and the
+                # identifier code is the following token, e.g.
+                # ``b0011 #`` / ``r3.25 %``.  The code is consumed in this
+                # contextual position, so an identifier such as ``#`` is
+                # never mistaken for a new ``#timestamp`` marker.  If a
+                # reflow removed the separating whitespace (``b0011#``),
+                # split the glued code off the payload.
+                payload = text[1:]
+                payload_chars = (
+                    self._REAL_VALUE_CHARS
+                    if first_char in ('r', 'R')
+                    else self._VALUE
+                )
+                payload_end = 0
+                while (
+                    payload_end < len(payload)
+                    and payload[payload_end] in payload_chars
+                ):
+                    payload_end += 1
+                if payload_end < len(payload):
+                    value = payload[:payload_end]
+                    identifier_code = payload[payload_end:]
+                    identifier_tok = _Token(
+                        identifier_code,
+                        tok.offset + 1 + payload_end,
+                        tok.line,
+                        tok.column + 1 + payload_end,
+                    )
                 else:
-                    reference = name
-                if store_scopes:
-                    scopes_stack[-1][name] = reference
-                matches_re = False
-                for signal_re in signal_res:
-                    if signal_re.match(reference):
-                        matches_re = True
+                    value = payload
+                    identifier_tok = next_token()
+                    if identifier_tok is None:
+                        raise VCDParseError(
+                            'missing identifier code after {} value {!r}'.format(
+                                first_char, text),
+                            line=tok.line,
+                            column=tok.column,
+                            offset=tok.offset,
+                            token=text,
+                        )
+                    identifier_code = identifier_tok.text
+                self._add_value_identifier_code(
+                    time, value, identifier_code, cur_sig_vals, callbacks)
+                return
+            # Unrecognized tokens in the value section are ignored, matching
+            # the tolerant behavior of the previous line-based parser.
+
+        try:
+            while True:
+                tok = next_token()
+                if tok is None:
+                    break
+                text = tok.text
+
+                if text == '$end':
+                    # Closing marker of a dump directive whose body was parsed
+                    # inline by the token loop.
+                    continue
+
+                if text.startswith('$'):
+                    keyword = text
+
+                    if keyword in self._DUMP_DIRECTIVES:
+                        # The body (value changes) and the closing $end stay
+                        # in the token stream, so nothing is gathered here.
+                        continue
+
+                    # Metadata/comment directives run from the keyword up to
+                    # their terminating $end.  Collect the body tokens.
+                    directive_tokens = []
+                    while True:
+                        directive_tok = next_token()
+                        if directive_tok is None:
+                            raise VCDParseError(
+                                'unterminated {} directive: expected $end'.format(keyword),
+                                line=tok.line,
+                                column=tok.column,
+                                offset=tok.offset,
+                                token=keyword,
+                            )
+                        if directive_tok.text == '$end':
+                            break
+                        directive_tokens.append(directive_tok)
+                    # Mirror the old line.split() indexing: ls[0] is the
+                    # keyword and ls[-1] is the terminating $end.
+                    ls = [keyword] + [dt.text for dt in directive_tokens] + ['$end']
+
+                    if keyword == '$comment':
+                        # Free-form comment text may contain timestamp-like
+                        # words (``#88``) or update-looking fragments
+                        # (``1!``, ``b0011 #``); it must never emit events.
+                        continue
+
+                    if keyword == '$enddefinitions':
+                        if only_sigs:
+                            break
+                        callbacks.enddefinitions(self, signals, cur_sig_vals)
+                        continue
+
+                    if keyword == '$var':
+                        var_type = ls[1]
+                        size = ls[2]
+                        identifier_code = ls[3]
+                        name = ''.join(ls[4:-1])
+                        path = '.'.join(hier)
+                        if path:
+                            reference = path + '.' + name
+                        else:
+                            reference = name
+                        if store_scopes:
+                            scopes_stack[-1][name] = reference
+                        matches_re = False
+                        for signal_re in signal_res:
+                            if signal_re.match(reference):
+                                matches_re = True
+                                break
+                        if matches_re or (reference in signals_set) or all_sigs:
+                            self.signals.append(reference)
+                            if identifier_code not in self.data:
+                                self.data[identifier_code] = Signal(size, var_type)
+                            self.data[identifier_code].references.append(reference)
+                            self.references_to_ids[reference] = identifier_code
+                            cur_sig_vals[identifier_code] = 'x'
+                        continue
+
+                    if keyword == '$scope':
+                        scope_name = ls[2]
+                        hier.append(scope_name)
+
+                        if store_scopes:
+                            full_scope_name              = '.'.join(hier)
+                            new_scope                    = Scope(full_scope_name,self)
+                            scopes_stack[-1][scope_name] = new_scope
+                            self.scopes[full_scope_name] = new_scope
+                            scopes_stack.append(new_scope)
+                        continue
+
+                    if keyword == '$upscope':
+                        hier.pop()
+                        if store_scopes:
+                            scopes_stack.pop()
+                        continue
+
+                    if keyword == '$timescale':
+                        timescale = ' '.join(ls[1:-1])
+                        magnitude = Decimal(re.findall(r"(\d+(\.\d+)?)|$", timescale)[0][0])
+                        unit      = re.findall(r"s|ms|us|ns|ps|fs|$", timescale)[0]
+                        factor = {
+                            "s":  '1e0',
+                            "ms": '1e-3',
+                            "us": '1e-6',
+                            "ns": '1e-9',
+                            "ps": '1e-12',
+                            "fs": '1e-15',
+                        }[unit]
+                        self.timescale["timescale"] = magnitude * Decimal(factor)
+                        self.timescale["magnitude"] = magnitude
+                        self.timescale["unit"]   = unit
+                        self.timescale["factor"] = Decimal(factor)
+                        continue
+
+                    # Other directives ($date, $version and unknown ones)
+                    # carry no signal data; their bodies were consumed above.
+                    continue
+
+                timestamp_match = _TIMESTAMP_RE.fullmatch(text)
+                if timestamp_match is not None:
+                    callbacks.time(self, time, cur_sig_vals)
+                    time = int(timestamp_match.group(1))
+                    if first_time:
+                        self.begintime = time
+                        first_time = False
+                    self.endtime = time
+                    self.signal_changed = False
+                    if to_time is not None and time > to_time:
                         break
-                if matches_re or (reference in signals_set) or all_sigs:
-                    self.signals.append(reference)
-                    if identifier_code not in self.data:
-                        self.data[identifier_code] = Signal(size, type)
-                    self.data[identifier_code].references.append(reference)
-                    self.references_to_ids[reference] = identifier_code
-                    cur_sig_vals[identifier_code] = 'x'
-            elif '$timescale' in line:
-                if not '$end' in line:
-                    while True:
-                        line += " " + vcd_file.readline().strip().rstrip()
-                        if '$end'  in line:
-                            break
-                timescale = ' '.join(line.split()[1:-1])
-                magnitude = Decimal(re.findall(r"(\d+(\.\d+)?)|$", timescale)[0][0])
-                unit      = re.findall(r"s|ms|us|ns|ps|fs|$", timescale)[0]
-                factor = {
-                    "s":  '1e0',
-                    "ms": '1e-3',
-                    "us": '1e-6',
-                    "ns": '1e-9',
-                    "ps": '1e-12',
-                    "fs": '1e-15',
-                }[unit]
-                self.timescale["timescale"] = magnitude * Decimal(factor)
-                self.timescale["magnitude"] = magnitude
-                self.timescale["unit"]   = unit
-                self.timescale["factor"] = Decimal(factor)
-            elif '$comment' in line:
-                if not '$end' in line:
-                    while True:
-                        line = vcd_file.readline()
-                        if '$end' in line:
-                            break
-        callbacks.time(self, time, cur_sig_vals)
-        for aSignal in filter( lambda x: isinstance(x, Signal),self.data.values()):
-            aSignal.endtime = self.endtime
-        vcd_file.close()
+                    continue
+
+                handle_change_token(tok)
+
+            callbacks.time(self, time, cur_sig_vals)
+            for aSignal in filter( lambda x: isinstance(x, Signal),self.data.values()):
+                aSignal.endtime = self.endtime
+        finally:
+            vcd_file.close()
 
     def _add_value_identifier_code(
         self, time, value, identifier_code,
