@@ -1,0 +1,486 @@
+{
+  "task": "GSB1109-PERSONAL-59507",
+  "spec": "同一份 GraphQL 迁移查询并排查旧档/现行档；按每条关系确认来源；普通子关系沿原档，跨档签字才改指定档；旧断链同号仍待核；仅名录明确合并共用迁移编号；旧批次原单三条 Relay 分页，首条领走保存续位，暂停期间另一别名新批次读完且现行档补关系，带原续位回来交第二三条且不略第三条；别名不改原单，他批续位报不匹配；同一旧实物只记一个迁移节点但三条关系可找回。",
+  "allPassed": true,
+  "checks": [
+    {
+      "name": "first_page_returns_only_relation_one",
+      "passed": true,
+      "detail": "['REL-OLD-01']"
+    },
+    {
+      "name": "relation_one_routes_to_old_integer_7",
+      "passed": true,
+      "detail": "route=original source=old key=7(int) status=resolved"
+    },
+    {
+      "name": "first_page_saves_relay_continuation_cursor",
+      "passed": true,
+      "detail": "endCursor=RC1.eyJiYXRjaF9pZCI6IkJBVENILU9MRC01OTUwNyIsImZpbmdlcnByaW50IjoiZTY2NWNlNzg0OGRhMzMwNzdhNDY2ZmIxMDVhNzJkNDYwMTRhODA5ZjkyNTZlZjFiZmExZWJmMTU5OTJmNDc2YyIsIm1hbmlmZXN0X2lkIjoiTUFOLUJBVENILU9MRC01OTUwNy1lNjY1Y2U3ODQ4ZGEzMzA3IiwibmV4dF9pbmRleCI6MSwicmVsYXRpb25faWRzIjpbIlJFTC1PTEQtMDEiLCJSRUwtT0xELTAyIiwiUkVMLU9MRC0wMyJdLCJ2ZXJzaW9uIjoxfQ.3b8c2b594c74ee0d2d7c3bd5e491c7f15aba0f3ef08e5e8e8f8f8e6a83cebddb"
+    },
+    {
+      "name": "first_page_carries_signed_manifest_of_three_relations",
+      "passed": true,
+      "detail": "('REL-OLD-01', 'REL-OLD-02', 'REL-OLD-03')"
+    },
+    {
+      "name": "graphql_alias_does_not_change_original_order_or_cursor",
+      "passed": true,
+      "detail": "cursorA=RC1.eyJiYXRjaF9pZCI6IkJBVENILU9MRC01OTUwNyIsImZpbmdlcnByaW50IjoiZTY2NWNlNzg0OGRhMzMwNzdhNDY2ZmIxMDVhNzJkNDYwMTRhODA5ZjkyNTZlZjFiZmExZWJmMTU5OTJmNDc2YyIsIm1hbmlmZXN0X2lkIjoiTUFOLUJBVENILU9MRC01OTUwNy1lNjY1Y2U3ODQ4ZGEzMzA3IiwibmV4dF9pbmRleCI6MSwicmVsYXRpb25faWRzIjpbIlJFTC1PTEQtMDEiLCJSRUwtT0xELTAyIiwiUkVMLU9MRC0wMyJdLCJ2ZXJzaW9uIjoxfQ.3b8c2b594c74ee0d2d7c3bd5e491c7f15aba0f3ef08e5e8e8f8f8e6a83cebddb cursorB=RC1.eyJiYXRjaF9pZCI6IkJBVENILU9MRC01OTUwNyIsImZpbmdlcnByaW50IjoiZTY2NWNlNzg0OGRhMzMwNzdhNDY2ZmIxMDVhNzJkNDYwMTRhODA5ZjkyNTZlZjFiZmExZWJmMTU5OTJmNDc2YyIsIm1hbmlmZXN0X2lkIjoiTUFOLUJBVENILU9MRC01OTUwNy1lNjY1Y2U3ODQ4ZGEzMzA3IiwibmV4dF9pbmRleCI6MSwicmVsYXRpb25faWRzIjpbIlJFTC1PTEQtMDEiLCJSRUwtT0xELTAyIiwiUkVMLU9MRC0wMyJdLCJ2ZXJzaW9uIjoxfQ.3b8c2b594c74ee0d2d7c3bd5e491c7f15aba0f3ef08e5e8e8f8f8e6a83cebddb"
+    },
+    {
+      "name": "new_batch_under_other_alias_reads_two_relations_first",
+      "passed": true,
+      "detail": "['REL-NEW-01', 'REL-NEW-02']"
+    },
+    {
+      "name": "new_batch_reaches_end_after_two_relations",
+      "passed": true,
+      "detail": "edges=['REL-NEW-02'] hasNext=False"
+    },
+    {
+      "name": "current_archive_appended_relation_is_visible_on_fresh_read",
+      "passed": true,
+      "detail": "['REL-NEW-01', 'REL-NEW-02', 'REL-NEW-03']"
+    },
+    {
+      "name": "another_batch_continuation_cursor_is_reported_mismatch",
+      "passed": true,
+      "detail": "continuation cursor belongs to batch 'BATCH-NEW-59507' but the requested batch is 'BATCH-OLD-59507' (cursor/batch mismatch): cursor manifest MAN-BATCH-NEW-59507-f42ea38024efd11e"
+    },
+    {
+      "name": "tampered_cursor_is_rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "resume_delivers_second_and_third_relations_in_order",
+      "passed": true,
+      "detail": "['REL-OLD-02', 'REL-OLD-03']"
+    },
+    {
+      "name": "second_relation_uses_cross_archive_signature_to_current_007",
+      "passed": true,
+      "detail": "route=cross_signed sig=True source=current key='007'(str) node=MIG-CURRENT-007"
+    },
+    {
+      "name": "third_relation_returns_to_old_integer_7_and_is_not_skipped",
+      "passed": true,
+      "detail": "route=original source=old key=7 node=MIG-OLD-7"
+    },
+    {
+      "name": "resume_page_info_reaches_end_after_third",
+      "passed": true,
+      "detail": "hasNext=False"
+    },
+    {
+      "name": "all_three_original_relations_recoverable_in_original_order",
+      "passed": true,
+      "detail": "[('REL-OLD-01', 0), ('REL-OLD-02', 1), ('REL-OLD-03', 2)]"
+    },
+    {
+      "name": "same_old_physical_object_records_only_one_migration_node",
+      "passed": true,
+      "detail": "old7 node=MIG-OLD-7 members=[ItemRef(archive='old', key=7)]"
+    },
+    {
+      "name": "unmerged_same_token_items_get_distinct_migration_numbers",
+      "passed": true,
+      "detail": "old7=MIG-OLD-7 current007=MIG-CURRENT-007"
+    },
+    {
+      "name": "shared_display_object_is_used_by_both_archives",
+      "passed": true,
+      "detail": "same DisplayObject instance shared"
+    },
+    {
+      "name": "old_broken_link_with_new_same_number_stays_pending",
+      "passed": true,
+      "detail": "status=pending_verification key=999 otherSame=True reasons=['target Item:999 decodes to old key 999 (int) but no such Item exists; the current archive has a same-token item, but a relation may only follow its own confirmed source — the old broken link remains pending verification']"
+    },
+    {
+      "name": "explicit_directory_merge_shares_one_migration_number",
+      "passed": true,
+      "detail": "old=MIG-0007 new=MIG-0007"
+    },
+    {
+      "name": "merged_world_still_recovers_all_three_relations",
+      "passed": true,
+      "detail": "['REL-OLD-01', 'REL-OLD-02', 'REL-OLD-03']"
+    }
+  ],
+  "graphqlChecks": [],
+  "trace": [
+    "场景启动：同一份 GraphQL 迁移查询并查旧档与现行档",
+    "旧档键类型=int（Item:007 -> 7）；现行档键类型=str（Item:007 -> '007'）",
+    "先领第一条 REL-OLD-01 -> 旧 7；保存 Relay 继续位置 RC1.eyJiYXRjaF9pZCI6IkJB…；已签清单钉住三条原单",
+    "换 GraphQL 别名（aliasA/aliasB）仍指向同一原单与同一继续位置",
+    "暂停旧批次期间，另一别名下的新批次 BATCH-NEW-59507 按 Relay 分页先读完",
+    "现行档后来补了 REL-NEW-03；新批次追加后新鲜读取可见三条",
+    "拿另一份批次的继续位置回来 -> 不匹配：continuation cursor belongs to batch 'BATCH-NEW-59507' but the requested batch is 'BATCH-OLD-59507' (cursor/batch mismatch): cursor manifest MAN-BATCH-NEW-59507-f42ea38024efd11e",
+    "拿原继续位置回来，沿第一次领的已签清单交第二、第三条；首尾同指旧 7，第三条未被略掉",
+    "graphql-core 未安装：核心 Relay 语义由纯 Python 引擎承载（可选适配器已就绪）"
+  ],
+  "world": {
+    "oldArchive": {
+      "id": "old",
+      "keyType": "int",
+      "items": [
+        {
+          "archive": "old",
+          "key": 7,
+          "keyKind": "int",
+          "title": "旧 Item 7",
+          "display": {
+            "displayId": "DISP-007",
+            "title": "共享展示对象 · Seven",
+            "attributes": {
+              "renderAs": "item-card",
+              "sharedBy": [
+                "old",
+                "current"
+              ]
+            }
+          }
+        },
+        {
+          "archive": "old",
+          "key": 1,
+          "keyKind": "int",
+          "title": "旧 Item 1",
+          "display": null
+        }
+      ]
+    },
+    "currentArchive": {
+      "id": "current",
+      "keyType": "str",
+      "items": [
+        {
+          "archive": "current",
+          "key": "007",
+          "keyKind": "str",
+          "title": "新 Item 007",
+          "display": {
+            "displayId": "DISP-007",
+            "title": "共享展示对象 · Seven",
+            "attributes": {
+              "renderAs": "item-card",
+              "sharedBy": [
+                "old",
+                "current"
+              ]
+            }
+          }
+        },
+        {
+          "archive": "current",
+          "key": "009",
+          "keyKind": "str",
+          "title": "新 Item 009",
+          "display": null
+        },
+        {
+          "archive": "current",
+          "key": "008",
+          "keyKind": "str",
+          "title": "新 Item 008",
+          "display": null
+        },
+        {
+          "archive": "current",
+          "key": "001",
+          "keyKind": "str",
+          "title": "新 Item 001",
+          "display": null
+        }
+      ]
+    },
+    "directory": {
+      "merges": [
+        {
+          "migrationNumber": "MIG-0001",
+          "old": {
+            "archive": "old",
+            "key": 1,
+            "ref": "old:1"
+          },
+          "current": {
+            "archive": "current",
+            "key": "001",
+            "ref": "current:001"
+          },
+          "declaredBy": "名录 v1 · 明确合并"
+        }
+      ],
+      "nodes": [
+        {
+          "migrationNumber": "MIG-0001",
+          "kind": "merged",
+          "members": [
+            {
+              "archive": "old",
+              "key": 1,
+              "ref": "old:1"
+            },
+            {
+              "archive": "current",
+              "key": "001",
+              "ref": "current:001"
+            }
+          ]
+        },
+        {
+          "migrationNumber": "MIG-CURRENT-007",
+          "kind": "physical",
+          "members": [
+            {
+              "archive": "current",
+              "key": "007",
+              "ref": "current:007"
+            }
+          ]
+        },
+        {
+          "migrationNumber": "MIG-CURRENT-008",
+          "kind": "physical",
+          "members": [
+            {
+              "archive": "current",
+              "key": "008",
+              "ref": "current:008"
+            }
+          ]
+        },
+        {
+          "migrationNumber": "MIG-CURRENT-009",
+          "kind": "physical",
+          "members": [
+            {
+              "archive": "current",
+              "key": "009",
+              "ref": "current:009"
+            }
+          ]
+        },
+        {
+          "migrationNumber": "MIG-OLD-7",
+          "kind": "physical",
+          "members": [
+            {
+              "archive": "old",
+              "key": 7,
+              "ref": "old:7"
+            }
+          ]
+        }
+      ]
+    },
+    "oldBatch": {
+      "batchId": "BATCH-OLD-59507",
+      "homeArchive": "old",
+      "title": "旧批次 · 原单三条",
+      "relations": [
+        {
+          "relationId": "REL-OLD-01",
+          "position": 0,
+          "targetWire": "Item:007",
+          "sourceArchive": null,
+          "crossSigned": false,
+          "crossSignature": null,
+          "note": "原顺序第一条：普通子关系，沿旧档解出整数 7"
+        },
+        {
+          "relationId": "REL-OLD-02",
+          "position": 1,
+          "targetWire": "Item:007",
+          "sourceArchive": null,
+          "crossSigned": true,
+          "crossSignature": {
+            "relationId": "REL-OLD-02",
+            "targetArchive": "current",
+            "targetWire": "Item:007",
+            "nonce": "cross-arc-59507",
+            "signature": "d62dae0077b24b847879c7200a87a24c2993d50ace47a9e171fd82ddc36c7589",
+            "valid": null
+          },
+          "note": "原顺序第二条：跨档签字，改去现行档解出文本 007"
+        },
+        {
+          "relationId": "REL-OLD-03",
+          "position": 2,
+          "targetWire": "Item:007",
+          "sourceArchive": null,
+          "crossSigned": false,
+          "crossSignature": null,
+          "note": "原顺序第三条：普通子关系，再次指向旧 7"
+        }
+      ]
+    },
+    "newBatch": {
+      "batchId": "BATCH-NEW-59507",
+      "homeArchive": "current",
+      "title": "另一别名下的新批次",
+      "relations": [
+        {
+          "relationId": "REL-NEW-01",
+          "position": 0,
+          "targetWire": "Item:007",
+          "sourceArchive": null,
+          "crossSigned": false,
+          "crossSignature": null,
+          "note": "新批次第一条：现行档文本 007"
+        },
+        {
+          "relationId": "REL-NEW-02",
+          "position": 1,
+          "targetWire": "Item:009",
+          "sourceArchive": null,
+          "crossSigned": false,
+          "crossSignature": null,
+          "note": "新批次第二条：现行档文本 009"
+        },
+        {
+          "relationId": "REL-NEW-03",
+          "position": 2,
+          "targetWire": "Item:008",
+          "sourceArchive": null,
+          "crossSigned": false,
+          "crossSignature": null,
+          "note": "现行档后来补的一条关系"
+        }
+      ]
+    }
+  },
+  "headlineRecoveredRelations": [
+    {
+      "relationId": "REL-OLD-01",
+      "position": 0,
+      "targetWire": "Item:007",
+      "route": "original",
+      "requestedArchive": "old",
+      "sourceArchive": "old",
+      "key": 7,
+      "keyKind": "int",
+      "found": true,
+      "status": "resolved",
+      "migrationNumber": "MIG-OLD-7",
+      "migrationNodeId": "MIG-OLD-7",
+      "displayId": "DISP-007",
+      "signatureValid": null,
+      "sameTokenPresentInOtherArchive": true,
+      "reasons": [
+        "ordinary relation followed along original archive old"
+      ]
+    },
+    {
+      "relationId": "REL-OLD-02",
+      "position": 1,
+      "targetWire": "Item:007",
+      "route": "cross_signed",
+      "requestedArchive": "current",
+      "sourceArchive": "current",
+      "key": "007",
+      "keyKind": "str",
+      "found": true,
+      "status": "resolved",
+      "migrationNumber": "MIG-CURRENT-007",
+      "migrationNodeId": "MIG-CURRENT-007",
+      "displayId": "DISP-007",
+      "signatureValid": true,
+      "sameTokenPresentInOtherArchive": true,
+      "reasons": [
+        "cross-archive signature redirects REL-OLD-02 from batch home old to current"
+      ]
+    },
+    {
+      "relationId": "REL-OLD-03",
+      "position": 2,
+      "targetWire": "Item:007",
+      "route": "original",
+      "requestedArchive": "old",
+      "sourceArchive": "old",
+      "key": 7,
+      "keyKind": "int",
+      "found": true,
+      "status": "resolved",
+      "migrationNumber": "MIG-OLD-7",
+      "migrationNodeId": "MIG-OLD-7",
+      "displayId": "DISP-007",
+      "signatureValid": null,
+      "sameTokenPresentInOtherArchive": true,
+      "reasons": [
+        "ordinary relation followed along original archive old"
+      ]
+    }
+  ],
+  "migrationNodesAfterScenario": [
+    {
+      "migrationNumber": "MIG-0001",
+      "kind": "merged",
+      "members": [
+        {
+          "archive": "old",
+          "key": 1,
+          "ref": "old:1"
+        },
+        {
+          "archive": "current",
+          "key": "001",
+          "ref": "current:001"
+        }
+      ]
+    },
+    {
+      "migrationNumber": "MIG-CURRENT-007",
+      "kind": "physical",
+      "members": [
+        {
+          "archive": "current",
+          "key": "007",
+          "ref": "current:007"
+        }
+      ]
+    },
+    {
+      "migrationNumber": "MIG-CURRENT-008",
+      "kind": "physical",
+      "members": [
+        {
+          "archive": "current",
+          "key": "008",
+          "ref": "current:008"
+        }
+      ]
+    },
+    {
+      "migrationNumber": "MIG-CURRENT-009",
+      "kind": "physical",
+      "members": [
+        {
+          "archive": "current",
+          "key": "009",
+          "ref": "current:009"
+        }
+      ]
+    },
+    {
+      "migrationNumber": "MIG-OLD-7",
+      "kind": "physical",
+      "members": [
+        {
+          "archive": "old",
+          "key": 7,
+          "ref": "old:7"
+        }
+      ]
+    }
+  ],
+  "mismatchExample": {
+    "error": "continuation cursor belongs to batch 'BATCH-NEW-59507' but the requested batch is 'BATCH-OLD-59507' (cursor/batch mismatch): cursor manifest MAN-BATCH-NEW-59507-f42ea38024efd11e"
+  },
+  "graphql": {
+    "available": false,
+    "reason": "graphql-core not installed"
+  }
+}

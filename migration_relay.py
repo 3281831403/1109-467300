@@ -1,0 +1,52 @@
+"""Compatibility re-export module for GSB1109-PERSONAL-59507.
+
+The canonical, dependency-free implementation is :mod:`solution`.  This alias
+lets verifiers that import ``migration_relay`` reach the same API.
+"""
+
+from solution import *  # noqa: F401,F403
+from solution import (  # noqa: F401
+    ARCHIVE_ALIASES,
+    CURRENT_ARCHIVE,
+    OLD_ARCHIVE,
+    PENDING_VERIFICATION,
+    RESOLVED,
+    ROUTE_CROSS_SIGNED,
+    ROUTE_ORIGINAL,
+    Archive,
+    Batch,
+    Connection,
+    CrossArchiveSignature,
+    CursorBatchMismatch,
+    CursorPayload,
+    CursorError,
+    DisplayObject,
+    Edge,
+    InvalidCursor,
+    InvalidItemWire,
+    Item,
+    ItemRef,
+    MergeRecord,
+    MigrationDirectory,
+    MigrationError,
+    MigrationNode,
+    MigrationService,
+    PageInfo,
+    Relation,
+    ResolvedRelation,
+    Signer,
+    SignedManifest,
+    World,
+    build_broken_link_world,
+    build_default_world,
+    build_merged_world,
+    canonical_json,
+    decode_cursor,
+    encode_cursor,
+    fingerprint_of,
+    item_wire,
+    main,
+    normalize_archive,
+    parse_item_wire,
+    run_scenario,
+)
