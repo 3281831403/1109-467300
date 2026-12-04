@@ -1,0 +1,7 @@
+Wrote /Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59508/workspace/task-output/identifier-contract.json
+Wrote /Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59508/workspace/task-output/reconciliation-report.md
+  [OK] ticket_identifier_ab_cd: pattern=AB[13579][0-9] mismatches=0 coverage_gaps=0 issues=0 conflicts=0
+  [OK] suffix_prefix_pair_alpha: pattern=[A-Z]{2}[0-9]{3}.* mismatches=0 coverage_gaps=0 issues=0 conflicts=0
+  [OK] suffix_prefix_pair_hyphen: pattern=AB-[0-9]{4}.* mismatches=0 coverage_gaps=0 issues=0 conflicts=0
+  [CONFLICT] conflict_demo_mutually_exclusive: pattern=None mismatches=0 coverage_gaps=0 issues=0 conflicts=2
+  [REVIEW] review_demo_unsupported_lookahead: pattern=AB[0-9].* mismatches=0 coverage_gaps=50 issues=1 conflicts=0

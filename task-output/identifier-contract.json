@@ -1,0 +1,638 @@
+{
+  "question_id": "GSB1109-PERSONAL-59508",
+  "generated_at": "2026-12-04T20:17:47.838665+00:00",
+  "max_bytes": 80,
+  "columns": [
+    {
+      "name": "ticket_identifier_ab_cd",
+      "kind": "work_order_verbatim",
+      "description": "工单明示列：两条 Regexp 与长度范围",
+      "input_regexes": [
+        "AB[0-9]{1,3}",
+        "A[BCD][13579][0-9]$"
+      ],
+      "length_constraint": {
+        "min": null,
+        "max": 80
+      },
+      "property": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "AB[13579][0-9]"
+      },
+      "warnings": [],
+      "merge": {
+        "pattern": "AB[13579][0-9]",
+        "merged_indexes": [
+          0,
+          1
+        ],
+        "issues": [],
+        "conflicts": [],
+        "empty": false,
+        "length_conflict": null
+      },
+      "vector_checks": [
+        {
+          "value": "AB10",
+          "note": "两条都过",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 4
+        },
+        {
+          "value": "AB20",
+          "note": "只过第一条",
+          "original_entry_accepts": false,
+          "contract_accepts": false,
+          "expected_accepts": false,
+          "match": true,
+          "byte_length": 4
+        },
+        {
+          "value": "AC14",
+          "note": "只过第二条",
+          "original_entry_accepts": false,
+          "contract_accepts": false,
+          "expected_accepts": false,
+          "match": true,
+          "byte_length": 4
+        },
+        {
+          "value": "AB14",
+          "note": "交集内号码",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 4
+        },
+        {
+          "value": "AB30",
+          "note": "交集内号码",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 4
+        },
+        {
+          "value": "AB00",
+          "note": "第二位数字不在 [13579]",
+          "original_entry_accepts": false,
+          "contract_accepts": false,
+          "expected_accepts": false,
+          "match": true,
+          "byte_length": 4
+        }
+      ],
+      "per_regex_vector": [
+        {
+          "value": "AB10",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": true
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB20",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": true
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": false
+            }
+          ]
+        },
+        {
+          "value": "AC14",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": false
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB14",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": true
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB30",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": true
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB00",
+          "regexes": [
+            {
+              "pattern": "AB[0-9]{1,3}",
+              "matches": true
+            },
+            {
+              "pattern": "A[BCD][13579][0-9]$",
+              "matches": false
+            }
+          ]
+        }
+      ],
+      "corpus_size": 54486,
+      "corpus_checked": 54486,
+      "mismatches": [],
+      "coverage_gaps": {
+        "count": 0,
+        "examples": [],
+        "note": "部分合同可收、但被未并入的待核表达式拒绝的号码；这正是需要人工核实的覆盖缺口"
+      },
+      "byte_ceiling_ok": true,
+      "enumeration_check": {
+        "pattern_length": 14,
+        "contains_top_level_alternation": false,
+        "note": "合同为组合式正则，未枚举号码串"
+      },
+      "reconciled": true
+    },
+    {
+      "name": "suffix_prefix_pair_alpha",
+      "kind": "suffix_self_check",
+      "description": "同型自检：两条均从头命中且允许后缀（字母+数字前缀）",
+      "input_regexes": [
+        "[A-Z]{2}[0-9]{3}",
+        "[A-Z]{2}[0-9]{2}"
+      ],
+      "length_constraint": {
+        "min": null,
+        "max": 80
+      },
+      "property": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "[A-Z]{2}[0-9]{3}.*"
+      },
+      "warnings": [],
+      "merge": {
+        "pattern": "[A-Z]{2}[0-9]{3}.*",
+        "merged_indexes": [
+          0,
+          1
+        ],
+        "issues": [],
+        "conflicts": [],
+        "empty": false,
+        "length_conflict": null
+      },
+      "vector_checks": [
+        {
+          "value": "AB123",
+          "note": "无前缀后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 5
+        },
+        {
+          "value": "AB123-BATCH7",
+          "note": "带允许的剩余后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 12
+        },
+        {
+          "value": "AB123456",
+          "note": "数字后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 8
+        },
+        {
+          "value": "AB12",
+          "note": "前缀位数不足",
+          "original_entry_accepts": false,
+          "contract_accepts": false,
+          "expected_accepts": false,
+          "match": true,
+          "byte_length": 4
+        }
+      ],
+      "per_regex_vector": [
+        {
+          "value": "AB123",
+          "regexes": [
+            {
+              "pattern": "[A-Z]{2}[0-9]{3}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}[0-9]{2}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB123-BATCH7",
+          "regexes": [
+            {
+              "pattern": "[A-Z]{2}[0-9]{3}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}[0-9]{2}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB123456",
+          "regexes": [
+            {
+              "pattern": "[A-Z]{2}[0-9]{3}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}[0-9]{2}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB12",
+          "regexes": [
+            {
+              "pattern": "[A-Z]{2}[0-9]{3}",
+              "matches": false
+            },
+            {
+              "pattern": "[A-Z]{2}[0-9]{2}",
+              "matches": true
+            }
+          ]
+        }
+      ],
+      "corpus_size": 54489,
+      "corpus_checked": 54489,
+      "mismatches": [],
+      "coverage_gaps": {
+        "count": 0,
+        "examples": [],
+        "note": "部分合同可收、但被未并入的待核表达式拒绝的号码；这正是需要人工核实的覆盖缺口"
+      },
+      "byte_ceiling_ok": true,
+      "enumeration_check": {
+        "pattern_length": 18,
+        "contains_top_level_alternation": false,
+        "note": "合同为组合式正则，未枚举号码串"
+      },
+      "reconciled": true
+    },
+    {
+      "name": "suffix_prefix_pair_hyphen",
+      "kind": "suffix_self_check",
+      "description": "同型自检：两条均从头命中且允许后缀（短横前缀）",
+      "input_regexes": [
+        "AB-[0-9]{4}",
+        "[A-Z]{2}-[0-9]{4}"
+      ],
+      "length_constraint": {
+        "min": null,
+        "max": 80
+      },
+      "property": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "AB-[0-9]{4}.*"
+      },
+      "warnings": [],
+      "merge": {
+        "pattern": "AB-[0-9]{4}.*",
+        "merged_indexes": [
+          0,
+          1
+        ],
+        "issues": [],
+        "conflicts": [],
+        "empty": false,
+        "length_conflict": null
+      },
+      "vector_checks": [
+        {
+          "value": "AB-1234",
+          "note": "无前缀后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 7
+        },
+        {
+          "value": "AB-1234-X2026",
+          "note": "带允许的剩余后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 13
+        },
+        {
+          "value": "AB-9999-extra",
+          "note": "带短横后缀",
+          "original_entry_accepts": true,
+          "contract_accepts": true,
+          "expected_accepts": true,
+          "match": true,
+          "byte_length": 13
+        },
+        {
+          "value": "AC-1234",
+          "note": "第一条要求字面 AB-",
+          "original_entry_accepts": false,
+          "contract_accepts": false,
+          "expected_accepts": false,
+          "match": true,
+          "byte_length": 7
+        }
+      ],
+      "per_regex_vector": [
+        {
+          "value": "AB-1234",
+          "regexes": [
+            {
+              "pattern": "AB-[0-9]{4}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}-[0-9]{4}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB-1234-X2026",
+          "regexes": [
+            {
+              "pattern": "AB-[0-9]{4}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}-[0-9]{4}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AB-9999-extra",
+          "regexes": [
+            {
+              "pattern": "AB-[0-9]{4}",
+              "matches": true
+            },
+            {
+              "pattern": "[A-Z]{2}-[0-9]{4}",
+              "matches": true
+            }
+          ]
+        },
+        {
+          "value": "AC-1234",
+          "regexes": [
+            {
+              "pattern": "AB-[0-9]{4}",
+              "matches": false
+            },
+            {
+              "pattern": "[A-Z]{2}-[0-9]{4}",
+              "matches": true
+            }
+          ]
+        }
+      ],
+      "corpus_size": 54490,
+      "corpus_checked": 54490,
+      "mismatches": [],
+      "coverage_gaps": {
+        "count": 0,
+        "examples": [],
+        "note": "部分合同可收、但被未并入的待核表达式拒绝的号码；这正是需要人工核实的覆盖缺口"
+      },
+      "byte_ceiling_ok": true,
+      "enumeration_check": {
+        "pattern_length": 13,
+        "contains_top_level_alternation": false,
+        "note": "合同为组合式正则，未枚举号码串"
+      },
+      "reconciled": true
+    },
+    {
+      "name": "conflict_demo_mutually_exclusive",
+      "kind": "diagnostic_conflict",
+      "description": "机制演示：两条定长、字符集互斥的表达式",
+      "input_regexes": [
+        "[0-9]{3}$",
+        "[A-Z]{3}$"
+      ],
+      "length_constraint": {
+        "min": null,
+        "max": 80
+      },
+      "property": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "warnings": [
+        {
+          "category": "UserWarning",
+          "message": "The regex validators on String are mutually exclusive: no string satisfies the combined checks (validators [0, 1]: [0-9]{3}$, [A-Z]{3}$; validators [0, 1]: [0-9]{3}$, [A-Z]{3}$). No 'pattern' is emitted in the spec; resolve the conflicting constraints or review the combination manually."
+        }
+      ],
+      "merge": {
+        "pattern": null,
+        "merged_indexes": [],
+        "issues": [],
+        "conflicts": [
+          {
+            "indexes": [
+              0,
+              1
+            ],
+            "patterns": [
+              "[0-9]{3}$",
+              "[A-Z]{3}$"
+            ],
+            "reason": "the two expressions cannot match the same string under the original start-anchored entry"
+          },
+          {
+            "indexes": [
+              0,
+              1
+            ],
+            "patterns": [
+              "[0-9]{3}$",
+              "[A-Z]{3}$"
+            ],
+            "reason": "the full combination is unsatisfiable; the pairwise conflicts above identify the incompatible constraints"
+          }
+        ],
+        "empty": true,
+        "length_conflict": null
+      },
+      "vector_checks": [],
+      "per_regex_vector": [],
+      "corpus_size": 54486,
+      "corpus_checked": 0,
+      "mismatches": [],
+      "coverage_gaps": {
+        "count": 0,
+        "examples": [],
+        "note": "部分合同可收、但被未并入的待核表达式拒绝的号码；这正是需要人工核实的覆盖缺口"
+      },
+      "byte_ceiling_ok": true,
+      "enumeration_check": null,
+      "reconciled": true
+    },
+    {
+      "name": "review_demo_unsupported_lookahead",
+      "kind": "diagnostic_review",
+      "description": "机制演示：含设备不支持的前后查找，需单列待核",
+      "input_regexes": [
+        "AB(?=1)[0-9]",
+        "AB[0-9]"
+      ],
+      "length_constraint": {
+        "min": null,
+        "max": 80
+      },
+      "property": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "AB[0-9].*"
+      },
+      "warnings": [
+        {
+          "category": "UserWarning",
+          "message": "Regexp validator #1 on String (AB(?=1)[0-9]) uses syntax outside the single-pattern, whole-string device contract: look-around assertion is not supported by the device. It is listed for manual review and was not folded into the generated pattern."
+        }
+      ],
+      "merge": {
+        "pattern": "AB[0-9].*",
+        "merged_indexes": [
+          1
+        ],
+        "issues": [
+          {
+            "index": 0,
+            "pattern": "AB(?=1)[0-9]",
+            "reason": "look-around assertion is not supported by the device",
+            "fragment": "(?="
+          }
+        ],
+        "conflicts": [],
+        "empty": false,
+        "length_conflict": null
+      },
+      "vector_checks": [],
+      "per_regex_vector": [],
+      "corpus_size": 54486,
+      "corpus_checked": 54486,
+      "mismatches": [],
+      "coverage_gaps": {
+        "count": 50,
+        "examples": [
+          "AB0",
+          "AB2",
+          "AB3",
+          "AB4",
+          "AB5",
+          "AB6",
+          "AB7",
+          "AB8",
+          "AB9",
+          "AB0A",
+          "AB0B",
+          "AB00",
+          "AB01",
+          "AB02",
+          "AB03",
+          "AB04",
+          "AB05",
+          "AB06",
+          "AB07",
+          "AB08",
+          "AB09",
+          "AB0C",
+          "AB0D",
+          "AB0-",
+          "AB2A",
+          "AB2B",
+          "AB20",
+          "AB21",
+          "AB22",
+          "AB23",
+          "AB24",
+          "AB25",
+          "AB26",
+          "AB27",
+          "AB28",
+          "AB29",
+          "AB2C",
+          "AB2D",
+          "AB2-",
+          "AB3A",
+          "AB3B",
+          "AB30",
+          "AB31",
+          "AB32",
+          "AB33",
+          "AB34",
+          "AB35",
+          "AB36",
+          "AB37",
+          "AB38"
+        ],
+        "note": "部分合同可收、但被未并入的待核表达式拒绝的号码；这正是需要人工核实的覆盖缺口"
+      },
+      "byte_ceiling_ok": true,
+      "enumeration_check": {
+        "pattern_length": 9,
+        "contains_top_level_alternation": false,
+        "note": "合同为组合式正则，未枚举号码串"
+      },
+      "reconciled": true
+    }
+  ]
+}

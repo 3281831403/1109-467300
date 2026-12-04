@@ -255,12 +255,95 @@ def test_field_with_no_pattern(spec_fixture):
     assert "pattern" not in ret
 
 
-def test_field_with_multiple_patterns(recwarn, spec_fixture):
-    regex_validators = [validate.Regexp("winner"), validate.Regexp("loser")]
+def test_field_with_multiple_patterns_merged(spec_fixture):
+    regex_validators = [
+        validate.Regexp(r"AB[0-9]{1,3}"),
+        validate.Regexp(r"A[BCD][13579][0-9]$"),
+    ]
     field = fields.Str(validate=regex_validators)
-    with pytest.warns(UserWarning, match="More than one regex validator"):
-        ret = spec_fixture.openapi.field2property(field)
-    assert ret["pattern"] == "winner"
+    ret = spec_fixture.openapi.field2property(field)
+    # All regex validators are combined into one whole-string pattern rather
+    # than emitting only the first expression.
+    assert ret["pattern"] == "AB[13579][0-9]"
+    for value, expected in [
+        ("AB10", True),  # passes both original checks
+        ("AB14", True),
+        ("AB20", False),  # passes only AB[0-9]{1,3}
+        ("AC14", False),  # passes only A[BCD][13579][0-9]$
+    ]:
+        assert (re.fullmatch(ret["pattern"], value) is not None) is expected
+
+
+def test_field_with_multiple_patterns_and_length(spec_fixture):
+    field = fields.Str(
+        validate=[
+            validate.Regexp(r"AB[0-9]{1,3}"),
+            validate.Regexp(r"A[BCD][13579][0-9]$"),
+            validate.Length(max=80),
+        ]
+    )
+    ret = spec_fixture.openapi.field2property(field)
+    assert ret["pattern"] == "AB[13579][0-9]"
+    assert ret["maxLength"] == 80
+    # The contract's full-string pattern plus length judgement matches the
+    # original Marshmallow entry point for the ticket vectors.
+    for value in ["AB10", "AB14", "AB99"]:
+        assert re.fullmatch(ret["pattern"], value) is not None
+        assert len(value) <= ret["maxLength"]
+    long_value = "AB10" + "X" * 80
+    assert len(long_value) > 80
+    assert re.fullmatch(ret["pattern"], long_value) is None
+
+
+@pytest.mark.parametrize(
+    ("patterns", "valid_with_suffix"),
+    [
+        ([r"[A-Z]{2}[0-9]{3}", r"[A-Z]{2}[0-9]{2}"], "AB123-BATCH7"),
+        ([r"AB-[0-9]{4}", r"[A-Z]{2}-[0-9]{4}"], "AB-1234-X2026"),
+    ],
+)
+def test_merged_pattern_preserves_prefix_suffixes(
+    spec_fixture, patterns, valid_with_suffix
+):
+    field = fields.Str(
+        validate=[validate.Regexp(pattern) for pattern in patterns]
+        + [validate.Length(max=80)]
+    )
+    ret = spec_fixture.openapi.field2property(field)
+    assert re.fullmatch(ret["pattern"], valid_with_suffix) is not None
+    assert all(re.compile(pattern).match(valid_with_suffix) for pattern in patterns)
+    assert ret["maxLength"] == 80
+
+
+def test_field_with_mutually_exclusive_patterns_warns(spec_fixture, recwarn):
+    field = fields.Str(
+        validate=[validate.Regexp(r"[0-9]{3}$"), validate.Regexp(r"[A-Z]{3}$")]
+    )
+    ret = spec_fixture.openapi.field2property(field)
+    assert "pattern" not in ret
+    messages = [str(w.message) for w in recwarn.list]
+    assert any("mutually exclusive" in message for message in messages)
+    assert any("[0-9]{3}$" in message and "[A-Z]{3}$" in message for message in messages)
+
+
+def test_field_with_unsupported_pattern_warns_for_review(spec_fixture, recwarn):
+    field = fields.Str(
+        validate=[
+            validate.Regexp(r"AB(?=1)[0-9]"),
+            validate.Regexp(r"AB[0-9]"),
+        ]
+    )
+    ret = spec_fixture.openapi.field2property(field)
+    # The translatable subset is still merged into a device pattern.
+    assert ret["pattern"] == "AB[0-9].*"
+    messages = [str(w.message) for w in recwarn.list]
+    assert any("AB(?=1)[0-9]" in message and "look-around" in message for message in messages)
+
+
+def test_single_pattern_output_is_unchanged(spec_fixture):
+    field = fields.Str(validate=validate.Regexp("winner"))
+    ret = spec_fixture.openapi.field2property(field)
+    assert ret == {"type": "string", "pattern": "winner"}
 
 
 def test_field2property_nested_spec_metadatas(spec_fixture):

@@ -1,0 +1,40 @@
+{
+  "_comment": "Real identifier columns for GSB1109-PERSONAL-59508. Replace the example entries below with the actual two start-match/allow-suffix columns from the work order, then run: .venv/bin/python tools/reconcile_identifier_contract.py --columns task-output/identifier-columns.json",
+  "columns": [
+    {
+      "name": "ticket_identifier_ab_cd",
+      "kind": "work_order_verbatim",
+      "description": "工单明示列（原样保留）",
+      "regexes": ["AB[0-9]{1,3}", "A[BCD][13579][0-9]$"],
+      "length_min": null,
+      "length_max": 80,
+      "vectors": [
+        {"value": "AB10", "expected_combined": true, "note": "两条都过"},
+        {"value": "AB20", "expected_combined": false, "note": "只过第一条"},
+        {"value": "AC14", "expected_combined": false, "note": "只过第二条"}
+      ]
+    },
+    {
+      "name": "suffix_column_1_REPLACE_WITH_REAL",
+      "kind": "suffix_real",
+      "description": "替换为工单中第一条从头命中且允许剩余后缀的真实列定义",
+      "regexes": ["REPLACE_ME_FIRST_REGEX", "REPLACE_ME_SECOND_REGEX"],
+      "length_min": null,
+      "length_max": 80,
+      "vectors": [
+        {"value": "REPLACE_WITH_A_VALID_NUMBER", "expected_combined": true, "note": "照原规则应过、且带后缀的号码"}
+      ]
+    },
+    {
+      "name": "suffix_column_2_REPLACE_WITH_REAL",
+      "kind": "suffix_real",
+      "description": "替换为工单中第二条从头命中且允许剩余后缀的真实列定义",
+      "regexes": ["REPLACE_ME_FIRST_REGEX", "REPLACE_ME_SECOND_REGEX"],
+      "length_min": null,
+      "length_max": 80,
+      "vectors": [
+        {"value": "REPLACE_WITH_A_VALID_NUMBER", "expected_combined": true, "note": "照原规则应过、且带后缀的号码"}
+      ]
+    }
+  ]
+}

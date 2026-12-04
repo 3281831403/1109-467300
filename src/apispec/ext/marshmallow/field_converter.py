@@ -14,6 +14,8 @@ import warnings
 import marshmallow
 from marshmallow.orderedset import OrderedSet
 
+from .regex_merge import merge_regexp_validators
+
 
 RegexType = type(re.compile(""))
 
@@ -342,31 +344,98 @@ class FieldConverterMixin:
         return make_min_max_attributes(validators, min_attr, max_attr)
 
     def field2pattern(self, field, **kwargs):
-        """Return the dictionary of OpenAPI field attributes for a
-        :class:`Regexp <marshmallow.validators.Regexp>` validator.
+        """Return the dictionary of OpenAPI field attributes for the
+        :class:`Regexp <marshmallow.validators.Regexp>` validators on field.
 
-        If there is more than one such validator, only the first
-        is used in the output spec.
+        A single regex is emitted verbatim for backwards compatibility.  When
+        several regex validators are attached -- the legacy entry point runs
+        all of them with start-anchored ``re.match`` semantics -- they are
+        combined into one pattern that expresses their conjunction for a
+        whole-string matching device.  The merger only covers the flag-less
+        ASCII identifier subset (character classes, alternation, groups and
+        ordinary quantifiers); expressions outside that subset, or a
+        mutually exclusive combination, are reported with a
+        :class:`UserWarning` and listed for manual review rather than being
+        silently reduced to the first expression.
 
         :param Field field: A marshmallow field.
         :rtype: dict
         """
-        regex_validators = (
-            v
-            for v in field.validators
-            if isinstance(getattr(v, "regex", None), RegexType)
-        )
-        v = next(regex_validators, None)
-        attributes = {} if v is None else {"pattern": v.regex.pattern}
+        regex_validators = [
+            validator
+            for validator in field.validators
+            if isinstance(getattr(validator, "regex", None), RegexType)
+        ]
+        if not regex_validators:
+            return {}
 
-        if next(regex_validators, None) is not None:
+        if len(regex_validators) == 1:
+            return {"pattern": regex_validators[0].regex.pattern}
+
+        length_validators = [
+            validator
+            for validator in field.validators
+            if (
+                hasattr(validator, "min")
+                and hasattr(validator, "max")
+                and hasattr(validator, "equal")
+            )
+        ]
+        result = merge_regexp_validators(regex_validators, length_validators)
+        field_label = type(field).__name__
+
+        for issue in result.issues:
+            if issue.get("index") is not None:
+                location = "validator #{}".format(issue["index"] + 1)
+            else:
+                location = "combination"
             warnings.warn(
-                "More than one regex validator defined on {} field. Only the "
-                "first one will be used in the output spec.".format(type(field)),
+                "Regexp {location} on {field} ({pattern}) uses syntax outside "
+                "the single-pattern, whole-string device contract: {reason}. "
+                "It is listed for manual review and was not folded into the "
+                "generated pattern.".format(
+                    location=location,
+                    field=field_label,
+                    pattern=issue.get("pattern"),
+                    reason=issue["reason"],
+                ),
                 UserWarning,
+                stacklevel=2,
             )
 
-        return attributes
+        if result.empty:
+            details = "; ".join(
+                "validators {indexes}: {patterns}".format(
+                    indexes=conflict.get("indexes"),
+                    patterns=", ".join(conflict.get("patterns", [])),
+                )
+                for conflict in result.conflicts
+            )
+            warnings.warn(
+                "The regex validators on {field} are mutually exclusive: no "
+                "string satisfies the combined checks ({details}). No "
+                "'pattern' is emitted in the spec; resolve the conflicting "
+                "constraints or review the combination manually.".format(
+                    field=field_label, details=details
+                ),
+                UserWarning,
+                stacklevel=2,
+            )
+
+        if result.length_conflict is not None:
+            warnings.warn(
+                "The merged regex on {field} clashes with the Length "
+                "validator: {reason}.".format(
+                    field=field_label,
+                    reason=result.length_conflict["reason"],
+                ),
+                UserWarning,
+                stacklevel=2,
+            )
+
+        if result.pattern is not None:
+            return {"pattern": result.pattern}
+        return {}
 
     def metadata2properties(self, field, **kwargs):
         """Return a dictionary of properties extracted from field metadata.
