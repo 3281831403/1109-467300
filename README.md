@@ -276,6 +276,36 @@ but it was designed for a specific purpose (highly-parallel unpacking of remotel
 as such it performs it's function quite well. Please beware of the security implications of using ZIP readers
 that have not been formally verified (ours hasn't been).
 
+### Reading a ZIP that sits behind an outer envelope
+
+Some intake pipelines prepend an outer registration record to the original package, leaving the central
+directory and local header offsets recorded relative to the package's own first byte; some older batches
+instead rewrite those offsets to absolute addresses in the whole bag. `ZipKit::PrefixedZipReader` works
+out which convention - and which original package - the directory really describes. Give it the bag, the
+sealed-bag end position and the plausible origins (relative and/or absolute); every candidate is checked
+physically against every local header (name, sizes and CRC32), and the central directory plus the Zip64
+locator must all obey the same candidate.
+
+```ruby
+interpretation = ZipKit::PrefixedZipReader.new.locate(
+  io: bag_io,
+  end_position: sealed_bag_end,
+  candidates: [
+    ZipKit::PrefixedZipReader::CandidateOrigin.relative(origin_offset),
+    ZipKit::PrefixedZipReader::CandidateOrigin.absolute
+  ]
+)
+interpretation.unique_candidate # raises if zero or multiple origins fit
+interpretation.located_entries.each do |located|
+  located.local_file_header_inner_offset # offset within the original ZIP
+  located.local_file_header_outer_offset # same position from the start of the bag
+end
+```
+
+The reader only performs bounded, seekable reads of metadata, so it works over a range-request IO without
+downloading the attachment payloads. When more than one origin is self-consistent (for example a one-entry
+package repeated at two positions) every viable origin is reported instead of picking one automatically.
+
 ## Contributing to zip_kit
 
 * Check out the latest `main` to make sure the feature hasn't been implemented or the bug hasn't been fixed yet.

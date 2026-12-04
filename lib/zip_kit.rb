@@ -14,6 +14,7 @@ module ZipKit
   autoload :WriteAndTell, File.dirname(__FILE__) + "/zip_kit/write_and_tell.rb"
   autoload :RemoteUncap, File.dirname(__FILE__) + "/zip_kit/remote_uncap.rb"
   autoload :FileReader, File.dirname(__FILE__) + "/zip_kit/file_reader.rb"
+  autoload :PrefixedZipReader, File.dirname(__FILE__) + "/zip_kit/prefixed_zip_reader.rb"
   autoload :UniquifyFilename, File.dirname(__FILE__) + "/zip_kit/uniquify_filename.rb"
   autoload :SizeEstimator, File.dirname(__FILE__) + "/zip_kit/size_estimator.rb"
   autoload :Streamer, File.dirname(__FILE__) + "/zip_kit/streamer.rb"
