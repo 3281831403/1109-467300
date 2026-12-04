@@ -1,0 +1,189 @@
+{
+  "source_version": "supplier-legacy-beta",
+  "contract_versions": [
+    "field-contract-v1"
+  ],
+  "reader_engine": "namespace_scanner",
+  "node_count": 2,
+  "evidence_count": 3,
+  "records": [
+    {
+      "node_id": "supplier-legacy-beta/advice[1]/item[1]",
+      "path": "/advice[1]/item[1]",
+      "version": "supplier-legacy-beta",
+      "element": "item",
+      "temperature_scale": "K"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "supplier-legacy-beta/advice[1]",
+      "path": "/advice[1]",
+      "parent_path": null,
+      "element": "advice",
+      "version": "supplier-legacy-beta",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "legacy": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [
+        {
+          "name": "temperature_scale",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "type": null,
+          "reason": null,
+          "evidence_ids": [],
+          "contract_versions": [
+            "field-contract-v1"
+          ],
+          "identity": null,
+          "candidates": [],
+          "resolution": null
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_scale",
+          "contract_version": "field-contract-v1",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "enum",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "reason": null,
+          "evidence_ids": [],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0001",
+          "source_version": "supplier-legacy-beta",
+          "node_path": "/advice[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:legacy",
+          "prefix": "xmlns",
+          "local_name": "legacy",
+          "namespace_uri": "urn:old",
+          "identity": null,
+          "raw_value": "urn:old",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 0,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    },
+    {
+      "node_id": "supplier-legacy-beta/advice[1]/item[1]",
+      "path": "/advice[1]/item[1]",
+      "parent_path": "/advice[1]",
+      "element": "item",
+      "version": "supplier-legacy-beta",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "legacy": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [
+        {
+          "name": "temperature_scale",
+          "status": "published",
+          "value": "K",
+          "raw_value": "K",
+          "type": "enum",
+          "reason": null,
+          "evidence_ids": [
+            "E0002"
+          ],
+          "contract_versions": [
+            "field-contract-v1"
+          ],
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "candidates": [],
+          "resolution": null
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_scale",
+          "contract_version": "field-contract-v1",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "enum",
+          "status": "published",
+          "value": "K",
+          "raw_value": "K",
+          "reason": null,
+          "evidence_ids": [
+            "E0002"
+          ],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0002",
+          "source_version": "supplier-legacy-beta",
+          "node_path": "/advice[1]/item[1]",
+          "kind": "attribute",
+          "qname": "legacy:unit",
+          "prefix": "legacy",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "K",
+          "layer": "at",
+          "emitted": true,
+          "position": 0,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0003",
+          "source_version": "supplier-legacy-beta",
+          "node_path": "/advice[1]/item[1]",
+          "kind": "attribute",
+          "qname": "unit",
+          "prefix": null,
+          "local_name": "unit",
+          "namespace_uri": null,
+          "identity": [
+            null,
+            "unit"
+          ],
+          "raw_value": "bare-two",
+          "layer": "at",
+          "emitted": true,
+          "position": 1,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    }
+  ]
+}

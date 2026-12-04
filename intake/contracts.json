@@ -1,0 +1,63 @@
+{
+  "description": "Two exact receiving field contracts for the legacy Gyoku supply systems. Every public column is identified by the attribute namespace URI and local name resolved at the actual node; field is the name published to the new schema.",
+  "contracts": [
+    {
+      "version": "field-contract-v1",
+      "name": "旧温标字段合同（第一套供货系统）",
+      "columns": [
+        {
+          "field": "temperature_scale",
+          "namespace_uri": "urn:old",
+          "local_name": "unit",
+          "type": "enum",
+          "values": ["K", "C", "F"],
+          "note": "旧温标列：父绑定 p/q=urn:old 的属性身份"
+        }
+      ]
+    },
+    {
+      "version": "field-contract-v2",
+      "name": "重绑命名空间字段合同（第二套供货系统）",
+      "columns": [
+        {
+          "field": "temperature_scale_rebased",
+          "namespace_uri": "urn:new",
+          "local_name": "unit",
+          "type": "enum",
+          "values": ["K", "C", "F"],
+          "note": "乙节点把 q 改绑到 urn:new 后实际发出的 q:unit"
+        }
+      ]
+    }
+  ],
+  "merged_contract": {
+    "version": "field-contract-merged",
+    "name": "新合并合同（两个有效属性映到同一公开列的冲突变体）",
+    "columns": [
+      {
+        "field": "temperature_unit",
+        "namespace_uri": "urn:old",
+        "local_name": "unit",
+        "type": "string"
+      },
+      {
+        "field": "temperature_unit",
+        "namespace_uri": "urn:new",
+        "local_name": "unit",
+        "type": "string"
+      }
+    ]
+  },
+  "duplicate_contract": {
+    "version": "field-contract-duplicate",
+    "name": "同身份重复退节点用合同",
+    "columns": [
+      {
+        "field": "temperature_scale",
+        "namespace_uri": "urn:old",
+        "local_name": "unit",
+        "type": "string"
+      }
+    ]
+  }
+}

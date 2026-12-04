@@ -1,0 +1,481 @@
+{
+  "source_version": "supplier-legacy-alpha",
+  "contract_versions": [
+    "field-contract-merged"
+  ],
+  "reader_engine": "namespace_scanner",
+  "node_count": 3,
+  "evidence_count": 10,
+  "records": [
+    {
+      "node_id": "supplier-legacy-alpha/shipment[1]/line[1]",
+      "path": "/shipment[1]/line[1]",
+      "version": "supplier-legacy-alpha",
+      "element": "line",
+      "temperature_unit": "C"
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "supplier-legacy-alpha/shipment[1]",
+      "path": "/shipment[1]",
+      "parent_path": null,
+      "element": "shipment",
+      "version": "supplier-legacy-alpha",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "": "urn:default",
+        "p": "urn:old",
+        "q": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [
+        {
+          "name": "temperature_unit",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "type": null,
+          "reason": null,
+          "evidence_ids": [],
+          "contract_versions": [
+            "field-contract-merged"
+          ],
+          "identity": null,
+          "candidates": [],
+          "resolution": null
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "string",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "reason": null,
+          "evidence_ids": [],
+          "resolution": null
+        },
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:new",
+            "unit"
+          ],
+          "type": "string",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "reason": null,
+          "evidence_ids": [],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0001",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns",
+          "prefix": null,
+          "local_name": "xmlns",
+          "namespace_uri": "urn:default",
+          "identity": null,
+          "raw_value": "urn:default",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 0,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0002",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:p",
+          "prefix": "xmlns",
+          "local_name": "p",
+          "namespace_uri": "urn:old",
+          "identity": null,
+          "raw_value": "urn:old",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 1,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0003",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:q",
+          "prefix": "xmlns",
+          "local_name": "q",
+          "namespace_uri": "urn:old",
+          "identity": null,
+          "raw_value": "urn:old",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 2,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    },
+    {
+      "node_id": "supplier-legacy-alpha/shipment[1]/line[1]",
+      "path": "/shipment[1]/line[1]",
+      "parent_path": "/shipment[1]",
+      "element": "line",
+      "version": "supplier-legacy-alpha",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "": "urn:default",
+        "p": "urn:old",
+        "q": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [
+        {
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "resolution": "layer_precedence",
+          "winner_evidence_id": "E0005",
+          "winner_qname": "q:unit",
+          "winner_value": "C",
+          "loser_evidence_id": "E0004",
+          "loser_qname": "p:unit",
+          "loser_value": "K"
+        }
+      ],
+      "fields": [
+        {
+          "name": "temperature_unit",
+          "status": "published",
+          "value": "C",
+          "raw_value": "C",
+          "type": "string",
+          "reason": null,
+          "evidence_ids": [
+            "E0005"
+          ],
+          "contract_versions": [
+            "field-contract-merged"
+          ],
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "candidates": [],
+          "resolution": "layer_precedence"
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "string",
+          "status": "published",
+          "value": "C",
+          "raw_value": "C",
+          "reason": null,
+          "evidence_ids": [
+            "E0005"
+          ],
+          "resolution": "layer_precedence"
+        },
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:new",
+            "unit"
+          ],
+          "type": "string",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "reason": null,
+          "evidence_ids": [],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0004",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[1]",
+          "kind": "attribute",
+          "qname": "p:unit",
+          "prefix": "p",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "K",
+          "layer": "attributes_bang",
+          "emitted": true,
+          "position": 0,
+          "declaration": false,
+          "resolution": "overridden_by_layer",
+          "overridden_by": "E0005"
+        },
+        {
+          "id": "E0005",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[1]",
+          "kind": "attribute",
+          "qname": "q:unit",
+          "prefix": "q",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "C",
+          "layer": "at",
+          "emitted": true,
+          "position": 1,
+          "declaration": false,
+          "resolution": "layer_precedence",
+          "overridden_by": null
+        },
+        {
+          "id": "E0006",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[1]",
+          "kind": "attribute",
+          "qname": "unit",
+          "prefix": null,
+          "local_name": "unit",
+          "namespace_uri": null,
+          "identity": [
+            null,
+            "unit"
+          ],
+          "raw_value": "bare",
+          "layer": "at",
+          "emitted": true,
+          "position": 2,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    },
+    {
+      "node_id": "supplier-legacy-alpha/shipment[1]/line[2]",
+      "path": "/shipment[1]/line[2]",
+      "parent_path": "/shipment[1]",
+      "element": "line",
+      "version": "supplier-legacy-alpha",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "": "urn:default",
+        "p": "urn:old",
+        "q": "urn:new"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [
+        {
+          "name": "temperature_unit",
+          "status": "pending",
+          "value": null,
+          "raw_value": null,
+          "type": "string",
+          "reason": "conflicting_mapped_attributes",
+          "evidence_ids": [
+            "E0007",
+            "E0009"
+          ],
+          "contract_versions": [
+            "field-contract-merged"
+          ],
+          "identity": null,
+          "candidates": [
+            {
+              "contract_version": "field-contract-merged",
+              "identity": [
+                "urn:old",
+                "unit"
+              ],
+              "qname": "p:unit",
+              "prefix": "p",
+              "namespace_uri": "urn:old",
+              "local_name": "unit",
+              "raw_value": "K",
+              "value": "K",
+              "type": "string",
+              "evidence_id": "E0007"
+            },
+            {
+              "contract_version": "field-contract-merged",
+              "identity": [
+                "urn:new",
+                "unit"
+              ],
+              "qname": "q:unit",
+              "prefix": "q",
+              "namespace_uri": "urn:new",
+              "local_name": "unit",
+              "raw_value": "C",
+              "value": "C",
+              "type": "string",
+              "evidence_id": "E0009"
+            }
+          ],
+          "resolution": null
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "string",
+          "status": "published",
+          "value": "K",
+          "raw_value": "K",
+          "reason": null,
+          "evidence_ids": [
+            "E0007"
+          ],
+          "resolution": null
+        },
+        {
+          "field": "temperature_unit",
+          "contract_version": "field-contract-merged",
+          "identity": [
+            "urn:new",
+            "unit"
+          ],
+          "type": "string",
+          "status": "published",
+          "value": "C",
+          "raw_value": "C",
+          "reason": null,
+          "evidence_ids": [
+            "E0009"
+          ],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0007",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[2]",
+          "kind": "attribute",
+          "qname": "p:unit",
+          "prefix": "p",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "K",
+          "layer": "attributes_bang",
+          "emitted": true,
+          "position": 0,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0008",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[2]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:q",
+          "prefix": "xmlns",
+          "local_name": "q",
+          "namespace_uri": "urn:new",
+          "identity": null,
+          "raw_value": "urn:new",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 1,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0009",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[2]",
+          "kind": "attribute",
+          "qname": "q:unit",
+          "prefix": "q",
+          "local_name": "unit",
+          "namespace_uri": "urn:new",
+          "identity": [
+            "urn:new",
+            "unit"
+          ],
+          "raw_value": "C",
+          "layer": "at",
+          "emitted": true,
+          "position": 2,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0010",
+          "source_version": "supplier-legacy-alpha",
+          "node_path": "/shipment[1]/line[2]",
+          "kind": "attribute",
+          "qname": "unit",
+          "prefix": null,
+          "local_name": "unit",
+          "namespace_uri": null,
+          "identity": [
+            null,
+            "unit"
+          ],
+          "raw_value": "bare",
+          "layer": "at",
+          "emitted": true,
+          "position": 3,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    }
+  ]
+}

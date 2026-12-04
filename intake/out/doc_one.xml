@@ -1,0 +1,1 @@
+<shipment xmlns="urn:default" xmlns:p="urn:old" xmlns:q="urn:old"><line p:unit="K" q:unit="C" unit="bare"></line><line p:unit="K" xmlns:q="urn:new" q:unit="C" unit="bare"></line></shipment>

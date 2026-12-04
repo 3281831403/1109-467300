@@ -251,6 +251,58 @@ The example above shows an example of how you can use all three at the same time
 Notice that we have the attribute "lang" defined twice.
 The `@lang` value takes precedence over the `:attribute![:subtitle]["lang"]` value.
 
+## Contract-aware intake (optional)
+
+`Gyoku::Intake` adds an opt-in warehouse intake layer on top of the unchanged
+`Gyoku.xml` generation path. A field contract declares the public columns of
+each upstream version; every column is identified by the attribute's namespace
+URI and local name resolved at the actual XML node (prefix literals are
+irrelevant), and names the field published to the new schema with a type
+permission.
+
+```ruby
+contract = Gyoku::Intake::Contract.new(
+  version: "supplier-a",
+  columns: [
+    Gyoku::Intake::Column.new(
+      field: "temperature_scale",
+      namespace_uri: "urn:old",
+      local_name: "unit",
+      type: :enum, values: %w[K C F]
+    )
+  ]
+)
+
+result = Gyoku::Intake.run(document_hash, contract, version: "supplier-a")
+result.xml        # the exact XML Gyoku emitted
+result.manifest   # nodes, fields, statuses and per-occurrence evidence
+result.records    # publishable rows only
+```
+
+The pipeline reads the generated XML with a namespace-correct reader (an
+ordinary REXML reader is used independently by the verification script),
+resolves identities from the bindings in scope at each node — including
+prefix rebinding and the rule that unprefixed attributes never inherit a
+default namespace — and traces `:attributes!` versus `@` provenance so the
+`@` override wins while the overridden original is kept as evidence. Values
+then pass contract mapping and type admission. A repeated same-source/same
+identity at a node without an approved selection rejects that node; two
+distinct valid attributes mapped to one public column with conflicting values
+and no explicit choice park the column as `pending` instead of publishing in
+traversal order.
+
+`Manifest#node(path)` looks up a node by XPath-style path or trailing label,
+`Manifest#by_version(version)` (and `Gyoku::Intake::Batch#by_version`) query
+records by original source version, and `Manifest#to_json` serializes the full
+清单 (fields, candidates and evidence). Plain Hash contracts with
+`"namespace_uri"`/`"local_name"`/`"field"` keys are accepted. The worked
+GSB1109 scenario — two legacy systems, the shared-hash `甲`/`乙` items, the
+`urn:old`/`urn:new` rebind, the prefix-literal swap and the conflict/pending
+case — ships in [`intake/`](intake/README.md) with generated XML and manifest
+artifacts under `intake/out/` and an independent REXML-based verifier
+(`bundle exec ruby intake/verify.rb`); the same scenario is covered by
+`spec/gyoku/intake_spec.rb`.
+
 ## Pretty Print
 
 You can prettify the output XML to make it more readable. Use these options:

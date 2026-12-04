@@ -1,0 +1,171 @@
+{
+  "source_version": "supplier-legacy-gamma",
+  "contract_versions": [
+    "field-contract-duplicate"
+  ],
+  "reader_engine": "namespace_scanner",
+  "node_count": 2,
+  "evidence_count": 4,
+  "records": [],
+  "nodes": [
+    {
+      "node_id": "supplier-legacy-gamma/bill[1]",
+      "path": "/bill[1]",
+      "parent_path": null,
+      "element": "bill",
+      "version": "supplier-legacy-gamma",
+      "status": "accepted",
+      "reason": null,
+      "issues": [],
+      "namespace_bindings": {
+        "p": "urn:old",
+        "q": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [
+        {
+          "name": "temperature_scale",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "type": null,
+          "reason": null,
+          "evidence_ids": [],
+          "contract_versions": [
+            "field-contract-duplicate"
+          ],
+          "identity": null,
+          "candidates": [],
+          "resolution": null
+        }
+      ],
+      "column_results": [
+        {
+          "field": "temperature_scale",
+          "contract_version": "field-contract-duplicate",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "type": "string",
+          "status": "not_present",
+          "value": null,
+          "raw_value": null,
+          "reason": null,
+          "evidence_ids": [],
+          "resolution": null
+        }
+      ],
+      "evidence": [
+        {
+          "id": "E0001",
+          "source_version": "supplier-legacy-gamma",
+          "node_path": "/bill[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:p",
+          "prefix": "xmlns",
+          "local_name": "p",
+          "namespace_uri": "urn:old",
+          "identity": null,
+          "raw_value": "urn:old",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 0,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0002",
+          "source_version": "supplier-legacy-gamma",
+          "node_path": "/bill[1]",
+          "kind": "namespace_declaration",
+          "qname": "xmlns:q",
+          "prefix": "xmlns",
+          "local_name": "q",
+          "namespace_uri": "urn:old",
+          "identity": null,
+          "raw_value": "urn:old",
+          "layer": "namespace_declaration",
+          "emitted": true,
+          "position": 1,
+          "declaration": true,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    },
+    {
+      "node_id": "supplier-legacy-gamma/bill[1]/reading[1]",
+      "path": "/bill[1]/reading[1]",
+      "parent_path": "/bill[1]",
+      "element": "reading",
+      "version": "supplier-legacy-gamma",
+      "status": "rejected",
+      "reason": "duplicate_identity_without_approval",
+      "issues": [
+        {
+          "code": "duplicate_identity_without_approval",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "message": "Same source identity appears 2 times at the node without an approved selection; node returned."
+        }
+      ],
+      "namespace_bindings": {
+        "p": "urn:old",
+        "q": "urn:old"
+      },
+      "reader_engine": "namespace_scanner",
+      "overrides": [],
+      "fields": [],
+      "column_results": [],
+      "evidence": [
+        {
+          "id": "E0003",
+          "source_version": "supplier-legacy-gamma",
+          "node_path": "/bill[1]/reading[1]",
+          "kind": "attribute",
+          "qname": "p:unit",
+          "prefix": "p",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "K",
+          "layer": "attributes_bang",
+          "emitted": true,
+          "position": 0,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        },
+        {
+          "id": "E0004",
+          "source_version": "supplier-legacy-gamma",
+          "node_path": "/bill[1]/reading[1]",
+          "kind": "attribute",
+          "qname": "q:unit",
+          "prefix": "q",
+          "local_name": "unit",
+          "namespace_uri": "urn:old",
+          "identity": [
+            "urn:old",
+            "unit"
+          ],
+          "raw_value": "D",
+          "layer": "attributes_bang",
+          "emitted": true,
+          "position": 1,
+          "declaration": false,
+          "resolution": null,
+          "overridden_by": null
+        }
+      ]
+    }
+  ]
+}

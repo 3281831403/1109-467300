@@ -1,0 +1,24 @@
+GSB1109 Gyoku intake verification report
+generated_at=2026-12-04T16:59:32Z
+
+- [PASS] all XML and manifest artifacts exist
+- [PASS] doc_one.xml is exactly the XML Gyoku produces for document_one
+- [PASS] doc_two_prefix.xml is exactly the Gyoku output for the prefix-swap document
+- [PASS] doc_duplicate.xml is exactly the Gyoku output for the duplicate document
+- [PASS] contract v1 identifies urn:old/unit -> temperature_scale
+- [PASS] contract v2 identifies urn:new/unit -> temperature_scale_rebased
+- [PASS] REXML resolves legacy:unit to urn:old K and bare unit to no namespace
+- [PASS] strict REXML rejects doc_one's deliberate expanded-name collision (甲)
+- [PASS] reader resolves 甲 identities and the default-namespace non-inheritance rule
+- [PASS] reader resolves 乙's own q rebinding to urn:new
+- [PASS] 甲 publishes C to temperature_scale via @ over :attributes! precedence
+- [PASS] 乙 emits both attributes and maps K/C to the two new columns
+- [PASS] batch manifest.json is queryable by original version and node
+- [PASS] prefix-swapped document maps legacy:unit urn:old to temperature_scale K
+- [PASS] 乙's temperature_unit is pending with K/C candidates, not published by order
+- [PASS] unapproved same-source same-identity repeat rejects the node
+- [PASS] explicit approved selection accepts the node and publishes D with K preserved
+- [PASS] the original Gyoku generation path still works
+
+18/18 checks passed
+RESULT: OK
