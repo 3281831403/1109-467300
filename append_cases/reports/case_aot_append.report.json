@@ -1,0 +1,65 @@
+{
+  "status": "ok",
+  "ok": true,
+  "original_bytes": 329,
+  "appended_bytes": 76,
+  "patch": "[job.result]\nstatus = \"succeeded\"\n[[job]]\nid = \"job-003\"\nname = \"third-job\"\n",
+  "patch_sha256": "6bc3e52d3e188bcfdbb1f136ab4d660f19e52614be7f19031a40e10957bf307b",
+  "augmented_sha256": "b2a6a31e10713f14ee8a17b05d6010ac6abffb303fb04cd0afbf470118babc83",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "last-result-before-aot": [
+      {
+        "coordinate": [
+          "job",
+          1,
+          "result"
+        ],
+        "toml_path": "job[1].result",
+        "fields": {
+          "status": "job[1].result.status"
+        },
+        "verified": true
+      }
+    ],
+    "append-new-job-element": [
+      {
+        "coordinate": [
+          "job",
+          2
+        ],
+        "toml_path": "job[2]",
+        "fields": {
+          "id": "job[2].id",
+          "name": "job[2].name"
+        },
+        "verified": true
+      }
+    ]
+  },
+  "first_failure": null,
+  "failures": [],
+  "blocks": [
+    {
+      "node": "job[1].result",
+      "item_ids": [
+        "last-result-before-aot"
+      ],
+      "method": "header",
+      "bytes": 34,
+      "text": "[job.result]\nstatus = \"succeeded\"\n"
+    },
+    {
+      "node": "job",
+      "item_ids": [
+        "append-new-job-element"
+      ],
+      "method": "aot_item",
+      "bytes": 42,
+      "text": "[[job]]\nid = \"job-003\"\nname = \"third-job\"\n"
+    }
+  ],
+  "plans_considered": 1,
+  "preserved": true
+}

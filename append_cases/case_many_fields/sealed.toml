@@ -1,0 +1,4 @@
+# 几十个可选字段共享表头的小件：EOF 位于 [inbox] 活跃作用域。
+[inbox]
+version = 1
+mode = "sealed-append"

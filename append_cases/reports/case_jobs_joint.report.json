@@ -1,0 +1,123 @@
+{
+  "status": "infeasible",
+  "ok": false,
+  "original_bytes": 329,
+  "appended_bytes": 140,
+  "patch": "queue = \"inbox\"\nbatch_size = 7\n[job.result]\nstatus = \"succeeded\"\nduration_ms = 42\n[job.result.audit]\nwritten_by = \"receiver\"\nchecked = true\n",
+  "patch_sha256": "ebc2d59b1fa670248e04b49ffcfdd5a8b335082bcf89b6ff371ccc9be5999cbc",
+  "augmented_sha256": "26a93301a3d38ef44338990db9feded7b843508e282acfe5a941d69e57a35902",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "first-job-result-backfill": [],
+    "last-inputs-line-queue": [
+      {
+        "coordinate": [
+          "job",
+          1,
+          "inputs"
+        ],
+        "toml_path": "job[1].inputs",
+        "fields": {
+          "queue": "job[1].inputs.queue"
+        },
+        "verified": true
+      }
+    ],
+    "last-inputs-line-batch": [
+      {
+        "coordinate": [
+          "job",
+          1,
+          "inputs"
+        ],
+        "toml_path": "job[1].inputs",
+        "fields": {
+          "batch_size": "job[1].inputs.batch_size"
+        },
+        "verified": true
+      }
+    ],
+    "last-result": [
+      {
+        "coordinate": [
+          "job",
+          1,
+          "result"
+        ],
+        "toml_path": "job[1].result",
+        "fields": {
+          "status": "job[1].result.status",
+          "duration_ms": "job[1].result.duration_ms"
+        },
+        "verified": true
+      }
+    ],
+    "last-result-audit": [
+      {
+        "coordinate": [
+          "job",
+          1,
+          "result",
+          "audit"
+        ],
+        "toml_path": "job[1].result.audit",
+        "fields": {
+          "written_by": "job[1].result.audit.written_by",
+          "checked": "job[1].result.audit.checked"
+        },
+        "verified": true
+      }
+    ]
+  },
+  "first_failure": {
+    "code": "AOT_INDEX_UNREACHABLE",
+    "message": "target job[0].result addresses array-of-tables element [0], but a suffix header job resolves to the latest element [1]; TOML append syntax cannot address an earlier element and appending [[...]] would create a new one; the only legal suffix move for the last job is to fill its existing inputs scope first and then open [job.result] for the latest element",
+    "item_id": "first-job-result-backfill",
+    "constraint": "target:job[0].result",
+    "expected": null,
+    "actual": null
+  },
+  "failures": [
+    {
+      "code": "AOT_INDEX_UNREACHABLE",
+      "message": "target job[0].result addresses array-of-tables element [0], but a suffix header job resolves to the latest element [1]; TOML append syntax cannot address an earlier element and appending [[...]] would create a new one; the only legal suffix move for the last job is to fill its existing inputs scope first and then open [job.result] for the latest element",
+      "item_id": "first-job-result-backfill",
+      "constraint": "target:job[0].result",
+      "expected": null,
+      "actual": null
+    }
+  ],
+  "blocks": [
+    {
+      "node": "job[1].inputs",
+      "item_ids": [
+        "last-inputs-line-queue",
+        "last-inputs-line-batch"
+      ],
+      "method": "active_bare",
+      "bytes": 31,
+      "text": "queue = \"inbox\"\nbatch_size = 7\n"
+    },
+    {
+      "node": "job[1].result",
+      "item_ids": [
+        "last-result"
+      ],
+      "method": "header",
+      "bytes": 51,
+      "text": "[job.result]\nstatus = \"succeeded\"\nduration_ms = 42\n"
+    },
+    {
+      "node": "job[1].result.audit",
+      "item_ids": [
+        "last-result-audit"
+      ],
+      "method": "header",
+      "bytes": 58,
+      "text": "[job.result.audit]\nwritten_by = \"receiver\"\nchecked = true\n"
+    }
+  ],
+  "plans_considered": 1,
+  "preserved": true
+}

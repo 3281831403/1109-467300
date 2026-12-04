@@ -1,0 +1,80 @@
+{
+  "case": "joint-batch-last-job-chain-plus-first-job-backfill",
+  "description": "All items checked together: the last-job inputs/result/audit chain is the minimum valid append, while the first-job result backfill has no approved suffix path and is the first failed constraint; the planner must not redirect it to job[1] or create job[2].",
+  "items": [
+    {
+      "id": "first-job-result-backfill",
+      "target": [
+        "job",
+        0,
+        "result"
+      ],
+      "fields": {
+        "status": "backfilled",
+        "note": "must not land on the second job"
+      },
+      "methods": [
+        "header",
+        "dotted",
+        "active_scope"
+      ]
+    },
+    {
+      "id": "last-inputs-line-queue",
+      "target": "job.inputs",
+      "fields": {
+        "queue": "inbox"
+      },
+      "methods": [
+        "active_scope",
+        "dotted"
+      ]
+    },
+    {
+      "id": "last-inputs-line-batch",
+      "target": [
+        "job",
+        1,
+        "inputs"
+      ],
+      "fields": {
+        "batch_size": 7
+      },
+      "methods": [
+        "active_scope"
+      ]
+    },
+    {
+      "id": "last-result",
+      "target": [
+        "job",
+        1,
+        "result"
+      ],
+      "fields": {
+        "status": "succeeded",
+        "duration_ms": 42
+      },
+      "methods": [
+        "header",
+        "dotted"
+      ]
+    },
+    {
+      "id": "last-result-audit",
+      "target": [
+        "job",
+        1,
+        "result",
+        "audit"
+      ],
+      "fields": {
+        "written_by": "receiver",
+        "checked": true
+      },
+      "methods": [
+        "header"
+      ]
+    }
+  ]
+}

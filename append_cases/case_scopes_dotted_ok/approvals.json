@@ -1,0 +1,15 @@
+{
+  "case": "dotted-closed-position-extended-by-dotted-keys",
+  "description": "Same dotted-created closed table, but the approval permits dotted keys: appending dotted.only.extra adds a key to the existing table without redeclaring it.",
+  "items": [
+    {
+      "id": "dotted-closed-continuation",
+      "target": "dotted.only",
+      "fields": {
+        "extra": 9,
+        "tag": "continued"
+      },
+      "methods": ["dotted"]
+    }
+  ]
+}

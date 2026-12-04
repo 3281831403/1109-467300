@@ -1,0 +1,20 @@
+# 收件台封存配置（样例：原档含两次 [[job]]，字节只允许末尾追加）
+[meta]
+schema_version = 1
+inbox = "receiving-desk"
+
+[[job]]
+id = "job-001"
+name = "first-job"
+
+[job.inputs]
+source = "upstream-a"
+retries = 1
+
+[[job]]
+id = "job-002"
+name = "last-job"
+
+[job.inputs]
+source = "upstream-b"
+timeout_sec = 30

@@ -1,0 +1,81 @@
+[
+  {
+    "case": "case_aot_append",
+    "status": "ok",
+    "ok": true,
+    "original_bytes": 329,
+    "appended_bytes": 76,
+    "parse_ok": true,
+    "blocks": 2,
+    "first_failure": null
+  },
+  {
+    "case": "case_jobs_first_backfill",
+    "status": "infeasible",
+    "ok": false,
+    "original_bytes": 329,
+    "appended_bytes": 0,
+    "parse_ok": true,
+    "blocks": 0,
+    "first_failure": {
+      "item_id": "first-job-result-backfill",
+      "code": "AOT_INDEX_UNREACHABLE"
+    }
+  },
+  {
+    "case": "case_jobs_joint",
+    "status": "infeasible",
+    "ok": false,
+    "original_bytes": 329,
+    "appended_bytes": 140,
+    "parse_ok": true,
+    "blocks": 3,
+    "first_failure": {
+      "item_id": "first-job-result-backfill",
+      "code": "AOT_INDEX_UNREACHABLE"
+    }
+  },
+  {
+    "case": "case_jobs_ok",
+    "status": "ok",
+    "ok": true,
+    "original_bytes": 329,
+    "appended_bytes": 140,
+    "parse_ok": true,
+    "blocks": 3,
+    "first_failure": null
+  },
+  {
+    "case": "case_many_fields",
+    "status": "ok",
+    "ok": true,
+    "original_bytes": 128,
+    "appended_bytes": 1232,
+    "parse_ok": true,
+    "blocks": 2,
+    "first_failure": null
+  },
+  {
+    "case": "case_scopes_dotted_ok",
+    "status": "ok",
+    "ok": true,
+    "original_bytes": 198,
+    "appended_bytes": 52,
+    "parse_ok": true,
+    "blocks": 1,
+    "first_failure": null
+  },
+  {
+    "case": "case_scopes_joint",
+    "status": "infeasible",
+    "ok": false,
+    "original_bytes": 375,
+    "appended_bytes": 49,
+    "parse_ok": true,
+    "blocks": 1,
+    "first_failure": {
+      "item_id": "dotted-closed-open-header",
+      "code": "HEADER_ALREADY_DECLARED"
+    }
+  }
+]

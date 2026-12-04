@@ -1,0 +1,12 @@
+# 作用域小件：
+# - dotted.closed 只由点号键链创建，属于“已闭合位置”，再开 [dotted.closed] 会重复声明；
+# - implicit 只由更深的 [implicit.child] 隐式创建，是“真正可补的隐式上级”，
+#   末尾追加 [implicit] 显式表头合法。
+dotted.closed.leaf = 1
+dotted.closed.label = "dotted-only"
+
+[implicit.child]
+deep = 2
+[implicit]
+owner = "receiving-desk"
+ttl_sec = 60

@@ -1,0 +1,6 @@
+# 点号键创建的闭合位置：不能用同名表头重开，
+# 但在根作用域用新的点号键续写是合法的。
+dotted.only.note = "created by dotted keys"
+dotted.only.kind = "closed"
+dotted.only.extra = 9
+dotted.only.tag = "continued"

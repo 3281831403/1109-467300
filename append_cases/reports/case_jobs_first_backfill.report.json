@@ -1,0 +1,35 @@
+{
+  "status": "infeasible",
+  "ok": false,
+  "original_bytes": 329,
+  "appended_bytes": 0,
+  "patch": "",
+  "patch_sha256": null,
+  "augmented_sha256": "6bd96e100c936949711c514835883a5e05f64cbafc398eb3f47c2997c428bb9a",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "first-job-result-backfill": []
+  },
+  "first_failure": {
+    "code": "AOT_INDEX_UNREACHABLE",
+    "message": "target job[0].result addresses array-of-tables element [0], but a suffix header job resolves to the latest element [1]; TOML append syntax cannot address an earlier element and appending [[...]] would create a new one; the only legal suffix move for the last job is to fill its existing inputs scope first and then open [job.result] for the latest element",
+    "item_id": "first-job-result-backfill",
+    "constraint": "target:job[0].result",
+    "expected": null,
+    "actual": null
+  },
+  "failures": [
+    {
+      "code": "AOT_INDEX_UNREACHABLE",
+      "message": "target job[0].result addresses array-of-tables element [0], but a suffix header job resolves to the latest element [1]; TOML append syntax cannot address an earlier element and appending [[...]] would create a new one; the only legal suffix move for the last job is to fill its existing inputs scope first and then open [job.result] for the latest element",
+      "item_id": "first-job-result-backfill",
+      "constraint": "target:job[0].result",
+      "expected": null,
+      "actual": null
+    }
+  ],
+  "blocks": [],
+  "plans_considered": 0,
+  "preserved": true
+}

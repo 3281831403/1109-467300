@@ -1,0 +1,58 @@
+{
+  "status": "infeasible",
+  "ok": false,
+  "original_bytes": 375,
+  "appended_bytes": 49,
+  "patch": "[implicit]\nowner = \"receiving-desk\"\nttl_sec = 60\n",
+  "patch_sha256": "239daf3787f326ab76b70cb40c2c3cc8165b213b03f18dd1058887ba2bc86239",
+  "augmented_sha256": "565f3711bbd8632791895041edb4d8f56dd0c45c7a0c5f83199983637d922ed2",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "dotted-closed-open-header": [],
+    "implicit-parent-add-header": [
+      {
+        "coordinate": [
+          "implicit"
+        ],
+        "toml_path": "implicit",
+        "fields": {
+          "owner": "implicit.owner",
+          "ttl_sec": "implicit.ttl_sec"
+        },
+        "verified": true
+      }
+    ]
+  },
+  "first_failure": {
+    "code": "HEADER_ALREADY_DECLARED",
+    "message": "cannot open header [dotted.closed]: that table path was already declared in the sealed document (by an explicit header or by dotted keys), so appending the header would redeclare it",
+    "item_id": "dotted-closed-open-header",
+    "constraint": "method:header",
+    "expected": "undeclared table path",
+    "actual": "already declared"
+  },
+  "failures": [
+    {
+      "code": "HEADER_ALREADY_DECLARED",
+      "message": "cannot open header [dotted.closed]: that table path was already declared in the sealed document (by an explicit header or by dotted keys), so appending the header would redeclare it",
+      "item_id": "dotted-closed-open-header",
+      "constraint": "method:header",
+      "expected": "undeclared table path",
+      "actual": "already declared"
+    }
+  ],
+  "blocks": [
+    {
+      "node": "implicit",
+      "item_ids": [
+        "implicit-parent-add-header"
+      ],
+      "method": "header",
+      "bytes": 49,
+      "text": "[implicit]\nowner = \"receiving-desk\"\nttl_sec = 60\n"
+    }
+  ],
+  "plans_considered": 1,
+  "preserved": true
+}

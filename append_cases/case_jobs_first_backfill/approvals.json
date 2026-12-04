@@ -1,0 +1,15 @@
+{
+  "case": "first-job-result-backfill-must-be-rejected",
+  "description": "The first [[job]] element wants a result table, but suffix headers can only address the latest [[job]] element and appending [[job]] would create a third job. There is no approved path: report not appendable instead of writing to job[1] or adding job[2].",
+  "items": [
+    {
+      "id": "first-job-result-backfill",
+      "target": ["job", 0, "result"],
+      "fields": {
+        "status": "backfilled",
+        "note": "must not land on the second job"
+      },
+      "methods": ["header", "dotted", "active_scope"]
+    }
+  ]
+}

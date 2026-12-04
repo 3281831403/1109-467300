@@ -1,0 +1,476 @@
+{
+  "case": "dozens-of-optional-fields-share-one-header",
+  "description": "45 separate approval items target the same new inbox.meta table and must share a single [inbox.meta] header; two fields must be written in the original active [inbox] scope first.",
+  "items": [
+    {
+      "id": "active-queue-depth",
+      "target": "inbox",
+      "fields": {
+        "queue_depth": 12
+      },
+      "methods": [
+        "active_scope"
+      ]
+    },
+    {
+      "id": "active-poll-ms",
+      "target": "inbox",
+      "fields": {
+        "poll_interval_ms": 250
+      },
+      "methods": [
+        "active_scope"
+      ]
+    },
+    {
+      "id": "meta-opt-00",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_00_retention_days": 30
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-01",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_01_max_batch": 128
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-02",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_02_timeout_sec": 60
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-03",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_03_retry_limit": 3
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-04",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_04_compress": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-05",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_05_verify_checksum": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-06",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_06_archive": false
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-07",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_07_notify": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-08",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_08_worker_count": 8
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-09",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_09_queue_name": "inbox-q"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-10",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_10_dead_letter": "dlq"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-11",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_11_region": "cn-north"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-12",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_12_endpoint": "https://example.invalid/inbox"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-13",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_13_token_ttl": 900
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-14",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_14_page_size": 50
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-15",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_15_cursor": "start"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-16",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_16_sort": "created_at"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-17",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_17_order": "desc"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-18",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_18_locale": "zh-CN"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-19",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_19_timezone": "Asia/Shanghai"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-20",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_20_encoding": "utf-8"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-21",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_21_delimiter": ","
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-22",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_22_quote": "\""
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-23",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_23_batch_window_ms": 500
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-24",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_24_flush_threshold": 1000
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-25",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_25_metrics": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-26",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_26_tracing": false
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-27",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_27_log_level": "info"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-28",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_28_sample_rate": 0.1
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-29",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_29_max_payload_kb": 1024
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-30",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_30_concurrency": 4
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-31",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_31_backoff_base": 2
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-32",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_32_backoff_max": 120
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-33",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_33_jitter": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-34",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_34_idempotency": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-35",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_35_dedup_window": 3600
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-36",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_36_schema_registry": "local"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-37",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_37_format": "toml"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-38",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_38_version_tag": "v1"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-39",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_39_owner_team": "platform"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-40",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_40_oncall": "inbox-oncall"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-41",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_41_cost_center": "CC-1109"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-42",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_42_environment": "prod"
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-43",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_43_feature_x": true
+      },
+      "methods": [
+        "header"
+      ]
+    },
+    {
+      "id": "meta-opt-44",
+      "target": "inbox.meta",
+      "fields": {
+        "opt_44_feature_y": false
+      },
+      "methods": [
+        "header"
+      ]
+    }
+  ]
+}

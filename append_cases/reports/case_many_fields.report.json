@@ -1,0 +1,691 @@
+{
+  "status": "ok",
+  "ok": true,
+  "original_bytes": 128,
+  "appended_bytes": 1232,
+  "patch": "queue_depth = 12\npoll_interval_ms = 250\n[inbox.meta]\nopt_00_retention_days = 30\nopt_01_max_batch = 128\nopt_02_timeout_sec = 60\nopt_03_retry_limit = 3\nopt_04_compress = true\nopt_05_verify_checksum = true\nopt_06_archive = false\nopt_07_notify = true\nopt_08_worker_count = 8\nopt_09_queue_name = \"inbox-q\"\nopt_10_dead_letter = \"dlq\"\nopt_11_region = \"cn-north\"\nopt_12_endpoint = \"https://example.invalid/inbox\"\nopt_13_token_ttl = 900\nopt_14_page_size = 50\nopt_15_cursor = \"start\"\nopt_16_sort = \"created_at\"\nopt_17_order = \"desc\"\nopt_18_locale = \"zh-CN\"\nopt_19_timezone = \"Asia/Shanghai\"\nopt_20_encoding = \"utf-8\"\nopt_21_delimiter = \",\"\nopt_22_quote = \"\\\"\"\nopt_23_batch_window_ms = 500\nopt_24_flush_threshold = 1000\nopt_25_metrics = true\nopt_26_tracing = false\nopt_27_log_level = \"info\"\nopt_28_sample_rate = 0.1\nopt_29_max_payload_kb = 1024\nopt_30_concurrency = 4\nopt_31_backoff_base = 2\nopt_32_backoff_max = 120\nopt_33_jitter = true\nopt_34_idempotency = true\nopt_35_dedup_window = 3600\nopt_36_schema_registry = \"local\"\nopt_37_format = \"toml\"\nopt_38_version_tag = \"v1\"\nopt_39_owner_team = \"platform\"\nopt_40_oncall = \"inbox-oncall\"\nopt_41_cost_center = \"CC-1109\"\nopt_42_environment = \"prod\"\nopt_43_feature_x = true\nopt_44_feature_y = false\n",
+  "patch_sha256": "7f80f0565f076d888413875957a8e41b36d9b74a49d567862c54a3b885f5751c",
+  "augmented_sha256": "b48caba82ed136e2eb0ffdf69024e6174453ef53d01c90b01bee6e26a5b1708d",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "active-queue-depth": [
+      {
+        "coordinate": [
+          "inbox"
+        ],
+        "toml_path": "inbox",
+        "fields": {
+          "queue_depth": "inbox.queue_depth"
+        },
+        "verified": true
+      }
+    ],
+    "active-poll-ms": [
+      {
+        "coordinate": [
+          "inbox"
+        ],
+        "toml_path": "inbox",
+        "fields": {
+          "poll_interval_ms": "inbox.poll_interval_ms"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-00": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_00_retention_days": "inbox.meta.opt_00_retention_days"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-01": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_01_max_batch": "inbox.meta.opt_01_max_batch"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-02": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_02_timeout_sec": "inbox.meta.opt_02_timeout_sec"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-03": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_03_retry_limit": "inbox.meta.opt_03_retry_limit"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-04": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_04_compress": "inbox.meta.opt_04_compress"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-05": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_05_verify_checksum": "inbox.meta.opt_05_verify_checksum"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-06": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_06_archive": "inbox.meta.opt_06_archive"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-07": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_07_notify": "inbox.meta.opt_07_notify"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-08": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_08_worker_count": "inbox.meta.opt_08_worker_count"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-09": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_09_queue_name": "inbox.meta.opt_09_queue_name"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-10": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_10_dead_letter": "inbox.meta.opt_10_dead_letter"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-11": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_11_region": "inbox.meta.opt_11_region"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-12": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_12_endpoint": "inbox.meta.opt_12_endpoint"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-13": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_13_token_ttl": "inbox.meta.opt_13_token_ttl"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-14": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_14_page_size": "inbox.meta.opt_14_page_size"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-15": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_15_cursor": "inbox.meta.opt_15_cursor"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-16": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_16_sort": "inbox.meta.opt_16_sort"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-17": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_17_order": "inbox.meta.opt_17_order"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-18": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_18_locale": "inbox.meta.opt_18_locale"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-19": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_19_timezone": "inbox.meta.opt_19_timezone"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-20": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_20_encoding": "inbox.meta.opt_20_encoding"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-21": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_21_delimiter": "inbox.meta.opt_21_delimiter"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-22": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_22_quote": "inbox.meta.opt_22_quote"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-23": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_23_batch_window_ms": "inbox.meta.opt_23_batch_window_ms"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-24": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_24_flush_threshold": "inbox.meta.opt_24_flush_threshold"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-25": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_25_metrics": "inbox.meta.opt_25_metrics"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-26": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_26_tracing": "inbox.meta.opt_26_tracing"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-27": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_27_log_level": "inbox.meta.opt_27_log_level"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-28": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_28_sample_rate": "inbox.meta.opt_28_sample_rate"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-29": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_29_max_payload_kb": "inbox.meta.opt_29_max_payload_kb"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-30": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_30_concurrency": "inbox.meta.opt_30_concurrency"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-31": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_31_backoff_base": "inbox.meta.opt_31_backoff_base"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-32": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_32_backoff_max": "inbox.meta.opt_32_backoff_max"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-33": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_33_jitter": "inbox.meta.opt_33_jitter"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-34": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_34_idempotency": "inbox.meta.opt_34_idempotency"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-35": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_35_dedup_window": "inbox.meta.opt_35_dedup_window"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-36": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_36_schema_registry": "inbox.meta.opt_36_schema_registry"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-37": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_37_format": "inbox.meta.opt_37_format"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-38": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_38_version_tag": "inbox.meta.opt_38_version_tag"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-39": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_39_owner_team": "inbox.meta.opt_39_owner_team"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-40": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_40_oncall": "inbox.meta.opt_40_oncall"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-41": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_41_cost_center": "inbox.meta.opt_41_cost_center"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-42": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_42_environment": "inbox.meta.opt_42_environment"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-43": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_43_feature_x": "inbox.meta.opt_43_feature_x"
+        },
+        "verified": true
+      }
+    ],
+    "meta-opt-44": [
+      {
+        "coordinate": [
+          "inbox",
+          "meta"
+        ],
+        "toml_path": "inbox.meta",
+        "fields": {
+          "opt_44_feature_y": "inbox.meta.opt_44_feature_y"
+        },
+        "verified": true
+      }
+    ]
+  },
+  "first_failure": null,
+  "failures": [],
+  "blocks": [
+    {
+      "node": "inbox",
+      "item_ids": [
+        "active-queue-depth",
+        "active-poll-ms"
+      ],
+      "method": "active_bare",
+      "bytes": 40,
+      "text": "queue_depth = 12\npoll_interval_ms = 250\n"
+    },
+    {
+      "node": "inbox.meta",
+      "item_ids": [
+        "meta-opt-00",
+        "meta-opt-01",
+        "meta-opt-02",
+        "meta-opt-03",
+        "meta-opt-04",
+        "meta-opt-05",
+        "meta-opt-06",
+        "meta-opt-07",
+        "meta-opt-08",
+        "meta-opt-09",
+        "meta-opt-10",
+        "meta-opt-11",
+        "meta-opt-12",
+        "meta-opt-13",
+        "meta-opt-14",
+        "meta-opt-15",
+        "meta-opt-16",
+        "meta-opt-17",
+        "meta-opt-18",
+        "meta-opt-19",
+        "meta-opt-20",
+        "meta-opt-21",
+        "meta-opt-22",
+        "meta-opt-23",
+        "meta-opt-24",
+        "meta-opt-25",
+        "meta-opt-26",
+        "meta-opt-27",
+        "meta-opt-28",
+        "meta-opt-29",
+        "meta-opt-30",
+        "meta-opt-31",
+        "meta-opt-32",
+        "meta-opt-33",
+        "meta-opt-34",
+        "meta-opt-35",
+        "meta-opt-36",
+        "meta-opt-37",
+        "meta-opt-38",
+        "meta-opt-39",
+        "meta-opt-40",
+        "meta-opt-41",
+        "meta-opt-42",
+        "meta-opt-43",
+        "meta-opt-44"
+      ],
+      "method": "header",
+      "bytes": 1192,
+      "text": "[inbox.meta]\nopt_00_retention_days = 30\nopt_01_max_batch = 128\nopt_02_timeout_sec = 60\nopt_03_retry_limit = 3\nopt_04_compress = true\nopt_05_verify_checksum = true\nopt_06_archive = false\nopt_07_notify = true\nopt_08_worker_count = 8\nopt_09_queue_name = \"inbox-q\"\nopt_10_dead_letter = \"dlq\"\nopt_11_region = \"cn-north\"\nopt_12_endpoint = \"https://example.invalid/inbox\"\nopt_13_token_ttl = 900\nopt_14_page_size = 50\nopt_15_cursor = \"start\"\nopt_16_sort = \"created_at\"\nopt_17_order = \"desc\"\nopt_18_locale = \"zh-CN\"\nopt_19_timezone = \"Asia/Shanghai\"\nopt_20_encoding = \"utf-8\"\nopt_21_delimiter = \",\"\nopt_22_quote = \"\\\"\"\nopt_23_batch_window_ms = 500\nopt_24_flush_threshold = 1000\nopt_25_metrics = true\nopt_26_tracing = false\nopt_27_log_level = \"info\"\nopt_28_sample_rate = 0.1\nopt_29_max_payload_kb = 1024\nopt_30_concurrency = 4\nopt_31_backoff_base = 2\nopt_32_backoff_max = 120\nopt_33_jitter = true\nopt_34_idempotency = true\nopt_35_dedup_window = 3600\nopt_36_schema_registry = \"local\"\nopt_37_format = \"toml\"\nopt_38_version_tag = \"v1\"\nopt_39_owner_team = \"platform\"\nopt_40_oncall = \"inbox-oncall\"\nopt_41_cost_center = \"CC-1109\"\nopt_42_environment = \"prod\"\nopt_43_feature_x = true\nopt_44_feature_y = false\n"
+    }
+  ],
+  "plans_considered": 1,
+  "preserved": true
+}

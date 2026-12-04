@@ -15,6 +15,7 @@
 - [Usage](#usage)
   - [Write to string](#write-to-string)
   - [Write to file](#write-to-file)
+- [Append-only sealed config planner](#append-only-sealed-config-planner)
 - [FAQ](#faq)
   - [Does Tomli-W sort the document?](#does-tomli-w-sort-the-document)
   - [Does Tomli-W support writing documents with comments?](#does-tomli-w-support-writing-documents-with-comments)
@@ -66,6 +67,48 @@ doc = {"one": 1, "two": 2, "pi": 3}
 with open("path_to_file/conf.toml", "wb") as f:
     tomli_w.dump(doc, f)
 ```
+
+### Append-only sealed config planner
+
+`tomli_w.append` plans a byte-preserving suffix for a sealed TOML file that
+may only be extended at the end. Each approval item names the atomic target
+object (`target`, a dotted path or segment list) and the allowed write
+methods (`active_scope` bare lines in the current EOF scope, `dotted` keys,
+a new `header` table, or `aot_item` for a new array-of-tables element).
+The planner models TOML scope and table-declaration rules, groups fields that
+share a header, picks the jointly minimum appended byte count, and verifies
+the assembled document with one whole-document parse.
+
+```python
+from tomli_w import plan_append
+
+report = plan_append(
+    sealed_toml_bytes,
+    {
+        "items": [
+            {"id": "inputs-line", "target": "job.inputs",
+             "fields": {"queue": "inbox"}, "methods": ["active_scope"]},
+            {"id": "result", "target": ["job", 1, "result"],
+             "fields": {"status": "ok"}, "methods": ["header"]},
+        ]
+    },
+)
+report.patch          # exact suffix text (every original byte is preserved)
+report.appended_bytes # UTF-8 byte length of the suffix
+report.locations      # re-parsed object path of every approved field
+report.first_failure  # first unsatisfied approval constraint, or None
+```
+
+The same planner is available as a CLI that emits the JSON report:
+
+```bash
+python -m tomli_w.append --toml sealed.toml --approvals approvals.json \
+    --report report.json --write augmented.toml
+```
+
+Runnable narrative cases (two `[[job]]` tail ordering, dotted-closed vs
+implicit-parent positions, first-job backfill rejection, dozens of shared
+header fields) live in `append_cases/` with `append_cases/run_cases.py`.
 
 ## FAQ<a name="faq"></a>
 

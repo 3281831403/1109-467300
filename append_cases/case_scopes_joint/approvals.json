@@ -1,0 +1,23 @@
+{
+  "case": "dotted-closed-position-and-implicit-parent",
+  "description": "One batch carries both a dotted-key-closed table (header-only approval -> first failed constraint) and a supplementable implicit parent (header approval -> accepted). They must not be accepted or closed as one bundle.",
+  "items": [
+    {
+      "id": "dotted-closed-open-header",
+      "target": "dotted.closed",
+      "fields": {
+        "extra": 9
+      },
+      "methods": ["header"]
+    },
+    {
+      "id": "implicit-parent-add-header",
+      "target": "implicit",
+      "fields": {
+        "owner": "receiving-desk",
+        "ttl_sec": 60
+      },
+      "methods": ["header"]
+    }
+  ]
+}

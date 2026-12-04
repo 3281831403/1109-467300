@@ -1,0 +1,23 @@
+{
+  "case": "aot-item-appends-new-job-after-anchored-result-header",
+  "description": "An approved array-of-tables item appends a new [[job]] element; a header for the existing last job's result is ordered before the AoT append so it still targets job[1].",
+  "items": [
+    {
+      "id": "last-result-before-aot",
+      "target": ["job", 1, "result"],
+      "fields": {
+        "status": "succeeded"
+      },
+      "methods": ["header"]
+    },
+    {
+      "id": "append-new-job-element",
+      "target": "job",
+      "fields": {
+        "id": "job-003",
+        "name": "third-job"
+      },
+      "methods": ["aot_item"]
+    }
+  ]
+}

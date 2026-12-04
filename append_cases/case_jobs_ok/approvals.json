@@ -1,0 +1,43 @@
+{
+  "case": "last-job-inputs-then-result-and-audit",
+  "description": "EOF is inside the last job's inputs. The two inputs lines must be appended in the active scope before any [job.result] header jumps away; result and result.audit share their own headers.",
+  "options": {
+    "indent": 4
+  },
+  "items": [
+    {
+      "id": "last-inputs-line-queue",
+      "target": "job.inputs",
+      "fields": {
+        "queue": "inbox"
+      },
+      "methods": ["active_scope", "dotted"]
+    },
+    {
+      "id": "last-inputs-line-batch",
+      "target": ["job", 1, "inputs"],
+      "fields": {
+        "batch_size": 7
+      },
+      "methods": ["active_scope"]
+    },
+    {
+      "id": "last-result",
+      "target": ["job", 1, "result"],
+      "fields": {
+        "status": "succeeded",
+        "duration_ms": 42
+      },
+      "methods": ["header", "dotted"]
+    },
+    {
+      "id": "last-result-audit",
+      "target": ["job", 1, "result", "audit"],
+      "fields": {
+        "written_by": "receiver",
+        "checked": true
+      },
+      "methods": ["header"]
+    }
+  ]
+}

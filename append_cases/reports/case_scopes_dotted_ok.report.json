@@ -1,0 +1,42 @@
+{
+  "status": "ok",
+  "ok": true,
+  "original_bytes": 198,
+  "appended_bytes": 52,
+  "patch": "dotted.only.extra = 9\ndotted.only.tag = \"continued\"\n",
+  "patch_sha256": "0463f8c3b4825cffc8beaefc2251b8a13bfa60daedc7fbaba29c394b9a90cf90",
+  "augmented_sha256": "5e934c636fd85573c23d1b42a862cceb8d5c5162c718490e530bfc7e7e448fd6",
+  "parse_ok": true,
+  "parser": "tomllib",
+  "locations": {
+    "dotted-closed-continuation": [
+      {
+        "coordinate": [
+          "dotted",
+          "only"
+        ],
+        "toml_path": "dotted.only",
+        "fields": {
+          "extra": "dotted.only.extra",
+          "tag": "dotted.only.tag"
+        },
+        "verified": true
+      }
+    ]
+  },
+  "first_failure": null,
+  "failures": [],
+  "blocks": [
+    {
+      "node": "dotted.only",
+      "item_ids": [
+        "dotted-closed-continuation"
+      ],
+      "method": "dotted",
+      "bytes": 52,
+      "text": "dotted.only.extra = 9\ndotted.only.tag = \"continued\"\n"
+    }
+  ],
+  "plans_considered": 1,
+  "preserved": true
+}
