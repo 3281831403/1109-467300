@@ -20,7 +20,7 @@ setup(
   description='Fixed size round-robin style database',
   long_description=read('README.md'),
   long_description_content_type='text/markdown',
-  py_modules=['whisper'],
+  py_modules=['whisper', 'usage_reconcile'],
   scripts=glob('bin/*') + glob('contrib/*'),
   install_requires=['six'],
   classifiers=[

@@ -220,6 +220,33 @@ Options:
   --json          Output results in JSON form
 ```
 
+## Provenance-aware usage reporting
+
+`usage_reconcile.py` adds a trusted mean-reporting layer on top of Whisper for
+historical usage records: signed bucket corroboration registers sample counts
+and sums by `(source file, secondsPerPoint, actual bucket start)`, corrections
+and independent attribution certificates are versioned, and arbitrary windows
+can be reconciled without prorating coarse bucket averages across partial
+sub-windows. Tier selection keeps ordinary `whisper.fetch` behavior and follows
+the selected archive's `secondsPerPoint` when `archiveToSelect` is forced.
+
+Run the end-to-end narrative and its 17 invariant checks:
+
+```
+bin/whisper-usage-report.py demo
+```
+
+Reconcile a JSON evidence manifest for a window:
+
+```
+bin/whisper-usage-report.py report --manifest evidence.json \
+    --start <epoch> --end <epoch> --tier 1800 --revision 2
+```
+
+See `USAGE_RECONCILE.md` for the evidence model, coverage rules, version-mixing
+detection and the full 72/9 -> 70/9 -> attribution hold -> certified admission
+walkthrough. The specification tests are in `test_usage_reconcile.py`.
+
 ## License
 
 Whisper is licensed under version 2.0 of the Apache License. See the [LICENSE](https://github.com/graphite-project/carbon/blob/master/LICENSE) file for details.
