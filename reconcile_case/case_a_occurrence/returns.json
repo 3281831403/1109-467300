@@ -1,0 +1,15 @@
+{
+  "returns": [
+    {
+      "id": "RA-01",
+      "group": "G1-A",
+      "arrival_order": 1,
+      "claim_segment": "REF",
+      "new_st_ordinal": 10,
+      "element_tag": "REF03",
+      "component_no": 2,
+      "quoted_text": "A::C",
+      "note": "退件只给新版位置与复合元素第2成分；新版内容A::C中间为明确空（成分2为空位），第4成分缺席"
+    }
+  ]
+}

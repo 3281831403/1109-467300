@@ -1,0 +1,166 @@
+{
+  "case_id": "case_c_name_position_conflict",
+  "case_dir": "reconcile_case/case_c_conflict",
+  "approval_regime": "occurrence",
+  "separators": {
+    "original": {
+      "segment": "~",
+      "element": "*",
+      "component": ":",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    },
+    "resend": {
+      "segment": "~",
+      "element": "*",
+      "component": ":",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    }
+  },
+  "ordinary_parse_baseline": {
+    "original": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "N1",
+            "REF",
+            "DTM"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*ZZ*C-REF-ORIG~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    },
+    "resend": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "N1",
+            "REF",
+            "DTM",
+            "REF"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*ZZ*C-REF-ORIG~",
+            "REF*ZZ*C-REF-NEXT~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    }
+  },
+  "loop_evidence": {
+    "note": "循环路径由 x12.parser 按案例 schema 重建，仅作结构佐证；原身份不以当前循环路径为键（重发获准调整循环）",
+    "original_refs": [
+      {
+        "st_seq": 3,
+        "raw": "REF*ZZ*C-REF-ORIG",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      }
+    ],
+    "resend_refs": [
+      {
+        "st_seq": 3,
+        "raw": "REF*ZZ*C-REF-ORIG",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      {
+        "st_seq": 5,
+        "raw": "REF*ZZ*C-REF-NEXT",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      }
+    ]
+  },
+  "returns": [
+    {
+      "notice_id": "RC-01",
+      "group": "G3-C",
+      "arrival_order": 1,
+      "citation": {
+        "claim_segment": "REF",
+        "new_st_ordinal": 4,
+        "element_tag": "REF02",
+        "component_no": null,
+        "quoted_text": "C-REF-ORIG",
+        "st_control": null
+      },
+      "cited_segment": {
+        "global_index": 5,
+        "st_seq": 4,
+        "segment_id": "DTM",
+        "raw": "DTM*434*20261205",
+        "elements": [
+          "DTM",
+          "434",
+          "20261205"
+        ],
+        "char_start": 211,
+        "char_end": 227,
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      "evidence": {},
+      "conflict": {
+        "return_id": "RC-01",
+        "group": "G3-C",
+        "claimed_segment": "REF",
+        "cited_ordinal": 4,
+        "actual_segment_id": "DTM",
+        "actual_raw": "DTM*434*20261205",
+        "next_same_name_ordinal": 5,
+        "instruction": "退件所称段名与真实物理位置冲突：单列冲突记录；不得滑动到下一个同名段，也不据此自动映射"
+      },
+      "candidates": [],
+      "status": "conflict",
+      "attributed_occurrence": null,
+      "rationale": [
+        "【冲突单列】退件称 #4 为 `REF`，但该真实物理段是 `DTM`（字节 `DTM*434*20261205`）；其后下一个同名 `REF` 在 #5，按规则不滑动、不据此映射。"
+      ],
+      "lookalike_ordinals": []
+    }
+  ],
+  "groups": [
+    {
+      "group": "G3-C",
+      "return_ids": [
+        "RC-01"
+      ],
+      "before_domains": {
+        "RC-01": []
+      },
+      "status": "conflict_only",
+      "notes": [
+        "组内退件全部命中段名/位置冲突；冲突已单列，不强制映射"
+      ],
+      "solution": null
+    }
+  ],
+  "conflicts": [
+    {
+      "return_id": "RC-01",
+      "group": "G3-C",
+      "claimed_segment": "REF",
+      "cited_ordinal": 4,
+      "actual_segment_id": "DTM",
+      "actual_raw": "DTM*434*20261205",
+      "next_same_name_ordinal": 5,
+      "instruction": "退件所称段名与真实物理位置冲突：单列冲突记录；不得滑动到下一个同名段，也不据此自动映射"
+    }
+  ]
+}

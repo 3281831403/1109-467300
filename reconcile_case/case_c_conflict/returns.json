@@ -1,0 +1,14 @@
+{
+  "returns": [
+    {
+      "id": "RC-01",
+      "group": "G3-C",
+      "arrival_order": 1,
+      "claim_segment": "REF",
+      "new_st_ordinal": 4,
+      "element_tag": "REF02",
+      "quoted_text": "C-REF-ORIG",
+      "note": "退件称第4段是REF，但重发第4物理段实为DTM；真正的下一个REF在第5段。按规则冲突单列，不得滑动到#5"
+    }
+  ]
+}

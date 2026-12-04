@@ -1,0 +1,27 @@
+{
+  "case_id": "case_b_ranges_dual_mapping",
+  "title": "只有粗略有序编辑范围的存档：两个REF字面完全相同，新版退件可同时映射两个原REF；后续退件点名已知原发生并限制相对次序后重算整组",
+  "regime": "ordered_edit_ranges",
+  "ranges": [
+    {
+      "order": 1,
+      "label": "前段插入区（N1/N3与第一个REF附近）",
+      "new_ordinal_range": [1, 6],
+      "original_occurrence_range": [1, 5],
+      "permitted_edits": ["insert_segment"],
+      "signed_points": []
+    },
+    {
+      "order": 2,
+      "label": "REF与索赔区（两个同字面REF所在的粗略范围，允许插段/删点名原发生/换成分分隔符）",
+      "new_ordinal_range": [7, 12],
+      "original_occurrence_range": [4, 10],
+      "permitted_edits": [
+        "insert_segment",
+        "delete_named_occurrence",
+        "change_component_separator"
+      ],
+      "signed_points": []
+    }
+  ]
+}

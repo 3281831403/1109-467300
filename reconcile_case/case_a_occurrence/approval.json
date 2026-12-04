@@ -1,0 +1,33 @@
+{
+  "case_id": "case_a_occurrence_4_9",
+  "title": "签署原发生号制度：一份ST两个REF，原发生分别4、9；重发在第一段前插入同字面REF、调整循环、更换成分分隔符",
+  "regime": "occurrence",
+  "identifiable_occurrences": [4, 9],
+  "allowed_edits": [
+    {
+      "op": "insert_segment",
+      "resend_st_ordinal": 2,
+      "literal": "REF*F6*F6-A-0009*A::C",
+      "where": "immediately after ST, before the first body segment (N1)",
+      "note": "在第一段前插入与原发生#9同字面的REF；该段是重发新段，不持有原发生号"
+    },
+    {
+      "op": "adjust_loops",
+      "note": "重发调整了循环归属与路径；循环路径/段名不得作为原身份"
+    },
+    {
+      "op": "change_component_separator",
+      "from": "^",
+      "to": ":",
+      "note": "原发成分分隔符为^（A^^C = 成分A/明确空/ C），重发改为标准:（A::C）"
+    }
+  ],
+  "receipt_confirmations": [
+    {
+      "original_occurrence": 9,
+      "status": "present_in_resend",
+      "channel": "functional_acknowledgement",
+      "note": "接收确认第二个原发生（#9）在重发中仍在"
+    }
+  ]
+}

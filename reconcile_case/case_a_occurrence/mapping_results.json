@@ -1,0 +1,280 @@
+{
+  "case_id": "case_a_occurrence_4_9",
+  "case_dir": "reconcile_case/case_a_occurrence",
+  "approval_regime": "occurrence",
+  "separators": {
+    "original": {
+      "segment": "~",
+      "element": "*",
+      "component": "^",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    },
+    "resend": {
+      "segment": "~",
+      "element": "*",
+      "component": ":",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    }
+  },
+  "ordinary_parse_baseline": {
+    "original": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "N1",
+            "N3",
+            "REF",
+            "N4",
+            "LX",
+            "CLP",
+            "DTM",
+            "REF"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*PO*PO-A-0004*P^Q~",
+            "REF*F6*F6-A-0009*A^^C~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    },
+    "resend": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "REF",
+            "N1",
+            "N3",
+            "REF",
+            "N4",
+            "LX",
+            "CLP",
+            "DTM",
+            "REF"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*F6*F6-A-0009*A::C~",
+            "REF*PO*PO-A-0004*P:Q~",
+            "REF*F6*F6-A-0009*A::C~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    }
+  },
+  "loop_evidence": {
+    "note": "循环路径由 x12.parser 按案例 schema 重建，仅作结构佐证；原身份不以当前循环路径为键（重发获准调整循环）",
+    "original_refs": [
+      {
+        "st_seq": 4,
+        "raw": "REF*PO*PO-A-0004*P^Q",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      {
+        "st_seq": 9,
+        "raw": "REF*F6*F6-A-0009*A^^C",
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP"
+        ]
+      }
+    ],
+    "resend_refs": [
+      {
+        "st_seq": 2,
+        "raw": "REF*F6*F6-A-0009*A::C",
+        "loop_path": [
+          "ST"
+        ]
+      },
+      {
+        "st_seq": 5,
+        "raw": "REF*PO*PO-A-0004*P:Q",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      {
+        "st_seq": 10,
+        "raw": "REF*F6*F6-A-0009*A::C",
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP"
+        ]
+      }
+    ]
+  },
+  "returns": [
+    {
+      "notice_id": "RA-01",
+      "group": "G1-A",
+      "arrival_order": 1,
+      "citation": {
+        "claim_segment": "REF",
+        "new_st_ordinal": 10,
+        "element_tag": "REF03",
+        "component_no": 2,
+        "quoted_text": "A::C",
+        "st_control": null
+      },
+      "cited_segment": {
+        "global_index": 11,
+        "st_seq": 10,
+        "segment_id": "REF",
+        "raw": "REF*F6*F6-A-0009*A::C",
+        "elements": [
+          "REF",
+          "F6",
+          "F6-A-0009",
+          "A::C"
+        ],
+        "char_start": 321,
+        "char_end": 342,
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP"
+        ]
+      },
+      "evidence": {
+        "segment_raw": "REF*F6*F6-A-0009*A::C",
+        "segment_id": "REF",
+        "st_seq": 10,
+        "element_tag": "REF03",
+        "element_value": "A::C",
+        "component_no": 2,
+        "component_value": "",
+        "component_present": true,
+        "component_vector": [
+          "A",
+          "",
+          "C"
+        ],
+        "full_element_vector": [
+          "REF",
+          "F6",
+          "F6-A-0009",
+          "A::C"
+        ]
+      },
+      "conflict": null,
+      "candidates": [
+        {
+          "original_occurrence": 9,
+          "original_segment_raw": "REF*F6*F6-A-0009*A^^C",
+          "original_st_control": "A-ST-0001",
+          "resend_ordinal": 10,
+          "resend_segment_raw": "REF*F6*F6-A-0009*A::C",
+          "match_kind": "signed_occurrence",
+          "evidence": {
+            "cited": {
+              "segment_raw": "REF*F6*F6-A-0009*A::C",
+              "segment_id": "REF",
+              "st_seq": 10,
+              "element_tag": "REF03",
+              "element_value": "A::C",
+              "component_no": 2,
+              "component_value": "",
+              "component_present": true,
+              "component_vector": [
+                "A",
+                "",
+                "C"
+              ],
+              "full_element_vector": [
+                "REF",
+                "F6",
+                "F6-A-0009",
+                "A::C"
+              ]
+            },
+            "original_field": {
+              "segment_raw": "REF*F6*F6-A-0009*A^^C",
+              "segment_id": "REF",
+              "st_seq": 9,
+              "element_tag": "REF03",
+              "element_value": "A^^C",
+              "component_no": 2,
+              "component_value": "",
+              "component_present": true,
+              "component_vector": [
+                "A",
+                "",
+                "C"
+              ],
+              "full_element_vector": [
+                "REF",
+                "F6",
+                "F6-A-0009",
+                "A^^C"
+              ]
+            },
+            "evidence_match": true
+          },
+          "rationale": [
+            "批准单为发生号制度：保留段可凭原发生号认同身份",
+            "按真实物理段顺序做单调匹配，证据经成分分隔符归一化且保留空位",
+            "批准签署的插入段位于新版段次 #2，其后段次整体顺延",
+            "接收确认：原发生 #9 在重发中状态为 present_in_resend",
+            "引用位置的真实新版段与对齐原段的复合成分槽结构一致"
+          ]
+        }
+      ],
+      "status": "mapped_unique",
+      "attributed_occurrence": 9,
+      "rationale": [
+        "批准单为发生号制度：保留段可凭原发生号认同身份",
+        "按真实物理段顺序做单调匹配，证据经成分分隔符归一化且保留空位",
+        "批准签署的插入段位于新版段次 #2，其后段次整体顺延",
+        "接收确认：原发生 #9 在重发中状态为 present_in_resend",
+        "引用位置的真实新版段与对齐原段的复合成分槽结构一致",
+        "重发中同字面 REF 还出现在新版段次 [2]（含前段前插入段）；身份由签署发生号 + 物理对齐 + 成分证据共同决定，不按字面、循环路径或段名认定。"
+      ],
+      "lookalike_ordinals": [
+        2
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "group": "G1-A",
+      "return_ids": [
+        "RA-01"
+      ],
+      "before_domains": {
+        "RA-01": [
+          9
+        ]
+      },
+      "status": "resolved_unique",
+      "notes": [
+        "整组约束求解得到唯一的一一归属：`RA-01`→原发生#9"
+      ],
+      "solution": {
+        "assignment": {
+          "RA-01": 9
+        },
+        "unique": true,
+        "solutions": [
+          {
+            "RA-01": 9
+          }
+        ],
+        "notes": [
+          "整组约束求解得到唯一的一一归属：`RA-01`→原发生#9"
+        ]
+      }
+    }
+  ],
+  "conflicts": []
+}

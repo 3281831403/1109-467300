@@ -1,0 +1,431 @@
+{
+  "case_id": "case_b_ranges_dual_mapping",
+  "case_dir": "reconcile_case/case_b_ranges",
+  "approval_regime": "ordered_edit_ranges",
+  "separators": {
+    "original": {
+      "segment": "~",
+      "element": "*",
+      "component": ":",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    },
+    "resend": {
+      "segment": "~",
+      "element": "*",
+      "component": ":",
+      "detected_from": "ISA envelope (ISA element sep / ISA16 component sep)"
+    }
+  },
+  "ordinary_parse_baseline": {
+    "original": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "N1",
+            "N3",
+            "REF",
+            "N4",
+            "LX",
+            "CLP",
+            "SVC",
+            "REF"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*ZZ*DUP-LIT-777~",
+            "REF*ZZ*DUP-LIT-777~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    },
+    "resend": {
+      "st_block_count": 1,
+      "st_blocks": [
+        {
+          "segment_ids_in_st_loop": [
+            "ST",
+            "N1",
+            "N3",
+            "PER",
+            "REF",
+            "N4",
+            "LX",
+            "CLP",
+            "SVC",
+            "DTM",
+            "REF"
+          ],
+          "ref_segments_ordinary_parse": [
+            "REF*ZZ*DUP-LIT-777~",
+            "REF*ZZ*DUP-LIT-777~"
+          ],
+          "parser": "x12.parser.parse 默认 Context 普通解析；该输出原样保留，核对层不替换它"
+        }
+      ]
+    }
+  },
+  "loop_evidence": {
+    "note": "循环路径由 x12.parser 按案例 schema 重建，仅作结构佐证；原身份不以当前循环路径为键（重发获准调整循环）",
+    "original_refs": [
+      {
+        "st_seq": 4,
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      {
+        "st_seq": 9,
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP",
+          "2110-SVC"
+        ]
+      }
+    ],
+    "resend_refs": [
+      {
+        "st_seq": 5,
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      {
+        "st_seq": 11,
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP",
+          "2110-SVC"
+        ]
+      }
+    ]
+  },
+  "returns": [
+    {
+      "notice_id": "RB-01",
+      "group": "G2-B",
+      "arrival_order": 1,
+      "citation": {
+        "claim_segment": "REF",
+        "new_st_ordinal": 11,
+        "element_tag": "REF02",
+        "component_no": null,
+        "quoted_text": "DUP-LIT-777",
+        "st_control": null
+      },
+      "cited_segment": {
+        "global_index": 12,
+        "st_seq": 11,
+        "segment_id": "REF",
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "elements": [
+          "REF",
+          "ZZ",
+          "DUP-LIT-777"
+        ],
+        "char_start": 331,
+        "char_end": 349,
+        "loop_path": [
+          "ST",
+          "2000-CLAIM",
+          "2100-CLP",
+          "2110-SVC"
+        ]
+      },
+      "evidence": {
+        "segment_raw": "REF*ZZ*DUP-LIT-777",
+        "segment_id": "REF",
+        "st_seq": 11,
+        "element_tag": "REF02",
+        "element_value": "DUP-LIT-777",
+        "component_no": null,
+        "component_value": null,
+        "component_present": null,
+        "component_vector": [
+          "DUP-LIT-777"
+        ],
+        "full_element_vector": [
+          "REF",
+          "ZZ",
+          "DUP-LIT-777"
+        ]
+      },
+      "conflict": null,
+      "candidates": [
+        {
+          "original_occurrence": 4,
+          "original_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "original_st_control": "B-ST-0001",
+          "resend_ordinal": 11,
+          "resend_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "match_kind": "range_evidence",
+          "evidence": {
+            "cited": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 11,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "original_field": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 4,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "evidence_match": true,
+            "approved_range": "REF与索赔区（两个同字面REF所在的粗略范围，允许插段/删点名原发生/换成分分隔符）"
+          },
+          "rationale": [
+            "字段文本/成分证据与该原 REF 完全相同（两个 REF 字面可完全一致）",
+            "获准的有序编辑范围「REF与索赔区（两个同字面REF所在的粗略范围，允许插段/删点名原发生/换成分分隔符）」（原发生区间 (4, 10)、新版段次区间 (7, 12)，允许 insert_segment, delete_named_occurrence, change_component_separator）支持该粗略对齐",
+            "范围批准单没有点式签署对应，无法仅凭相同文本区分它与另一个同字面 REF"
+          ]
+        },
+        {
+          "original_occurrence": 9,
+          "original_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "original_st_control": "B-ST-0001",
+          "resend_ordinal": 11,
+          "resend_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "match_kind": "range_evidence",
+          "evidence": {
+            "cited": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 11,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "original_field": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 9,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "evidence_match": true,
+            "approved_range": "REF与索赔区（两个同字面REF所在的粗略范围，允许插段/删点名原发生/换成分分隔符）"
+          },
+          "rationale": [
+            "字段文本/成分证据与该原 REF 完全相同（两个 REF 字面可完全一致）",
+            "获准的有序编辑范围「REF与索赔区（两个同字面REF所在的粗略范围，允许插段/删点名原发生/换成分分隔符）」（原发生区间 (4, 10)、新版段次区间 (7, 12)，允许 insert_segment, delete_named_occurrence, change_component_separator）支持该粗略对齐",
+            "范围批准单没有点式签署对应，无法仅凭相同文本区分它与另一个同字面 REF"
+          ]
+        }
+      ],
+      "status": "group_resolved",
+      "attributed_occurrence": 9,
+      "rationale": [
+        "【先列两个可行映射】相同文本与获准编辑使该新版退件可同时映射到 原发生#4、原发生#9；在后续点名/次序退件到达前不预先二选一。",
+        "【整组重算】同组后续退件点名已知原发生并给出相对次序约束，一一对应且物理次序单调的唯一解把本退件归属到原发生 #9"
+      ],
+      "lookalike_ordinals": [
+        5
+      ]
+    },
+    {
+      "notice_id": "RB-02",
+      "group": "G2-B",
+      "arrival_order": 2,
+      "citation": {
+        "claim_segment": "REF",
+        "new_st_ordinal": 5,
+        "element_tag": "REF02",
+        "component_no": null,
+        "quoted_text": "DUP-LIT-777",
+        "st_control": null
+      },
+      "cited_segment": {
+        "global_index": 6,
+        "st_seq": 5,
+        "segment_id": "REF",
+        "raw": "REF*ZZ*DUP-LIT-777",
+        "elements": [
+          "REF",
+          "ZZ",
+          "DUP-LIT-777"
+        ],
+        "char_start": 234,
+        "char_end": 252,
+        "loop_path": [
+          "ST",
+          "1000-PARTY"
+        ]
+      },
+      "evidence": {
+        "segment_raw": "REF*ZZ*DUP-LIT-777",
+        "segment_id": "REF",
+        "st_seq": 5,
+        "element_tag": "REF02",
+        "element_value": "DUP-LIT-777",
+        "component_no": null,
+        "component_value": null,
+        "component_present": null,
+        "component_vector": [
+          "DUP-LIT-777"
+        ],
+        "full_element_vector": [
+          "REF",
+          "ZZ",
+          "DUP-LIT-777"
+        ]
+      },
+      "conflict": null,
+      "candidates": [
+        {
+          "original_occurrence": 4,
+          "original_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "original_st_control": "B-ST-0001",
+          "resend_ordinal": 5,
+          "resend_segment_raw": "REF*ZZ*DUP-LIT-777",
+          "match_kind": "named_anchor",
+          "evidence": {
+            "cited": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 5,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "original_field": {
+              "segment_raw": "REF*ZZ*DUP-LIT-777",
+              "segment_id": "REF",
+              "st_seq": 4,
+              "element_tag": "REF02",
+              "element_value": "DUP-LIT-777",
+              "component_no": null,
+              "component_value": null,
+              "component_present": null,
+              "component_vector": [
+                "DUP-LIT-777"
+              ],
+              "full_element_vector": [
+                "REF",
+                "ZZ",
+                "DUP-LIT-777"
+              ]
+            },
+            "evidence_match": true
+          },
+          "rationale": [
+            "后续到的退件直接点名已知原发生 #4，构成签署锚点",
+            "引用的新版物理段证据与被点名原段一致"
+          ]
+        }
+      ],
+      "status": "named_anchor_confirmed",
+      "attributed_occurrence": 4,
+      "rationale": [
+        "退件 RB-02 由点名原发生 #4 直接锚定"
+      ],
+      "lookalike_ordinals": [
+        11
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "group": "G2-B",
+      "return_ids": [
+        "RB-01",
+        "RB-02"
+      ],
+      "before_domains": {
+        "RB-01": [
+          4,
+          9
+        ],
+        "RB-02": [
+          4
+        ]
+      },
+      "status": "resolved_unique",
+      "notes": [
+        "整组约束求解得到唯一的一一归属：`RB-01`→原发生#9，`RB-02`→原发生#4"
+      ],
+      "solution": {
+        "assignment": {
+          "RB-02": 4,
+          "RB-01": 9
+        },
+        "unique": true,
+        "solutions": [
+          {
+            "RB-02": 4,
+            "RB-01": 9
+          }
+        ],
+        "notes": [
+          "整组约束求解得到唯一的一一归属：`RB-01`→原发生#9，`RB-02`→原发生#4"
+        ]
+      }
+    }
+  ],
+  "conflicts": []
+}

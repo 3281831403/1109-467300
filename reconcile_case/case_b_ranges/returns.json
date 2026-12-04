@@ -1,0 +1,30 @@
+{
+  "returns": [
+    {
+      "id": "RB-01",
+      "group": "G2-B",
+      "arrival_order": 1,
+      "claim_segment": "REF",
+      "new_st_ordinal": 11,
+      "element_tag": "REF02",
+      "quoted_text": "DUP-LIT-777",
+      "note": "同一组第一份退件：只给新版位置；两个原REF字面完全相同，相同文本加获准编辑使它可同时映射原发生#4与#9，先列两个可行映射"
+    },
+    {
+      "id": "RB-02",
+      "group": "G2-B",
+      "arrival_order": 2,
+      "claim_segment": "REF",
+      "new_st_ordinal": 5,
+      "element_tag": "REF02",
+      "quoted_text": "DUP-LIT-777",
+      "names_original_occurrence": 4,
+      "order_constraint": {
+        "relation": "before",
+        "target_return_id": "RB-01",
+        "basis": "cited_new_ordinal"
+      },
+      "note": "同组后续到的另一份退件：点名已知原发生#4，并限制其引用的新版段次(5)在RB-01引用段次(11)之前；据此重算整组归属"
+    }
+  ]
+}

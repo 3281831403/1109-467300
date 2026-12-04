@@ -1,0 +1,7 @@
+{
+  "case_id": "case_c_name_position_conflict",
+  "title": "退件所称段名与真实物理位置冲突：单列冲突，不滑到下一次同名段",
+  "regime": "occurrence",
+  "identifiable_occurrences": [3],
+  "allowed_edits": []
+}

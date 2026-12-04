@@ -1,0 +1,8 @@
+{
+  "suite": "GSB1109-PERSONAL-59501 X12 退件柜核回原字段",
+  "cases": [
+    "case_a_occurrence",
+    "case_b_ranges",
+    "case_c_conflict"
+  ]
+}
