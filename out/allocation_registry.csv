@@ -1,0 +1,7 @@
+﻿scenario,pack_id,certification,ticket_id,buyer_id,bp_code,alias_evidence_id,stock_label,gtin14,physical_id,pallet_id,location,qty_cases,edge_common_to_all_packs
+current,FEAS-CURRENT-1,signed_unique,TICKET-JIA,B-JIA,BP-JIA-CASE,ALIAS-JIA-02,Y,10036000291466,PHYS-CASE-Y,PALLET-02,DOCK-03/A-02,1,True
+current,FEAS-CURRENT-1,signed_unique,TICKET-YI,B-YI,BP-YI-CASE,ALIAS-YI-01,X,10036000291459,PHYS-CASE-X,PALLET-01,DOCK-03/A-01,1,True
+expanded,FEAS-EXPANDED-1,conditional_alternative,TICKET-JIA,B-JIA,BP-JIA-CASE,ALIAS-JIA-01,X,10036000291459,PHYS-CASE-X,PALLET-01,DOCK-03/A-01,1,False
+expanded,FEAS-EXPANDED-1,conditional_alternative,TICKET-YI,B-YI,BP-YI-CASE,ALIAS-YI-02-NEW,Y,10036000291466,PHYS-CASE-Y,PALLET-02,DOCK-03/A-02,1,False
+expanded,FEAS-EXPANDED-2,conditional_alternative,TICKET-JIA,B-JIA,BP-JIA-CASE,ALIAS-JIA-02,Y,10036000291466,PHYS-CASE-Y,PALLET-02,DOCK-03/A-02,1,False
+expanded,FEAS-EXPANDED-2,conditional_alternative,TICKET-YI,B-YI,BP-YI-CASE,ALIAS-YI-01,X,10036000291459,PHYS-CASE-X,PALLET-01,DOCK-03/A-01,1,False

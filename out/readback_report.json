@@ -1,0 +1,100 @@
+{
+  "ok": true,
+  "checked_at": "readback",
+  "data_dir": "data/reconcile",
+  "out_dir": "out",
+  "check_count": 18,
+  "passed": 18,
+  "checks": [
+    {
+      "id": "exists:lin_reconciliation.json",
+      "ok": true,
+      "detail": "out/lin_reconciliation.json"
+    },
+    {
+      "id": "exists:lin_reconciliation.csv",
+      "ok": true,
+      "detail": "out/lin_reconciliation.csv"
+    },
+    {
+      "id": "exists:lin_segments.csv",
+      "ok": true,
+      "detail": "out/lin_segments.csv"
+    },
+    {
+      "id": "exists:allocation_registry.csv",
+      "ok": true,
+      "detail": "out/allocation_registry.csv"
+    },
+    {
+      "id": "exists:conflict_tickets.csv",
+      "ok": true,
+      "detail": "out/conflict_tickets.csv"
+    },
+    {
+      "id": "csv-row-counts",
+      "ok": true,
+      "detail": "csv pairs=14 json=14; segments csv=11 json=11; allocation csv=6 json=6; tickets csv=6 json=6"
+    },
+    {
+      "id": "pair-elements-readback",
+      "ok": true,
+      "detail": "verified 14 pair rows against source X12 (qualifier/raw element/canonical/check all match)"
+    },
+    {
+      "id": "segment-raw-readback",
+      "ok": true,
+      "detail": "verified 11 LIN segments verbatim"
+    },
+    {
+      "id": "anchor-gtin",
+      "ok": true,
+      "detail": "UP:036000291452->00036000291452 valid=True; EN:0036000291452->00036000291452 valid=True; UK:10036000291459->10036000291459 valid=True; UP:036000291453->None valid=False"
+    },
+    {
+      "id": "current-global-allocation",
+      "ok": true,
+      "detail": "current signed edges: TICKET-JIA->PHYS-CASE-Y(ALIAS-JIA-02), TICKET-YI->PHYS-CASE-X(ALIAS-YI-01)"
+    },
+    {
+      "id": "expanded-two-feasible-packs",
+      "ok": true,
+      "detail": "packs=[{'TICKET-JIA': 'PHYS-CASE-X', 'TICKET-YI': 'PHYS-CASE-Y'}, {'TICKET-JIA': 'PHYS-CASE-Y', 'TICKET-YI': 'PHYS-CASE-X'}]"
+    },
+    {
+      "id": "intersection-signing",
+      "ok": true,
+      "detail": "expanded common signed deductions for PHYS-CASE-X/Y each 1 case; no ticket->case edge common to both packs; greedy deadlock reproduced"
+    },
+    {
+      "id": "allocation-evidence-resolves",
+      "ok": true,
+      "detail": "checked 6 allocation edges against pallet list and BP alias table"
+    },
+    {
+      "id": "single-deduction-and-occurrence-separation",
+      "ok": true,
+      "detail": "PHYS-CASE-X reports=['A-LIN02', 'B-LIN02'] deductions=1; same-GTIN second occurrence PHYS-CASE-X2 kept separate and non-allocatable"
+    },
+    {
+      "id": "exclusions-and-returns",
+      "ok": true,
+      "detail": "{\"A-LIN01\": \"grouped_inner\", \"A-LIN02\": \"mixed_case_inner_proven\", \"A-LIN03\": \"demand_ticket_allocated\", \"A-LIN04\": \"gtin_checksum_invalid\", \"A-LIN05\": \"returned_unproven_relation\", \"B-LIN01\": \"grouped_inner\", \"B-LIN02\": \"physical_duplicate_deduped\", \"B-LIN03\": \"demand_ticket_allocated\", \"B-LIN04\": \"bp_not_approved\", \"B-LIN05\": \"physical_duplicate_deduped\", \"B-LIN06\": \"physical_occurrence_scan\"}"
+    },
+    {
+      "id": "conflict-tickets-complete",
+      "ok": true,
+      "detail": "tickets=['CONF-001-GREEDY-X', 'TICKET-002-BAD-CHECKSUM', 'TICKET-003-UNAPPROVED-BP', 'TICKET-004-RETURN-UNPROVEN-RELATION', 'TICKET-005-DEDUP-SAME-PHYSICAL-CASE', 'TICKET-006-SAME-NUMBER-TWO-OCCURRENCES']"
+    },
+    {
+      "id": "control-total-bridges",
+      "ok": true,
+      "detail": "DISP-20261201-A: declared=36 counted=36 ties=True; DISP-20261203-B: declared=24 counted=24 ties=True"
+    },
+    {
+      "id": "selected-physical-exists",
+      "ok": true,
+      "detail": "all selected physical ids resolve in pallet inventory"
+    }
+  ]
+}

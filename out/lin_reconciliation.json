@@ -1,0 +1,1929 @@
+{
+  "run_id": "GSB1109-PERSONAL-59500",
+  "task": "合并两批 X12 LIN 供货预报的 GTIN 对账与共用箱库存分配",
+  "as_of_current": "2026-12-05",
+  "as_of_expanded": "2026-12-06",
+  "convention": {
+    "standard": "GS1 GTIN mod-10 check digit; compare after validating in original width and left-padding to 14 digits",
+    "canonical_width": 14,
+    "qualifier_widths": {
+      "UP": 12,
+      "EN": 13,
+      "UK": 14
+    },
+    "qualifier_meaning": {
+      "UP": "供应商 US 柜台的 12 位 UPC-A 原写法",
+      "EN": "供应商 EU 柜台的 13 位 EAN-13 原写法（前导 0 与 UP 同一实物）",
+      "UK": "本批约定的 14 位 GTIN-14 写法，样例中用于真正的外箱包装"
+    },
+    "preserve_raw_elements": true,
+    "never_cast_barcode_to_int": true
+  },
+  "anchor_checks": [
+    {
+      "qualifier": "UP",
+      "raw": "036000291452",
+      "expected_width": 12,
+      "width_ok": true,
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "expected_canonical": "00036000291452",
+      "expected_role": "same_inner",
+      "as_expected": true
+    },
+    {
+      "qualifier": "EN",
+      "raw": "0036000291452",
+      "expected_width": 13,
+      "width_ok": true,
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "expected_canonical": "00036000291452",
+      "expected_role": "same_inner",
+      "as_expected": true
+    },
+    {
+      "qualifier": "UK",
+      "raw": "10036000291459",
+      "expected_width": 14,
+      "width_ok": true,
+      "check_valid": true,
+      "canonical_gtin14": "10036000291459",
+      "expected_canonical": "10036000291459",
+      "expected_role": "other_packaging_case",
+      "as_expected": true
+    },
+    {
+      "qualifier": "UP",
+      "raw": "036000291453",
+      "expected_width": 12,
+      "width_ok": true,
+      "check_valid": false,
+      "canonical_gtin14": null,
+      "expected_canonical": null,
+      "expected_role": "bad_checksum_decoy",
+      "as_expected": true
+    }
+  ],
+  "batches": [
+    {
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "file": "x12/batch_a_jia_20261201.x12",
+      "counter": "CNT-UP",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "declared_total_pieces": 36,
+      "declared_outer_case_gtin14": "10036000291459",
+      "header_qty": {
+        "qualifier": "TP",
+        "value": "36"
+      },
+      "segment_count": 22,
+      "lin_count": 5,
+      "control_bridge": {
+        "declared_pieces": 36,
+        "counted_pieces": 36,
+        "ties": true,
+        "basis": "LIN1 报 24 个内件 (QTY EA 24) + LIN2 报 1 外箱 (QTY CS 1) 按 REL-CASE-001 每箱 12 件 = 12；合计 36",
+        "detail": [
+          {
+            "lin01": "1",
+            "lin_locator": "A-LIN01",
+            "qty": {
+              "qualifier": "EA",
+              "value": "24"
+            },
+            "pieces_per_case": null,
+            "pieces": 24
+          },
+          {
+            "lin01": "2",
+            "lin_locator": "A-LIN02",
+            "qty": {
+              "qualifier": "CS",
+              "value": "1"
+            },
+            "pieces_per_case": 12,
+            "pieces": 12
+          }
+        ]
+      }
+    },
+    {
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "file": "x12/batch_b_yi_20261203.x12",
+      "counter": "CNT-EN",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "declared_total_pieces": 24,
+      "declared_outer_case_gtin14": "10036000291466",
+      "header_qty": {
+        "qualifier": "TP",
+        "value": "24"
+      },
+      "segment_count": 24,
+      "lin_count": 6,
+      "control_bridge": {
+        "declared_pieces": 24,
+        "counted_pieces": 24,
+        "ties": true,
+        "basis": "BLIN1 报 12 个内件 (QTY EA 12) + BLIN5 报 Y 外箱 1 箱 (QTY CS 1) 按托盘清单每箱 12 件 = 12；合计 24",
+        "detail": [
+          {
+            "lin01": "1",
+            "lin_locator": "B-LIN01",
+            "qty": {
+              "qualifier": "EA",
+              "value": "12"
+            },
+            "pieces_per_case": null,
+            "pieces": 12
+          },
+          {
+            "lin01": "5",
+            "lin_locator": "B-LIN05",
+            "qty": {
+              "qualifier": "CS",
+              "value": "1"
+            },
+            "pieces_per_case": 12,
+            "pieces": 12
+          }
+        ]
+      }
+    }
+  ],
+  "lin_segments": [
+    {
+      "lin_locator": "A-LIN01",
+      "batch_id": "DISP-20261201-A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 5,
+      "lin01": "1",
+      "raw_lin": "LIN*1*UP*036000291452*EN*0036000291452",
+      "qualifier_pairs_verbatim": "UP:036000291452 | EN:0036000291452",
+      "barcode_canonicals": "00036000291452",
+      "bp_codes": "",
+      "qty_value": "24",
+      "qty_unit": "EA",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "primary_status": "grouped_inner",
+      "candidate_eligible": true,
+      "selected_physical_id": null,
+      "selected_pallet_id": null,
+      "selected_location": null,
+      "dedup_group": null,
+      "findings": ""
+    },
+    {
+      "lin_locator": "A-LIN02",
+      "batch_id": "DISP-20261201-A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 7,
+      "lin01": "2",
+      "raw_lin": "LIN*2*UP*036000291452*UK*10036000291459",
+      "qualifier_pairs_verbatim": "UP:036000291452 | UK:10036000291459",
+      "barcode_canonicals": "00036000291452;10036000291459",
+      "bp_codes": "",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "PHYS-CASE-X",
+      "relation_refs": "REL-CASE-001",
+      "ticket_refs": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "primary_status": "mixed_case_inner_proven",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-X",
+      "selected_pallet_id": "PALLET-01",
+      "selected_location": "DOCK-03/A-01",
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "findings": "双码行获签关系 REL-CASE-001 支撑：外箱 10036000291459 与内件 00036000291452 可拆为箱/内件两种实物分开查 | 托盘清单实物 PHYS-CASE-X（PALLET-01/DOCK-03/A-01） | 同一实物 PHYS-CASE-X 被 2 条 LIN 发生引用（A-LIN02, B-LIN02，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "lin_locator": "A-LIN03",
+      "batch_id": "DISP-20261201-A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 11,
+      "lin01": "3",
+      "raw_lin": "LIN*3*BP*BP-JIA-CASE",
+      "qualifier_pairs_verbatim": "BP:BP-JIA-CASE",
+      "barcode_canonicals": "",
+      "bp_codes": "BP-JIA-CASE",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "TICKET-JIA",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "primary_status": "demand_ticket_allocated",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-Y",
+      "selected_pallet_id": "PALLET-02",
+      "selected_location": "DOCK-03/A-02",
+      "dedup_group": null,
+      "findings": "整体登记全局分配（非贪心）：TICKET-JIA -> PHYS-CASE-Y (Y, PALLET-02/DOCK-03/A-02)；证据 ALIAS-JIA-02"
+    },
+    {
+      "lin_locator": "A-LIN04",
+      "batch_id": "DISP-20261201-A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 14,
+      "lin01": "4",
+      "raw_lin": "LIN*4*UP*036000291453",
+      "qualifier_pairs_verbatim": "UP:036000291453",
+      "barcode_canonicals": "",
+      "bp_codes": "",
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "primary_status": "gtin_checksum_invalid",
+      "candidate_eligible": false,
+      "selected_physical_id": null,
+      "selected_pallet_id": null,
+      "selected_location": null,
+      "dedup_group": null,
+      "findings": "UP/036000291453 校验位无效，留在原位置且不进候选：GS1 mod-10 check invalid: trailing 3 but computed 2"
+    },
+    {
+      "lin_locator": "A-LIN05",
+      "batch_id": "DISP-20261201-A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 16,
+      "lin01": "5",
+      "raw_lin": "LIN*5*EN*0036000291452*UK*10036000291466",
+      "qualifier_pairs_verbatim": "EN:0036000291452 | UK:10036000291466",
+      "barcode_canonicals": "00036000291452;10036000291466",
+      "bp_codes": "",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "PHYS-CASE-Y",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "primary_status": "returned_unproven_relation",
+      "candidate_eligible": false,
+      "selected_physical_id": "PHYS-CASE-Y",
+      "selected_pallet_id": "PALLET-02",
+      "selected_location": "DOCK-03/A-02",
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "findings": "同一 LIN 给出内件与外箱两个有效但不同的条码，却没有随单已签料件关系；按规则退回该行，不标本行双实物 | 托盘清单实物 PHYS-CASE-Y（PALLET-02/DOCK-03/A-02） | 同一实物 PHYS-CASE-Y 被 2 条 LIN 发生引用（A-LIN05, B-LIN05，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "lin_locator": "B-LIN01",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 5,
+      "lin01": "1",
+      "raw_lin": "LIN*1*EN*0036000291452",
+      "qualifier_pairs_verbatim": "EN:0036000291452",
+      "barcode_canonicals": "00036000291452",
+      "bp_codes": "",
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "grouped_inner",
+      "candidate_eligible": true,
+      "selected_physical_id": null,
+      "selected_pallet_id": null,
+      "selected_location": null,
+      "dedup_group": null,
+      "findings": ""
+    },
+    {
+      "lin_locator": "B-LIN02",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 7,
+      "lin01": "2",
+      "raw_lin": "LIN*2*EN*0036000291452",
+      "qualifier_pairs_verbatim": "EN:0036000291452",
+      "barcode_canonicals": "00036000291452",
+      "bp_codes": "",
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_refs": "PHYS-CASE-X",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "physical_duplicate_deduped",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-X",
+      "selected_pallet_id": "PALLET-01",
+      "selected_location": "DOCK-03/A-01",
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "findings": "托盘清单实物 PHYS-CASE-X（PALLET-01/DOCK-03/A-01） | 同一实物 PHYS-CASE-X 被 2 条 LIN 发生引用（A-LIN02, B-LIN02，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "lin_locator": "B-LIN03",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 10,
+      "lin01": "3",
+      "raw_lin": "LIN*3*BP*BP-YI-CASE",
+      "qualifier_pairs_verbatim": "BP:BP-YI-CASE",
+      "barcode_canonicals": "",
+      "bp_codes": "BP-YI-CASE",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "TICKET-YI",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "demand_ticket_allocated",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-X",
+      "selected_pallet_id": "PALLET-01",
+      "selected_location": "DOCK-03/A-01",
+      "dedup_group": null,
+      "findings": "整体登记全局分配（非贪心）：TICKET-YI -> PHYS-CASE-X (X, PALLET-01/DOCK-03/A-01)；证据 ALIAS-YI-01 | 贪心顺序下 X 会被甲先占导致本票饿死；整体登记已为乙保留 X（当前唯一可行签法 TICKET-YI->PHYS-CASE-X）"
+    },
+    {
+      "lin_locator": "B-LIN04",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 13,
+      "lin01": "4",
+      "raw_lin": "LIN*4*BP*BP-YI-UNAPPROVED",
+      "qualifier_pairs_verbatim": "BP:BP-YI-UNAPPROVED",
+      "barcode_canonicals": "",
+      "bp_codes": "BP-YI-UNAPPROVED",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "bp_not_approved",
+      "candidate_eligible": false,
+      "selected_physical_id": null,
+      "selected_pallet_id": null,
+      "selected_location": null,
+      "dedup_group": null,
+      "findings": "BP BP-YI-UNAPPROVED 在买方 B-YI 的明确查档表中不存在，非获准 BP 不进候选"
+    },
+    {
+      "lin_locator": "B-LIN05",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 15,
+      "lin01": "5",
+      "raw_lin": "LIN*5*UK*10036000291466",
+      "qualifier_pairs_verbatim": "UK:10036000291466",
+      "barcode_canonicals": "10036000291466",
+      "bp_codes": "",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "PHYS-CASE-Y",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "physical_duplicate_deduped",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-Y",
+      "selected_pallet_id": "PALLET-02",
+      "selected_location": "DOCK-03/A-02",
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "findings": "托盘清单实物 PHYS-CASE-Y（PALLET-02/DOCK-03/A-02） | 同一实物 PHYS-CASE-Y 被 2 条 LIN 发生引用（A-LIN05, B-LIN05，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "lin_locator": "B-LIN06",
+      "batch_id": "DISP-20261203-B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 18,
+      "lin01": "6",
+      "raw_lin": "LIN*6*UK*10036000291459",
+      "qualifier_pairs_verbatim": "UK:10036000291459",
+      "barcode_canonicals": "10036000291459",
+      "bp_codes": "",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_refs": "PHYS-CASE-X2",
+      "relation_refs": "",
+      "ticket_refs": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "primary_status": "physical_occurrence_scan",
+      "candidate_eligible": true,
+      "selected_physical_id": "PHYS-CASE-X2",
+      "selected_pallet_id": "PALLET-03",
+      "selected_location": "DOCK-07/B-07",
+      "dedup_group": "PHYS:PHYS-CASE-X2",
+      "findings": "托盘清单实物 PHYS-CASE-X2（PALLET-03/DOCK-07/B-07）"
+    }
+  ],
+  "pair_rows": [
+    {
+      "row_id": "A-LIN01-P1",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 5,
+      "lin01": "1",
+      "lin_locator": "A-LIN01",
+      "raw_lin": "LIN*1*UP*036000291452*EN*0036000291452",
+      "pair_index": 1,
+      "qualifier": "UP",
+      "qualifier_raw": "UP",
+      "element_raw": "036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 12,
+      "width_actual": 12,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "24",
+      "qty_unit": "EA",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": null,
+      "pallet_id": null,
+      "location": null,
+      "dedup_group": null,
+      "primary_status": "grouped_inner",
+      "candidate_eligible": true,
+      "findings": ""
+    },
+    {
+      "row_id": "A-LIN01-P2",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 5,
+      "lin01": "1",
+      "lin_locator": "A-LIN01",
+      "raw_lin": "LIN*1*UP*036000291452*EN*0036000291452",
+      "pair_index": 2,
+      "qualifier": "EN",
+      "qualifier_raw": "EN",
+      "element_raw": "0036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 13,
+      "width_actual": 13,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "24",
+      "qty_unit": "EA",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": null,
+      "pallet_id": null,
+      "location": null,
+      "dedup_group": null,
+      "primary_status": "grouped_inner",
+      "candidate_eligible": true,
+      "findings": ""
+    },
+    {
+      "row_id": "A-LIN02-P1",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 7,
+      "lin01": "2",
+      "lin_locator": "A-LIN02",
+      "raw_lin": "LIN*2*UP*036000291452*UK*10036000291459",
+      "pair_index": 1,
+      "qualifier": "UP",
+      "qualifier_raw": "UP",
+      "element_raw": "036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 12,
+      "width_actual": 12,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-X",
+      "relation_ref": "REL-CASE-001",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "primary_status": "mixed_case_inner_proven",
+      "candidate_eligible": true,
+      "findings": "双码行获签关系 REL-CASE-001 支撑：外箱 10036000291459 与内件 00036000291452 可拆为箱/内件两种实物分开查 | 托盘清单实物 PHYS-CASE-X（PALLET-01/DOCK-03/A-01） | 同一实物 PHYS-CASE-X 被 2 条 LIN 发生引用（A-LIN02, B-LIN02，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "A-LIN02-P2",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 7,
+      "lin01": "2",
+      "lin_locator": "A-LIN02",
+      "raw_lin": "LIN*2*UP*036000291452*UK*10036000291459",
+      "pair_index": 2,
+      "qualifier": "UK",
+      "qualifier_raw": "UK",
+      "element_raw": "10036000291459",
+      "pair_kind": "barcode",
+      "width_expected": 14,
+      "width_actual": 14,
+      "width_matches": true,
+      "check_digit": "9",
+      "check_valid": true,
+      "canonical_gtin14": "10036000291459",
+      "identity_key": "GTIN14:10036000291459",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-X",
+      "relation_ref": "REL-CASE-001",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "primary_status": "mixed_case_inner_proven",
+      "candidate_eligible": true,
+      "findings": "双码行获签关系 REL-CASE-001 支撑：外箱 10036000291459 与内件 00036000291452 可拆为箱/内件两种实物分开查 | 托盘清单实物 PHYS-CASE-X（PALLET-01/DOCK-03/A-01） | 同一实物 PHYS-CASE-X 被 2 条 LIN 发生引用（A-LIN02, B-LIN02，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "A-LIN03-P1",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 11,
+      "lin01": "3",
+      "lin_locator": "A-LIN03",
+      "raw_lin": "LIN*3*BP*BP-JIA-CASE",
+      "pair_index": 1,
+      "qualifier": "BP",
+      "qualifier_raw": "BP",
+      "element_raw": "BP-JIA-CASE",
+      "pair_kind": "bp",
+      "width_expected": null,
+      "width_actual": 11,
+      "width_matches": null,
+      "check_digit": null,
+      "check_valid": null,
+      "canonical_gtin14": null,
+      "identity_key": null,
+      "gtin_status": "non_barcode",
+      "gtin_reason": "",
+      "bp_code": "BP-JIA-CASE",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "TICKET-JIA",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "dedup_group": null,
+      "primary_status": "demand_ticket_allocated",
+      "candidate_eligible": true,
+      "findings": "整体登记全局分配（非贪心）：TICKET-JIA -> PHYS-CASE-Y (Y, PALLET-02/DOCK-03/A-02)；证据 ALIAS-JIA-02"
+    },
+    {
+      "row_id": "A-LIN04-P1",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 14,
+      "lin01": "4",
+      "lin_locator": "A-LIN04",
+      "raw_lin": "LIN*4*UP*036000291453",
+      "pair_index": 1,
+      "qualifier": "UP",
+      "qualifier_raw": "UP",
+      "element_raw": "036000291453",
+      "pair_kind": "barcode",
+      "width_expected": 12,
+      "width_actual": 12,
+      "width_matches": true,
+      "check_digit": "3",
+      "check_valid": false,
+      "canonical_gtin14": null,
+      "identity_key": null,
+      "gtin_status": "checksum_invalid",
+      "gtin_reason": "GS1 mod-10 check invalid: trailing 3 but computed 2",
+      "bp_code": null,
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": null,
+      "pallet_id": null,
+      "location": null,
+      "dedup_group": null,
+      "primary_status": "gtin_checksum_invalid",
+      "candidate_eligible": false,
+      "findings": "UP/036000291453 校验位无效，留在原位置且不进候选：GS1 mod-10 check invalid: trailing 3 but computed 2"
+    },
+    {
+      "row_id": "A-LIN05-P1",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 16,
+      "lin01": "5",
+      "lin_locator": "A-LIN05",
+      "raw_lin": "LIN*5*EN*0036000291452*UK*10036000291466",
+      "pair_index": 1,
+      "qualifier": "EN",
+      "qualifier_raw": "EN",
+      "element_raw": "0036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 13,
+      "width_actual": 13,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-Y",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "primary_status": "returned_unproven_relation",
+      "candidate_eligible": false,
+      "findings": "同一 LIN 给出内件与外箱两个有效但不同的条码，却没有随单已签料件关系；按规则退回该行，不标本行双实物 | 托盘清单实物 PHYS-CASE-Y（PALLET-02/DOCK-03/A-02） | 同一实物 PHYS-CASE-Y 被 2 条 LIN 发生引用（A-LIN05, B-LIN05，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "A-LIN05-P2",
+      "batch_id": "DISP-20261201-A",
+      "locator_prefix": "A",
+      "source_file": "batch_a_jia_20261201.x12",
+      "segment_ordinal": 16,
+      "lin01": "5",
+      "lin_locator": "A-LIN05",
+      "raw_lin": "LIN*5*EN*0036000291452*UK*10036000291466",
+      "pair_index": 2,
+      "qualifier": "UK",
+      "qualifier_raw": "UK",
+      "element_raw": "10036000291466",
+      "pair_kind": "barcode",
+      "width_expected": 14,
+      "width_actual": 14,
+      "width_matches": true,
+      "check_digit": "6",
+      "check_valid": true,
+      "canonical_gtin14": "10036000291466",
+      "identity_key": "GTIN14:10036000291466",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-Y",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "physical_id_selected": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "primary_status": "returned_unproven_relation",
+      "candidate_eligible": false,
+      "findings": "同一 LIN 给出内件与外箱两个有效但不同的条码，却没有随单已签料件关系；按规则退回该行，不标本行双实物 | 托盘清单实物 PHYS-CASE-Y（PALLET-02/DOCK-03/A-02） | 同一实物 PHYS-CASE-Y 被 2 条 LIN 发生引用（A-LIN05, B-LIN05，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "B-LIN01-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 5,
+      "lin01": "1",
+      "lin_locator": "B-LIN01",
+      "raw_lin": "LIN*1*EN*0036000291452",
+      "pair_index": 1,
+      "qualifier": "EN",
+      "qualifier_raw": "EN",
+      "element_raw": "0036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 13,
+      "width_actual": 13,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": null,
+      "pallet_id": null,
+      "location": null,
+      "dedup_group": null,
+      "primary_status": "grouped_inner",
+      "candidate_eligible": true,
+      "findings": ""
+    },
+    {
+      "row_id": "B-LIN02-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 7,
+      "lin01": "2",
+      "lin_locator": "B-LIN02",
+      "raw_lin": "LIN*2*EN*0036000291452",
+      "pair_index": 1,
+      "qualifier": "EN",
+      "qualifier_raw": "EN",
+      "element_raw": "0036000291452",
+      "pair_kind": "barcode",
+      "width_expected": 13,
+      "width_actual": 13,
+      "width_matches": true,
+      "check_digit": "2",
+      "check_valid": true,
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "12",
+      "qty_unit": "EA",
+      "pallet_ref": "PHYS-CASE-X",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "primary_status": "physical_duplicate_deduped",
+      "candidate_eligible": true,
+      "findings": "托盘清单实物 PHYS-CASE-X（PALLET-01/DOCK-03/A-01） | 同一实物 PHYS-CASE-X 被 2 条 LIN 发生引用（A-LIN02, B-LIN02，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "B-LIN03-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 10,
+      "lin01": "3",
+      "lin_locator": "B-LIN03",
+      "raw_lin": "LIN*3*BP*BP-YI-CASE",
+      "pair_index": 1,
+      "qualifier": "BP",
+      "qualifier_raw": "BP",
+      "element_raw": "BP-YI-CASE",
+      "pair_kind": "bp",
+      "width_expected": null,
+      "width_actual": 10,
+      "width_matches": null,
+      "check_digit": null,
+      "check_valid": null,
+      "canonical_gtin14": null,
+      "identity_key": null,
+      "gtin_status": "non_barcode",
+      "gtin_reason": "",
+      "bp_code": "BP-YI-CASE",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "TICKET-YI",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "dedup_group": null,
+      "primary_status": "demand_ticket_allocated",
+      "candidate_eligible": true,
+      "findings": "整体登记全局分配（非贪心）：TICKET-YI -> PHYS-CASE-X (X, PALLET-01/DOCK-03/A-01)；证据 ALIAS-YI-01 | 贪心顺序下 X 会被甲先占导致本票饿死；整体登记已为乙保留 X（当前唯一可行签法 TICKET-YI->PHYS-CASE-X）"
+    },
+    {
+      "row_id": "B-LIN04-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 13,
+      "lin01": "4",
+      "lin_locator": "B-LIN04",
+      "raw_lin": "LIN*4*BP*BP-YI-UNAPPROVED",
+      "pair_index": 1,
+      "qualifier": "BP",
+      "qualifier_raw": "BP",
+      "element_raw": "BP-YI-UNAPPROVED",
+      "pair_kind": "bp",
+      "width_expected": null,
+      "width_actual": 16,
+      "width_matches": null,
+      "check_digit": null,
+      "check_valid": null,
+      "canonical_gtin14": null,
+      "identity_key": null,
+      "gtin_status": "non_barcode",
+      "gtin_reason": "",
+      "bp_code": "BP-YI-UNAPPROVED",
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": null,
+      "pallet_id": null,
+      "location": null,
+      "dedup_group": null,
+      "primary_status": "bp_not_approved",
+      "candidate_eligible": false,
+      "findings": "BP BP-YI-UNAPPROVED 在买方 B-YI 的明确查档表中不存在，非获准 BP 不进候选"
+    },
+    {
+      "row_id": "B-LIN05-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 15,
+      "lin01": "5",
+      "lin_locator": "B-LIN05",
+      "raw_lin": "LIN*5*UK*10036000291466",
+      "pair_index": 1,
+      "qualifier": "UK",
+      "qualifier_raw": "UK",
+      "element_raw": "10036000291466",
+      "pair_kind": "barcode",
+      "width_expected": 14,
+      "width_actual": 14,
+      "width_matches": true,
+      "check_digit": "6",
+      "check_valid": true,
+      "canonical_gtin14": "10036000291466",
+      "identity_key": "GTIN14:10036000291466",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-Y",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "primary_status": "physical_duplicate_deduped",
+      "candidate_eligible": true,
+      "findings": "托盘清单实物 PHYS-CASE-Y（PALLET-02/DOCK-03/A-02） | 同一实物 PHYS-CASE-Y 被 2 条 LIN 发生引用（A-LIN05, B-LIN05，可能是不同柜台分别扫外箱/内件码）：按实物身份去重，库存只从同一处实物扣除一次"
+    },
+    {
+      "row_id": "B-LIN06-P1",
+      "batch_id": "DISP-20261203-B",
+      "locator_prefix": "B",
+      "source_file": "batch_b_yi_20261203.x12",
+      "segment_ordinal": 18,
+      "lin01": "6",
+      "lin_locator": "B-LIN06",
+      "raw_lin": "LIN*6*UK*10036000291459",
+      "pair_index": 1,
+      "qualifier": "UK",
+      "qualifier_raw": "UK",
+      "element_raw": "10036000291459",
+      "pair_kind": "barcode",
+      "width_expected": 14,
+      "width_actual": 14,
+      "width_matches": true,
+      "check_digit": "9",
+      "check_valid": true,
+      "canonical_gtin14": "10036000291459",
+      "identity_key": "GTIN14:10036000291459",
+      "gtin_status": "accepted",
+      "gtin_reason": "",
+      "bp_code": null,
+      "qty_value": "1",
+      "qty_unit": "CS",
+      "pallet_ref": "PHYS-CASE-X2",
+      "relation_ref": "",
+      "ticket_ref": "",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "physical_id_selected": "PHYS-CASE-X2",
+      "pallet_id": "PALLET-03",
+      "location": "DOCK-07/B-07",
+      "dedup_group": "PHYS:PHYS-CASE-X2",
+      "primary_status": "physical_occurrence_scan",
+      "candidate_eligible": true,
+      "findings": "托盘清单实物 PHYS-CASE-X2（PALLET-03/DOCK-07/B-07）"
+    }
+  ],
+  "item_groups": [
+    {
+      "canonical_gtin14": "00036000291452",
+      "identity_key": "GTIN14:00036000291452",
+      "writings": [
+        {
+          "writing": "EN:0036000291452",
+          "occurrences": 4
+        },
+        {
+          "writing": "UP:036000291452",
+          "occurrences": 2
+        }
+      ],
+      "qualifiers": [
+        "EN",
+        "UP"
+      ],
+      "lin_locators": [
+        "A-LIN01",
+        "A-LIN02",
+        "A-LIN05",
+        "B-LIN01",
+        "B-LIN02"
+      ]
+    },
+    {
+      "canonical_gtin14": "10036000291459",
+      "identity_key": "GTIN14:10036000291459",
+      "writings": [
+        {
+          "writing": "UK:10036000291459",
+          "occurrences": 2
+        }
+      ],
+      "qualifiers": [
+        "UK"
+      ],
+      "lin_locators": [
+        "A-LIN02",
+        "B-LIN06"
+      ]
+    },
+    {
+      "canonical_gtin14": "10036000291466",
+      "identity_key": "GTIN14:10036000291466",
+      "writings": [
+        {
+          "writing": "UK:10036000291466",
+          "occurrences": 2
+        }
+      ],
+      "qualifiers": [
+        "UK"
+      ],
+      "lin_locators": [
+        "A-LIN05",
+        "B-LIN05"
+      ]
+    }
+  ],
+  "physical_ledger": [
+    {
+      "physical_id": "PHYS-CASE-X",
+      "stock_label": "X",
+      "gtin14": "10036000291459",
+      "packaging_role": "outer_case",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "qty_cases": 1,
+      "allocatable": true,
+      "status": "available",
+      "contents_relation_id": "REL-CASE-001",
+      "lin_occurrences": [
+        "A-LIN02",
+        "B-LIN02"
+      ],
+      "barcode_views": [
+        {
+          "lin_locator": "A-LIN02",
+          "canonical_gtin14": "00036000291452",
+          "raw_pairs": [
+            "UP:036000291452",
+            "UK:10036000291459"
+          ]
+        },
+        {
+          "lin_locator": "A-LIN02",
+          "canonical_gtin14": "10036000291459",
+          "raw_pairs": [
+            "UP:036000291452",
+            "UK:10036000291459"
+          ]
+        },
+        {
+          "lin_locator": "B-LIN02",
+          "canonical_gtin14": "00036000291452",
+          "raw_pairs": [
+            "EN:0036000291452"
+          ]
+        }
+      ],
+      "dedup_group": "PHYS:PHYS-CASE-X",
+      "report_occurrence_count": 2,
+      "current_signed_deduction_cases": 1,
+      "single_deduction_site": "PALLET-01/DOCK-03/A-01"
+    },
+    {
+      "physical_id": "PHYS-CASE-Y",
+      "stock_label": "Y",
+      "gtin14": "10036000291466",
+      "packaging_role": "outer_case",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "qty_cases": 1,
+      "allocatable": true,
+      "status": "available",
+      "contents_relation_id": null,
+      "lin_occurrences": [
+        "A-LIN05",
+        "B-LIN05"
+      ],
+      "barcode_views": [
+        {
+          "lin_locator": "A-LIN05",
+          "canonical_gtin14": "00036000291452",
+          "raw_pairs": [
+            "EN:0036000291452",
+            "UK:10036000291466"
+          ]
+        },
+        {
+          "lin_locator": "A-LIN05",
+          "canonical_gtin14": "10036000291466",
+          "raw_pairs": [
+            "EN:0036000291452",
+            "UK:10036000291466"
+          ]
+        },
+        {
+          "lin_locator": "B-LIN05",
+          "canonical_gtin14": "10036000291466",
+          "raw_pairs": [
+            "UK:10036000291466"
+          ]
+        }
+      ],
+      "dedup_group": "PHYS:PHYS-CASE-Y",
+      "report_occurrence_count": 2,
+      "current_signed_deduction_cases": 1,
+      "single_deduction_site": "PALLET-02/DOCK-03/A-02"
+    },
+    {
+      "physical_id": "PHYS-CASE-X2",
+      "stock_label": "X-occurrence-2",
+      "gtin14": "10036000291459",
+      "packaging_role": "outer_case",
+      "pallet_id": "PALLET-03",
+      "location": "DOCK-07/B-07",
+      "qty_cases": 1,
+      "allocatable": false,
+      "status": "already_dispatched",
+      "contents_relation_id": "REL-CASE-001",
+      "lin_occurrences": [
+        "B-LIN06"
+      ],
+      "barcode_views": [
+        {
+          "lin_locator": "B-LIN06",
+          "canonical_gtin14": "10036000291459",
+          "raw_pairs": [
+            "UK:10036000291459"
+          ]
+        }
+      ],
+      "dedup_group": "PHYS:PHYS-CASE-X2",
+      "report_occurrence_count": 1,
+      "current_signed_deduction_cases": 0,
+      "single_deduction_site": "PALLET-03/DOCK-07/B-07"
+    }
+  ],
+  "allocation": {
+    "ticket_order": [
+      {
+        "ticket_id": "TICKET-JIA",
+        "lin_locator": "A-LIN03",
+        "buyer_id": "B-JIA"
+      },
+      {
+        "ticket_id": "TICKET-YI",
+        "lin_locator": "B-LIN03",
+        "buyer_id": "B-YI"
+      }
+    ],
+    "stock": {
+      "PHYS-CASE-X": 1,
+      "PHYS-CASE-Y": 1
+    },
+    "scenarios": {
+      "current": {
+        "as_of": "2026-12-05",
+        "eligibility": {
+          "TICKET-JIA": [
+            {
+              "alias_evidence_id": "ALIAS-JIA-01",
+              "stock_label": "X",
+              "gtin14": "10036000291459",
+              "physical_id": "PHYS-CASE-X"
+            },
+            {
+              "alias_evidence_id": "ALIAS-JIA-02",
+              "stock_label": "Y",
+              "gtin14": "10036000291466",
+              "physical_id": "PHYS-CASE-Y"
+            }
+          ],
+          "TICKET-YI": [
+            {
+              "alias_evidence_id": "ALIAS-YI-01",
+              "stock_label": "X",
+              "gtin14": "10036000291459",
+              "physical_id": "PHYS-CASE-X"
+            }
+          ]
+        },
+        "greedy": {
+          "order": [
+            "TICKET-JIA",
+            "TICKET-YI"
+          ],
+          "edges": [
+            {
+              "ticket_id": "TICKET-JIA",
+              "lin_locator": "A-LIN03",
+              "status": "assigned_first_available",
+              "physical_id": "PHYS-CASE-X",
+              "stock_label": "X",
+              "alias_evidence_id": "ALIAS-JIA-01",
+              "gtin14": "10036000291459"
+            },
+            {
+              "ticket_id": "TICKET-YI",
+              "lin_locator": "B-LIN03",
+              "status": "starved",
+              "physical_id": null,
+              "alias_evidence_id": null
+            }
+          ],
+          "starved": [
+            "TICKET-YI"
+          ],
+          "deadlock": true,
+          "explanation": "按明细出现顺序对每张票择第一条可查候选（旧报表/贪心做法）：最早的 X 先给甲后，乙在当前证据下只有 X，于是被卡住。"
+        },
+        "feasible_pack_count": 1,
+        "packs": [
+          {
+            "pack_id": "FEAS-CURRENT-1",
+            "edges": [
+              {
+                "scenario": "current",
+                "pack_id": "FEAS-CURRENT-1",
+                "ticket_id": "TICKET-JIA",
+                "buyer_id": "B-JIA",
+                "bp_code": "BP-JIA-CASE",
+                "alias_evidence_id": "ALIAS-JIA-02",
+                "stock_label": "Y",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y",
+                "pallet_id": "PALLET-02",
+                "location": "DOCK-03/A-02",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": true
+              },
+              {
+                "scenario": "current",
+                "pack_id": "FEAS-CURRENT-1",
+                "ticket_id": "TICKET-YI",
+                "buyer_id": "B-YI",
+                "bp_code": "BP-YI-CASE",
+                "alias_evidence_id": "ALIAS-YI-01",
+                "stock_label": "X",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X",
+                "pallet_id": "PALLET-01",
+                "location": "DOCK-03/A-01",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": true
+              }
+            ],
+            "evidence_chain": [
+              {
+                "ticket_id": "TICKET-JIA",
+                "alias_evidence_id": "ALIAS-JIA-02",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y"
+              },
+              {
+                "ticket_id": "TICKET-YI",
+                "alias_evidence_id": "ALIAS-YI-01",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X"
+              }
+            ]
+          }
+        ],
+        "all_edges": [
+          {
+            "scenario": "current",
+            "pack_id": "FEAS-CURRENT-1",
+            "ticket_id": "TICKET-JIA",
+            "buyer_id": "B-JIA",
+            "bp_code": "BP-JIA-CASE",
+            "alias_evidence_id": "ALIAS-JIA-02",
+            "stock_label": "Y",
+            "gtin14": "10036000291466",
+            "physical_id": "PHYS-CASE-Y",
+            "pallet_id": "PALLET-02",
+            "location": "DOCK-03/A-02",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": true
+          },
+          {
+            "scenario": "current",
+            "pack_id": "FEAS-CURRENT-1",
+            "ticket_id": "TICKET-YI",
+            "buyer_id": "B-YI",
+            "bp_code": "BP-YI-CASE",
+            "alias_evidence_id": "ALIAS-YI-01",
+            "stock_label": "X",
+            "gtin14": "10036000291459",
+            "physical_id": "PHYS-CASE-X",
+            "pallet_id": "PALLET-01",
+            "location": "DOCK-03/A-01",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": true
+          }
+        ],
+        "common_signed": {
+          "ticket_physical_edges": [
+            {
+              "ticket_id": "TICKET-JIA",
+              "physical_id": "PHYS-CASE-Y"
+            },
+            {
+              "ticket_id": "TICKET-YI",
+              "physical_id": "PHYS-CASE-X"
+            }
+          ],
+          "physical_deductions": [
+            {
+              "physical_id": "PHYS-CASE-X",
+              "qty_cases": 1,
+              "packs_used": 1,
+              "packs_total": 1,
+              "signed": true
+            },
+            {
+              "physical_id": "PHYS-CASE-Y",
+              "qty_cases": 1,
+              "packs_used": 1,
+              "packs_total": 1,
+              "signed": true
+            }
+          ],
+          "ticket_quantities": [
+            {
+              "ticket_id": "TICKET-JIA",
+              "lin_locator": "A-LIN03",
+              "cases_needed": 1,
+              "packs_covered": 1,
+              "packs_total": 1,
+              "signed_quantity": 1
+            },
+            {
+              "ticket_id": "TICKET-YI",
+              "lin_locator": "B-LIN03",
+              "cases_needed": 1,
+              "packs_covered": 1,
+              "packs_total": 1,
+              "signed_quantity": 1
+            }
+          ],
+          "statement": "所有可行证据包中都可证：每张需求票各签 1 箱、两个不同实物箱各扣 1 次（合计 2 箱）；票与具体箱的对应关系若在各包之间变化，则该对应只列为条件可行，不单独签收。"
+        }
+      },
+      "expanded": {
+        "as_of": "2026-12-06",
+        "eligibility": {
+          "TICKET-JIA": [
+            {
+              "alias_evidence_id": "ALIAS-JIA-01",
+              "stock_label": "X",
+              "gtin14": "10036000291459",
+              "physical_id": "PHYS-CASE-X"
+            },
+            {
+              "alias_evidence_id": "ALIAS-JIA-02",
+              "stock_label": "Y",
+              "gtin14": "10036000291466",
+              "physical_id": "PHYS-CASE-Y"
+            }
+          ],
+          "TICKET-YI": [
+            {
+              "alias_evidence_id": "ALIAS-YI-01",
+              "stock_label": "X",
+              "gtin14": "10036000291459",
+              "physical_id": "PHYS-CASE-X"
+            },
+            {
+              "alias_evidence_id": "ALIAS-YI-02-NEW",
+              "stock_label": "Y",
+              "gtin14": "10036000291466",
+              "physical_id": "PHYS-CASE-Y"
+            }
+          ]
+        },
+        "greedy": {
+          "order": [
+            "TICKET-JIA",
+            "TICKET-YI"
+          ],
+          "edges": [
+            {
+              "ticket_id": "TICKET-JIA",
+              "lin_locator": "A-LIN03",
+              "status": "assigned_first_available",
+              "physical_id": "PHYS-CASE-X",
+              "stock_label": "X",
+              "alias_evidence_id": "ALIAS-JIA-01",
+              "gtin14": "10036000291459"
+            },
+            {
+              "ticket_id": "TICKET-YI",
+              "lin_locator": "B-LIN03",
+              "status": "assigned_first_available",
+              "physical_id": "PHYS-CASE-Y",
+              "stock_label": "Y",
+              "alias_evidence_id": "ALIAS-YI-02-NEW",
+              "gtin14": "10036000291466"
+            }
+          ],
+          "starved": [],
+          "deadlock": false,
+          "explanation": "按明细出现顺序对每张票择第一条可查候选（旧报表/贪心做法）：最早的 X 先给甲后，乙在当前证据下只有 X，于是被卡住。"
+        },
+        "feasible_pack_count": 2,
+        "packs": [
+          {
+            "pack_id": "FEAS-EXPANDED-1",
+            "edges": [
+              {
+                "scenario": "expanded",
+                "pack_id": "FEAS-EXPANDED-1",
+                "ticket_id": "TICKET-JIA",
+                "buyer_id": "B-JIA",
+                "bp_code": "BP-JIA-CASE",
+                "alias_evidence_id": "ALIAS-JIA-01",
+                "stock_label": "X",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X",
+                "pallet_id": "PALLET-01",
+                "location": "DOCK-03/A-01",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": false
+              },
+              {
+                "scenario": "expanded",
+                "pack_id": "FEAS-EXPANDED-1",
+                "ticket_id": "TICKET-YI",
+                "buyer_id": "B-YI",
+                "bp_code": "BP-YI-CASE",
+                "alias_evidence_id": "ALIAS-YI-02-NEW",
+                "stock_label": "Y",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y",
+                "pallet_id": "PALLET-02",
+                "location": "DOCK-03/A-02",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": false
+              }
+            ],
+            "evidence_chain": [
+              {
+                "ticket_id": "TICKET-JIA",
+                "alias_evidence_id": "ALIAS-JIA-01",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X"
+              },
+              {
+                "ticket_id": "TICKET-YI",
+                "alias_evidence_id": "ALIAS-YI-02-NEW",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y"
+              }
+            ]
+          },
+          {
+            "pack_id": "FEAS-EXPANDED-2",
+            "edges": [
+              {
+                "scenario": "expanded",
+                "pack_id": "FEAS-EXPANDED-2",
+                "ticket_id": "TICKET-JIA",
+                "buyer_id": "B-JIA",
+                "bp_code": "BP-JIA-CASE",
+                "alias_evidence_id": "ALIAS-JIA-02",
+                "stock_label": "Y",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y",
+                "pallet_id": "PALLET-02",
+                "location": "DOCK-03/A-02",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": false
+              },
+              {
+                "scenario": "expanded",
+                "pack_id": "FEAS-EXPANDED-2",
+                "ticket_id": "TICKET-YI",
+                "buyer_id": "B-YI",
+                "bp_code": "BP-YI-CASE",
+                "alias_evidence_id": "ALIAS-YI-01",
+                "stock_label": "X",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X",
+                "pallet_id": "PALLET-01",
+                "location": "DOCK-03/A-01",
+                "qty_cases": 1,
+                "edge_common_to_all_packs": false
+              }
+            ],
+            "evidence_chain": [
+              {
+                "ticket_id": "TICKET-JIA",
+                "alias_evidence_id": "ALIAS-JIA-02",
+                "gtin14": "10036000291466",
+                "physical_id": "PHYS-CASE-Y"
+              },
+              {
+                "ticket_id": "TICKET-YI",
+                "alias_evidence_id": "ALIAS-YI-01",
+                "gtin14": "10036000291459",
+                "physical_id": "PHYS-CASE-X"
+              }
+            ]
+          }
+        ],
+        "all_edges": [
+          {
+            "scenario": "expanded",
+            "pack_id": "FEAS-EXPANDED-1",
+            "ticket_id": "TICKET-JIA",
+            "buyer_id": "B-JIA",
+            "bp_code": "BP-JIA-CASE",
+            "alias_evidence_id": "ALIAS-JIA-01",
+            "stock_label": "X",
+            "gtin14": "10036000291459",
+            "physical_id": "PHYS-CASE-X",
+            "pallet_id": "PALLET-01",
+            "location": "DOCK-03/A-01",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": false
+          },
+          {
+            "scenario": "expanded",
+            "pack_id": "FEAS-EXPANDED-1",
+            "ticket_id": "TICKET-YI",
+            "buyer_id": "B-YI",
+            "bp_code": "BP-YI-CASE",
+            "alias_evidence_id": "ALIAS-YI-02-NEW",
+            "stock_label": "Y",
+            "gtin14": "10036000291466",
+            "physical_id": "PHYS-CASE-Y",
+            "pallet_id": "PALLET-02",
+            "location": "DOCK-03/A-02",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": false
+          },
+          {
+            "scenario": "expanded",
+            "pack_id": "FEAS-EXPANDED-2",
+            "ticket_id": "TICKET-JIA",
+            "buyer_id": "B-JIA",
+            "bp_code": "BP-JIA-CASE",
+            "alias_evidence_id": "ALIAS-JIA-02",
+            "stock_label": "Y",
+            "gtin14": "10036000291466",
+            "physical_id": "PHYS-CASE-Y",
+            "pallet_id": "PALLET-02",
+            "location": "DOCK-03/A-02",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": false
+          },
+          {
+            "scenario": "expanded",
+            "pack_id": "FEAS-EXPANDED-2",
+            "ticket_id": "TICKET-YI",
+            "buyer_id": "B-YI",
+            "bp_code": "BP-YI-CASE",
+            "alias_evidence_id": "ALIAS-YI-01",
+            "stock_label": "X",
+            "gtin14": "10036000291459",
+            "physical_id": "PHYS-CASE-X",
+            "pallet_id": "PALLET-01",
+            "location": "DOCK-03/A-01",
+            "qty_cases": 1,
+            "edge_common_to_all_packs": false
+          }
+        ],
+        "common_signed": {
+          "ticket_physical_edges": [],
+          "physical_deductions": [
+            {
+              "physical_id": "PHYS-CASE-X",
+              "qty_cases": 1,
+              "packs_used": 2,
+              "packs_total": 2,
+              "signed": true
+            },
+            {
+              "physical_id": "PHYS-CASE-Y",
+              "qty_cases": 1,
+              "packs_used": 2,
+              "packs_total": 2,
+              "signed": true
+            }
+          ],
+          "ticket_quantities": [
+            {
+              "ticket_id": "TICKET-JIA",
+              "lin_locator": "A-LIN03",
+              "cases_needed": 1,
+              "packs_covered": 2,
+              "packs_total": 2,
+              "signed_quantity": 1
+            },
+            {
+              "ticket_id": "TICKET-YI",
+              "lin_locator": "B-LIN03",
+              "cases_needed": 1,
+              "packs_covered": 2,
+              "packs_total": 2,
+              "signed_quantity": 1
+            }
+          ],
+          "statement": "所有可行证据包中都可证：每张需求票各签 1 箱、两个不同实物箱各扣 1 次（合计 2 箱）；票与具体箱的对应关系若在各包之间变化，则该对应只列为条件可行，不单独签收。"
+        }
+      }
+    },
+    "current_signed_pack_id": "FEAS-CURRENT-1"
+  },
+  "allocation_rows": [
+    {
+      "scenario": "current",
+      "pack_id": "FEAS-CURRENT-1",
+      "certification": "signed_unique",
+      "ticket_id": "TICKET-JIA",
+      "buyer_id": "B-JIA",
+      "bp_code": "BP-JIA-CASE",
+      "alias_evidence_id": "ALIAS-JIA-02",
+      "stock_label": "Y",
+      "gtin14": "10036000291466",
+      "physical_id": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": true
+    },
+    {
+      "scenario": "current",
+      "pack_id": "FEAS-CURRENT-1",
+      "certification": "signed_unique",
+      "ticket_id": "TICKET-YI",
+      "buyer_id": "B-YI",
+      "bp_code": "BP-YI-CASE",
+      "alias_evidence_id": "ALIAS-YI-01",
+      "stock_label": "X",
+      "gtin14": "10036000291459",
+      "physical_id": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": true
+    },
+    {
+      "scenario": "expanded",
+      "pack_id": "FEAS-EXPANDED-1",
+      "certification": "conditional_alternative",
+      "ticket_id": "TICKET-JIA",
+      "buyer_id": "B-JIA",
+      "bp_code": "BP-JIA-CASE",
+      "alias_evidence_id": "ALIAS-JIA-01",
+      "stock_label": "X",
+      "gtin14": "10036000291459",
+      "physical_id": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": false
+    },
+    {
+      "scenario": "expanded",
+      "pack_id": "FEAS-EXPANDED-1",
+      "certification": "conditional_alternative",
+      "ticket_id": "TICKET-YI",
+      "buyer_id": "B-YI",
+      "bp_code": "BP-YI-CASE",
+      "alias_evidence_id": "ALIAS-YI-02-NEW",
+      "stock_label": "Y",
+      "gtin14": "10036000291466",
+      "physical_id": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": false
+    },
+    {
+      "scenario": "expanded",
+      "pack_id": "FEAS-EXPANDED-2",
+      "certification": "conditional_alternative",
+      "ticket_id": "TICKET-JIA",
+      "buyer_id": "B-JIA",
+      "bp_code": "BP-JIA-CASE",
+      "alias_evidence_id": "ALIAS-JIA-02",
+      "stock_label": "Y",
+      "gtin14": "10036000291466",
+      "physical_id": "PHYS-CASE-Y",
+      "pallet_id": "PALLET-02",
+      "location": "DOCK-03/A-02",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": false
+    },
+    {
+      "scenario": "expanded",
+      "pack_id": "FEAS-EXPANDED-2",
+      "certification": "conditional_alternative",
+      "ticket_id": "TICKET-YI",
+      "buyer_id": "B-YI",
+      "bp_code": "BP-YI-CASE",
+      "alias_evidence_id": "ALIAS-YI-01",
+      "stock_label": "X",
+      "gtin14": "10036000291459",
+      "physical_id": "PHYS-CASE-X",
+      "pallet_id": "PALLET-01",
+      "location": "DOCK-03/A-01",
+      "qty_cases": 1,
+      "edge_common_to_all_packs": false
+    }
+  ],
+  "conflict_tickets": [
+    {
+      "ticket_id": "CONF-001-GREEDY-X",
+      "severity": "high",
+      "kind": "shared_inventory_allocation",
+      "batch_ids": [
+        "DISP-20261201-A",
+        "DISP-20261203-B"
+      ],
+      "lin_locators": [
+        "A-LIN03",
+        "B-LIN03"
+      ],
+      "physical_ids": [
+        "PHYS-CASE-X",
+        "PHYS-CASE-Y"
+      ],
+      "summary": "甲的 BP 可指 X 或 Y，乙当前仅 X 可用；按出现顺序把最早 X 给甲会使乙无箱可配（贪心死锁）。",
+      "evidence": "bp_aliases.json ALIAS-JIA-01/02、ALIAS-YI-01；pallet_inventory.json X/Y 各 1 箱；引擎 greedy 复现 starved=TICKET-YI",
+      "resolution": "整体登记做全局二部匹配：当前唯一可行签法为乙->PHYS-CASE-X（为乙保留 X）、甲->PHYS-CASE-Y；两票各自校验与别名核对通过不等于全局可行。",
+      "status": "resolved_by_global_allocation"
+    },
+    {
+      "ticket_id": "TICKET-002-BAD-CHECKSUM",
+      "severity": "info",
+      "kind": "bad_gtin_checksum",
+      "batch_ids": [
+        "DISP-20261201-A"
+      ],
+      "lin_locators": [
+        "A-LIN04"
+      ],
+      "physical_ids": [],
+      "summary": "UP 036000291453 末位校验失败（正确校验位应为 2，原正确码 036000291452 在 A-LIN01/A-LIN02）。",
+      "evidence": "x12/gtin.py gs1_check_digit；原始元素保留在 A-LIN04 原位",
+      "resolution": "坏码留自己原位并排除出候选；不借同组正确编号把它说成有效。",
+      "status": "excluded_bad_checksum"
+    },
+    {
+      "ticket_id": "TICKET-003-UNAPPROVED-BP",
+      "severity": "info",
+      "kind": "unapproved_bp",
+      "batch_ids": [
+        "DISP-20261203-B"
+      ],
+      "lin_locators": [
+        "B-LIN04"
+      ],
+      "physical_ids": [],
+      "summary": "BP-YI-UNAPPROVED 在买方乙的查档表中不存在，属于非获准 BP。",
+      "evidence": "bp_aliases.json rejected_bp_observations；B-LIN04 原元素",
+      "resolution": "不使用该业务编号补足别名，该行不进候选。",
+      "status": "excluded_unapproved_bp"
+    },
+    {
+      "ticket_id": "TICKET-004-RETURN-UNPROVEN-RELATION",
+      "severity": "warning",
+      "kind": "unproven_case_inner_relation",
+      "batch_ids": [
+        "DISP-20261201-A"
+      ],
+      "lin_locators": [
+        "A-LIN05"
+      ],
+      "physical_ids": [
+        "PHYS-CASE-Y"
+      ],
+      "summary": "A-LIN05 同时给 EN 0036000291452（内件）与 UK 10036000291466（Y 箱），但 signed_relations.json 中无 Y 与该内件的获签关系。",
+      "evidence": "signed_relations.json 仅 REL-CASE-001 覆盖 ...1459；规则：没证明时退该行",
+      "resolution": "退回该行，不认证 Y 条码与锚定内件的箱内关系；Y 的实物存在仅由托盘清单独立证明。",
+      "status": "returned_unproven_relation"
+    },
+    {
+      "ticket_id": "TICKET-005-DEDUP-SAME-PHYSICAL-CASE",
+      "severity": "info",
+      "kind": "cross_counter_duplicate_deduction",
+      "batch_ids": [
+        "DISP-20261201-A",
+        "DISP-20261203-B"
+      ],
+      "lin_locators": [
+        "A-LIN02",
+        "B-LIN02"
+      ],
+      "physical_ids": [
+        "PHYS-CASE-X"
+      ],
+      "summary": "不同柜台对同一箱 PHYS-CASE-X：A 行带外箱 UK 10036000291459 + 内件 UP 036000291452，B 行只扫内件 EN 0036000291452；REF*PC 指向同一实物。",
+      "evidence": "两行 REF*PC*PHYS-CASE-X；REL-CASE-001；pallet_inventory.reported_by_lins",
+      "resolution": "按实物身份合并为一个扣减点 DOCK-03/A-01，库存只从同一处实物扣除一次。",
+      "status": "deduped_single_deduction"
+    },
+    {
+      "ticket_id": "TICKET-006-SAME-NUMBER-TWO-OCCURRENCES",
+      "severity": "info",
+      "kind": "same_gtin_distinct_physical",
+      "batch_ids": [
+        "DISP-20261203-B"
+      ],
+      "lin_locators": [
+        "B-LIN06",
+        "A-LIN02"
+      ],
+      "physical_ids": [
+        "PHYS-CASE-X2",
+        "PHYS-CASE-X"
+      ],
+      "summary": "UK 10036000291459 同一号码对应两次物理发生：PHYS-CASE-X（可分配，A-LIN02/B-LIN02）与 PHYS-CASE-X2（已随 DISP-20261130-OTHER 发出，B-LIN06）。",
+      "evidence": "pallet_inventory.json 两条 physical_id；B-LIN06 REF*PC*PHYS-CASE-X2",
+      "resolution": "按 physical_id 分开登记，不按同号合并；X2 不可分配，不占用本次 X 的一箱配额。",
+      "status": "kept_separate_occurrences"
+    }
+  ],
+  "batch_readiness": [
+    {
+      "batch_id": "DISP-20261201-A",
+      "buyer_id": "B-JIA",
+      "buyer_name": "买方甲",
+      "file": "x12/batch_a_jia_20261201.x12",
+      "lin_count": 5,
+      "status_counts": {
+        "demand_ticket_allocated": 1,
+        "grouped_inner": 1,
+        "gtin_checksum_invalid": 1,
+        "mixed_case_inner_proven": 1,
+        "returned_unproven_relation": 1
+      },
+      "control_bridge_ties": true,
+      "independently_determinable_entries": [
+        "A-LIN01",
+        "A-LIN02"
+      ],
+      "entries_touching_shared_inventory_or_exceptions": [
+        "A-LIN03",
+        "A-LIN04",
+        "A-LIN05"
+      ],
+      "conflict_ticket_ids": [
+        "CONF-001-GREEDY-X",
+        "TICKET-002-BAD-CHECKSUM",
+        "TICKET-004-RETURN-UNPROVEN-RELATION",
+        "TICKET-005-DEDUP-SAME-PHYSICAL-CASE"
+      ],
+      "fully_allocated": true,
+      "note": "本批所有有效条目均已独立定性；甲/乙共用 X 库存的冲突票 CONF-001 已由全局分配解决，坏码、非获准 BP、无关系双码行按规则剔除或退回。"
+    },
+    {
+      "batch_id": "DISP-20261203-B",
+      "buyer_id": "B-YI",
+      "buyer_name": "买方乙",
+      "file": "x12/batch_b_yi_20261203.x12",
+      "lin_count": 6,
+      "status_counts": {
+        "bp_not_approved": 1,
+        "demand_ticket_allocated": 1,
+        "grouped_inner": 1,
+        "physical_duplicate_deduped": 2,
+        "physical_occurrence_scan": 1
+      },
+      "control_bridge_ties": true,
+      "independently_determinable_entries": [
+        "B-LIN01",
+        "B-LIN02",
+        "B-LIN05",
+        "B-LIN06"
+      ],
+      "entries_touching_shared_inventory_or_exceptions": [
+        "B-LIN03",
+        "B-LIN04"
+      ],
+      "conflict_ticket_ids": [
+        "CONF-001-GREEDY-X",
+        "TICKET-003-UNAPPROVED-BP",
+        "TICKET-005-DEDUP-SAME-PHYSICAL-CASE",
+        "TICKET-006-SAME-NUMBER-TWO-OCCURRENCES"
+      ],
+      "fully_allocated": true,
+      "note": "本批乙票在当前证据下被全局分配到 X；坏 BP 行剔除、跨柜台同箱重复已去重、同号第二物理发生保持独立。"
+    }
+  ],
+  "summary": {
+    "batch_count": 2,
+    "lin_segment_count": 11,
+    "pair_element_count": 14,
+    "accepted_barcode_pair_count": 10,
+    "invalid_barcode_pair_count": 1,
+    "bp_pair_count": 3,
+    "item_identity_group_count": 3,
+    "physical_case_count": 3,
+    "conflict_ticket_count": 6,
+    "current_feasible_pack_count": 1,
+    "expanded_feasible_pack_count": 2,
+    "greedy_deadlock": true,
+    "anchor_checks_all_as_expected": true,
+    "control_bridges_all_tie": true
+  }
+}
