@@ -362,6 +362,41 @@ module BSON
       # constrained in this regard.
       MAX_INTEGER = 2**32
 
+      # Build the native ObjectId index ranges for a half-open absolute-second
+      # window.
+      #
+      # The ObjectId timestamp stores only the low 32 bits of a Unix second,
+      # so a window crossing +2**32+ seconds is split into the post-wrap and
+      # pre-wrap parts in native ObjectId byte order. The returned ranges
+      # include every value of the eight trailing bytes.
+      #
+      # @example
+      #   BSON::ObjectId.window_ranges(2**32 - 2, 2**32 + 2)
+      #
+      # @param [ Integer, Time ] window_start The inclusive absolute second.
+      # @param [ Integer, Time ] window_end The exclusive absolute second.
+      #
+      # @return [ Array<BSON::ObjectId::IndexRange> ]
+      def window_ranges(window_start, window_end = nil)
+        window_start, window_end = window_start if window_end.nil?
+        IndexRange.for_window(window_start, window_end)
+      end
+
+      # Resolve ObjectId timestamp wrap eras from explicitly signed evidence
+      # and produce the native index ranges for a half-open query window.
+      #
+      # @see BSON::ObjectId::QueryPreflight.call
+      #
+      # @param [ Array<Integer, Time> ] window The half-open window.
+      # @param [ Array<Hash> ] volumes The volume evidence.
+      # @param [ Array<Hash> ] anchors Verified absolute seconds.
+      # @param [ Array<Hash> ] links Explicit cross-volume relations.
+      #
+      # @return [ BSON::ObjectId::QueryPreflight::Result ]
+      def query_preflight(window:, volumes:, anchors: [], links: [])
+        QueryPreflight.call(window: window, volumes: volumes, anchors: anchors, links: links)
+      end
+
       # Returns an integer timestamp (seconds since the Epoch). Primarily used
       # by the generator to produce object ids.
       #
