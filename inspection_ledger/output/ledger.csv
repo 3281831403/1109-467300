@@ -1,0 +1,11 @@
+﻿reference_id,direction,seg_no,s_start,s_end,t_start,t_end,x_start,y_start,x_end,y_end,length,left_zone_ids,right_zone_ids,left_hole_ids,right_hole_ids,ring_sides,basis
+ARC-01,forward,1,0.0,2.0,0.0,0.25,0.0,1.0,2.0,1.0,2.0,ZONE-A,ZONE-A,,,,ZONE-A:弧段穿过区内部(两侧均归属)
+ARC-01,forward,2,2.0,4.0,0.25,0.5,2.0,1.0,4.0,1.0,2.0,,ZONE-A,A-H1,,A-H1:right,ZONE-A:洞环擦边(实体在对侧)于A-H1[反向;实体在弧右侧]
+ARC-01,forward,3,4.0,6.0,0.5,0.75,4.0,1.0,6.0,1.0,2.0,,ZONE-A|ZONE-B,A-H1,,A-H1:right;B-OUT:right,ZONE-A:洞环擦边(实体在对侧)于A-H1[反向;实体在弧右侧]；ZONE-B:外环擦边(实体在内侧)于B-OUT[反向;实体在弧右侧]
+ARC-01,forward,4,6.0,7.0,0.75,0.875,6.0,1.0,7.0,1.0,1.0,ZONE-A,ZONE-A|ZONE-B,,,B-OUT:right,ZONE-A:弧段穿过区内部(两侧均归属)；ZONE-B:外环擦边(实体在内侧)于B-OUT[反向;实体在弧右侧]
+ARC-01,forward,5,7.0,8.0,0.875,1.0,7.0,1.0,8.0,1.0,1.0,ZONE-A,ZONE-A,,,,ZONE-A:弧段穿过区内部(两侧均归属)
+ARC-01-REV,reverse,1,0.0,1.0,0.0,0.125,8.0,1.0,7.0,1.0,1.0,ZONE-A,ZONE-A,,,,ZONE-A:弧段穿过区内部(两侧均归属)
+ARC-01-REV,reverse,2,1.0,2.0,0.125,0.25,7.0,1.0,6.0,1.0,1.0,ZONE-A|ZONE-B,ZONE-A,,,B-OUT:left,ZONE-A:弧段穿过区内部(两侧均归属)；ZONE-B:外环擦边(实体在内侧)于B-OUT[同向;实体在弧左侧]
+ARC-01-REV,reverse,3,2.0,4.0,0.25,0.5,6.0,1.0,4.0,1.0,2.0,ZONE-A|ZONE-B,,,A-H1,A-H1:left;B-OUT:left,ZONE-A:洞环擦边(实体在对侧)于A-H1[同向;实体在弧左侧]；ZONE-B:外环擦边(实体在内侧)于B-OUT[同向;实体在弧左侧]
+ARC-01-REV,reverse,4,4.0,6.0,0.5,0.75,4.0,1.0,2.0,1.0,2.0,ZONE-A,,,A-H1,A-H1:left,ZONE-A:洞环擦边(实体在对侧)于A-H1[同向;实体在弧左侧]
+ARC-01-REV,reverse,5,6.0,8.0,0.75,1.0,2.0,1.0,0.0,1.0,2.0,ZONE-A,ZONE-A,,,,ZONE-A:弧段穿过区内部(两侧均归属)

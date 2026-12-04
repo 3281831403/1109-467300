@@ -1,0 +1,59 @@
+{
+  "type": "Topology",
+  "transform": {
+    "scale": [
+      0.5,
+      0.5
+    ],
+    "translate": [
+      0.0,
+      0.0
+    ]
+  },
+  "arcs": [
+    [
+      [
+        0,
+        2
+      ],
+      [
+        16,
+        0
+      ]
+    ]
+  ],
+  "objects": {
+    "routes": {
+      "type": "GeometryCollection",
+      "geometries": [
+        {
+          "type": "LineString",
+          "id": "ARC-01",
+          "properties": {
+            "code": "X-01",
+            "name": "1号管网巡查弧（原引用方向）",
+            "direction": "forward",
+            "traversal": "(0,1) -> (8,1)"
+          },
+          "arcs": [
+            0
+          ]
+        },
+        {
+          "type": "LineString",
+          "id": "ARC-01-REV",
+          "properties": {
+            "code": "X-01-R",
+            "name": "1号管网巡查弧（同一弧的反向引用）",
+            "direction": "reverse",
+            "reverse_reference_of": "ARC-01",
+            "traversal": "(8,1) -> (0,1)"
+          },
+          "arcs": [
+            -1
+          ]
+        }
+      ]
+    }
+  }
+}

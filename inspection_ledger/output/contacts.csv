@@ -1,0 +1,13 @@
+﻿reference_id,direction,order,x,y,arc_s,arc_t,is_arc_endpoint,nature,refs,review_required,disposition
+ARC-01,forward,1,0.0,1.0,0.0,0.0,True,弧端点与区边界接触；边界相交点；环边经过该点,ZONE-A/A-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01,forward,2,2.0,1.0,2.0,0.25,False,环角点落在弧上；重合擦边段端点；边界相交点,ZONE-A/A-H1/hole,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01,forward,3,4.0,1.0,4.0,0.5,False,环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接,ZONE-B/B-OUT/outer;ZONE-A/A-H1/hole,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01,forward,4,6.0,1.0,6.0,0.75,False,环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接,ZONE-A/A-H1/hole;ZONE-B/B-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01,forward,5,7.0,1.0,7.0,0.875,False,环角点落在弧上；重合擦边段端点；边界相交点,ZONE-B/B-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01,forward,6,8.0,1.0,8.0,1.0,True,弧端点与区边界接触；边界相交点；环边经过该点,ZONE-A/A-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,1,8.0,1.0,0.0,0.0,True,弧端点与区边界接触；边界相交点；环边经过该点,ZONE-A/A-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,2,7.0,1.0,1.0,0.125,False,环角点落在弧上；重合擦边段端点；边界相交点,ZONE-B/B-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,3,6.0,1.0,2.0,0.25,False,环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接,ZONE-A/A-H1/hole;ZONE-B/B-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,4,4.0,1.0,4.0,0.5,False,环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接,ZONE-B/B-OUT/outer;ZONE-A/A-H1/hole,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,5,2.0,1.0,6.0,0.75,False,环角点落在弧上；重合擦边段端点；边界相交点,ZONE-A/A-H1/hole,True,单点接触/切换位置，留查验；不登记为覆盖段
+ARC-01-REV,reverse,6,0.0,1.0,8.0,1.0,True,弧端点与区边界接触；边界相交点；环边经过该点,ZONE-A/A-OUT/outer,True,单点接触/切换位置，留查验；不登记为覆盖段

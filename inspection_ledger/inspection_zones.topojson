@@ -1,0 +1,140 @@
+{
+  "type": "Topology",
+  "transform": {
+    "scale": [
+      0.125,
+      0.25
+    ],
+    "translate": [
+      0.0,
+      0.0
+    ]
+  },
+  "arcs": [
+    [
+      [
+        0,
+        0
+      ],
+      [
+        64,
+        0
+      ],
+      [
+        0,
+        16
+      ],
+      [
+        -64,
+        0
+      ],
+      [
+        0,
+        -16
+      ]
+    ],
+    [
+      [
+        16,
+        4
+      ],
+      [
+        0,
+        8
+      ],
+      [
+        32,
+        0
+      ],
+      [
+        0,
+        -8
+      ],
+      [
+        -32,
+        0
+      ]
+    ],
+    [
+      [
+        32,
+        0
+      ],
+      [
+        24,
+        0
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        -24,
+        0
+      ],
+      [
+        0,
+        -4
+      ]
+    ]
+  ],
+  "objects": {
+    "zones": {
+      "type": "GeometryCollection",
+      "geometries": [
+        {
+          "type": "Polygon",
+          "id": "ZONE-A",
+          "properties": {
+            "name": "A区",
+            "responsible_unit": "A负责单位",
+            "frame": "[0,8] x [0,4]",
+            "ring_ids": [
+              "A-OUT",
+              "A-H1"
+            ],
+            "ring_roles": [
+              "outer",
+              "hole"
+            ],
+            "holes": [
+              {
+                "id": "A-H1",
+                "name": "A区巡查洞",
+                "extent": "[2,6] x [1,3]"
+              }
+            ]
+          },
+          "arcs": [
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ]
+        },
+        {
+          "type": "Polygon",
+          "id": "ZONE-B",
+          "properties": {
+            "name": "B区",
+            "responsible_unit": "B负责单位",
+            "frame": "[4,7] x [0,1]",
+            "ring_ids": [
+              "B-OUT"
+            ],
+            "ring_roles": [
+              "outer"
+            ]
+          },
+          "arcs": [
+            [
+              2
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

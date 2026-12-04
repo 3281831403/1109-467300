@@ -1,0 +1,621 @@
+{
+  "task_id": "GSB1109-PERSONAL-59494",
+  "title": "管网有向巡查弧左右归属对照台账",
+  "generated_at": "2026-12-04T18:22:27+00:00",
+  "coordinate_system": "两份 TopoJSON 按各自 transform 反量化后的同一平面坐标",
+  "inputs": {
+    "arcs_topojson": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59494/workspace/inspection_ledger/inspection_arcs.topojson",
+    "zones_topojson": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59494/workspace/inspection_ledger/inspection_zones.topojson",
+    "arc_quantization": {
+      "scale": [
+        0.5,
+        0.5
+      ],
+      "translate": [
+        0.0,
+        0.0
+      ]
+    },
+    "zone_quantization": {
+      "scale": [
+        0.125,
+        0.25
+      ],
+      "translate": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "zone_catalog": [
+    {
+      "zone_id": "ZONE-A",
+      "name": "A区",
+      "responsible_unit": "A负责单位",
+      "rings": [
+        {
+          "ring_id": "A-OUT",
+          "role": "outer",
+          "orientation": "CCW",
+          "signed_area": 32.0
+        },
+        {
+          "ring_id": "A-H1",
+          "role": "hole",
+          "orientation": "CW",
+          "signed_area": -8.0
+        }
+      ]
+    },
+    {
+      "zone_id": "ZONE-B",
+      "name": "B区",
+      "responsible_unit": "B负责单位",
+      "rings": [
+        {
+          "ring_id": "B-OUT",
+          "role": "outer",
+          "orientation": "CCW",
+          "signed_area": 3.0
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "reference_id": "ARC-01",
+      "direction": "forward",
+      "traversal": "(0,1) -> (8,1)",
+      "properties": {
+        "code": "X-01",
+        "name": "1号管网巡查弧（原引用方向）",
+        "direction": "forward",
+        "traversal": "(0,1) -> (8,1)"
+      },
+      "arc_length": 8.0,
+      "segments": [
+        {
+          "seg_no": 1,
+          "s_start": 0.0,
+          "s_end": 2.0,
+          "t_start": 0.0,
+          "t_end": 0.25,
+          "x_start": 0.0,
+          "y_start": 1.0,
+          "x_end": 2.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)"
+          ]
+        },
+        {
+          "seg_no": 2,
+          "s_start": 2.0,
+          "s_end": 4.0,
+          "t_start": 0.25,
+          "t_end": 0.5,
+          "x_start": 2.0,
+          "y_start": 1.0,
+          "x_end": 4.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [
+            "A-H1"
+          ],
+          "right_hole_ids": [],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-A",
+              "ring_id": "A-H1",
+              "role": "hole",
+              "ring_orientation": "CW",
+              "arc_vs_ring": "reversed",
+              "ring_interior_side_on_arc": "left",
+              "material_side_on_arc": "right"
+            }
+          ],
+          "basis": [
+            "ZONE-A:洞环擦边(实体在对侧)于A-H1[反向;实体在弧右侧]"
+          ]
+        },
+        {
+          "seg_no": 3,
+          "s_start": 4.0,
+          "s_end": 6.0,
+          "t_start": 0.5,
+          "t_end": 0.75,
+          "x_start": 4.0,
+          "y_start": 1.0,
+          "x_end": 6.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [],
+          "right_zone_ids": [
+            "ZONE-A",
+            "ZONE-B"
+          ],
+          "left_hole_ids": [
+            "A-H1"
+          ],
+          "right_hole_ids": [],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-A",
+              "ring_id": "A-H1",
+              "role": "hole",
+              "ring_orientation": "CW",
+              "arc_vs_ring": "reversed",
+              "ring_interior_side_on_arc": "left",
+              "material_side_on_arc": "right"
+            },
+            {
+              "zone_id": "ZONE-B",
+              "ring_id": "B-OUT",
+              "role": "outer",
+              "ring_orientation": "CCW",
+              "arc_vs_ring": "reversed",
+              "ring_interior_side_on_arc": "right",
+              "material_side_on_arc": "right"
+            }
+          ],
+          "basis": [
+            "ZONE-A:洞环擦边(实体在对侧)于A-H1[反向;实体在弧右侧]",
+            "ZONE-B:外环擦边(实体在内侧)于B-OUT[反向;实体在弧右侧]"
+          ]
+        },
+        {
+          "seg_no": 4,
+          "s_start": 6.0,
+          "s_end": 7.0,
+          "t_start": 0.75,
+          "t_end": 0.875,
+          "x_start": 6.0,
+          "y_start": 1.0,
+          "x_end": 7.0,
+          "y_end": 1.0,
+          "length": 1.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [
+            "ZONE-A",
+            "ZONE-B"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-B",
+              "ring_id": "B-OUT",
+              "role": "outer",
+              "ring_orientation": "CCW",
+              "arc_vs_ring": "reversed",
+              "ring_interior_side_on_arc": "right",
+              "material_side_on_arc": "right"
+            }
+          ],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)",
+            "ZONE-B:外环擦边(实体在内侧)于B-OUT[反向;实体在弧右侧]"
+          ]
+        },
+        {
+          "seg_no": 5,
+          "s_start": 7.0,
+          "s_end": 8.0,
+          "t_start": 0.875,
+          "t_end": 1.0,
+          "x_start": 7.0,
+          "y_start": 1.0,
+          "x_end": 8.0,
+          "y_end": 1.0,
+          "length": 1.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "order": 1,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 0.0,
+          "y": 1.0,
+          "arc_s": 0.0,
+          "arc_t": 0.0,
+          "is_arc_endpoint": true,
+          "nature": "弧端点与区边界接触；边界相交点；环边经过该点",
+          "refs": [
+            "ZONE-A/A-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 2,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 2.0,
+          "y": 1.0,
+          "arc_s": 2.0,
+          "arc_t": 0.25,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点",
+          "refs": [
+            "ZONE-A/A-H1/hole"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 3,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 4.0,
+          "y": 1.0,
+          "arc_s": 4.0,
+          "arc_t": 0.5,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接",
+          "refs": [
+            "ZONE-B/B-OUT/outer",
+            "ZONE-A/A-H1/hole"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 4,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 6.0,
+          "y": 1.0,
+          "arc_s": 6.0,
+          "arc_t": 0.75,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接",
+          "refs": [
+            "ZONE-A/A-H1/hole",
+            "ZONE-B/B-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 5,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 7.0,
+          "y": 1.0,
+          "arc_s": 7.0,
+          "arc_t": 0.875,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点",
+          "refs": [
+            "ZONE-B/B-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 6,
+          "reference_id": "ARC-01",
+          "direction": "forward",
+          "x": 8.0,
+          "y": 1.0,
+          "arc_s": 8.0,
+          "arc_t": 1.0,
+          "is_arc_endpoint": true,
+          "nature": "弧端点与区边界接触；边界相交点；环边经过该点",
+          "refs": [
+            "ZONE-A/A-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        }
+      ]
+    },
+    {
+      "reference_id": "ARC-01-REV",
+      "direction": "reverse",
+      "traversal": "(8,1) -> (0,1)",
+      "properties": {
+        "code": "X-01-R",
+        "name": "1号管网巡查弧（同一弧的反向引用）",
+        "direction": "reverse",
+        "reverse_reference_of": "ARC-01",
+        "traversal": "(8,1) -> (0,1)"
+      },
+      "arc_length": 8.0,
+      "segments": [
+        {
+          "seg_no": 1,
+          "s_start": 0.0,
+          "s_end": 1.0,
+          "t_start": 0.0,
+          "t_end": 0.125,
+          "x_start": 8.0,
+          "y_start": 1.0,
+          "x_end": 7.0,
+          "y_end": 1.0,
+          "length": 1.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)"
+          ]
+        },
+        {
+          "seg_no": 2,
+          "s_start": 1.0,
+          "s_end": 2.0,
+          "t_start": 0.125,
+          "t_end": 0.25,
+          "x_start": 7.0,
+          "y_start": 1.0,
+          "x_end": 6.0,
+          "y_end": 1.0,
+          "length": 1.0,
+          "left_zone_ids": [
+            "ZONE-A",
+            "ZONE-B"
+          ],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-B",
+              "ring_id": "B-OUT",
+              "role": "outer",
+              "ring_orientation": "CCW",
+              "arc_vs_ring": "same",
+              "ring_interior_side_on_arc": "left",
+              "material_side_on_arc": "left"
+            }
+          ],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)",
+            "ZONE-B:外环擦边(实体在内侧)于B-OUT[同向;实体在弧左侧]"
+          ]
+        },
+        {
+          "seg_no": 3,
+          "s_start": 2.0,
+          "s_end": 4.0,
+          "t_start": 0.25,
+          "t_end": 0.5,
+          "x_start": 6.0,
+          "y_start": 1.0,
+          "x_end": 4.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [
+            "ZONE-A",
+            "ZONE-B"
+          ],
+          "right_zone_ids": [],
+          "left_hole_ids": [],
+          "right_hole_ids": [
+            "A-H1"
+          ],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-A",
+              "ring_id": "A-H1",
+              "role": "hole",
+              "ring_orientation": "CW",
+              "arc_vs_ring": "same",
+              "ring_interior_side_on_arc": "right",
+              "material_side_on_arc": "left"
+            },
+            {
+              "zone_id": "ZONE-B",
+              "ring_id": "B-OUT",
+              "role": "outer",
+              "ring_orientation": "CCW",
+              "arc_vs_ring": "same",
+              "ring_interior_side_on_arc": "left",
+              "material_side_on_arc": "left"
+            }
+          ],
+          "basis": [
+            "ZONE-A:洞环擦边(实体在对侧)于A-H1[同向;实体在弧左侧]",
+            "ZONE-B:外环擦边(实体在内侧)于B-OUT[同向;实体在弧左侧]"
+          ]
+        },
+        {
+          "seg_no": 4,
+          "s_start": 4.0,
+          "s_end": 6.0,
+          "t_start": 0.5,
+          "t_end": 0.75,
+          "x_start": 4.0,
+          "y_start": 1.0,
+          "x_end": 2.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [],
+          "left_hole_ids": [],
+          "right_hole_ids": [
+            "A-H1"
+          ],
+          "ring_sides": [
+            {
+              "zone_id": "ZONE-A",
+              "ring_id": "A-H1",
+              "role": "hole",
+              "ring_orientation": "CW",
+              "arc_vs_ring": "same",
+              "ring_interior_side_on_arc": "right",
+              "material_side_on_arc": "left"
+            }
+          ],
+          "basis": [
+            "ZONE-A:洞环擦边(实体在对侧)于A-H1[同向;实体在弧左侧]"
+          ]
+        },
+        {
+          "seg_no": 5,
+          "s_start": 6.0,
+          "s_end": 8.0,
+          "t_start": 0.75,
+          "t_end": 1.0,
+          "x_start": 2.0,
+          "y_start": 1.0,
+          "x_end": 0.0,
+          "y_end": 1.0,
+          "length": 2.0,
+          "left_zone_ids": [
+            "ZONE-A"
+          ],
+          "right_zone_ids": [
+            "ZONE-A"
+          ],
+          "left_hole_ids": [],
+          "right_hole_ids": [],
+          "ring_sides": [],
+          "basis": [
+            "ZONE-A:弧段穿过区内部(两侧均归属)"
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "order": 1,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 8.0,
+          "y": 1.0,
+          "arc_s": 0.0,
+          "arc_t": 0.0,
+          "is_arc_endpoint": true,
+          "nature": "弧端点与区边界接触；边界相交点；环边经过该点",
+          "refs": [
+            "ZONE-A/A-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 2,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 7.0,
+          "y": 1.0,
+          "arc_s": 1.0,
+          "arc_t": 0.125,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点",
+          "refs": [
+            "ZONE-B/B-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 3,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 6.0,
+          "y": 1.0,
+          "arc_s": 2.0,
+          "arc_t": 0.25,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接",
+          "refs": [
+            "ZONE-A/A-H1/hole",
+            "ZONE-B/B-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 4,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 4.0,
+          "y": 1.0,
+          "arc_s": 4.0,
+          "arc_t": 0.5,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点；多环/多区交接",
+          "refs": [
+            "ZONE-B/B-OUT/outer",
+            "ZONE-A/A-H1/hole"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 5,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 2.0,
+          "y": 1.0,
+          "arc_s": 6.0,
+          "arc_t": 0.75,
+          "is_arc_endpoint": false,
+          "nature": "环角点落在弧上；重合擦边段端点；边界相交点",
+          "refs": [
+            "ZONE-A/A-H1/hole"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        },
+        {
+          "order": 6,
+          "reference_id": "ARC-01-REV",
+          "direction": "reverse",
+          "x": 0.0,
+          "y": 1.0,
+          "arc_s": 8.0,
+          "arc_t": 1.0,
+          "is_arc_endpoint": true,
+          "nature": "弧端点与区边界接触；边界相交点；环边经过该点",
+          "refs": [
+            "ZONE-A/A-OUT/outer"
+          ],
+          "review_required": true,
+          "disposition": "单点接触/切换位置，留查验；不登记为覆盖段"
+        }
+      ]
+    }
+  ]
+}
