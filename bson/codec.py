@@ -353,7 +353,7 @@ def decode_document(data, base, as_array=False):
             retval.append(value)
         else:
             retval[name] = value
-    if "$$__CLASS_NAME__$$" in retval:
+    if not as_array and "$$__CLASS_NAME__$$" in retval:
         retval = decode_object(retval)
     return end_point, retval
 

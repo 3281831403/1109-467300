@@ -21,8 +21,36 @@ For binaries, only the default 0x0 type is supported.
 
 from .codec import *
 from .objectid import ObjectId
+from . import archive
+from .archive import (
+    CLASS_NAME_MARKER,
+    CARRY_FORWARD,
+    UNWEIGHED,
+    ArchiveError,
+    ReceiptError,
+    ArchiveParseError,
+    Receipt,
+    SourcePolicy,
+    RegistrationSpec,
+    ArchivedRow,
+    Conflict,
+    IngestResult,
+    MigrationReport,
+    ArchiveTable,
+    ArchiveImporter,
+    ArchiveMigrator,
+    parse_bson_documents,
+    ingest_volume,
+    migrate_volumes,
+    run_archive,
+)
 
-__all__ = ["loads", "dumps"]
+__all__ = ["loads", "dumps", "archive", "archive_migrate"]
+
+
+def archive_migrate(*args, **kwargs):
+    """Run the archive migration entry point; see :mod:`bson.archive`."""
+    return archive.migrate_volumes(*args, **kwargs)
 
 
 def dumps(obj, generator=None, on_unknown=None):

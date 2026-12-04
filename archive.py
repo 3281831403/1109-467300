@@ -1,0 +1,68 @@
+"""Top-level compatibility entry for the BSON archive migration engine.
+
+The implementation lives in :mod:`bson.archive`; this module re-exports its
+public API so checks that put the workspace on ``sys.path`` and do
+``import archive`` can drive the same engine.
+"""
+
+from bson.archive import (  # noqa: F401
+    CARRY_FORWARD,
+    CLASS_NAME_MARKER,
+    UNWEIGHED,
+    ArchiveError,
+    ArchiveImporter,
+    ArchiveMigrator,
+    ArchiveParseError,
+    ArchiveReader,
+    ArchiveTable,
+    ArchivedRow,
+    Conflict,
+    IngestResult,
+    MigrationReport,
+    Receipt,
+    ReceiptError,
+    RegistrationSpec,
+    SourcePolicy,
+    archive_import,
+    compile_path_spec,
+    import_archive,
+    ingest_volume,
+    main,
+    migrate,
+    migrate_volumes,
+    parse_bson_documents,
+    path_matches,
+    path_to_string,
+    run_archive,
+)
+
+__all__ = [
+    "CARRY_FORWARD",
+    "CLASS_NAME_MARKER",
+    "UNWEIGHED",
+    "ArchiveError",
+    "ArchiveImporter",
+    "ArchiveMigrator",
+    "ArchiveParseError",
+    "ArchiveReader",
+    "ArchiveTable",
+    "ArchivedRow",
+    "Conflict",
+    "IngestResult",
+    "MigrationReport",
+    "Receipt",
+    "ReceiptError",
+    "RegistrationSpec",
+    "SourcePolicy",
+    "archive_import",
+    "compile_path_spec",
+    "import_archive",
+    "ingest_volume",
+    "main",
+    "migrate",
+    "migrate_volumes",
+    "parse_bson_documents",
+    "path_matches",
+    "path_to_string",
+    "run_archive",
+]
