@@ -39,6 +39,32 @@ API
 
 .. autofunction:: agatedbf.table.from_dbf
 
+Delivery planning
+=================
+
+The legacy billing module plans column delivery after reading the real DBF
+field descriptors.  N columns keep their signed byte width, scale and
+decimal-point permission; C columns stay plain text.  Numeric values are
+never rounded, so capacities are checked against the full approved domain
+(including an end-to-end work order in ``examples/delivery_planning.py``).
+
+.. autoclass:: agatedbf.dispatch.ColumnSpec
+    :members:
+
+.. autoclass:: agatedbf.dispatch.RouteSpec
+    :members:
+
+.. autoclass:: agatedbf.dispatch.DeliveryPlanner
+    :members:
+
+.. autofunction:: agatedbf.dispatch.numeric_token
+
+.. autofunction:: agatedbf.dispatch.numeric_requirements
+
+.. autofunction:: agatedbf.dispatch.write_dbf
+
+.. autofunction:: agatedbf.dispatch.read_source_rows
+
 Authors
 =======
 

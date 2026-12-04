@@ -1,3 +1,8 @@
+Unreleased
+----------
+
+* Add ``agatedbf.dispatch`` for delivery planning on real DBF columns: signed-manifest numeric domains without rounding, exhaustive route assignment with colocation groups and a single text slot per route, a standard-library dBase III writer, and exact read-back verification that keeps missing values distinct from true zeros.
+
 0.2.3
 -----
 
