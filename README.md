@@ -238,6 +238,58 @@ print(analyze(loop))
 - Red indicates missing loops / segments.
 - Yellow indicates unexpected segments.
 
+### 4. Optional: Reconcile packaging quantities.
+
+`x12.inventory` adds an approved packaging layer on top of the parsed tree. It
+does not modify the parser. Quantities are read from `QTY` segments and versions
+from `REF*PK`; control numbers, segment positions and empty elements are kept as
+parsed.
+
+```py
+from x12.inventory import (
+    ApprovedPackaging,
+    CartonSpec,
+    Reconciler,
+    read_aggregate,
+    read_tickets,
+)
+
+packaging = ApprovedPackaging()
+# factory, item, packaging version -> approved carton specs
+packaging.approve("F1", "ITEM", "V1", CartonSpec(4, 3), CartonSpec(6, 2))
+
+lodgements = read_tickets(st_loop, ticket_id="T1", factory="F1", item="ITEM")
+tickets = [lodgement.ticket for lodgement in lodgements]
+
+# optional signed group aggregate, read from a settlement segment
+aggregate = read_aggregate(st_loop, group="G1")
+
+resolution = Reconciler(
+    packaging, aggregates=[aggregate.observation] if aggregate else []
+).reconcile(tickets)
+for answer in resolution.tickets:
+    print(answer.ticket_id, answer.version, answer.spec, answer.pieces)
+```
+
+Rules worth knowing:
+
+- `QTY*<code>*<pallets>*<boxes>*<pieces>` reads three explicit packaging
+  dimensions; `QTY*<unit>*<count>` reads one dimension selected by the unit code.
+  Aggregate totals use their own qualifier (`QTY*SETTLE*<pieces>`), so they are
+  never confused with a per-ticket quantity.
+- Approved carton specs are shared per `(factory, item, version)`, so tickets with
+  the same key are co-versioned and get one spec.
+- A value is reported only when every surviving assignment agrees on it. Open
+  candidates remain visible through `resolution.scenarios` and
+  `resolution.constraints`.
+- `AggregateObservation` is a signed group total. It constrains member sums and
+  never becomes a per-ticket observation. Distinct joint outcomes such as
+  `(20, 24)` and `(24, 20)` are both kept.
+- `QuantityVoid` cancels a separately signed per-ticket count. The ticket's
+  packaging quantity still participates in its group total.
+- `PackagingSwitch` marks a signed boundary. `boundary_inclusive=True` keeps the
+  arrival on the old version, `False` puts it on the new version, and `None`
+  keeps both placements replayable.
 
 ---
 
