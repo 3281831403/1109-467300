@@ -20,6 +20,9 @@ classifiers = [
 dynamic = ["readme", "version"]
 requires-python = ">=3.9"
 
+[project.scripts]
+unlzw3-audit = "unlzw3.audit:main"
+
 [project.optional-dependencies]
 tests = ["pytest"]
 lint = ["flake8", "flake8-bugbear", "flake8-builtins", "flake8-blind-except", "mypy"]

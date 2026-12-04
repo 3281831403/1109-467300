@@ -29,6 +29,55 @@ uncompressed_data = unlzw3.unlzw(Path('file.Z').read_bytes())
 uncompressed_data = unlzw3.unlzw(Path('file.Z'))
 ```
 
+## Pre-shipment header-width audit
+
+Old `.Z` volumes often declare the maximum code width as 16 in the header
+flag byte, while a new receiver only accepts a smaller approved list.  The
+archive disk may rewrite only that 5-bit width field: the block-mode flag
+(`0x80`) and every compressed body byte stay unchanged.
+
+`unlzw3.audit` checks every approved header width against the untouched body
+without writing per-candidate decompressed files.  Each candidate is classified
+exactly as the original `unlzw3.unlzw` entry would treat the re-headed bytes:
+
+* `match` -- the patched stream decodes to the original body;
+* `diverged` -- the entry decodes it, but the bytes differ (one side ending
+  early also counts);
+* `rejected` -- the original entry raises while decoding the patched bytes;
+* `invalid_header` -- the requested width is outside 9..16.
+
+On failure the report gives the first differing output byte, the code/bit
+position and the full reader state on both sides (code index, code value,
+bits per symbol, bit offsets, byte cursor, mask/table end, previous code).
+
+```python
+from unlzw3 import audit_file
+
+report = audit_file("volume.Z", approved_widths=(9, 10, 11, 12))
+print(report.format_text())
+print(report.minimal_width)  # smallest approved width that matches
+report.to_dict()             # JSON-serializable detail
+
+# Write one actual re-headed copy using the smallest legal width; the source
+# file is opened read-only and the emitted body is verified byte-identical.
+report = audit_file(
+    "volume.Z", approved_widths=(9, 10, 11, 12), emit_minimal=True
+)
+```
+
+Command line:
+
+```sh
+python -m unlzw3.audit volume.Z --approved 9,10,11,12
+python -m unlzw3.audit volume.Z --all-widths --emit-minimal --emit-path volume.w12.Z
+python -m unlzw3.audit volume.Z --approved 9,10,11 --json
+```
+
+The CLI exits `0` when at least one approved candidate matches and `1` when
+none does.  The legacy header value `9` keeps its historical interpretation
+(decoder ceiling 10 bits), so width `9` is always evaluated as a candidate even
+when the body contains genuine 10-bit codes.
+
 ## Contributions
 
 * reference C code: Mark Adler
