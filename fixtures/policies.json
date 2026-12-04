@@ -1,0 +1,101 @@
+{
+  "note": "每张来源表允许的字段名、声明类型与单位转换。conversion 为 null 表示该字段没有获准的换算口径，只能原样保留在私有表。",
+  "sources": {
+    "jia": {
+      "label": "甲队",
+      "file": "team_jia.kml",
+      "allowed_fields": [
+        {
+          "name": "load",
+          "type": "float",
+          "array": false,
+          "unit": "t",
+          "conversion": {"kind": "scale", "factor": 1000, "to_column": "load_kg"},
+          "ticket": "T-JIA-LOAD"
+        },
+        {
+          "name": "temp",
+          "type": "float",
+          "array": true,
+          "unit": "degC",
+          "conversion": {"kind": "identity", "to_column": "temp_c"},
+          "ticket": "T-JIA-TEMP"
+        }
+      ]
+    },
+    "yi": {
+      "label": "乙队",
+      "file": "team_yi.kml",
+      "allowed_fields": [
+        {
+          "name": "load",
+          "type": "string",
+          "array": false,
+          "unit": "grade",
+          "conversion": null,
+          "note": "同名值 3.5 是管理员受理的载重等级文字，不是吨数；未获数值转换批准，只能进私有表。"
+        },
+        {
+          "name": "observer",
+          "type": "string",
+          "array": false,
+          "unit": null,
+          "conversion": {"kind": "identity", "to_column": "observer"},
+          "ticket": "T-YI-OBS"
+        },
+        {
+          "name": "temp",
+          "type": "float",
+          "array": true,
+          "unit": "degC",
+          "conversion": {"kind": "identity", "to_column": "temp_c"},
+          "ticket": "T-YI-TEMP"
+        }
+      ]
+    },
+    "bing": {
+      "label": "丙队",
+      "file": "team_bing.kml",
+      "allowed_fields": [
+        {
+          "name": "load",
+          "type": "int",
+          "array": false,
+          "unit": "kg",
+          "conversion": {"kind": "scale", "factor": 1, "to_column": "load_kg"},
+          "ticket": "T-BING-LOAD"
+        },
+        {
+          "name": "observer",
+          "type": "string",
+          "array": false,
+          "unit": null,
+          "conversion": {"kind": "identity", "to_column": "observer"},
+          "ticket": "T-BING-OBS"
+        }
+      ]
+    },
+    "ding": {
+      "label": "附来源表(上游双单位复制)",
+      "file": "team_ding_cf.kml",
+      "allowed_fields": [
+        {
+          "name": "temp_c",
+          "type": "float",
+          "array": true,
+          "unit": "degC",
+          "conversion": {"kind": "identity", "to_column": "temp_c"},
+          "ticket": "T-DING-C"
+        },
+        {
+          "name": "temp_f",
+          "type": "float",
+          "array": true,
+          "unit": "degF",
+          "conversion": {"kind": "fahrenheit_to_celsius", "to_column": "temp_c"},
+          "ticket": "T-DING-F"
+        }
+      ]
+    }
+  }
+}

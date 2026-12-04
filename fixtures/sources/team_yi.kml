@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 乙勘察队来件：扩展表同样叫 reading，但与甲/丙文件的 #reading 互不相干。
+     load 声明为 string：同名值 "3.5" 是管理员受理的载重等级文字，只能进私有表。
+     两条轨迹 YI-TRK-OK / YI-TRK-SHORT 引用同一组 schema：
+       OK    ：温度数组 5 项 == 现有点 5 个，获准进公开 temp_c；
+       SHORT ：温度数组 5 项 < 现有点 6 个，该数组待补；observer 等其它可签字段仍可见。 -->
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>乙队勘察件 reading</name>
+    <Schema name="reading" id="reading">
+      <SimpleField type="string" name="load">
+        <displayName>载重等级(原文)</displayName>
+      </SimpleField>
+      <SimpleField type="string" name="observer">
+        <displayName>观测员</displayName>
+      </SimpleField>
+      <gx:SimpleArrayField type="float" name="temp">
+        <displayName>观测温度(摄氏度)</displayName>
+      </gx:SimpleArrayField>
+    </Schema>
+    <Folder>
+      <name>乙-等级地标</name>
+      <Placemark id="YI-PT-GRADE">
+        <name>乙队报告等级点 02</name>
+        <Point>
+          <coordinates>114.305500,30.592800,38.0</coordinates>
+        </Point>
+        <ExtendedData>
+          <SchemaData schemaUrl="#reading">
+            <SimpleData name="load">3.5</SimpleData>
+            <SimpleData name="observer">乙-观测员05</SimpleData>
+          </SchemaData>
+        </ExtendedData>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>乙-双轨迹温度组</name>
+      <Placemark id="YI-TRK-OK">
+        <name>乙队轨迹 T-Y1（数组齐）</name>
+        <gx:Track>
+          <when>2026-11-21T02:00:00Z</when>
+          <when>2026-11-21T02:01:00Z</when>
+          <when>2026-11-21T02:02:00Z</when>
+          <when>2026-11-21T02:03:00Z</when>
+          <when>2026-11-21T02:04:00Z</when>
+          <gx:coord>114.305500 30.592800 38.0</gx:coord>
+          <gx:coord>114.306100 30.593200 39.0</gx:coord>
+          <gx:coord>114.306800 30.593700 40.0</gx:coord>
+          <gx:coord>114.307400 30.594100 41.0</gx:coord>
+          <gx:coord>114.308000 30.594600 42.0</gx:coord>
+          <ExtendedData>
+            <SchemaData schemaUrl="#reading">
+              <SimpleData name="load">3.5</SimpleData>
+              <SimpleData name="observer">乙-观测员07</SimpleData>
+              <gx:SimpleArrayData name="temp">
+                <gx:value>18.0</gx:value>
+                <gx:value>18.6</gx:value>
+                <gx:value>19.1</gx:value>
+                <gx:value>19.8</gx:value>
+                <gx:value>20.3</gx:value>
+              </gx:SimpleArrayData>
+            </SchemaData>
+          </ExtendedData>
+        </gx:Track>
+      </Placemark>
+      <Placemark id="YI-TRK-SHORT">
+        <name>乙队轨迹 T-Y2（数组缺项）</name>
+        <gx:Track>
+          <when>2026-11-21T03:00:00Z</when>
+          <when>2026-11-21T03:01:00Z</when>
+          <when>2026-11-21T03:02:00Z</when>
+          <when>2026-11-21T03:03:00Z</when>
+          <when>2026-11-21T03:04:00Z</when>
+          <when>2026-11-21T03:05:00Z</when>
+          <gx:coord>114.310000 30.600000 45.0</gx:coord>
+          <gx:coord>114.310700 30.600500 46.0</gx:coord>
+          <gx:coord>114.311400 30.601000 47.0</gx:coord>
+          <gx:coord>114.312100 30.601500 48.0</gx:coord>
+          <gx:coord>114.312800 30.602000 49.0</gx:coord>
+          <gx:coord>114.313500 30.602500 50.0</gx:coord>
+          <ExtendedData>
+            <SchemaData schemaUrl="#reading">
+              <SimpleData name="load">3.5</SimpleData>
+              <SimpleData name="observer">乙-观测员08</SimpleData>
+              <gx:SimpleArrayData name="temp">
+                <gx:value>17.0</gx:value>
+                <gx:value>17.5</gx:value>
+                <gx:value>18.0</gx:value>
+                <gx:value>18.5</gx:value>
+                <gx:value>19.0</gx:value>
+              </gx:SimpleArrayData>
+            </SchemaData>
+          </ExtendedData>
+        </gx:Track>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>

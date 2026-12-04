@@ -1,0 +1,417 @@
+{
+  "public_contract": {
+    "schema_id": "reading_public",
+    "schema_name": "reading_public",
+    "version": "public-reading-v1",
+    "columns": [
+      {
+        "name": "load_kg",
+        "type": "float",
+        "array": false,
+        "position": 0,
+        "displayname": "载荷(千克)",
+        "unit": "kg"
+      },
+      {
+        "name": "observer",
+        "type": "string",
+        "array": false,
+        "position": 1,
+        "displayname": "观测员",
+        "unit": null
+      },
+      {
+        "name": "temp_c",
+        "type": "float",
+        "array": true,
+        "position": 2,
+        "displayname": "观测温度(摄氏度)",
+        "unit": "degC"
+      }
+    ]
+  },
+  "source_order": [
+    "bing",
+    "ding",
+    "jia",
+    "yi"
+  ],
+  "source_paths": [
+    "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59484/workspace/fixtures/sources/team_bing.kml",
+    "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59484/workspace/fixtures/sources/team_ding_cf.kml",
+    "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59484/workspace/fixtures/sources/team_jia.kml",
+    "/Users/guo/Documents/GSB/1109/batches/personal-116-20261205/control/questions/GSB1109-PERSONAL-59484/workspace/fixtures/sources/team_yi.kml"
+  ],
+  "ticket_paths": [],
+  "features": [
+    {
+      "key": "bing__BING-PT-LOAD",
+      "source": "bing",
+      "name": "丙队载荷点 01",
+      "kind": "point",
+      "points": 1,
+      "folder_path": [
+        "丙队勘察件 reading",
+        "丙-千克载荷点"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-BING-LOAD"
+          ],
+          "value": "3500",
+          "array": null
+        },
+        "observer": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-BING-OBS"
+          ],
+          "value": "丙-观测员03",
+          "array": null
+        },
+        "temp_c": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "bing__BING-TRK-LOAD",
+      "source": "bing",
+      "name": "丙队载重轨迹 T-B1",
+      "kind": "track",
+      "points": 4,
+      "folder_path": [
+        "丙队勘察件 reading",
+        "丙-载荷轨迹"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-BING-LOAD"
+          ],
+          "value": "1200",
+          "array": null
+        },
+        "observer": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-BING-OBS"
+          ],
+          "value": "丙-观测员04",
+          "array": null
+        },
+        "temp_c": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "ding__DING-TRK-CF",
+      "source": "ding",
+      "name": "丁队双单位温度轨迹 T-D1",
+      "kind": "track",
+      "points": 4,
+      "folder_path": [
+        "附来源表-上游双单位复制 reading",
+        "丁-上游双发温度轨迹"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "observer": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "temp_c": {
+          "status": "approved",
+          "reason": "replacement_applied",
+          "tickets": [
+            "T-DING-REPL"
+          ],
+          "value": null,
+          "array": [
+            "10.0",
+            "12.5",
+            "14.0",
+            "15.5"
+          ]
+        }
+      },
+      "events": [
+        {
+          "feature": "ding__DING-TRK-CF",
+          "source": "ding",
+          "column": "temp_c",
+          "outcome": "approved_replacement",
+          "ticket": "T-DING-REPL",
+          "tickets": [
+            "T-DING-REPL"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "jia__JIA-PT-LOAD",
+      "source": "jia",
+      "name": "甲队载荷点 01",
+      "kind": "point",
+      "points": 1,
+      "folder_path": [
+        "甲队勘察件 reading",
+        "甲-载荷测点"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-JIA-LOAD"
+          ],
+          "value": "3500.0",
+          "array": null
+        },
+        "observer": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "temp_c": {
+          "status": "absent",
+          "reason": "source_field_absent",
+          "tickets": [
+            "T-JIA-TEMP"
+          ],
+          "value": null,
+          "array": null
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "jia__JIA-TRK-TEMP",
+      "source": "jia",
+      "name": "甲队温度轨迹 T-J1",
+      "kind": "track",
+      "points": 3,
+      "folder_path": [
+        "甲队勘察件 reading",
+        "甲-温度轨迹"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "absent",
+          "reason": "source_field_absent",
+          "tickets": [
+            "T-JIA-LOAD"
+          ],
+          "value": null,
+          "array": null
+        },
+        "observer": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "temp_c": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-JIA-TEMP"
+          ],
+          "value": null,
+          "array": [
+            "20.1",
+            "21.4",
+            "22.0"
+          ]
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "yi__YI-PT-GRADE",
+      "source": "yi",
+      "name": "乙队报告等级点 02",
+      "kind": "point",
+      "points": 1,
+      "folder_path": [
+        "乙队勘察件 reading",
+        "乙-等级地标"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "observer": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-YI-OBS"
+          ],
+          "value": "乙-观测员05",
+          "array": null
+        },
+        "temp_c": {
+          "status": "absent",
+          "reason": "source_field_absent",
+          "tickets": [
+            "T-YI-TEMP"
+          ],
+          "value": null,
+          "array": null
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "yi__YI-TRK-OK",
+      "source": "yi",
+      "name": "乙队轨迹 T-Y1（数组齐）",
+      "kind": "track",
+      "points": 5,
+      "folder_path": [
+        "乙队勘察件 reading",
+        "乙-双轨迹温度组"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "observer": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-YI-OBS"
+          ],
+          "value": "乙-观测员07",
+          "array": null
+        },
+        "temp_c": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-YI-TEMP"
+          ],
+          "value": null,
+          "array": [
+            "18.0",
+            "18.6",
+            "19.1",
+            "19.8",
+            "20.3"
+          ]
+        }
+      },
+      "events": []
+    },
+    {
+      "key": "yi__YI-TRK-SHORT",
+      "source": "yi",
+      "name": "乙队轨迹 T-Y2（数组缺项）",
+      "kind": "track",
+      "points": 6,
+      "folder_path": [
+        "乙队勘察件 reading",
+        "乙-双轨迹温度组"
+      ],
+      "decisions": {
+        "load_kg": {
+          "status": "absent",
+          "reason": "no_active_signoff",
+          "tickets": [],
+          "value": null,
+          "array": null
+        },
+        "observer": {
+          "status": "approved",
+          "reason": "approved",
+          "tickets": [
+            "T-YI-OBS"
+          ],
+          "value": "乙-观测员08",
+          "array": null
+        },
+        "temp_c": {
+          "status": "withheld",
+          "reason": "array_length_mismatch: 5 values for 6 points",
+          "tickets": [
+            "T-YI-TEMP"
+          ],
+          "value": null,
+          "array": null
+        }
+      },
+      "events": [
+        {
+          "feature": "yi__YI-TRK-SHORT",
+          "source": "yi",
+          "column": "temp_c",
+          "outcome": "withheld",
+          "reason": "array_length_mismatch: 5 values for 6 points",
+          "tickets": [
+            "T-YI-TEMP"
+          ]
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "feature": "ding__DING-TRK-CF",
+      "source": "ding",
+      "column": "temp_c",
+      "outcome": "approved_replacement",
+      "ticket": "T-DING-REPL",
+      "tickets": [
+        "T-DING-REPL"
+      ]
+    },
+    {
+      "feature": "yi__YI-TRK-SHORT",
+      "source": "yi",
+      "column": "temp_c",
+      "outcome": "withheld",
+      "reason": "array_length_mismatch: 5 values for 6 points",
+      "tickets": [
+        "T-YI-TEMP"
+      ]
+    }
+  ]
+}

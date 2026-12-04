@@ -32,5 +32,24 @@ from simplekml.substyle import BalloonStyle,IconStyle,LabelStyle,LineStyle,ListS
 from simplekml.timeprimitive import GxTimeSpan,GxTimeStamp,TimeSpan,TimeStamp
 from simplekml.tour import GxAnimatedUpdate,GxFlyTo,GxPlaylist,GxSoundCue,GxTour,GxTourControl,GxWait,Update
 from simplekml.networklinkcontrol import LinkSnippet, NetworkLinkControl
+from simplekml.reading import (
+    PublicContract,
+    ColumnSpec,
+    PolicySet,
+    SourcePolicy,
+    Ticket,
+    MergeResult,
+    MergeOutcome,
+    SourceBundle,
+    SourceFeature,
+    merge_reading_sources,
+    read_source,
+    read_sources,
+    reconcile,
+    build_merged_kml,
+    load_tickets,
+    load_json,
+    main as reading_main,
+)
 
 __version__ = "1.3.2"

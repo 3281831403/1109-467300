@@ -1,0 +1,33 @@
+{
+  "schema_id": "reading_public",
+  "schema_name": "reading_public",
+  "document_name": "三支勘察队读数合并成品（固定公众表）",
+  "version": "public-reading-v1",
+  "note": "已下发公众表：列名、KML 声明类型与位置固定，校验器按此声明读取每个实际字段。任何来源只能通过已签转换写入这些列；未批准字段只进各来源私有表。",
+  "columns": [
+    {
+      "name": "load_kg",
+      "type": "float",
+      "array": false,
+      "displayname": "载荷(千克)",
+      "unit": "kg",
+      "position": 0
+    },
+    {
+      "name": "observer",
+      "type": "string",
+      "array": false,
+      "displayname": "观测员",
+      "unit": null,
+      "position": 1
+    },
+    {
+      "name": "temp_c",
+      "type": "float",
+      "array": true,
+      "displayname": "观测温度(摄氏度)",
+      "unit": "degC",
+      "position": 2
+    }
+  ]
+}

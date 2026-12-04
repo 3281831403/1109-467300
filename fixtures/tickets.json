@@ -1,0 +1,102 @@
+{
+  "note": "同一组有效签单：甲/乙/丙的口径签单，加上丁表摄氏/华氏两份互斥换算签单与后一张替换票。两份顺序互换的来件使用本文件时，已批准公众列内容必须一致。",
+  "tickets": [
+    {
+      "ticket_id": "T-JIA-LOAD",
+      "seq": 10,
+      "status": "valid",
+      "source": "jia",
+      "field": "load",
+      "unit_from": "t",
+      "column": "load_kg",
+      "conversion": {"kind": "scale", "factor": "1000"},
+      "note": "甲的 load 为小数吨，已签口径换算为千克。"
+    },
+    {
+      "ticket_id": "T-JIA-TEMP",
+      "seq": 11,
+      "status": "valid",
+      "source": "jia",
+      "field": "temp",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"},
+      "note": "甲的观测温度数组与点序一一对应，共享摄氏解释。"
+    },
+    {
+      "ticket_id": "T-YI-OBS",
+      "seq": 20,
+      "status": "valid",
+      "source": "yi",
+      "field": "observer",
+      "column": "observer",
+      "conversion": {"kind": "identity"},
+      "note": "乙的观测员文字可直接进公众列。"
+    },
+    {
+      "ticket_id": "T-YI-TEMP",
+      "seq": 21,
+      "status": "valid",
+      "source": "yi",
+      "field": "temp",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"},
+      "note": "乙两条轨迹共用同一 schema 组；数组长度必须等于本件采样点数。"
+    },
+    {
+      "ticket_id": "T-BING-LOAD",
+      "seq": 30,
+      "status": "valid",
+      "source": "bing",
+      "field": "load",
+      "unit_from": "kg",
+      "column": "load_kg",
+      "conversion": {"kind": "scale", "factor": "1"},
+      "note": "丙的 load 为整数千克，按已签口径与甲的吨换算结果进同一公开列。"
+    },
+    {
+      "ticket_id": "T-BING-OBS",
+      "seq": 31,
+      "status": "valid",
+      "source": "bing",
+      "field": "observer",
+      "column": "observer",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-DING-C",
+      "seq": 40,
+      "status": "valid",
+      "source": "ding",
+      "field": "temp_c",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"},
+      "note": "上游复制时同一温度字段的摄氏版本签单。"
+    },
+    {
+      "ticket_id": "T-DING-F",
+      "seq": 41,
+      "status": "valid",
+      "source": "ding",
+      "field": "temp_f",
+      "unit_from": "degF",
+      "column": "temp_c",
+      "conversion": {"kind": "fahrenheit_to_celsius"},
+      "note": "上游复制时同一温度字段的华氏版本签单；换算结果与摄氏版本冲突。"
+    },
+    {
+      "ticket_id": "T-DING-REPL",
+      "seq": 50,
+      "status": "valid",
+      "effective": true,
+      "source": "ding",
+      "field": "temp_c",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"},
+      "replaces": ["T-DING-C", "T-DING-F"],
+      "note": "后一张替换票生效：以摄氏正本为唯一公共来源；公众表声明与摄氏读取口径保持不变。"
+    }
+  ]
+}

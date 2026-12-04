@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 甲勘察队来件：扩展表名 reading，仅本文件内 #reading 有效。
+     load 为小数吨（3.5 t）；temp 为沿点序的摄氏温度数组，数量与轨迹点一致。 -->
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>甲队勘察件 reading</name>
+    <Schema name="reading" id="reading">
+      <SimpleField type="float" name="load">
+        <displayName>载荷(吨)</displayName>
+      </SimpleField>
+      <gx:SimpleArrayField type="float" name="temp">
+        <displayName>观测温度(摄氏度)</displayName>
+      </gx:SimpleArrayField>
+    </Schema>
+    <Folder>
+      <name>甲-载荷测点</name>
+      <Placemark id="JIA-PT-LOAD">
+        <name>甲队载荷点 01</name>
+        <Point>
+          <coordinates>116.407400,39.904200,52.0</coordinates>
+        </Point>
+        <ExtendedData>
+          <SchemaData schemaUrl="#reading">
+            <SimpleData name="load">3.5</SimpleData>
+          </SchemaData>
+        </ExtendedData>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>甲-温度轨迹</name>
+      <Placemark id="JIA-TRK-TEMP">
+        <name>甲队温度轨迹 T-J1</name>
+        <gx:Track>
+          <when>2026-11-20T01:00:00Z</when>
+          <when>2026-11-20T01:05:00Z</when>
+          <when>2026-11-20T01:10:00Z</when>
+          <gx:coord>116.407400 39.904200 52.0</gx:coord>
+          <gx:coord>116.408120 39.904860 51.0</gx:coord>
+          <gx:coord>116.408900 39.905310 50.0</gx:coord>
+          <ExtendedData>
+            <SchemaData schemaUrl="#reading">
+              <gx:SimpleArrayData name="temp">
+                <gx:value>20.1</gx:value>
+                <gx:value>21.4</gx:value>
+                <gx:value>22.0</gx:value>
+              </gx:SimpleArrayData>
+            </SchemaData>
+          </ExtendedData>
+        </gx:Track>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>

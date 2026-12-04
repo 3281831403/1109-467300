@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 丙勘察队来件：扩展表名 reading。load 为整数千克（3500 / 1200），
+     按已签口径（kg -> load_kg，因子 1）与甲的小数吨换算结果进同一公开列。 -->
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>丙队勘察件 reading</name>
+    <Schema name="reading" id="reading">
+      <SimpleField type="int" name="load">
+        <displayName>载荷(整数千克)</displayName>
+      </SimpleField>
+      <SimpleField type="string" name="observer">
+        <displayName>观测员</displayName>
+      </SimpleField>
+    </Schema>
+    <Folder>
+      <name>丙-千克载荷点</name>
+      <Placemark id="BING-PT-LOAD">
+        <name>丙队载荷点 01</name>
+        <Point>
+          <coordinates>113.264400,23.129100,12.0</coordinates>
+        </Point>
+        <ExtendedData>
+          <SchemaData schemaUrl="#reading">
+            <SimpleData name="load">3500</SimpleData>
+            <SimpleData name="observer">丙-观测员03</SimpleData>
+          </SchemaData>
+        </ExtendedData>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>丙-载荷轨迹</name>
+      <Placemark id="BING-TRK-LOAD">
+        <name>丙队载重轨迹 T-B1</name>
+        <gx:Track>
+          <when>2026-11-22T04:00:00Z</when>
+          <when>2026-11-22T04:01:00Z</when>
+          <when>2026-11-22T04:02:00Z</when>
+          <when>2026-11-22T04:03:00Z</when>
+          <gx:coord>113.264400 23.129100 12.0</gx:coord>
+          <gx:coord>113.265000 23.129600 13.0</gx:coord>
+          <gx:coord>113.265700 23.130100 14.0</gx:coord>
+          <gx:coord>113.266300 23.130600 15.0</gx:coord>
+          <ExtendedData>
+            <SchemaData schemaUrl="#reading">
+              <SimpleData name="load">1200</SimpleData>
+              <SimpleData name="observer">丙-观测员04</SimpleData>
+            </SchemaData>
+          </ExtendedData>
+        </gx:Track>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>

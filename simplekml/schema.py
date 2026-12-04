@@ -115,7 +115,9 @@ class SimpleData(Kmlable):
         self._kml['value'] = value
 
     def __str__(self):
-        return u'<SimpleData name="{0}">{1}</SimpleData>'.format(Kmlable._chrconvert(self.name), self.value)
+        return u'<SimpleData name="{0}">{1}</SimpleData>'.format(
+            Kmlable._chrconvert(self.name),
+            Kmlable._chrconvert(str(self.value)))
 
 
 class GxSimpleArrayData(Kmlable):
@@ -147,7 +149,7 @@ class GxSimpleArrayData(Kmlable):
     def __str__(self):
         buf = [u'<gx:SimpleArrayData name="{0}">'.format(Kmlable._chrconvert(self.name))]
         for value in self.values:
-            buf.append("<gx:value>{0}</gx:value>".format(value))
+            buf.append("<gx:value>{0}</gx:value>".format(Kmlable._chrconvert(str(value))))
         buf.append("</gx:SimpleArrayData>")
         return "".join(buf)
 
@@ -159,9 +161,14 @@ class Schema(Kmlable):
     The arguments are the same as the properties.
     """
 
-    def __init__(self, name=None):
+    def __init__(self, name=None, id=None):
         super(Schema, self).__init__()
         self._kml['name'] = name
+        if id is not None:
+            # Allow callers to pin a stable, document-unique schema id so that
+            # schemaUrl references (for example a fixed public reading table)
+            # stay deterministic across rebuilds and source-file ordering.
+            self._id = str(id)
         self.simplefields = []
         self.gxsimplearrayfields = []
 
@@ -280,7 +287,22 @@ class SchemaData(Kmlable):
         super(SchemaData, self).__init__()
         self.simpledatas = []
         self.gxsimplearraydatas = []
-        self._kml["schemaUrl"] = schemaurl
+        self._kml["schemaUrl"] = self.normalize_schema_id(schemaurl)
+
+    @staticmethod
+    def normalize_schema_id(schemaurl):
+        """Return the bare schema id for a schemaUrl.
+
+        Accepts either ``"reading"`` or the KML fragment form ``"#reading"``
+        and never doubles the leading ``#``.  Returns ``None`` for empty
+        input so an unset schemaUrl keeps rendering as no attribute value.
+        """
+        if schemaurl is None:
+            return None
+        schema_id = str(schemaurl).strip()
+        while schema_id.startswith('#'):
+            schema_id = schema_id[1:]
+        return schema_id or None
 
     @property
     def schemaurl(self):
@@ -292,7 +314,7 @@ class SchemaData(Kmlable):
 
     @schemaurl.setter
     def schemaurl(self, schemaurl):
-        self._kml['schemaUrl'] = schemaurl
+        self._kml['schemaUrl'] = self.normalize_schema_id(schemaurl)
 
     def newsimpledata(self, name, value):
         """
@@ -340,18 +362,49 @@ class ExtendedData(Kmlable):
         super(ExtendedData, self).__init__()
         self._kml['schemaData_'] = None
         self.datas = []
+        # All SchemaData blocks attached to this ExtendedData, in emission
+        # order.  The legacy ``schemadata`` property is the first/primary one;
+        # additional blocks (for example private per-source reading tables)
+        # are attached with :meth:`newschemadata`.
+        self.schemadatas = []
 
     @property
     def schemadata(self):
-        """Extra data for the feature, accepts :class:`simplekml.SchemaData`."""
+        """Extra data for the feature, accepts :class:`simplekml.SchemaData`.
+
+        The primary SchemaData block; accessing it lazily creates one.
+        """
         if self._kml['schemaData_'] is None:
             self._kml['schemaData_'] = SchemaData()
+            if self._kml['schemaData_'] not in self.schemadatas:
+                self.schemadatas.insert(0, self._kml['schemaData_'])
         return self._kml['schemaData_']
 
     @schemadata.setter
     @check(SchemaData)
     def schemadata(self, schemadata):
         self._kml['schemaData_'] = schemadata
+        if schemadata not in self.schemadatas:
+            self.schemadatas.insert(0, schemadata)
+
+    def newschemadata(self, schemaurl=None):
+        """Creates and attaches an additional :class:`simplekml.SchemaData`.
+
+        Returns the new :class:`simplekml.SchemaData` instance.  Use this when
+        one feature must reference more than one declared schema (for instance
+        the fixed public reading table plus a private source table).
+        """
+        schemadata = SchemaData(schemaurl)
+        self.schemadatas.append(schemadata)
+        return schemadata
+
+    def add_schemadata(self, schemadata):
+        """Attaches an existing :class:`simplekml.SchemaData` instance."""
+        if not isinstance(schemadata, SchemaData):
+            raise TypeError("schemadata must be a simplekml.SchemaData instance")
+        if schemadata not in self.schemadatas:
+            self.schemadatas.append(schemadata)
+        return schemadata
 
     def newdata(self, name, value, displayname=None):
         """Creates a new :class:`simplekml.Data` and attaches it to this schemadata.
@@ -370,6 +423,12 @@ class ExtendedData(Kmlable):
         buf = []
         for data in self.datas:
             buf.append(data.__str__())
-        if self._kml['schemaData_'] is not None:
-            buf.append(self._kml['schemaData_'].__str__())
+        emitted = set()
+        for schemadata in self.schemadatas:
+            if id(schemadata) not in emitted:
+                buf.append(schemadata.__str__())
+                emitted.add(id(schemadata))
+        primary = self._kml['schemaData_']
+        if primary is not None and id(primary) not in emitted:
+            buf.append(primary.__str__())
         return "".join(buf)

@@ -1,0 +1,83 @@
+{
+  "note": "替换票生效前的同一组签单（不含 T-DING-REPL）：丁表摄氏/华氏两份已签换算互相冲突，DING-TRK-CF 的公开温度数组必须整条待补，不能从任一版本伪造。",
+  "tickets": [
+    {
+      "ticket_id": "T-JIA-LOAD",
+      "seq": 10,
+      "status": "valid",
+      "source": "jia",
+      "field": "load",
+      "unit_from": "t",
+      "column": "load_kg",
+      "conversion": {"kind": "scale", "factor": "1000"}
+    },
+    {
+      "ticket_id": "T-JIA-TEMP",
+      "seq": 11,
+      "status": "valid",
+      "source": "jia",
+      "field": "temp",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-YI-OBS",
+      "seq": 20,
+      "status": "valid",
+      "source": "yi",
+      "field": "observer",
+      "column": "observer",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-YI-TEMP",
+      "seq": 21,
+      "status": "valid",
+      "source": "yi",
+      "field": "temp",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-BING-LOAD",
+      "seq": 30,
+      "status": "valid",
+      "source": "bing",
+      "field": "load",
+      "unit_from": "kg",
+      "column": "load_kg",
+      "conversion": {"kind": "scale", "factor": "1"}
+    },
+    {
+      "ticket_id": "T-BING-OBS",
+      "seq": 31,
+      "status": "valid",
+      "source": "bing",
+      "field": "observer",
+      "column": "observer",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-DING-C",
+      "seq": 40,
+      "status": "valid",
+      "source": "ding",
+      "field": "temp_c",
+      "unit_from": "degC",
+      "column": "temp_c",
+      "conversion": {"kind": "identity"}
+    },
+    {
+      "ticket_id": "T-DING-F",
+      "seq": 41,
+      "status": "valid",
+      "source": "ding",
+      "field": "temp_f",
+      "unit_from": "degF",
+      "column": "temp_c",
+      "conversion": {"kind": "fahrenheit_to_celsius"}
+    }
+  ]
+}

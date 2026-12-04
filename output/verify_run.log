@@ -1,0 +1,125 @@
+== reading merge acceptance verification ==
+PASS  fixed public schema exists with pinned id
+PASS  public declaration names/types/order are fixed
+PASS  exactly one public schema id
+PASS  schema ids are unique in merged product
+PASS  all schemaUrl values resolve to declared schemas
+PASS  all four per-source private schemas declared
+PASS  naive duplicate id 'reading' is not reused in merged product
+PASS  each incoming source KML declares its own #reading table
+PASS  placemark present: jia__JIA-PT-LOAD
+PASS  jia__JIA-PT-LOAD: geometry kind Point
+PASS  jia__JIA-PT-LOAD: Point has one coordinate
+PASS  jia__JIA-PT-LOAD: public SchemaData references fixed table
+PASS  jia__JIA-PT-LOAD: public load_kg == 3500.0 (read per float/string declaration)
+PASS  jia__JIA-PT-LOAD: public column observer not occupied
+PASS  jia__JIA-PT-LOAD: public column temp_c not occupied
+PASS  jia__JIA-PT-LOAD: private table reading_private_jia attached
+PASS  jia__JIA-PT-LOAD: private source field load preserved raw
+PASS  placemark present: jia__JIA-TRK-TEMP
+PASS  jia__JIA-TRK-TEMP: geometry kind Track
+PASS  jia__JIA-TRK-TEMP: real point count == 3
+PASS  jia__JIA-TRK-TEMP: public SchemaData references fixed table
+PASS  jia__JIA-TRK-TEMP: public array temp_c exact values
+PASS  jia__JIA-TRK-TEMP: public array temp_c length matches track points
+PASS  jia__JIA-TRK-TEMP: public column load_kg not occupied
+PASS  jia__JIA-TRK-TEMP: public column observer not occupied
+PASS  jia__JIA-TRK-TEMP: private table reading_private_jia attached
+PASS  jia__JIA-TRK-TEMP: private source array temp preserved
+PASS  placemark present: yi__YI-PT-GRADE
+PASS  yi__YI-PT-GRADE: geometry kind Point
+PASS  yi__YI-PT-GRADE: Point has one coordinate
+PASS  yi__YI-PT-GRADE: public SchemaData references fixed table
+PASS  yi__YI-PT-GRADE: public observer == '乙-观测员05' (read per float/string declaration)
+PASS  yi__YI-PT-GRADE: public column load_kg not occupied
+PASS  yi__YI-PT-GRADE: public column temp_c not occupied
+PASS  yi__YI-PT-GRADE: private table reading_private_yi attached
+PASS  yi__YI-PT-GRADE: private source field load preserved raw
+PASS  yi__YI-PT-GRADE: private source field observer preserved raw
+PASS  placemark present: yi__YI-TRK-OK
+PASS  yi__YI-TRK-OK: geometry kind Track
+PASS  yi__YI-TRK-OK: real point count == 5
+PASS  yi__YI-TRK-OK: public SchemaData references fixed table
+PASS  yi__YI-TRK-OK: public observer == '乙-观测员07' (read per float/string declaration)
+PASS  yi__YI-TRK-OK: public array temp_c exact values
+PASS  yi__YI-TRK-OK: public array temp_c length matches track points
+PASS  yi__YI-TRK-OK: public column load_kg not occupied
+PASS  yi__YI-TRK-OK: private table reading_private_yi attached
+PASS  yi__YI-TRK-OK: private source field load preserved raw
+PASS  yi__YI-TRK-OK: private source array temp preserved
+PASS  placemark present: yi__YI-TRK-SHORT
+PASS  yi__YI-TRK-SHORT: geometry kind Track
+PASS  yi__YI-TRK-SHORT: real point count == 6
+PASS  yi__YI-TRK-SHORT: public SchemaData references fixed table
+PASS  yi__YI-TRK-SHORT: public observer == '乙-观测员08' (read per float/string declaration)
+PASS  yi__YI-TRK-SHORT: public column load_kg not occupied
+PASS  yi__YI-TRK-SHORT: public column temp_c not occupied
+PASS  yi__YI-TRK-SHORT: private table reading_private_yi attached
+PASS  yi__YI-TRK-SHORT: private source field load preserved raw
+PASS  yi__YI-TRK-SHORT: private source array temp preserved
+PASS  placemark present: bing__BING-PT-LOAD
+PASS  bing__BING-PT-LOAD: geometry kind Point
+PASS  bing__BING-PT-LOAD: Point has one coordinate
+PASS  bing__BING-PT-LOAD: public SchemaData references fixed table
+PASS  bing__BING-PT-LOAD: public load_kg == 3500.0 (read per float/string declaration)
+PASS  bing__BING-PT-LOAD: public observer == '丙-观测员03' (read per float/string declaration)
+PASS  bing__BING-PT-LOAD: public column temp_c not occupied
+PASS  bing__BING-PT-LOAD: private table reading_private_bing attached
+PASS  bing__BING-PT-LOAD: private source field load preserved raw
+PASS  bing__BING-PT-LOAD: private source field observer preserved raw
+PASS  placemark present: bing__BING-TRK-LOAD
+PASS  bing__BING-TRK-LOAD: geometry kind Track
+PASS  bing__BING-TRK-LOAD: real point count == 4
+PASS  bing__BING-TRK-LOAD: public SchemaData references fixed table
+PASS  bing__BING-TRK-LOAD: public load_kg == 1200.0 (read per float/string declaration)
+PASS  bing__BING-TRK-LOAD: public observer == '丙-观测员04' (read per float/string declaration)
+PASS  bing__BING-TRK-LOAD: public column temp_c not occupied
+PASS  bing__BING-TRK-LOAD: private table reading_private_bing attached
+PASS  bing__BING-TRK-LOAD: private source field load preserved raw
+PASS  bing__BING-TRK-LOAD: private source field observer preserved raw
+PASS  placemark present: ding__DING-TRK-CF
+PASS  ding__DING-TRK-CF: geometry kind Track
+PASS  ding__DING-TRK-CF: real point count == 4
+PASS  ding__DING-TRK-CF: public SchemaData references fixed table
+PASS  ding__DING-TRK-CF: public array temp_c exact values
+PASS  ding__DING-TRK-CF: public array temp_c length matches track points
+PASS  ding__DING-TRK-CF: public column load_kg not occupied
+PASS  ding__DING-TRK-CF: public column observer not occupied
+PASS  ding__DING-TRK-CF: public column temp_f not occupied
+PASS  ding__DING-TRK-CF: private table reading_private_ding attached
+PASS  ding__DING-TRK-CF: private source array temp_c preserved
+PASS  ding__DING-TRK-CF: private source array temp_f preserved
+PASS  every public gx array is aligned to its track points
+PASS  original container name preserved: 甲-载荷测点
+PASS  original container name preserved: 甲-温度轨迹
+PASS  original container name preserved: 乙-等级地标
+PASS  original container name preserved: 乙-双轨迹温度组
+PASS  original container name preserved: 丙-千克载荷点
+PASS  original container name preserved: 丙-载荷轨迹
+PASS  original container name preserved: 丁-上游双发温度轨迹
+PASS  original coordinate preserved: 116.4074
+PASS  original coordinate preserved: 39.9042
+PASS  original coordinate preserved: 114.3135
+PASS  original coordinate preserved: 30.6025
+PASS  original coordinate preserved: 113.2663
+PASS  original coordinate preserved: 23.1306
+PASS  original coordinate preserved: 121.4756
+PASS  original coordinate preserved: 31.2319
+PASS  conflict product: DING public block exists (bound to fixed table)
+PASS  conflict product: DING temp_c withheld from public column (no version forged)
+PASS  conflict product: short YI track keeps observer but no temp_c
+PASS  conflict product: JIA load conversion still published
+PASS  conflict product: BING load still published
+PASS  public declaration identical before/after replacement ticket
+PASS  order swap: engine public content maps identical
+PASS  order swap: XML public SchemaData blocks identical per placemark
+PASS  order swap: fixed public schema XML identical
+PASS  order swap: whole merged KML byte-identical
+PASS  CLI solve.py runs successfully with explicit reversed sources
+PASS  CLI product: replacement DING temp_c filled
+PASS  CLI product: short YI array withheld, observer visible
+PASS  CLI product: all schemaUrls resolve
+
+120 checks run, 0 failures
+
+ALL CHECKS PASSED

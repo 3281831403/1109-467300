@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+    <Document id="1">
+        <name>三支勘察队读数合并成品（固定公众表）</name>
+        <open>1</open>
+        <Schema name="reading_public" id="reading_public">
+            <SimpleField type="float" name="load_kg">
+                <displayName>载荷(千克)</displayName>
+            </SimpleField>
+            <SimpleField type="string" name="observer">
+                <displayName>观测员</displayName>
+            </SimpleField>
+            <gx:SimpleArrayField type="float" name="temp_c">
+                <displayName>观测温度(摄氏度)</displayName>
+            </gx:SimpleArrayField>
+        </Schema>
+        <Schema name="reading" id="reading_private_bing">
+            <SimpleField type="int" name="load">
+                <displayName>载荷(整数千克)</displayName>
+            </SimpleField>
+            <SimpleField type="string" name="observer">
+                <displayName>观测员</displayName>
+            </SimpleField>
+        </Schema>
+        <Schema name="reading" id="reading_private_ding">
+            <gx:SimpleArrayField type="float" name="temp_c">
+                <displayName>观测温度(摄氏·正本)</displayName>
+            </gx:SimpleArrayField>
+            <gx:SimpleArrayField type="float" name="temp_f">
+                <displayName>观测温度(华氏·复制)</displayName>
+            </gx:SimpleArrayField>
+        </Schema>
+        <Schema name="reading" id="reading_private_jia">
+            <SimpleField type="float" name="load">
+                <displayName>载荷(吨)</displayName>
+            </SimpleField>
+            <gx:SimpleArrayField type="float" name="temp">
+                <displayName>观测温度(摄氏度)</displayName>
+            </gx:SimpleArrayField>
+        </Schema>
+        <Schema name="reading" id="reading_private_yi">
+            <SimpleField type="string" name="load">
+                <displayName>载重等级(原文)</displayName>
+            </SimpleField>
+            <SimpleField type="string" name="observer">
+                <displayName>观测员</displayName>
+            </SimpleField>
+            <gx:SimpleArrayField type="float" name="temp">
+                <displayName>观测温度(摄氏度)</displayName>
+            </gx:SimpleArrayField>
+        </Schema>
+        <Folder id="19">
+            <name>丙队</name>
+            <Folder id="20">
+                <name>丙-千克载荷点</name>
+                <Placemark id="bing__BING-PT-LOAD">
+                    <name>丙队载荷点 01</name>
+                    <ExtendedData>
+                        <SchemaData schemaUrl="#reading_public">
+                            <SimpleData name="load_kg">3500</SimpleData>
+                            <SimpleData name="observer">丙-观测员03</SimpleData>
+                        </SchemaData>
+                        <SchemaData schemaUrl="#reading_private_bing">
+                            <SimpleData name="load">3500</SimpleData>
+                            <SimpleData name="observer">丙-观测员03</SimpleData>
+                        </SchemaData>
+                    </ExtendedData>
+                    <Point id="21">
+                        <coordinates>113.2644,23.1291,12.0</coordinates>
+                    </Point>
+                </Placemark>
+            </Folder>
+            <Folder id="30">
+                <name>丙-载荷轨迹</name>
+                <Placemark id="bing__BING-TRK-LOAD">
+                    <name>丙队载重轨迹 T-B1</name>
+                    <gx:Track>
+                        <when>2026-11-22T04:00:00Z</when>
+                        <when>2026-11-22T04:01:00Z</when>
+                        <when>2026-11-22T04:02:00Z</when>
+                        <when>2026-11-22T04:03:00Z</when>
+                        <gx:coord>113.2644 23.1291 12.0</gx:coord>
+                        <gx:coord>113.265 23.1296 13.0</gx:coord>
+                        <gx:coord>113.2657 23.1301 14.0</gx:coord>
+                        <gx:coord>113.2663 23.1306 15.0</gx:coord>
+                        <ExtendedData>
+                            <SchemaData schemaUrl="#reading_public">
+                                <SimpleData name="load_kg">1200</SimpleData>
+                                <SimpleData name="observer">丙-观测员04</SimpleData>
+                            </SchemaData>
+                            <SchemaData schemaUrl="#reading_private_bing">
+                                <SimpleData name="load">1200</SimpleData>
+                                <SimpleData name="observer">丙-观测员04</SimpleData>
+                            </SchemaData>
+                        </ExtendedData>
+                    </gx:Track>
+                </Placemark>
+            </Folder>
+        </Folder>
+        <Folder id="40">
+            <name>附来源表(上游双单位复制)</name>
+            <Folder id="41">
+                <name>丁-上游双发温度轨迹</name>
+                <Placemark id="ding__DING-TRK-CF">
+                    <name>丁队双单位温度轨迹 T-D1</name>
+                    <gx:Track>
+                        <when>2026-11-23T05:00:00Z</when>
+                        <when>2026-11-23T05:01:00Z</when>
+                        <when>2026-11-23T05:02:00Z</when>
+                        <when>2026-11-23T05:03:00Z</when>
+                        <gx:coord>121.4737 31.2304 8.0</gx:coord>
+                        <gx:coord>121.4743 31.2309 9.0</gx:coord>
+                        <gx:coord>121.475 31.2314 10.0</gx:coord>
+                        <gx:coord>121.4756 31.2319 11.0</gx:coord>
+                        <ExtendedData>
+                            <SchemaData schemaUrl="#reading_public"/>
+                            <SchemaData schemaUrl="#reading_private_ding">
+                                <gx:SimpleArrayData name="temp_c">
+                                    <gx:value>10.0</gx:value>
+                                    <gx:value>12.5</gx:value>
+                                    <gx:value>14.0</gx:value>
+                                    <gx:value>15.5</gx:value>
+                                </gx:SimpleArrayData>
+                                <gx:SimpleArrayData name="temp_f">
+                                    <gx:value>50.0</gx:value>
+                                    <gx:value>54.0</gx:value>
+                                    <gx:value>57.0</gx:value>
+                                    <gx:value>60.0</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                        </ExtendedData>
+                    </gx:Track>
+                </Placemark>
+            </Folder>
+        </Folder>
+        <Folder id="49">
+            <name>甲队</name>
+            <Folder id="50">
+                <name>甲-载荷测点</name>
+                <Placemark id="jia__JIA-PT-LOAD">
+                    <name>甲队载荷点 01</name>
+                    <ExtendedData>
+                        <SchemaData schemaUrl="#reading_public">
+                            <SimpleData name="load_kg">3500.0</SimpleData>
+                        </SchemaData>
+                        <SchemaData schemaUrl="#reading_private_jia">
+                            <SimpleData name="load">3.5</SimpleData>
+                        </SchemaData>
+                    </ExtendedData>
+                    <Point id="51">
+                        <coordinates>116.4074,39.9042,52.0</coordinates>
+                    </Point>
+                </Placemark>
+            </Folder>
+            <Folder id="58">
+                <name>甲-温度轨迹</name>
+                <Placemark id="jia__JIA-TRK-TEMP">
+                    <name>甲队温度轨迹 T-J1</name>
+                    <gx:Track>
+                        <when>2026-11-20T01:00:00Z</when>
+                        <when>2026-11-20T01:05:00Z</when>
+                        <when>2026-11-20T01:10:00Z</when>
+                        <gx:coord>116.4074 39.9042 52.0</gx:coord>
+                        <gx:coord>116.40812 39.90486 51.0</gx:coord>
+                        <gx:coord>116.4089 39.90531 50.0</gx:coord>
+                        <ExtendedData>
+                            <SchemaData schemaUrl="#reading_public">
+                                <gx:SimpleArrayData name="temp_c">
+                                    <gx:value>20.1</gx:value>
+                                    <gx:value>21.4</gx:value>
+                                    <gx:value>22.0</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                            <SchemaData schemaUrl="#reading_private_jia">
+                                <gx:SimpleArrayData name="temp">
+                                    <gx:value>20.1</gx:value>
+                                    <gx:value>21.4</gx:value>
+                                    <gx:value>22.0</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                        </ExtendedData>
+                    </gx:Track>
+                </Placemark>
+            </Folder>
+        </Folder>
+        <Folder id="66">
+            <name>乙队</name>
+            <Folder id="67">
+                <name>乙-等级地标</name>
+                <Placemark id="yi__YI-PT-GRADE">
+                    <name>乙队报告等级点 02</name>
+                    <ExtendedData>
+                        <SchemaData schemaUrl="#reading_public">
+                            <SimpleData name="observer">乙-观测员05</SimpleData>
+                        </SchemaData>
+                        <SchemaData schemaUrl="#reading_private_yi">
+                            <SimpleData name="load">3.5</SimpleData>
+                            <SimpleData name="observer">乙-观测员05</SimpleData>
+                        </SchemaData>
+                    </ExtendedData>
+                    <Point id="68">
+                        <coordinates>114.3055,30.5928,38.0</coordinates>
+                    </Point>
+                </Placemark>
+            </Folder>
+            <Folder id="76">
+                <name>乙-双轨迹温度组</name>
+                <Placemark id="yi__YI-TRK-OK">
+                    <name>乙队轨迹 T-Y1（数组齐）</name>
+                    <gx:Track>
+                        <when>2026-11-21T02:00:00Z</when>
+                        <when>2026-11-21T02:01:00Z</when>
+                        <when>2026-11-21T02:02:00Z</when>
+                        <when>2026-11-21T02:03:00Z</when>
+                        <when>2026-11-21T02:04:00Z</when>
+                        <gx:coord>114.3055 30.5928 38.0</gx:coord>
+                        <gx:coord>114.3061 30.5932 39.0</gx:coord>
+                        <gx:coord>114.3068 30.5937 40.0</gx:coord>
+                        <gx:coord>114.3074 30.5941 41.0</gx:coord>
+                        <gx:coord>114.308 30.5946 42.0</gx:coord>
+                        <ExtendedData>
+                            <SchemaData schemaUrl="#reading_public">
+                                <SimpleData name="observer">乙-观测员07</SimpleData>
+                                <gx:SimpleArrayData name="temp_c">
+                                    <gx:value>18.0</gx:value>
+                                    <gx:value>18.6</gx:value>
+                                    <gx:value>19.1</gx:value>
+                                    <gx:value>19.8</gx:value>
+                                    <gx:value>20.3</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                            <SchemaData schemaUrl="#reading_private_yi">
+                                <SimpleData name="load">3.5</SimpleData>
+                                <SimpleData name="observer">乙-观测员07</SimpleData>
+                                <gx:SimpleArrayData name="temp">
+                                    <gx:value>18.0</gx:value>
+                                    <gx:value>18.6</gx:value>
+                                    <gx:value>19.1</gx:value>
+                                    <gx:value>19.8</gx:value>
+                                    <gx:value>20.3</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                        </ExtendedData>
+                    </gx:Track>
+                </Placemark>
+                <Placemark id="yi__YI-TRK-SHORT">
+                    <name>乙队轨迹 T-Y2（数组缺项）</name>
+                    <gx:Track>
+                        <when>2026-11-21T03:00:00Z</when>
+                        <when>2026-11-21T03:01:00Z</when>
+                        <when>2026-11-21T03:02:00Z</when>
+                        <when>2026-11-21T03:03:00Z</when>
+                        <when>2026-11-21T03:04:00Z</when>
+                        <when>2026-11-21T03:05:00Z</when>
+                        <gx:coord>114.31 30.6 45.0</gx:coord>
+                        <gx:coord>114.3107 30.6005 46.0</gx:coord>
+                        <gx:coord>114.3114 30.601 47.0</gx:coord>
+                        <gx:coord>114.3121 30.6015 48.0</gx:coord>
+                        <gx:coord>114.3128 30.602 49.0</gx:coord>
+                        <gx:coord>114.3135 30.6025 50.0</gx:coord>
+                        <ExtendedData>
+                            <SchemaData schemaUrl="#reading_public">
+                                <SimpleData name="observer">乙-观测员08</SimpleData>
+                            </SchemaData>
+                            <SchemaData schemaUrl="#reading_private_yi">
+                                <SimpleData name="load">3.5</SimpleData>
+                                <SimpleData name="observer">乙-观测员08</SimpleData>
+                                <gx:SimpleArrayData name="temp">
+                                    <gx:value>17.0</gx:value>
+                                    <gx:value>17.5</gx:value>
+                                    <gx:value>18.0</gx:value>
+                                    <gx:value>18.5</gx:value>
+                                    <gx:value>19.0</gx:value>
+                                </gx:SimpleArrayData>
+                            </SchemaData>
+                        </ExtendedData>
+                    </gx:Track>
+                </Placemark>
+            </Folder>
+        </Folder>
+    </Document>
+</kml>

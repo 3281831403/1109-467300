@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 另给的一条源表（上游复制件）：扩展表名仍叫 reading。
+     上游复制时把同一条观测温度序列既发了摄氏版本 temp_c，又发了华氏版本 temp_f，
+     两条数组各 4 项、与 4 个轨迹点对齐。两份都有已签换算到公开 temp_c，
+     但换算结果互相冲突（华氏值是取整复制，回算摄氏后与正本不一致）：
+       temp_c = [10.0, 12.5, 14.0, 15.5]
+       temp_f = [50.0, 54.0, 57.0, 60.0] -> F->C = [10.0, 12.222..., 13.888..., 15.555...]
+     替换票 T-DING-REPL 生效前，该轨迹不得从任一版本伪造公共列；
+     替换票生效后只取摄氏正本，公众表声明与摄氏读取口径不变。 -->
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>附来源表-上游双单位复制 reading</name>
+    <Schema name="reading" id="reading">
+      <gx:SimpleArrayField type="float" name="temp_c">
+        <displayName>观测温度(摄氏·正本)</displayName>
+      </gx:SimpleArrayField>
+      <gx:SimpleArrayField type="float" name="temp_f">
+        <displayName>观测温度(华氏·复制)</displayName>
+      </gx:SimpleArrayField>
+    </Schema>
+    <Folder>
+      <name>丁-上游双发温度轨迹</name>
+      <Placemark id="DING-TRK-CF">
+        <name>丁队双单位温度轨迹 T-D1</name>
+        <gx:Track>
+          <when>2026-11-23T05:00:00Z</when>
+          <when>2026-11-23T05:01:00Z</when>
+          <when>2026-11-23T05:02:00Z</when>
+          <when>2026-11-23T05:03:00Z</when>
+          <gx:coord>121.473700 31.230400 8.0</gx:coord>
+          <gx:coord>121.474300 31.230900 9.0</gx:coord>
+          <gx:coord>121.475000 31.231400 10.0</gx:coord>
+          <gx:coord>121.475600 31.231900 11.0</gx:coord>
+          <ExtendedData>
+            <SchemaData schemaUrl="#reading">
+              <gx:SimpleArrayData name="temp_c">
+                <gx:value>10.0</gx:value>
+                <gx:value>12.5</gx:value>
+                <gx:value>14.0</gx:value>
+                <gx:value>15.5</gx:value>
+              </gx:SimpleArrayData>
+              <gx:SimpleArrayData name="temp_f">
+                <gx:value>50.0</gx:value>
+                <gx:value>54.0</gx:value>
+                <gx:value>57.0</gx:value>
+                <gx:value>60.0</gx:value>
+              </gx:SimpleArrayData>
+            </SchemaData>
+          </ExtendedData>
+        </gx:Track>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>
