@@ -338,4 +338,22 @@ class Hocon::Impl::SimpleConfig
   def with_fallback(other)
     @object.with_fallback(other).to_config
   end
+
+  # Issues an allocation quota sheet for this configuration.
+  #
+  # This is a read-only operation on top of the normal Config API: the
+  # configuration's own substitutions are resolved and its fallback layers
+  # are settled before the sheet is computed.  The existing `Hocon.load`
+  # and `Hocon.parse` behavior is unchanged.
+  #
+  # @param options [Hash] calculation options (`:primary`, `:backup`,
+  #   `:purposes_path`, `:volumes_path`, `:reservations_path`, `:fallback`)
+  # @return [Hocon::Quota::Sheet]
+  def quota_sheet(options = {})
+    require_relative '../../hocon/quota'
+    Hocon::Quota.calculate(self, options)
+  end
+  alias allocation_sheet quota_sheet
+  alias allocate_quota quota_sheet
+  alias quota quota_sheet
 end

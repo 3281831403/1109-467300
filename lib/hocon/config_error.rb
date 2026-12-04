@@ -43,6 +43,9 @@ class Hocon::ConfigError < StandardError
     end
   end
 
+  class ConfigBadValueError < Hocon::ConfigError
+  end
+
   class ConfigBugOrBrokenError < Hocon::ConfigError
     def initialize(message, cause = nil)
       super(nil, message, cause)

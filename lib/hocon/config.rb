@@ -184,6 +184,23 @@ class Config < Hocon::ConfigMergeable
   end
 
   #
+  # Issues an allocation quota sheet for this configuration.
+  #
+  # The sheet is computed on top of the normal Config API: substitutions are
+  # resolved and fallback layers settled first.  Each purpose is charged in
+  # work-order sequence against its primary volume, or against an approved
+  # backup volume when the primary cannot satisfy the rounded request.
+  #
+  # This does not change how ordinary HOCON values are read.
+  #
+  # @param options [Hash] calculation options
+  # @return [Hocon::Quota::Sheet] the per-purpose selection/bytes sheet
+  #
+  def quota_sheet(options = {})
+    raise Hocon::ConfigError::ConfigBugOrBrokenError, "subclasses of `Config` must implement `quota_sheet` (#{self.class})"
+  end
+
+  #
   # Returns a replacement config with all substitutions (the
   # <code>${foo.bar}</code> syntax, see <a
   # href="https://github.com/typesafehub/config/blob/master/HOCON.md">the
