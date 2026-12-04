@@ -123,6 +123,31 @@ RSpec.describe DBF::FileHandler do
     end
   end
 
+  describe '.sha256' do
+    it 'matches the digest of the bytes on the handle' do
+      File.open(fixture('dbase_83.dbf'), 'rb') do |file|
+        expect(described_class.sha256(file)).to eq Digest::SHA256.hexdigest(File.binread(fixture('dbase_83.dbf')))
+      end
+    end
+
+    it 'hashes with a non-pread IO and restores its position' do
+      io = StringIO.new(File.binread(fixture('dbase_83.dbf')))
+      io.seek(7)
+      allow(io).to receive(:respond_to?).and_call_original
+      allow(io).to receive(:respond_to?).with(:pread).and_return(false)
+      expect(described_class.sha256(io)).to eq Digest::SHA256.hexdigest(io.string)
+      expect(io.pos).to eq 7
+    end
+
+    it 'hashes through a handle whose pread is unavailable' do
+      File.open(fixture('dbase_83.dbf'), 'rb') do |file|
+        allow(file).to receive(:respond_to?).and_call_original
+        allow(file).to receive(:respond_to?).with(:pread).and_return(false)
+        expect(described_class.sha256(file)).to eq Digest::SHA256.hexdigest(File.binread(fixture('dbase_83.dbf')))
+      end
+    end
+  end
+
   describe '.find_memo' do
     it 'finds a .fpt or .dbt sibling with the same basename in any case' do
       Dir.mktmpdir do |dir|

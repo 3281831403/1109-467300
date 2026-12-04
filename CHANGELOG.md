@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- `DBF::ReleaseReceipt` and `DBF::Table.claim`: claim a published pair of a DBF main table and its FoxPro memo through a release receipt carrying the version, both actual file paths, and the SHA-256 of each file's contents. Receipts can be built from a Hash, JSON text, or a JSON/YAML file; relative paths resolve beside the receipt file. A receipt that does not yet name both halves, or whose files do not match its digests, raises `DBF::ReleasePending` instead of opening half a release. `DBF::Release.claim`, `DBF::Release.try_claim`, `DBF::Release.checkout`, and the `DBF::Table.from_receipt` / `open_release` aliases are also available
+- A claimed release keeps its own open handles, so a later rename or replacement of the receipt's paths does not change what it reads; views of different releases, and several views of one release, are independent of one another
+- `DBF::Cursor`: independent read positions over one IO. Each enumeration and each physical record lookup uses its own cursor, so two enumerations of the same table never move each other, a lookup between them disturbs neither, and delete flags keep their physical row numbers. Memos read on demand use a private cursor too
+- `max_memo_size:` continues to apply to claimed releases
+
 ### Fixed
 
 - Security (CWE-248): `DBF::Database::Foxpro.new` raises `DBF::FileNotFoundError` for a path containing a null byte instead of `ArgumentError`, as `Table.new` already did

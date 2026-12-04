@@ -3,15 +3,15 @@
 module DBF
   module Memo
     class Dbase3 < Base
-      def build_memo(start_block) # :nodoc:
-        data.seek offset(start_block)
+      def build_memo(start_block, io = data) # :nodoc:
+        io.seek offset(start_block)
         # A start block past EOF has no memo. Some Rubies (TruffleRuby) seek
         # there instead of raising RangeError for a huge pointer.
-        return nil if data.eof?
+        return nil if io.eof?
 
         memo_string = +''
         loop do
-          block = data.read(BLOCK_SIZE)
+          block = io.read(BLOCK_SIZE)
           # A memo with no terminator ends at EOF
           break if block.nil?
 

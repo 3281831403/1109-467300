@@ -9,7 +9,9 @@ module DBF
     CHUNK_SIZE = 4 * 1024 * 1024
 
     def initialize(data, context, header_length, record_length, record_count, chunk_size: CHUNK_SIZE)
-      @data = data
+      # The iterator has its own read position, so enumerating does not move
+      # a position another reader of the same file is using.
+      @data = data.is_a?(Cursor) ? data.spawn : data
       @context = context
       @header_length = header_length
       @record_length = record_length

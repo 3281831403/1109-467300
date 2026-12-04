@@ -64,6 +64,56 @@ module DBF
       end
     end
 
+    # Opens the pair of files one release receipt names, as a stable view
+    # that reads the physical files actually claimed (see DBF::Release).
+    # This is the receipt-based entry point beside .new and .open; ordinary
+    # callers of .new and .open are unaffected.
+    #
+    #   receipt = DBF::ReleaseReceipt.from_path('widgets.receipt.json')
+    #   DBF::Table.claim(receipt) do |table|
+    #     table.each { |record| ... }
+    #   end
+    #
+    # A receipt that is not complete, or whose files do not match the digests
+    # it names, raises DBF::ReleasePending: no half of a release is opened.
+    #
+    # Aliases: .from_receipt, .open_release, .from_manifest, .by_receipt.
+    #
+    # @param receipt [ReleaseReceipt, Hash, String]
+    # @raise [DBF::ReleasePending] when the receipt is not yet claimable
+    # @return [Release::View]
+    def self.claim(receipt = nil, **options, &)
+      view = Release.claim(receipt, **options)
+      return view unless block_given?
+
+      begin
+        yield view
+      ensure
+        view.close
+      end
+    end
+
+    # Like .claim, but returns the pending receipt as a value instead of
+    # raising when the release is not yet claimable:
+    #
+    #   result = DBF::Table.checkout(receipt)
+    #   if result.respond_to?(:pending?) && result.pending?
+    #     # retry later
+    #   end
+    def self.checkout(receipt = nil, **options)
+      Release.checkout(receipt, **options)
+    end
+
+    class << self
+      alias from_receipt claim
+      alias open_receipt claim
+      alias open_release claim
+      alias from_manifest claim
+      alias by_receipt claim
+      alias claim_release claim
+      alias checkout_release checkout
+    end
+
     # @param data [String, StringIO, IO] data Path to the dbf file or an IO-like object
     # @param memo [optional String, StringIO, IO] memo Path to the memo file or an IO-like object
     # @param encoding [optional String, Encoding] encoding Name of the encoding or an Encoding object
@@ -73,6 +123,7 @@ module DBF
       Encoder.check(encoding) if encoding
       validate_max_memo_size(max_memo_size)
       @data = FileHandler.open_data(data)
+      @data = Cursor.new(@data, owned: true) unless @data.is_a?(Cursor)
       @user_encoding = encoding
       @encoding = determine_encoding
       @memo = open_memo(data, memo, max_memo_size)
@@ -134,7 +185,8 @@ module DBF
 
     # @return [String]
     def filename
-      File.basename(@data.path) if @data.respond_to?(:path)
+      path = @data.path
+      File.basename(path) if path
     end
 
     # @return [TrueClass, FalseClass]
@@ -159,10 +211,11 @@ module DBF
       # Errno::EINVAL); treat it, like any index past the end, as absent.
       return nil unless index >= 0 && index < record_count
 
-      seek_to_record(index)
-      return nil if deleted_record?
+      cursor = cursor_for_record
+      seek_to_record(cursor, index)
+      return nil if deleted_record?(cursor)
 
-      record_data = @data.read(record_length)
+      record_data = cursor.read(record_length)
       # A file that ends immediately after the delete flag has no record body;
       # treat it as absent rather than building a Record over nil data.
       return nil unless record_data
@@ -250,7 +303,8 @@ module DBF
     # Close a data file opened from a path if its memo cannot be opened, so
     # the failed Table does not leak a file handle.
     def open_memo(data, memo, max_size) # :nodoc:
-      FileHandler.open_memo(data, memo, version_config.memo_class, version, max_size:)
+      handle = FileHandler.open_memo(data, memo, version_config.memo_class, version, max_size:)
+      handle&.cursorize
     rescue DBF::Error
       @data.close if data.is_a?(String)
       raise
@@ -266,9 +320,15 @@ module DBF
       ColumnBuilder.new(self, @data, version_config).build
     end
 
-    def deleted_record? # :nodoc:
-      flag = @data.read(1)
+    def deleted_record?(cursor = @data) # :nodoc:
+      flag = cursor.read(1)
       flag ? flag.getbyte(0) == 0x2A : true
+    end
+
+    # A private cursor over the same physical data file, so a lookup never
+    # moves the position another reader is using.
+    def cursor_for_record # :nodoc:
+      @data.is_a?(Cursor) ? @data.spawn : @data
     end
 
     def header # :nodoc:
@@ -283,12 +343,8 @@ module DBF
       yield.tap { @data.seek(original_pos) }
     end
 
-    def seek(offset) # :nodoc:
-      @data.seek(header_length + offset)
-    end
-
-    def seek_to_record(index) # :nodoc:
-      seek(index * record_length)
+    def seek_to_record(cursor, index) # :nodoc:
+      cursor.seek(header_length + (index * record_length))
     end
   end
 end

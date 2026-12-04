@@ -56,6 +56,51 @@ module DBF
       end
     end
 
+    # The SHA-256 of the bytes currently open on the handle. The handle is
+    # read through its own position when it supports pread, and restored
+    # afterwards otherwise, so hashing a claimed file does not disturb a
+    # reader sharing it. Reading the open handle rather than the path is
+    # what makes the digest describe the physical file that was claimed,
+    # even if the path is renamed or replaced afterwards.
+    #
+    # @return [String] lowercase hexadecimal digest
+    def sha256(handle)
+      handle.respond_to?(:pread) ? sha256_at(handle) : sha256_with_seek(handle)
+    end
+
+    def sha256_at(handle)
+      digest = Digest::SHA256.new
+      offset = 0
+      loop do
+        chunk = begin
+          handle.pread(READ_CHUNK_SIZE, offset)
+        rescue EOFError
+          nil
+        end
+        break if chunk.nil? || chunk.empty?
+
+        digest.update(chunk)
+        offset += chunk.bytesize
+      end
+      digest.hexdigest
+    end
+
+    def sha256_with_seek(handle)
+      original = handle.pos
+      handle.seek(0)
+      digest = Digest::SHA256.new
+      while (chunk = handle.read(READ_CHUNK_SIZE))
+        break if chunk.empty?
+
+        digest.update(chunk)
+      end
+      digest.hexdigest
+    ensure
+      handle.seek(original) if original
+    end
+
+    READ_CHUNK_SIZE = 256 * 1024
+
     def data_path(data)
       return data if data.is_a?(String)
 

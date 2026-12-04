@@ -34,4 +34,28 @@ module DBF
 
   class NoColumnsDefined < Error
   end
+
+  # A release receipt has been seen, but the pair of files it names cannot
+  # yet be claimed as one release: a file is missing, a digest does not
+  # match, or the receipt itself does not name both halves yet. The caller
+  # should retry later; no half-claimed release is returned.
+  class ReleasePending < Error
+    # @return [DBF::ReleaseReceipt, nil] the receipt that could not be claimed
+    attr_reader :receipt
+
+    # @return [String, nil] why the release is not ready
+    attr_reader :reason
+
+    def initialize(receipt = nil, reason: nil)
+      @receipt = receipt
+      @reason = reason
+      message = 'release is pending'
+      message = "release is pending: #{reason}" if reason
+      super(message)
+    end
+
+    def pending? = true
+
+    def retry? = true
+  end
 end

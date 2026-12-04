@@ -398,6 +398,47 @@ Data type descriptions
 * O = Double
 * + = Autoincrement
 
+## Claiming a published release
+
+When a publisher replaces a DBF and its memo as a pair, a release receipt
+(签条) names the release version, both files, and the SHA-256 of each file's
+contents. Open the pair through the receipt instead of the current paths:
+
+```ruby
+receipt = DBF::ReleaseReceipt.new(
+  version: '2026-12-04',
+  data_path: '/releases/widgets.dbf',
+  memo_path: '/releases/widgets.fpt',
+  data_sha256: Digest::SHA256.hexdigest(File.binread('/releases/widgets.dbf')),
+  memo_sha256: Digest::SHA256.hexdigest(File.binread('/releases/widgets.fpt'))
+)
+
+table = DBF::Table.claim(receipt)   # DBF::Release::View
+table.each { |record| puts record.name }
+table.close
+```
+
+A receipt can also be read from a JSON or YAML file
+(`DBF::ReleaseReceipt.from_path`), as a Hash, or as a JSON string. Relative
+paths in a receipt file resolve against the receipt file's directory. Nested
+`files` shapes are accepted as well.
+
+A claim is all or nothing: it opens both physical files, hashes the open
+handles, and checks them against the receipt. If the receipt is incomplete,
+a file is missing, or the bytes do not match, it raises
+`DBF::ReleasePending` (retry later with the same receipt); no half-claimed
+release is returned. `DBF::Release.try_claim` returns nil instead.
+
+The returned view keeps its own handles, so a later rename or replacement of
+the current names does not change what it reads. Its enumerations and random
+record lookups use independent cursors: two enumerations never move each
+other, a lookup between them disturbs neither, and a deleted record keeps its
+physical row number. Memos are read only when a memo column is decoded, so
+opening a release with thousands of memo records does not read them all.
+
+Several views of one release are independent; closing one does not close
+another.
+
 ## Processing untrusted files
 
 The parser is hardened against malformed files: crafted headers cannot force

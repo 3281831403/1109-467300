@@ -18,10 +18,18 @@ module DBF
         @max_size = max_size
       end
 
+      # Wraps the memo's IO in a cursor shared by this memo, so every lookup
+      # reads at a position of its own. The cursor owns the IO and closes it
+      # when the memo closes.
+      def cursorize # :nodoc:
+        @data = Cursor.new(@data, owned: true) unless @data.is_a?(Cursor)
+        self
+      end
+
       def get(start_block)
         return nil unless start_block > 0
 
-        build_memo start_block
+        build_memo(start_block, read_cursor)
       rescue RangeError
         # A corrupt memo pointer too large to seek to has no memo
         nil
@@ -38,6 +46,14 @@ module DBF
       private
 
       attr_reader :data, :max_size
+
+      # A private read position for one memo lookup, so reading a memo does
+      # not move a position another reader (or another enumeration) is using.
+      # A plain StringIO/File handed to a Memo directly keeps its own position
+      # semantics, so only a shared Cursor is spawned.
+      def read_cursor # :nodoc:
+        data.is_a?(Cursor) ? data.spawn : data
+      end
 
       # Bounds a memo length by max_size, when one is set
       def limit(length) # :nodoc:
