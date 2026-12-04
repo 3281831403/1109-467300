@@ -1,0 +1,79 @@
+# Approval policy (审批) for migrating archived attachments whose declared
+# MIME::Types are marked obsolete in the local mime-types-data sample.
+#
+# - terminals: modern types the new volume may be delivered as. Each must be
+#   confirmed registered and non-obsolete against the local MIME::Types data.
+# - transitions: candidate hops the approval allows, each with the transfer
+#   encodings (读法) permitted for decoding the arriving bytes and for
+#   encoding the outgoing bytes, plus the cost of the hop.
+# - reencode_cost: extra cost when a hop changes the transfer encoding.
+# - max_cost: total cost the approval accepts for one group's delivery.
+# - groups: the volumes; every item in a group must be delivered with one
+#   single modern type and one single transfer encoding.
+
+max_cost: 10
+reencode_cost: 1
+
+terminals:
+  - text/javascript
+  - application/rtf
+  - application/msword
+
+transitions:
+    # item-1, surface path via "mid": cheapest, but mid only confirms binary
+  - from: application/x-javascript
+    to: application/javascript
+    decode: [binary]
+    encode: [binary]
+    cost: 1
+  - from: application/javascript
+    to: text/javascript
+    decode: [binary]
+    encode: [binary, base64]
+    cost: 1
+    # item-1, path via "next": genuine round trip in permitted formats
+  - from: application/x-javascript
+    to: application/ecmascript
+    decode: [7bit, 8bit]
+    encode: [7bit, base64]
+    cost: 2
+  - from: application/ecmascript
+    to: text/javascript
+    decode: [7bit, base64]
+    encode: [7bit, base64]
+    cost: 2
+    # item-2: non-ASCII content may only arrive via the permitted base64 reading
+  - from: application/javascript
+    to: text/javascript
+    decode: [base64]
+    encode: [base64]
+    cost: 2
+    # item-3: two transitions mutually back-referencing (cycle, no terminal)
+  - from: application/wordperfect6.1
+    to: application/x-wordperfect6.1
+    decode: [base64]
+    encode: [base64]
+    cost: 1
+  - from: application/x-wordperfect6.1
+    to: application/wordperfect6.1
+    decode: [base64]
+    encode: [base64]
+    cost: 1
+    # item-4
+  - from: application/x-msword
+    to: application/msword
+    decode: [base64]
+    encode: [base64]
+    cost: 1
+    # item-5
+  - from: application/x-rtf
+    to: application/rtf
+    decode: [7bit]
+    encode: [7bit]
+    cost: 1
+
+groups:
+  A: [item-1, item-2]
+  B: [item-3]
+  C: [item-4]
+  D: [item-5]

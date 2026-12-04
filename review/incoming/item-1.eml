@@ -1,0 +1,6 @@
+Content-Type: application/x-javascript
+Content-Transfer-Encoding: 7bit
+X-Attachment-Id: item-1
+
+// archived viewer script
+function hello() { return "hi"; }
