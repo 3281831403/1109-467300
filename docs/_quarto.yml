@@ -30,6 +30,7 @@ website:
       contents:
         - howto/install.qmd
         - howto/use_at_a_glance.qmd
+        - howto/convert_legacy_errors.qmd
     - id: explanation
       title: "Explanation"
       style: floating
@@ -118,6 +119,26 @@ quartodoc:
             - decode.TagReaderRegistry
             - decode.read_stream
 
+        - path: "error_conversion"
+          kind: page
+          summary:
+            name: Error Conversion
+            desc: |
+              Migrate legacy V8-serialized Errors to the current field order.
+          contents:
+            - convert_errors
+            - convert_archive
+            - convert_legacy_errors
+            - find_legacy_errors
+            - read_error_field_orders
+            - validate_new_error_order
+            - ConversionResult
+            - ErrorRecord
+            - ErrorEdit
+            - ReferenceRecord
+            - RootRecord
+            - FieldSlice
+
         - path: "exceptions"
           kind: page
           summary:
@@ -127,6 +148,8 @@ quartodoc:
           contents:
             - V8SerializeError
             - DecodeV8SerializeError
+            - ConvertV8SerializeError
+            - NewReceiverV8SerializeError
             - EncodeV8SerializeError
             - UnhandledValueEncodeV8SerializeError
             - FeatureNotEnabledEncodeV8SerializeError

@@ -8,7 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- `v8serialize.convert_errors()` and `convert_archive()` convert legacy
+  V8-serialized Errors (where `stack` was written after `cause`) to the current
+  field order. Conversion operates on the serialized bytes, preserving object
+  IDs, shared references, cycles, explicit `cause = null`, and empty stacks.
+  The result includes per-Error original IDs and positions, formal reference
+  edges, and the actual byte ranges changed. `python -m v8serialize.convert`
+  provides a CLI with an optional JSON report.
 
 ## [0.4.0]
 

@@ -1,0 +1,55 @@
+---
+title: "Convert legacy Error field order"
+---
+
+V8's format version 15 has been used with two different Error field orders.
+Older V8 releases wrote `stack` after `cause`; releases after Nov 2023 write
+`stack` before `cause` and cannot read the older layout. `v8serialize.loads()`
+still reads both layouts.
+
+`v8serialize.convert_errors()` rewrites old archives into the current layout.
+It only moves the `stack` and `cause` field bytes of each affected `Error`:
+object reference IDs, shared instances, cycles and unrelated values are left
+unchanged. It does not rely on Error messages or the format version.
+
+```{python}
+from v8serialize import convert_errors, loads
+
+legacy = b'\xff\x0frEm"\x00cI\x00s"\x00.'
+result = convert_errors(legacy)
+
+print(result.data)
+print(result.changed_error_ids)
+print(result.edits[0].original_field_order, "->", result.edits[0].new_field_order)
+```
+
+Each conversion result contains:
+
+- `errors`: one record per original `Error`, with its original object ID
+  (`serialized_id`), original byte position, original field order and the field
+  evidence (`has_cause`, `cause_is_null`, `has_stack`, `stack_is_empty`).
+- `references`: the formal reference edges. A `relation` of `"error.cause"`
+  means the edge comes from an Error's cause field; `"reference"` means an
+  explicit object reference elsewhere.
+- `edits`: the actual input and output byte ranges that changed for each
+  converted Error.
+- `roots`: the top-level archive entries and whether they were converted,
+  unchanged or withheld.
+
+When a cause reference cannot be shown to point at a valid Error object,
+`v8serialize.convert_errors()` marks only the dependent top-level entries as
+`pending`. Their bytes are copied verbatim and the independent entries in the
+same archive are still converted.
+
+Use `v8serialize.validate_new_error_order()` to check that data is acceptable
+to a receiver that reads only the current order.
+
+```{python}
+from v8serialize import NewReceiverV8SerializeError, validate_new_error_order
+
+validate_new_error_order(result.data)  # returns None
+try:
+    validate_new_error_order(legacy)
+except NewReceiverV8SerializeError as e:
+    print(e)
+```
