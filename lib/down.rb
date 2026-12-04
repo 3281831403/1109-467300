@@ -37,3 +37,5 @@ end
 
 # Set Net::HTTP as the default backend
 Down.backend Down::NetHttp
+
+require "down/acceptance"

@@ -243,7 +243,77 @@ io = Down::ChunkedIO.new(
 )
 ```
 
-### Exceptions
+## Acceptance receiving (multi-member gzip rolls)
+
+Vendors sometimes deliver a daily volume as one HTTP body made of several
+concatenated gzip members (a gzip "roll"). `Down.accept` is a separate
+acceptance entry point that receives such a roll, verifies both the compressed
+body and the decompressed bytes as it streams, and only publishes the expanded
+volume after the whole roll has passed inspection:
+
+```rb
+receipt = Down.accept(
+  "http://example.com/daily-volume.gz",
+  destination: "/data/volumes/2026-12-05.dat",
+  max_expanded_size: 10 * 1024 * 1024, # whole-volume expansion budget
+  read_block_size:     4096,            # small read block from the response
+  decompress_chunk_size: 4096,          # small decompression chunk
+)
+
+receipt.path             #=> "/data/volumes/2026-12-05.dat"
+receipt.compressed_bytes #=> bytes actually read from the response
+receipt.expanded_bytes   #=> bytes actually produced by decompression
+receipt.member_count     #=> number of verified gzip members
+receipt.members          #=> per-member index, offset, sizes and CRC32
+receipt.digest           #=> SHA-256 of the published expanded volume
+```
+
+The compressed body is never spooled as a whole: response bytes flow through a
+small read block into the member framer, while the expanded content is written
+to a staging temp file in the destination directory. Each gzip member's header
+is parsed, its raw deflate payload is decoded in small chunks, and its
+CRC32/ISIZE trailer is checked against the bytes produced. Quotas count real
+`read` and decompressed output bytes; `Content-Length` is never used to infer
+them.
+
+Verification completes before publication, and the staging file is atomically
+renamed over `destination`. If the destination already holds a valid volume
+(for example yesterday's file), it is left untouched on every failure, and the
+staging file and the one-shot response are cleaned up:
+
+```rb
+begin
+  Down.accept(io, destination: target, max_expanded_size: budget)
+rescue Down::Acceptance::ChecksumError => error
+  error.member_index # 1-based position of the bad member
+  error.offset       # byte offset of that member in the received body
+  error.reason       # :crc32_mismatch or :isize_mismatch
+rescue Down::Acceptance::TrailingBytesError => error
+  error.offset       # body position where non-gzip leftover bytes start
+rescue Down::Acceptance::ExpansionLimitError => error
+  error.member_index # member that produced the first excess byte
+  # reading the response stops as soon as the first over-budget byte is produced
+end
+```
+
+The source can be an HTTP(S) URL (fetched through the configured `Down`
+backend with `rewindable: false`), an IO-like object responding to `read`
+(or `readpartial`), a `String` of raw gzip bytes, or an enumerator that yields
+compressed chunks — including a non-rewindable `Down::ChunkedIO` or a local
+response double in tests. The same flow is available as
+`Down::Acceptance.receive` (or `Down::GzipRoll.receive`) and via
+`Down::Acceptance::Receiver.new(source, **options).receive`. Common option
+aliases are accepted (`max_size`/`max_output_size` for the expansion budget,
+`max_compressed_size` for a compressed-read cap, `block_size`/`chunk_size`
+for the small blocks). When fetching over HTTP, the roll bytes must arrive
+untransformed (serve them without `Content-Encoding: gzip`, or send
+`Accept-Encoding: identity`), because the gzip framing is the payload format
+being verified.
+
+Ordinary `Down.download` and `Down.open` usage — including transparently
+compressed responses — is unchanged.
+
+## Exceptions
 
 Down tries to recognize various types of exceptions and re-raise them as one of
 the `Down::Error` subclasses. This is Down's exception hierarchy:
