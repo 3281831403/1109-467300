@@ -13,6 +13,8 @@ lib/minitar/output.rb
 lib/minitar/pax_header.rb
 lib/minitar/posix_header.rb
 lib/minitar/reader.rb
+lib/minitar/strict.rb
+lib/minitar/strict_archive.rb
 lib/minitar/version.rb
 lib/minitar/writer.rb
 licenses/bsdl.txt
@@ -44,4 +46,5 @@ test/test_tar_input.rb
 test/test_tar_output.rb
 test/test_tar_reader.rb
 test/test_tar_writer.rb
+test/test_strict_resumable.rb
 test/test_windows_extraction.rb

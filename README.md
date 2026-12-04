@@ -62,6 +62,72 @@ ensure
 end
 ```
 
+## Strict Resumable Writing
+
+`Minitar::StrictArchive` provides a strict mode for equipment-style record
+pipelines where each item has an **original length** (real bytes read
+sequentially from the source) and an explicitly **approved zero-fill tail
+length**. The two lengths are accounted separately in durable receipts; the
+512-byte tar alignment zeros count only as TAR bytes. The tar header size is
+`original_length + approved_tail`.
+
+The archive is first written to a reopenable local staging volume. Writes go
+through a full-write loop that retries short writes, and every completed member
+is committed to a JSON receipt ledger (`.receipt.json` next to the staging
+volume) recording the original occurrence number and exact half-open archive
+intervals. If the output adapter interrupts after a partial write,
+`Minitar::StrictArchive.recover` scans the volume, verifies headers and
+checksums, truncates bytes past the last fully verifiable member boundary, and
+positions a new session at that boundary. A continuation ticket makes replay
+idempotent: recovering the same ticket and re-submitting a committed occurrence
+returns its receipt without appending a duplicate or re-reading the source.
+
+```ruby
+require "minitar"
+
+staging = "batch.staging.tar"
+final   = "batch.tar"
+
+archive = Minitar::StrictArchive.create(staging)
+ticket  = archive.issue_ticket
+
+archive.add_member(
+  occurrence: "event-0001",        # 原发生号
+  name: "events/0001.dat",
+  original_length: 510,            # real source bytes required
+  approved_tail: 3,                # explicitly approved zero tail
+  input: sequential_source_io,     # IO-like object responding to #read
+  ticket: ticket
+)
+# A later member write may be interrupted by a short-writing output adapter.
+archive.close
+
+# Next run (even a new process): recover the verified boundary and continue.
+resumed = Minitar::StrictArchive.recover(staging, ticket: ticket.id)
+resumed.add_member(
+  occurrence: "event-0002",
+  name: "events/0002.dat",
+  original_length: 200,
+  approved_tail: 0,
+  input: next_sequential_source,
+  ticket: ticket
+)
+resumed.finalize!          # writes and verifies the 1024-byte end marker
+resumed.publish(final)     # atomic rename of the verified staging volume
+resumed.close
+```
+
+Strict mode never substitutes approved tail zeros or alignment zeros for
+missing original bytes: a sequential source that supplies fewer than
+`original_length` bytes raises `Minitar::StrictShortRead` before any padding is
+written, and the member is left unconfirmed for recovery. A truncated
+end-of-archive marker fails `#finalize!` verification, so `#publish` never
+releases a half-volume that lenient tar readers may still appear to open. The
+classic `Minitar::Writer#add_file_simple` API and filename-order packing are
+unchanged. The scenario suite in `test/test_strict_resumable.rb` exercises the
+510/3 cross-boundary case, half-header interruption, ticket replay
+idempotency, short-input rejection, and the truncated-marker publish gate.
+
 ## Minitar and Security
 
 See [SECURITY](./SECURITY.md)
