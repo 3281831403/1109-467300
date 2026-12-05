@@ -303,6 +303,52 @@ Geoloc can capture multiple results through its "all" method.
 geo.all is just an array of additional Geolocs, so do what you want with it. If you call .all on a
 geoloc that doesn't have any additional results, you will get  an array of one.
 
+## OUT-BOUND SURVEY TILE CHECKS
+
+`Geokit::TileDelivery` checks longitude spans against one or two receivers' approved grids,
+forbidden spans and quotas. Spans are always read west to east, so an arc may cross the
+date line without being reversed. A full-longitude item, an arc and a single meridian are
+different input markers and are never collapsed into one another.
+
+```ruby
+receipt = Geokit::TileDelivery.plan(
+  :items => [
+    { :id => 'U', :west => 170, :east => -170, :shared => true }, # 170 eastward to -170
+    { :id => 'V', :west => -20, :east => 20, :receiver => :a },
+    { :id => 'W', :west => 95, :east => 105, :receiver => :b }
+  ],
+  :receivers => [
+    { :id => :a, :grid => [-150, -30, 30, 90, 150], :forbidden => [[-80, -60]],
+      :quota => 120, :max_boxes => 2 },
+    { :id => :b, :grid => [-150, -30, 30, 90, 120, 150], :forbidden => [[45, 55]],
+      :quota => 120, :max_boxes => 2 }
+  ],
+  :total_quota => 240
+)
+
+receipt.feasible?             # => checked against every receiver and the total
+receipt.boxes                 # physical boxes that go on the transport manifest
+receipt.assignments           # item-to-box rows per receiver
+receipt.quota_used            # each receiver's own signed width
+receipt.total_width           # sum of physical boxes, shared boxes counted once
+receipt.transport.first.items_for(:a)
+receipt.reverify              # re-runs the captured order terms
+receipt.replan(items: [...])  # supplemental order; signed boxes stay signed
+```
+
+Single-longitude and full-longitude items use their own markers, which never cover an arc:
+
+```ruby
+{ :id => 'P', :point => 150, :receiver => :a }  # exactly one meridian
+{ :id => 'G', :full => true, :receiver => :a }  # the whole longitude circle
+```
+
+A common item is issued with the same real bounds to every receiver; it may not be re-read as a
+different box for each party. If both parties issue the same physical box, that box is listed once
+on the manifest, while each receiver's own quota still counts it. Plans are ranked by fewest
+physical boxes, then least total width, then the receivers' approved grid order. A plain
+`Geokit::Bounds` may be passed as an item; its `sw` and `ne` longitudes are read literally so a
+date-line crossing keeps its direction.
 
 ## NOTES ON WHAT'S WHERE
 

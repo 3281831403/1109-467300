@@ -8,12 +8,28 @@ rescue LoadError => e
   puts "Error loading bundler (#{e.message}): \"gem install bundler\" for bundler support."
 end
 
-require 'geoip'
+begin
+  require 'geoip'
+rescue LoadError
+  # geoip is only needed by the MaxMind tests.
+end
 
-require 'coverage_loader'
-require 'vcr_loader'
+begin
+  require 'coverage_loader'
+rescue LoadError
+  # coverage tools are optional in the local test environment.
+end
+begin
+  require 'vcr_loader'
+rescue LoadError
+  # VCR is only needed by the geocoder cassette tests.
+end
 require 'test/unit'
-require 'mocha/setup'
+begin
+  require 'mocha/setup'
+rescue LoadError
+  # Mocha is only needed by the existing geocoder tests.
+end
 require 'net/http'
 
 require File.join(File.dirname(__FILE__), '../lib/geokit.rb')
