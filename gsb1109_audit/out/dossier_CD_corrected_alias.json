@@ -1,0 +1,75 @@
+{
+  "catalog_status": "approved_for_corrected_receipts",
+  "common_alias_map": {
+    "箱数": "C",
+    "复核数": "D"
+  },
+  "physical_root_prefix": "",
+  "physical_columns": [
+    "C",
+    "D"
+  ],
+  "alias_approval": {
+    "bijective": true,
+    "C_used_by": "箱数",
+    "D_used_by": "复核数",
+    "dual_use_approval_not_required": true
+  },
+  "source_position_checks": {
+    "C_item_2_is_null": true,
+    "D_item_2_is_zero": true,
+    "null_is_a_real_array_item": true
+  },
+  "minimal_witness_arrays_used_for_replay": {
+    "C": [
+      0,
+      null
+    ],
+    "D": [
+      0,
+      0
+    ]
+  },
+  "approved_route_replay": {
+    "route": "select_alias_columns_first_then_pytablereader",
+    "alias_map": {
+      "箱数": "C",
+      "复核数": "D"
+    },
+    "selected_public_headers": [
+      "箱数",
+      "复核数"
+    ],
+    "conversion_headers": [
+      "复核数",
+      "箱数"
+    ],
+    "replayed_rows": [
+      {
+        "复核数": 0,
+        "箱数": 0
+      },
+      {
+        "复核数": 0,
+        "箱数": null
+      }
+    ],
+    "effective_last_row": 2,
+    "shortest_column_rule": "zip stops at the shortest selected array"
+  },
+  "receipts": [
+    {
+      "route": "甲",
+      "public_field": "箱数",
+      "position_one_based": 2,
+      "signed_value": null
+    },
+    {
+      "route": "乙",
+      "public_field": "复核数",
+      "position_one_based": 2,
+      "signed_value": 0
+    }
+  ],
+  "resolution_of_original_conflict": "The original Yi receipt incorrectly recorded review-count item 2 as null. The verified D value is 0; after re-signing/correcting that receipt, the shared catalog is unique."
+}

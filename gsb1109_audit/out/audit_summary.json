@@ -1,0 +1,44 @@
+{
+  "task": "GSB1109-PERSONAL-62767 columnar JSON upgrade replay audit",
+  "library": {
+    "name": "pytablereader",
+    "version": "0.30.1"
+  },
+  "verified_behavior": {
+    "column_json_converter": "SingleJsonTableConverterB",
+    "implementation": "zip(*[buffer.get(header) for header in headers])",
+    "last_row_rule": "minimum length among columns participating in conversion",
+    "null_handling": "None remains a real value and array item"
+  },
+  "old_evidence_result": {
+    "possible_common_upgrade_dates": [],
+    "rejected_cutover_ids": [
+      "T_D1_BEFORE_D1_RUN",
+      "T_D2_BEFORE_D2_RUN",
+      "T_D3_AFTER_D2_SEAL"
+    ],
+    "reason": "Every boundary that reproduces both sealed last rows requires X lengths 3 then 1, violating append-only continuation."
+  },
+  "new_alias_result": {
+    "original_unique_admissible_signable_mapping": null,
+    "original_admissible_signable_mappings": [],
+    "corrected_unique_mapping": {
+      "箱数": "C",
+      "复核数": "D"
+    }
+  },
+  "prefix_replay_cache": {
+    "parsed_payloads_once": 14,
+    "reused_prefix_replays": 13,
+    "note": "Candidate cutovers reuse parsed common prefix tables instead of rebuilding the scroll per date."
+  },
+  "artifacts": [
+    "old_route_replay_ledger.json",
+    "dossier_T_D1_BEFORE_D1_RUN.json",
+    "dossier_T_D2_BEFORE_D2_RUN.json",
+    "dossier_T_D3_AFTER_D2_SEAL.json",
+    "alias_cd_audit.json",
+    "dossier_CD_corrected_alias.json",
+    "old_upgrade_date_summary.json"
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "cutover_date": "T_D3_AFTER_D2_SEAL",
+  "description": "The forced candidate: switch only after the second day is sealed.",
+  "deployment_switch_count": 1,
+  "candidate_status": "rejected_no_joint_legal_dossier",
+  "exhaustive_enumeration": {
+    "alias_permutations": 6,
+    "third_length_pairs": 9,
+    "seal_only_witness_count": 6,
+    "joint_append_only_solution_count": 0
+  },
+  "seal_only_witnesses": [
+    {
+      "common_alias_map": {
+        "品名": "P",
+        "箱数": "B"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    },
+    {
+      "common_alias_map": {
+        "品名": "P",
+        "箱数": "X"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    },
+    {
+      "common_alias_map": {
+        "品名": "B",
+        "箱数": "P"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    },
+    {
+      "common_alias_map": {
+        "品名": "B",
+        "箱数": "X"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    },
+    {
+      "common_alias_map": {
+        "品名": "X",
+        "箱数": "P"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    },
+    {
+      "common_alias_map": {
+        "品名": "X",
+        "箱数": "B"
+      },
+      "third_column_lengths": {
+        "D1": 3,
+        "D2": 1
+      },
+      "route_modes": {
+        "D1": "OLD_FULL",
+        "D2": "OLD_FULL"
+      },
+      "effective_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "sealed_last_rows": {
+        "D1": 3,
+        "D2": 1
+      },
+      "seals_match": true,
+      "append_only_tail_ok": false
+    }
+  ],
+  "joint_solutions": [],
+  "counterfactual_each_route_explanation": {
+    "alias_map": {
+      "品名": "P",
+      "箱数": "B"
+    },
+    "third_column_lengths": {
+      "D1": 3,
+      "D2": 1
+    },
+    "append_only_ok": false,
+    "day_replays": [
+      {
+        "day": "D1",
+        "mode": "OLD_FULL_THEN_DELETE",
+        "third_column_length": 3,
+        "effective_last_row": 3,
+        "replay": {
+          "route": "full_column_json_pytablereader_then_delete_columns",
+          "conversion_headers": [
+            "品名",
+            "第三未公开物理列",
+            "箱数"
+          ],
+          "converted_row_count": 3,
+          "projected_headers": [
+            "品名",
+            "箱数"
+          ],
+          "projected_rows": [
+            {
+              "品名": "品名_D1_位置1",
+              "箱数": 1
+            },
+            {
+              "品名": "品名_D1_位置2",
+              "箱数": null
+            },
+            {
+              "品名": "品名_D1_位置3",
+              "箱数": 3
+            }
+          ],
+          "effective_last_row": 3,
+          "shortest_column_rule": "zip stops at the shortest array present during conversion"
+        }
+      },
+      {
+        "day": "D2",
+        "mode": "OLD_FULL_THEN_DELETE",
+        "third_column_length": 1,
+        "effective_last_row": 1,
+        "replay": {
+          "route": "full_column_json_pytablereader_then_delete_columns",
+          "conversion_headers": [
+            "品名",
+            "第三未公开物理列",
+            "箱数"
+          ],
+          "converted_row_count": 1,
+          "projected_headers": [
+            "品名",
+            "箱数"
+          ],
+          "projected_rows": [
+            {
+              "品名": "品名_D2_位置1",
+              "箱数": 1
+            }
+          ],
+          "effective_last_row": 1,
+          "shortest_column_rule": "zip stops at the shortest array present during conversion"
+        }
+      }
+    ]
+  },
+  "conflict_type": "old_column_tail_continuation",
+  "conflict_detail": "OLD_COLUMN_TAIL_REGRESSION: D1 seal 3 forces X_D1=3 under full conversion; D2 seal 1 forces X_D2=1; an append-only same physical column requires X_D2>=X_D1."
+}

@@ -1,0 +1,308 @@
+{
+  "observed_second_positions": {
+    "C": null,
+    "D": 0
+  },
+  "scenarios": {
+    "original_signed_slips": {
+      "mapping_results": [
+        {
+          "alias_map": {
+            "箱数": "C",
+            "复核数": "D"
+          },
+          "replayed_second_row": {
+            "复核数": 0,
+            "箱数": null
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": true
+          },
+          "common_catalog_signable": false
+        },
+        {
+          "alias_map": {
+            "箱数": "D",
+            "复核数": "C"
+          },
+          "replayed_second_row": {
+            "复核数": null,
+            "箱数": 0
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": true
+          },
+          "common_catalog_signable": false
+        },
+        {
+          "alias_map": {
+            "箱数": "C",
+            "复核数": "C"
+          },
+          "replayed_second_row": {
+            "复核数": null,
+            "箱数": null
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            }
+          ],
+          "all_receipts_match": true,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": false
+          },
+          "common_catalog_signable": false
+        },
+        {
+          "alias_map": {
+            "箱数": "D",
+            "复核数": "D"
+          },
+          "replayed_second_row": {
+            "复核数": 0,
+            "箱数": 0
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": false
+          },
+          "common_catalog_signable": false
+        }
+      ],
+      "unique_admissible_signable_mapping": null,
+      "admissible_signable_mappings": []
+    },
+    "corrected_yi_slip": {
+      "mapping_results": [
+        {
+          "alias_map": {
+            "箱数": "C",
+            "复核数": "D"
+          },
+          "replayed_second_row": {
+            "复核数": 0,
+            "箱数": null
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": 0,
+              "replayed_value": 0,
+              "matches": true
+            }
+          ],
+          "all_receipts_match": true,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": true
+          },
+          "common_catalog_signable": true
+        },
+        {
+          "alias_map": {
+            "箱数": "D",
+            "复核数": "C"
+          },
+          "replayed_second_row": {
+            "复核数": null,
+            "箱数": 0
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": 0,
+              "replayed_value": null,
+              "matches": false
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": true
+          },
+          "common_catalog_signable": false
+        },
+        {
+          "alias_map": {
+            "箱数": "C",
+            "复核数": "C"
+          },
+          "replayed_second_row": {
+            "复核数": null,
+            "箱数": null
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": null,
+              "matches": true
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": 0,
+              "replayed_value": null,
+              "matches": false
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": false
+          },
+          "common_catalog_signable": false
+        },
+        {
+          "alias_map": {
+            "箱数": "D",
+            "复核数": "D"
+          },
+          "replayed_second_row": {
+            "复核数": 0,
+            "箱数": 0
+          },
+          "receipt_checks": [
+            {
+              "route": "甲",
+              "public_field": "箱数",
+              "observed_position": 2,
+              "signed_value": null,
+              "replayed_value": 0,
+              "matches": false
+            },
+            {
+              "route": "乙",
+              "public_field": "复核数",
+              "observed_position": 2,
+              "signed_value": 0,
+              "replayed_value": 0,
+              "matches": true
+            }
+          ],
+          "all_receipts_match": false,
+          "approval": {
+            "one_physical_column_per_public_field_required": true,
+            "dual_use_explicitly_approved": false,
+            "mapping_admissible": false
+          },
+          "common_catalog_signable": false
+        }
+      ],
+      "unique_admissible_signable_mapping": {
+        "箱数": "C",
+        "复核数": "D"
+      },
+      "admissible_signable_mappings": [
+        {
+          "箱数": "C",
+          "复核数": "D"
+        }
+      ]
+    }
+  }
+}
