@@ -1,0 +1,105 @@
+{
+  "case_id": "switch-reset-20261130",
+  "cameras": {
+    "cameraA": {
+      "refresh_interval_s": 2.0,
+      "alignment": [
+        {
+          "from_utc": "2026-11-30T20:00:03.000Z",
+          "to_utc": "2026-11-30T20:07:59.000Z"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "A-200801",
+          "manifest": "switch_a_200801.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:01.000Z",
+          "epoch": "cameraA-e1"
+        },
+        {
+          "id": "A-200803",
+          "manifest": "switch_a_200803.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:03.000Z",
+          "epoch": "cameraA-e1"
+        },
+        {
+          "id": "A-200804",
+          "manifest": "switch_a_200804.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:04.000Z",
+          "epoch": "cameraA-e1"
+        },
+        {
+          "id": "A-200807",
+          "manifest": "switch_a_200807.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:07.000Z",
+          "epoch": "cameraA-e1"
+        }
+      ]
+    },
+    "cameraB": {
+      "refresh_interval_s": 2.0,
+      "alignment": [
+        {
+          "from_utc": "2026-11-30T20:00:03.000Z",
+          "to_utc": "2026-11-30T20:07:59.000Z"
+        }
+      ],
+      "report_peers": [
+        {
+          "uri_regex": "cameraA",
+          "peer": "cameraA"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "B-200803",
+          "manifest": "switch_b_200803.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:03.000Z",
+          "report_epochs": {
+            "cameraA": "cameraA-e0"
+          },
+          "epoch": "cameraB-e0"
+        },
+        {
+          "id": "B-200805",
+          "manifest": "switch_b_200805.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:05.000Z",
+          "report_epochs": {
+            "cameraA": "cameraA-e1"
+          },
+          "epoch": "cameraB-e0"
+        }
+      ]
+    }
+  },
+  "cameras_bak": {},
+  "target": {
+    "id": "A-E1-M12-P2",
+    "label": "camera A, epoch after reset, media 12 part 2",
+    "camera": "cameraA",
+    "epoch": "cameraA-e1",
+    "msn": 12,
+    "part": 2,
+    "program_time_utc": "2026-11-30T20:00:10.000Z",
+    "counterparts": {
+      "cameraB": {
+        "epoch": "cameraB-e0",
+        "msn": 12,
+        "part": 2
+      }
+    }
+  },
+  "join": {
+    "at_utc": "2026-11-30T20:08:03.000Z",
+    "primary_target": "A-E1-M12-P2",
+    "observed_replay_delay_s": 2.0
+  },
+  "allowed_log_gaps": [
+    {
+      "camera": "cameraA",
+      "from_utc": "2026-11-30T20:08:04.500Z",
+      "to_utc": "2026-11-30T20:08:06.500Z",
+      "reason": "signed gap; no playlist fetch logged for this camera"
+    }
+  ]
+}

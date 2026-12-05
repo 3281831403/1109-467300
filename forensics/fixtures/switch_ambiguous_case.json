@@ -1,0 +1,93 @@
+{
+  "case_id": "switch-ambiguous-20261130",
+  "cameras": {
+    "cameraA": {
+      "refresh_interval_s": 2.0,
+      "alignment": [
+        {
+          "from_utc": "2026-11-30T20:00:03.000Z",
+          "to_utc": "2026-11-30T20:07:59.000Z"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "A-200803",
+          "manifest": "switch_a_200803.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:03.000Z",
+          "epoch": "cameraA-e1"
+        },
+        {
+          "id": "A-200806",
+          "manifest": "switch_a_200806.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:06.000Z",
+          "epoch": "cameraA-e1"
+        }
+      ]
+    },
+    "cameraB": {
+      "refresh_interval_s": 2.0,
+      "alignment": [
+        {
+          "from_utc": "2026-11-30T20:00:03.000Z",
+          "to_utc": "2026-11-30T20:07:59.000Z"
+        }
+      ],
+      "report_peers": [
+        {
+          "uri_regex": "cameraA",
+          "peer": "cameraA"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "B-200803",
+          "manifest": "switch_b_200803.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:03.000Z",
+          "report_epochs": {
+            "cameraA": "cameraA-e0"
+          },
+          "epoch": "cameraB-e0"
+        },
+        {
+          "id": "B-200805",
+          "manifest": "switch_b_200805.m3u8",
+          "captured_at_utc": "2026-11-30T20:08:05.000Z",
+          "report_epochs": {
+            "cameraA": "cameraA-e1"
+          },
+          "epoch": "cameraB-e0"
+        }
+      ]
+    }
+  },
+  "cameras_bak": {},
+  "target": {
+    "id": "A-E1-M12-P3",
+    "label": "camera A epoch after reset, media 12 part 3",
+    "camera": "cameraA",
+    "epoch": "cameraA-e1",
+    "msn": 12,
+    "part": 3,
+    "program_time_utc": "2026-11-30T20:00:11.000Z",
+    "counterparts": {
+      "cameraB": {
+        "epoch": "cameraB-e0",
+        "msn": 12,
+        "part": 3
+      }
+    }
+  },
+  "join": {
+    "at_utc": "2026-11-30T20:08:04.000Z",
+    "primary_target": "A-E1-M12-P3",
+    "observed_replay_delay_s": 2.0
+  },
+  "allowed_log_gaps": [
+    {
+      "camera": "cameraA",
+      "from_utc": "2026-11-30T20:08:04.500Z",
+      "to_utc": "2026-11-30T20:08:05.500Z",
+      "reason": "signed gap"
+    }
+  ]
+}
