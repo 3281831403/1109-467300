@@ -74,3 +74,34 @@ You can fetch the holdings of an account with the ``get_holdings`` method:
 This method will return a list of ``Holding`` objects:
 
 .. autoclass:: fints.models.Holding
+
+Reconciling archived holdings
+-----------------------------
+
+``fints.mt535`` is an offline parser and reconciler for archived MT535
+fragments. It does not contact a bank and keeps the original text, one-based
+inclusive line ranges, and exact decimal values.
+
+.. code-block:: python
+
+   from fints.mt535 import HoldingsReconciler, Correction, Receipt
+
+   reconciler = HoldingsReconciler()
+   reconciler.sign("archive/morning.mt535", version_id="morning")
+   reconciler.sign("archive/night.mt535", version_id="night")
+
+   # A correction is applied only when evidence ties it to an occurrence.
+   reconciler.submit(Correction(
+       "C1", "SUBBAL", position_id="X", amount="40", currency="USD",
+       isin="DE0000000001", candidates=("A", "B"), approved_level="SUBBAL",
+   ))
+
+   # Re-open any signed version with its original FIN/SUBBAL line ranges.
+   reconciler.reopen("morning").fins
+
+A HOLD directly under ``FIN`` is the local-currency total. A HOLD inside a
+``SUBBAL`` belongs only to that position and is never promoted to the total.
+``USD0,00`` is a reported zero; ``USD`` without an amount is a pending
+``no_value`` state. An unclosed FIN/SUBBAL is reported separately and is not
+signed. A standalone ``-`` only terminates a fragment when it occupies the
+whole line, so long product names remain intact.
