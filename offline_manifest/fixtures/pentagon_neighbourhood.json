@@ -1,0 +1,255 @@
+{
+  "format": "h3-offline-delivery-fixture/v1",
+  "name": "pentagon-neighbourhood-res2",
+  "description": "Res-0 pentagon 8009 and its six res-1 children, expanded to res 2. Red omits 820887; blue omits 820907.",
+  "target_resolution": 2,
+  "universe_root": "8009fffffffffff",
+  "universe": [
+    "820807fffffffff",
+    "820817fffffffff",
+    "82081ffffffffff",
+    "820827fffffffff",
+    "82082ffffffffff",
+    "820837fffffffff",
+    "820887fffffffff",
+    "82088ffffffffff",
+    "820897fffffffff",
+    "82089ffffffffff",
+    "8208a7fffffffff",
+    "8208affffffffff",
+    "8208b7fffffffff",
+    "8208c7fffffffff",
+    "8208cffffffffff",
+    "8208d7fffffffff",
+    "8208dffffffffff",
+    "8208e7fffffffff",
+    "8208effffffffff",
+    "8208f7fffffffff",
+    "820907fffffffff",
+    "82090ffffffffff",
+    "820917fffffffff",
+    "82091ffffffffff",
+    "820927fffffffff",
+    "82092ffffffffff",
+    "820937fffffffff",
+    "820947fffffffff",
+    "82094ffffffffff",
+    "820957fffffffff",
+    "82095ffffffffff",
+    "820967fffffffff",
+    "82096ffffffffff",
+    "820977fffffffff",
+    "820987fffffffff",
+    "82098ffffffffff",
+    "820997fffffffff",
+    "82099ffffffffff",
+    "8209a7fffffffff",
+    "8209affffffffff",
+    "8209b7fffffffff"
+  ],
+  "page_row_limit": 9,
+  "teams": {
+    "red": {
+      "sampled_raw": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff"
+      ],
+      "sampled_actual": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff"
+      ],
+      "deduct": [
+        "820887fffffffff"
+      ],
+      "allow_include": [
+        "8009fffffffffff",
+        "81083ffffffffff",
+        "8108bffffffffff",
+        "8108fffffffffff",
+        "81093ffffffffff",
+        "81097ffffffffff",
+        "8109bffffffffff"
+      ],
+      "allow_deduct": [
+        "820887fffffffff"
+      ]
+    },
+    "blue": {
+      "sampled_raw": [
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ],
+      "sampled_actual": [
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ],
+      "deduct": [
+        "820907fffffffff"
+      ],
+      "allow_include": [
+        "8009fffffffffff",
+        "81083ffffffffff",
+        "8108bffffffffff",
+        "8108fffffffffff",
+        "81093ffffffffff",
+        "81097ffffffffff",
+        "8109bffffffffff"
+      ],
+      "allow_deduct": [
+        "820907fffffffff"
+      ]
+    }
+  },
+  "signed_manifest": [
+    {
+      "group": "red",
+      "role": "include",
+      "cell": "81083ffffffffff"
+    },
+    {
+      "group": "red",
+      "role": "include",
+      "cell": "8108bffffffffff"
+    },
+    {
+      "group": "red",
+      "role": "include",
+      "cell": "81093ffffffffff"
+    },
+    {
+      "group": "red",
+      "role": "include",
+      "cell": "81097ffffffffff"
+    },
+    {
+      "group": "red",
+      "role": "deduct",
+      "cell": "820887fffffffff"
+    },
+    {
+      "group": "blue",
+      "role": "include",
+      "cell": "8108bffffffffff"
+    },
+    {
+      "group": "blue",
+      "role": "include",
+      "cell": "8108fffffffffff"
+    },
+    {
+      "group": "blue",
+      "role": "include",
+      "cell": "81093ffffffffff"
+    },
+    {
+      "group": "blue",
+      "role": "include",
+      "cell": "8109bffffffffff"
+    },
+    {
+      "group": "blue",
+      "role": "deduct",
+      "cell": "820907fffffffff"
+    }
+  ]
+}

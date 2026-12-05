@@ -1,0 +1,587 @@
+{
+  "asymmetric_overlaps": [
+    {
+      "cell": "820887fffffffff",
+      "lost_when_withdrawn": [
+        "red"
+      ],
+      "retained_by": "blue",
+      "sampled_raw_by": [
+        "blue",
+        "red"
+      ]
+    },
+    {
+      "cell": "820907fffffffff",
+      "lost_when_withdrawn": [
+        "blue"
+      ],
+      "retained_by": "red",
+      "sampled_raw_by": [
+        "blue",
+        "red"
+      ]
+    }
+  ],
+  "blocked_includes": {
+    "blue": [
+      {
+        "blocked": [
+          "820807fffffffff",
+          "820817fffffffff",
+          "82081ffffffffff",
+          "820827fffffffff",
+          "82082ffffffffff",
+          "820837fffffffff",
+          "820947fffffffff",
+          "82094ffffffffff",
+          "820957fffffffff",
+          "82095ffffffffff",
+          "820967fffffffff",
+          "82096ffffffffff",
+          "820977fffffffff"
+        ],
+        "cell": "8009fffffffffff",
+        "excess": [
+          "820807fffffffff",
+          "820817fffffffff",
+          "82081ffffffffff",
+          "820827fffffffff",
+          "82082ffffffffff",
+          "820837fffffffff",
+          "820907fffffffff",
+          "820947fffffffff",
+          "82094ffffffffff",
+          "820957fffffffff",
+          "82095ffffffffff",
+          "820967fffffffff",
+          "82096ffffffffff",
+          "820977fffffffff"
+        ]
+      },
+      {
+        "blocked": [
+          "820807fffffffff",
+          "820817fffffffff",
+          "82081ffffffffff",
+          "820827fffffffff",
+          "82082ffffffffff",
+          "820837fffffffff"
+        ],
+        "cell": "81083ffffffffff",
+        "excess": [
+          "820807fffffffff",
+          "820817fffffffff",
+          "82081ffffffffff",
+          "820827fffffffff",
+          "82082ffffffffff",
+          "820837fffffffff"
+        ]
+      },
+      {
+        "blocked": [
+          "820947fffffffff",
+          "82094ffffffffff",
+          "820957fffffffff",
+          "82095ffffffffff",
+          "820967fffffffff",
+          "82096ffffffffff",
+          "820977fffffffff"
+        ],
+        "cell": "81097ffffffffff",
+        "excess": [
+          "820947fffffffff",
+          "82094ffffffffff",
+          "820957fffffffff",
+          "82095ffffffffff",
+          "820967fffffffff",
+          "82096ffffffffff",
+          "820977fffffffff"
+        ]
+      }
+    ],
+    "red": [
+      {
+        "blocked": [
+          "8208c7fffffffff",
+          "8208cffffffffff",
+          "8208d7fffffffff",
+          "8208dffffffffff",
+          "8208e7fffffffff",
+          "8208effffffffff",
+          "8208f7fffffffff",
+          "820987fffffffff",
+          "82098ffffffffff",
+          "820997fffffffff",
+          "82099ffffffffff",
+          "8209a7fffffffff",
+          "8209affffffffff",
+          "8209b7fffffffff"
+        ],
+        "cell": "8009fffffffffff",
+        "excess": [
+          "820887fffffffff",
+          "8208c7fffffffff",
+          "8208cffffffffff",
+          "8208d7fffffffff",
+          "8208dffffffffff",
+          "8208e7fffffffff",
+          "8208effffffffff",
+          "8208f7fffffffff",
+          "820987fffffffff",
+          "82098ffffffffff",
+          "820997fffffffff",
+          "82099ffffffffff",
+          "8209a7fffffffff",
+          "8209affffffffff",
+          "8209b7fffffffff"
+        ]
+      },
+      {
+        "blocked": [
+          "8208c7fffffffff",
+          "8208cffffffffff",
+          "8208d7fffffffff",
+          "8208dffffffffff",
+          "8208e7fffffffff",
+          "8208effffffffff",
+          "8208f7fffffffff"
+        ],
+        "cell": "8108fffffffffff",
+        "excess": [
+          "8208c7fffffffff",
+          "8208cffffffffff",
+          "8208d7fffffffff",
+          "8208dffffffffff",
+          "8208e7fffffffff",
+          "8208effffffffff",
+          "8208f7fffffffff"
+        ]
+      },
+      {
+        "blocked": [
+          "820987fffffffff",
+          "82098ffffffffff",
+          "820997fffffffff",
+          "82099ffffffffff",
+          "8209a7fffffffff",
+          "8209affffffffff",
+          "8209b7fffffffff"
+        ],
+        "cell": "8109bffffffffff",
+        "excess": [
+          "820987fffffffff",
+          "82098ffffffffff",
+          "820997fffffffff",
+          "82099ffffffffff",
+          "8209a7fffffffff",
+          "8209affffffffff",
+          "8209b7fffffffff"
+        ]
+      }
+    ]
+  },
+  "blocking_cells": {
+    "blue": {
+      "820807fffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "820817fffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "82081ffffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "820827fffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "82082ffffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "820837fffffffff": [
+        "8009fffffffffff",
+        "81083ffffffffff"
+      ],
+      "820947fffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "82094ffffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "820957fffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "82095ffffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "820967fffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "82096ffffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ],
+      "820977fffffffff": [
+        "8009fffffffffff",
+        "81097ffffffffff"
+      ]
+    },
+    "red": {
+      "8208c7fffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208cffffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208d7fffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208dffffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208e7fffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208effffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "8208f7fffffffff": [
+        "8009fffffffffff",
+        "8108fffffffffff"
+      ],
+      "820987fffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "82098ffffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "820997fffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "82099ffffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "8209a7fffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "8209affffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ],
+      "8209b7fffffffff": [
+        "8009fffffffffff",
+        "8109bffffffffff"
+      ]
+    }
+  },
+  "coverage": {
+    "blue": {
+      "after": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff"
+      ],
+      "before": [
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ],
+      "unavailable": [
+        "820887fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ]
+    },
+    "full": {
+      "covered": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ],
+      "unavailable": []
+    },
+    "red": {
+      "after": [
+        "820887fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "8208c7fffffffff",
+        "8208cffffffffff",
+        "8208d7fffffffff",
+        "8208dffffffffff",
+        "8208e7fffffffff",
+        "8208effffffffff",
+        "8208f7fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820987fffffffff",
+        "82098ffffffffff",
+        "820997fffffffff",
+        "82099ffffffffff",
+        "8209a7fffffffff",
+        "8209affffffffff",
+        "8209b7fffffffff"
+      ],
+      "before": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "82088ffffffffff",
+        "820897fffffffff",
+        "82089ffffffffff",
+        "8208a7fffffffff",
+        "8208affffffffff",
+        "8208b7fffffffff",
+        "820907fffffffff",
+        "82090ffffffffff",
+        "820917fffffffff",
+        "82091ffffffffff",
+        "820927fffffffff",
+        "82092ffffffffff",
+        "820937fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff"
+      ],
+      "unavailable": [
+        "820807fffffffff",
+        "820817fffffffff",
+        "82081ffffffffff",
+        "820827fffffffff",
+        "82082ffffffffff",
+        "820837fffffffff",
+        "820907fffffffff",
+        "820947fffffffff",
+        "82094ffffffffff",
+        "820957fffffffff",
+        "82095ffffffffff",
+        "820967fffffffff",
+        "82096ffffffffff",
+        "820977fffffffff"
+      ]
+    }
+  },
+  "expansion_scope": [
+    "81083ffffffffff",
+    "8108bffffffffff",
+    "8108fffffffffff",
+    "81093ffffffffff",
+    "81097ffffffffff",
+    "8109bffffffffff",
+    "820887fffffffff",
+    "820907fffffffff"
+  ],
+  "fixture": "pentagon-neighbourhood-res2",
+  "limit_checks": [
+    {
+      "fits": false,
+      "limit": 9,
+      "minimum_rows": 10
+    },
+    {
+      "fits": true,
+      "limit": 10,
+      "minimum_rows": 10
+    },
+    {
+      "fits": true,
+      "limit": 12,
+      "minimum_rows": 10
+    },
+    {
+      "fits": true,
+      "limit": 14,
+      "minimum_rows": 10
+    }
+  ],
+  "manifest": [
+    {
+      "cell": "81083ffffffffff",
+      "group": "red",
+      "role": "include"
+    },
+    {
+      "cell": "8108bffffffffff",
+      "group": "red",
+      "role": "include"
+    },
+    {
+      "cell": "81093ffffffffff",
+      "group": "red",
+      "role": "include"
+    },
+    {
+      "cell": "81097ffffffffff",
+      "group": "red",
+      "role": "include"
+    },
+    {
+      "cell": "820887fffffffff",
+      "group": "red",
+      "role": "deduct"
+    },
+    {
+      "cell": "8108bffffffffff",
+      "group": "blue",
+      "role": "include"
+    },
+    {
+      "cell": "8108fffffffffff",
+      "group": "blue",
+      "role": "include"
+    },
+    {
+      "cell": "81093ffffffffff",
+      "group": "blue",
+      "role": "include"
+    },
+    {
+      "cell": "8109bffffffffff",
+      "group": "blue",
+      "role": "include"
+    },
+    {
+      "cell": "820907fffffffff",
+      "group": "blue",
+      "role": "deduct"
+    }
+  ],
+  "minimum_fits": false,
+  "minimum_rows": 10,
+  "row_limit": 9,
+  "signed_rows_reused": 10,
+  "target_resolution": 2
+}
