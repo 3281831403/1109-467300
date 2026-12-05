@@ -1,0 +1,44 @@
+{
+  "attachment_id": "ATT-B",
+  "title": "段内帧定标 B（线性 2*x+50，一致 Modality LUT）",
+  "role": "within-segment-frame-parameter",
+  "status": "signed-fixed-reference",
+  "used_by": [
+    "SEG-02-F1",
+    "SEG-02-F2"
+  ],
+  "narrative": "SEG-02 的帧按原来签过的固定引用取 ATT-B。",
+  "linear": {
+    "slope": 2,
+    "intercept": 50
+  },
+  "lut": {
+    "number_of_entries": 20,
+    "first_input_mapped": -6,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    38,
+    40,
+    42,
+    44,
+    46,
+    48,
+    50,
+    52,
+    54,
+    56,
+    58,
+    60,
+    62,
+    64,
+    66,
+    68,
+    70,
+    72,
+    74,
+    76
+  ],
+  "parameter_sha256": "f260d2150d5edfbb9a2249173623112bb756a45c095db792e5ac12289cd7aea3",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

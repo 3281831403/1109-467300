@@ -1,0 +1,1679 @@
+{
+  "question_id": "GSB1109-PERSONAL-62748",
+  "pydicom_version": "3.1.0.dev0",
+  "all_passed": true,
+  "counts": {
+    "segments": 7,
+    "frames": 12,
+    "critical_code_checks": 47,
+    "endpoint_verifications": 94
+  },
+  "seals": {
+    "all_seal_and_hash_checks_passed": true,
+    "binding_seal_valid": true,
+    "reference_signatures_valid": true,
+    "attachment_hashes_valid": true,
+    "dicom_hashes_valid": true,
+    "details": [
+      {
+        "check": "approved_binding_hmac",
+        "ok": true
+      },
+      {
+        "check": "reference_hmac:REF-S01-F1-ATT-A",
+        "ok": true,
+        "ref_id": "REF-S01-F1-ATT-A"
+      },
+      {
+        "check": "reference_hmac:REF-S01-F2-ATT-A",
+        "ok": true,
+        "ref_id": "REF-S01-F2-ATT-A"
+      },
+      {
+        "check": "reference_hmac:REF-S02-F1-ATT-B",
+        "ok": true,
+        "ref_id": "REF-S02-F1-ATT-B"
+      },
+      {
+        "check": "reference_hmac:REF-S02-F2-ATT-B",
+        "ok": true,
+        "ref_id": "REF-S02-F2-ATT-B"
+      },
+      {
+        "check": "reference_hmac:REF-S02-F3-ATT-C",
+        "ok": true,
+        "ref_id": "REF-S02-F3-ATT-C"
+      },
+      {
+        "check": "reference_hmac:REF-S03-F1-OLD-SIGN-7",
+        "ok": true,
+        "ref_id": "REF-S03-F1-OLD-SIGN-7"
+      },
+      {
+        "check": "reference_hmac:REF-S03-F2-OLD-SIGN-7",
+        "ok": true,
+        "ref_id": "REF-S03-F2-OLD-SIGN-7"
+      },
+      {
+        "check": "reference_hmac:REF-S04-F1-ATT-A",
+        "ok": true,
+        "ref_id": "REF-S04-F1-ATT-A"
+      },
+      {
+        "check": "reference_hmac:REF-S04-F2-ATT-A",
+        "ok": true,
+        "ref_id": "REF-S04-F2-ATT-A"
+      },
+      {
+        "check": "reference_hmac:REF-S05-G-ATT-G",
+        "ok": true,
+        "ref_id": "REF-S05-G-ATT-G"
+      },
+      {
+        "check": "reference_hmac:REF-S06-M1-ATT-M1",
+        "ok": true,
+        "ref_id": "REF-S06-M1-ATT-M1"
+      },
+      {
+        "check": "reference_hmac:REF-S07-M2-ATT-M2",
+        "ok": true,
+        "ref_id": "REF-S07-M2-ATT-M2"
+      },
+      {
+        "check": "all_fixed_reference_hmacs",
+        "ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-A",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-B",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-C",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-O",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-D",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-G",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-M1",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "attachment_hash:ATT-M2",
+        "file_sha_ok": true,
+        "parameter_sha_ok": true
+      },
+      {
+        "check": "all_attachment_hashes",
+        "ok": true
+      },
+      {
+        "check": "dicom_hash:S01-F1",
+        "ok": true,
+        "file": "volumes/SEG-01/S01-F1.dcm"
+      },
+      {
+        "check": "dicom_hash:S01-F2",
+        "ok": true,
+        "file": "volumes/SEG-01/S01-F2.dcm"
+      },
+      {
+        "check": "dicom_hash:S02-F1",
+        "ok": true,
+        "file": "volumes/SEG-02/S02-F1.dcm"
+      },
+      {
+        "check": "dicom_hash:S02-F2",
+        "ok": true,
+        "file": "volumes/SEG-02/S02-F2.dcm"
+      },
+      {
+        "check": "dicom_hash:S02-F3",
+        "ok": true,
+        "file": "volumes/SEG-02/S02-F3.dcm"
+      },
+      {
+        "check": "dicom_hash:S03-F1",
+        "ok": true,
+        "file": "volumes/SEG-03/S03-F1.dcm"
+      },
+      {
+        "check": "dicom_hash:S03-F2",
+        "ok": true,
+        "file": "volumes/SEG-03/S03-F2.dcm"
+      },
+      {
+        "check": "dicom_hash:S04-F1",
+        "ok": true,
+        "file": "volumes/SEG-04/S04-F1.dcm"
+      },
+      {
+        "check": "dicom_hash:S04-F2",
+        "ok": true,
+        "file": "volumes/SEG-04/S04-F2.dcm"
+      },
+      {
+        "check": "dicom_hash:S05-G",
+        "ok": true,
+        "file": "volumes/SEG-05/S05-G.dcm"
+      },
+      {
+        "check": "dicom_hash:S06-M1",
+        "ok": true,
+        "file": "volumes/SEG-06/S06-M1.dcm"
+      },
+      {
+        "check": "dicom_hash:S07-M2",
+        "ok": true,
+        "file": "volumes/SEG-07/S07-M2.dcm"
+      },
+      {
+        "check": "all_dicom_hashes",
+        "ok": true
+      },
+      {
+        "check": "archived_seal_key_present",
+        "ok": true
+      }
+    ]
+  },
+  "frames": [
+    {
+      "segment_id": "SEG-01",
+      "segment_title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "frame_id": "S01-F1",
+      "file": "volumes/SEG-01/S01-F1.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.101",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 20.0,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 24,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S01-F1-00-c-4",
+          "code": -4,
+          "pixel_index": 0,
+          "scope": "primary",
+          "stored_code_at_pixel": -4,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 16.0,
+            "archived_passed_reading": 16,
+            "bound_attachment_mapping": 16,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 16,
+            "archived_passed_reading": 16,
+            "bound_attachment_mapping": 16,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S01-F1-01-c+0",
+          "code": 0,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 0,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 20.0,
+            "archived_passed_reading": 20,
+            "bound_attachment_mapping": 20,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 20,
+            "archived_passed_reading": 20,
+            "bound_attachment_mapping": 20,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S01-F1-02-c+6",
+          "code": 6,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 6,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 26.0,
+            "archived_passed_reading": 26,
+            "bound_attachment_mapping": 26,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 26,
+            "archived_passed_reading": 26,
+            "bound_attachment_mapping": 26,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-01",
+      "segment_title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "frame_id": "S01-F2",
+      "file": "volumes/SEG-01/S01-F2.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.102",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 20.0,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 24,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S01-F2-00-c-8",
+          "code": -8,
+          "pixel_index": 0,
+          "scope": "primary-boundary-first",
+          "stored_code_at_pixel": -8,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 12.0,
+            "archived_passed_reading": 12,
+            "bound_attachment_mapping": 12,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 12,
+            "archived_passed_reading": 12,
+            "bound_attachment_mapping": 12,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S01-F2-01-c+2",
+          "code": 2,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 22.0,
+            "archived_passed_reading": 22,
+            "bound_attachment_mapping": 22,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 22,
+            "archived_passed_reading": 22,
+            "bound_attachment_mapping": 22,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S01-F2-02-c+15",
+          "code": 15,
+          "pixel_index": 2,
+          "scope": "primary-boundary-last",
+          "stored_code_at_pixel": 15,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 35.0,
+            "archived_passed_reading": 35,
+            "bound_attachment_mapping": 35,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 35,
+            "archived_passed_reading": 35,
+            "bound_attachment_mapping": 35,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-02",
+      "segment_title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "frame_id": "S02-F1",
+      "file": "volumes/SEG-02/S02-F1.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.201",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 2.0,
+        "rescale_intercept": 50.0,
+        "resolved_origin_attachment": "ATT-B",
+        "binding_expected_origin": "ATT-B",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 20,
+        "resolved_origin_attachment": "ATT-B",
+        "binding_expected_origin": "ATT-B",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S02-F1-00-c-3",
+          "code": -3,
+          "pixel_index": 0,
+          "scope": "primary",
+          "stored_code_at_pixel": -3,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 44.0,
+            "archived_passed_reading": 44,
+            "bound_attachment_mapping": 44,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 44,
+            "archived_passed_reading": 44,
+            "bound_attachment_mapping": 44,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F1-01-c+0",
+          "code": 0,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 0,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 50.0,
+            "archived_passed_reading": 50,
+            "bound_attachment_mapping": 50,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 50,
+            "archived_passed_reading": 50,
+            "bound_attachment_mapping": 50,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F1-02-c+5",
+          "code": 5,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 5,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 60.0,
+            "archived_passed_reading": 60,
+            "bound_attachment_mapping": 60,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 60,
+            "archived_passed_reading": 60,
+            "bound_attachment_mapping": 60,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-02",
+      "segment_title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "frame_id": "S02-F2",
+      "file": "volumes/SEG-02/S02-F2.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.202",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 2.0,
+        "rescale_intercept": 50.0,
+        "resolved_origin_attachment": "ATT-B",
+        "binding_expected_origin": "ATT-B",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 20,
+        "resolved_origin_attachment": "ATT-B",
+        "binding_expected_origin": "ATT-B",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S02-F2-00-c-6",
+          "code": -6,
+          "pixel_index": 0,
+          "scope": "primary-boundary-first",
+          "stored_code_at_pixel": -6,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 38.0,
+            "archived_passed_reading": 38,
+            "bound_attachment_mapping": 38,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 38,
+            "archived_passed_reading": 38,
+            "bound_attachment_mapping": 38,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F2-01-c+2",
+          "code": 2,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 54.0,
+            "archived_passed_reading": 54,
+            "bound_attachment_mapping": 54,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 54,
+            "archived_passed_reading": 54,
+            "bound_attachment_mapping": 54,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F2-02-c+11",
+          "code": 11,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 11,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 72.0,
+            "archived_passed_reading": 72,
+            "bound_attachment_mapping": 72,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 72,
+            "archived_passed_reading": 72,
+            "bound_attachment_mapping": 72,
+            "origin_attachment": "ATT-B",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-02",
+      "segment_title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "frame_id": "S02-F3",
+      "file": "volumes/SEG-02/S02-F3.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.203",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 4.0,
+        "rescale_intercept": 80.0,
+        "resolved_origin_attachment": "ATT-C",
+        "binding_expected_origin": "ATT-C",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 16,
+        "resolved_origin_attachment": "ATT-C",
+        "binding_expected_origin": "ATT-C",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S02-F3-00-c-2",
+          "code": -2,
+          "pixel_index": 0,
+          "scope": "primary",
+          "stored_code_at_pixel": -2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 72.0,
+            "archived_passed_reading": 72,
+            "bound_attachment_mapping": 72,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 72,
+            "archived_passed_reading": 72,
+            "bound_attachment_mapping": 72,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F3-01-c+1",
+          "code": 1,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 1,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 84.0,
+            "archived_passed_reading": 84,
+            "bound_attachment_mapping": 84,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 84,
+            "archived_passed_reading": 84,
+            "bound_attachment_mapping": 84,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S02-F3-02-c+6",
+          "code": 6,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 6,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 104.0,
+            "archived_passed_reading": 104,
+            "bound_attachment_mapping": 104,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 104,
+            "archived_passed_reading": 104,
+            "bound_attachment_mapping": 104,
+            "origin_attachment": "ATT-C",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-03",
+      "segment_title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "frame_id": "S03-F1",
+      "file": "volumes/SEG-03/S03-F1.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.301",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 100.0,
+        "resolved_origin_attachment": "ATT-O",
+        "binding_expected_origin": "ATT-O",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "rescale_fallback",
+        "has_embedded_lut": false,
+        "embedded_lut_entry_count": 0,
+        "resolved_origin_attachment": "ATT-O",
+        "binding_expected_origin": "ATT-O",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S03-F1-00-c-4",
+          "code": -4,
+          "pixel_index": 0,
+          "scope": "old-critical",
+          "stored_code_at_pixel": -4,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 96.0,
+            "archived_passed_reading": 96,
+            "bound_attachment_mapping": 96,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 96,
+            "archived_passed_reading": 96,
+            "bound_attachment_mapping": 96,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S03-F1-01-c+0",
+          "code": 0,
+          "pixel_index": 1,
+          "scope": "old-critical",
+          "stored_code_at_pixel": 0,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 100.0,
+            "archived_passed_reading": 100,
+            "bound_attachment_mapping": 100,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 100,
+            "archived_passed_reading": 100,
+            "bound_attachment_mapping": 100,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S03-F1-02-c+7",
+          "code": 7,
+          "pixel_index": 2,
+          "scope": "old-critical",
+          "stored_code_at_pixel": 7,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 107.0,
+            "archived_passed_reading": 107,
+            "bound_attachment_mapping": 107,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 107,
+            "archived_passed_reading": 107,
+            "bound_attachment_mapping": 107,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-03",
+      "segment_title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "frame_id": "S03-F2",
+      "file": "volumes/SEG-03/S03-F2.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.302",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 100.0,
+        "resolved_origin_attachment": "ATT-O",
+        "binding_expected_origin": "ATT-O",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "rescale_fallback",
+        "has_embedded_lut": false,
+        "embedded_lut_entry_count": 0,
+        "resolved_origin_attachment": "ATT-O",
+        "binding_expected_origin": "ATT-O",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S03-F2-00-c-8",
+          "code": -8,
+          "pixel_index": 0,
+          "scope": "old-critical-boundary",
+          "stored_code_at_pixel": -8,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 92.0,
+            "archived_passed_reading": 92,
+            "bound_attachment_mapping": 92,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 92,
+            "archived_passed_reading": 92,
+            "bound_attachment_mapping": 92,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S03-F2-01-c-1",
+          "code": -1,
+          "pixel_index": 1,
+          "scope": "old-critical",
+          "stored_code_at_pixel": -1,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 99.0,
+            "archived_passed_reading": 99,
+            "bound_attachment_mapping": 99,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 99,
+            "archived_passed_reading": 99,
+            "bound_attachment_mapping": 99,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S03-F2-02-c+12",
+          "code": 12,
+          "pixel_index": 2,
+          "scope": "old-critical",
+          "stored_code_at_pixel": 12,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 112.0,
+            "archived_passed_reading": 112,
+            "bound_attachment_mapping": 112,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "rescale_fallback",
+            "observed_reading": 112,
+            "archived_passed_reading": 112,
+            "bound_attachment_mapping": 112,
+            "origin_attachment": "ATT-O",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-04",
+      "segment_title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "frame_id": "S04-F1",
+      "file": "volumes/SEG-04/S04-F1.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.401",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 20.0,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 24,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S04-F1-00-c-2",
+          "code": -2,
+          "pixel_index": 0,
+          "scope": "primary",
+          "stored_code_at_pixel": -2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 18.0,
+            "archived_passed_reading": 18,
+            "bound_attachment_mapping": 18,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 18,
+            "archived_passed_reading": 18,
+            "bound_attachment_mapping": 18,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S04-F1-01-c+1",
+          "code": 1,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 1,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 21.0,
+            "archived_passed_reading": 21,
+            "bound_attachment_mapping": 21,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 21,
+            "archived_passed_reading": 21,
+            "bound_attachment_mapping": 21,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S04-F1-02-c+10",
+          "code": 10,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 10,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 30.0,
+            "archived_passed_reading": 30,
+            "bound_attachment_mapping": 30,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 30,
+            "archived_passed_reading": 30,
+            "bound_attachment_mapping": 30,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-04",
+      "segment_title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "frame_id": "S04-F2",
+      "file": "volumes/SEG-04/S04-F2.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.402",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        5
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 1.0,
+        "rescale_intercept": 20.0,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 24,
+        "resolved_origin_attachment": "ATT-A",
+        "binding_expected_origin": "ATT-A",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S04-F2-00-c-7",
+          "code": -7,
+          "pixel_index": 0,
+          "scope": "primary",
+          "stored_code_at_pixel": -7,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 13.0,
+            "archived_passed_reading": 13,
+            "bound_attachment_mapping": 13,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 13,
+            "archived_passed_reading": 13,
+            "bound_attachment_mapping": 13,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S04-F2-01-c+3",
+          "code": 3,
+          "pixel_index": 1,
+          "scope": "primary",
+          "stored_code_at_pixel": 3,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 23.0,
+            "archived_passed_reading": 23,
+            "bound_attachment_mapping": 23,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 23,
+            "archived_passed_reading": 23,
+            "bound_attachment_mapping": 23,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S04-F2-02-c+14",
+          "code": 14,
+          "pixel_index": 2,
+          "scope": "primary",
+          "stored_code_at_pixel": 14,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 34.0,
+            "archived_passed_reading": 34,
+            "bound_attachment_mapping": 34,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 34,
+            "archived_passed_reading": 34,
+            "bound_attachment_mapping": 34,
+            "origin_attachment": "ATT-A",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-05",
+      "segment_title": "戊段：线性字段被改成既有 ATT-D 斜率，ATT-G LUT 仍存在",
+      "frame_id": "S05-G",
+      "file": "volumes/SEG-05/S05-G.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.501",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        6
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 2.0,
+        "rescale_intercept": 200.0,
+        "resolved_origin_attachment": "ATT-D",
+        "binding_expected_origin": "ATT-D",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 32,
+        "resolved_origin_attachment": "ATT-G",
+        "binding_expected_origin": "ATT-G",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S05-G-00-c-6",
+          "code": -6,
+          "pixel_index": 0,
+          "scope": "incident-critical",
+          "stored_code_at_pixel": -6,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 188.0,
+            "archived_passed_reading": 188,
+            "bound_attachment_mapping": 188,
+            "origin_attachment": "ATT-D",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 282,
+            "archived_passed_reading": 282,
+            "bound_attachment_mapping": 282,
+            "origin_attachment": "ATT-G",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S05-G-01-c-2",
+          "code": -2,
+          "pixel_index": 1,
+          "scope": "incident-critical",
+          "stored_code_at_pixel": -2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 196.0,
+            "archived_passed_reading": 196,
+            "bound_attachment_mapping": 196,
+            "origin_attachment": "ATT-D",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 294,
+            "archived_passed_reading": 294,
+            "bound_attachment_mapping": 294,
+            "origin_attachment": "ATT-G",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S05-G-02-c+0",
+          "code": 0,
+          "pixel_index": 2,
+          "scope": "incident-critical",
+          "stored_code_at_pixel": 0,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 200.0,
+            "archived_passed_reading": 200,
+            "bound_attachment_mapping": 200,
+            "origin_attachment": "ATT-D",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 300,
+            "archived_passed_reading": 300,
+            "bound_attachment_mapping": 300,
+            "origin_attachment": "ATT-G",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S05-G-03-c+4",
+          "code": 4,
+          "pixel_index": 3,
+          "scope": "incident-critical",
+          "stored_code_at_pixel": 4,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 208.0,
+            "archived_passed_reading": 208,
+            "bound_attachment_mapping": 208,
+            "origin_attachment": "ATT-D",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 312,
+            "archived_passed_reading": 312,
+            "bound_attachment_mapping": 312,
+            "origin_attachment": "ATT-G",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-06",
+      "segment_title": "己段：实测只在 LUT 中段，定标 ATT-M1；补验共用负码 N",
+      "frame_id": "S06-M1",
+      "file": "volumes/SEG-06/S06-M1.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.601",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        10
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 5.0,
+        "rescale_intercept": 400.0,
+        "resolved_origin_attachment": "ATT-M1",
+        "binding_expected_origin": "ATT-M1",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 32,
+        "resolved_origin_attachment": "ATT-M1",
+        "binding_expected_origin": "ATT-M1",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S06-M1-00-c+2",
+          "code": 2,
+          "pixel_index": 0,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 410.0,
+            "archived_passed_reading": 410,
+            "bound_attachment_mapping": 410,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 410,
+            "archived_passed_reading": 410,
+            "bound_attachment_mapping": 410,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-01-c+5",
+          "code": 5,
+          "pixel_index": 1,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 5,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 425.0,
+            "archived_passed_reading": 425,
+            "bound_attachment_mapping": 425,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 425,
+            "archived_passed_reading": 425,
+            "bound_attachment_mapping": 425,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-02-c+9",
+          "code": 9,
+          "pixel_index": 2,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 9,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 445.0,
+            "archived_passed_reading": 445,
+            "bound_attachment_mapping": 445,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 445,
+            "archived_passed_reading": 445,
+            "bound_attachment_mapping": 445,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-03-c+12",
+          "code": 12,
+          "pixel_index": 3,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 12,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 460.0,
+            "archived_passed_reading": 460,
+            "bound_attachment_mapping": 460,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 460,
+            "archived_passed_reading": 460,
+            "bound_attachment_mapping": 460,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-04-c-4",
+          "code": -4,
+          "pixel_index": 4,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -4,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 380.0,
+            "archived_passed_reading": 380,
+            "bound_attachment_mapping": 380,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 380,
+            "archived_passed_reading": 380,
+            "bound_attachment_mapping": 380,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-05-c-3",
+          "code": -3,
+          "pixel_index": 5,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -3,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 385.0,
+            "archived_passed_reading": 385,
+            "bound_attachment_mapping": 385,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 385,
+            "archived_passed_reading": 385,
+            "bound_attachment_mapping": 385,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-06-c-2",
+          "code": -2,
+          "pixel_index": 6,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 390.0,
+            "archived_passed_reading": 390,
+            "bound_attachment_mapping": 390,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 390,
+            "archived_passed_reading": 390,
+            "bound_attachment_mapping": 390,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S06-M1-07-c-1",
+          "code": -1,
+          "pixel_index": 7,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -1,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 395.0,
+            "archived_passed_reading": 395,
+            "bound_attachment_mapping": 395,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 395,
+            "archived_passed_reading": 395,
+            "bound_attachment_mapping": 395,
+            "origin_attachment": "ATT-M1",
+            "pass": true
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-07",
+      "segment_title": "庚段：实测只在 LUT 中段，定标 ATT-M2；补验共用负码 N",
+      "frame_id": "S07-M2",
+      "file": "volumes/SEG-07/S07-M2.dcm",
+      "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.701",
+      "dicom_reopen_ok": true,
+      "pixel_dtype": "int16",
+      "grid_shape": [
+        1,
+        10
+      ],
+      "dicom_sha256_ok": true,
+      "pixels_preserved": true,
+      "linear_endpoint": {
+        "rescale_slope": 7.0,
+        "rescale_intercept": 350.0,
+        "resolved_origin_attachment": "ATT-M2",
+        "binding_expected_origin": "ATT-M2",
+        "provenance_match": true
+      },
+      "pydicom_lut_endpoint": {
+        "mechanism": "modality_lut",
+        "has_embedded_lut": true,
+        "embedded_lut_entry_count": 32,
+        "resolved_origin_attachment": "ATT-M2",
+        "binding_expected_origin": "ATT-M2",
+        "provenance_match": true
+      },
+      "frame_verification_passed": true,
+      "critical_checks": [
+        {
+          "check_id": "OLDCHK-S07-M2-00-c+3",
+          "code": 3,
+          "pixel_index": 0,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 3,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 371.0,
+            "archived_passed_reading": 371,
+            "bound_attachment_mapping": 371,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 371,
+            "archived_passed_reading": 371,
+            "bound_attachment_mapping": 371,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-01-c+6",
+          "code": 6,
+          "pixel_index": 1,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 6,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 392.0,
+            "archived_passed_reading": 392,
+            "bound_attachment_mapping": 392,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 392,
+            "archived_passed_reading": 392,
+            "bound_attachment_mapping": 392,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-02-c+10",
+          "code": 10,
+          "pixel_index": 2,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 10,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 420.0,
+            "archived_passed_reading": 420,
+            "bound_attachment_mapping": 420,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 420,
+            "archived_passed_reading": 420,
+            "bound_attachment_mapping": 420,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-03-c+14",
+          "code": 14,
+          "pixel_index": 3,
+          "scope": "mid-lut-measurement",
+          "stored_code_at_pixel": 14,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 448.0,
+            "archived_passed_reading": 448,
+            "bound_attachment_mapping": 448,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 448,
+            "archived_passed_reading": 448,
+            "bound_attachment_mapping": 448,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-04-c-4",
+          "code": -4,
+          "pixel_index": 4,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -4,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 322.0,
+            "archived_passed_reading": 322,
+            "bound_attachment_mapping": 322,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 322,
+            "archived_passed_reading": 322,
+            "bound_attachment_mapping": 322,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-05-c-3",
+          "code": -3,
+          "pixel_index": 5,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -3,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 329.0,
+            "archived_passed_reading": 329,
+            "bound_attachment_mapping": 329,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 329,
+            "archived_passed_reading": 329,
+            "bound_attachment_mapping": 329,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-06-c-2",
+          "code": -2,
+          "pixel_index": 6,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -2,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 336.0,
+            "archived_passed_reading": 336,
+            "bound_attachment_mapping": 336,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 336,
+            "archived_passed_reading": 336,
+            "bound_attachment_mapping": 336,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        },
+        {
+          "check_id": "OLDCHK-S07-M2-07-c-1",
+          "code": -1,
+          "pixel_index": 7,
+          "scope": "shared-negative-supplementary",
+          "stored_code_at_pixel": -1,
+          "code_preserved": true,
+          "linear": {
+            "observed_reading": 343.0,
+            "archived_passed_reading": 343,
+            "bound_attachment_mapping": 343,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          },
+          "pydicom_lut": {
+            "mechanism": "modality_lut",
+            "observed_reading": 343,
+            "archived_passed_reading": 343,
+            "bound_attachment_mapping": 343,
+            "origin_attachment": "ATT-M2",
+            "pass": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "attachment_id": "ATT-O",
+  "title": "旧签老定标 OLD-7（线性 1*x+100，线性时代无 LUT）",
+  "role": "legacy-series-label-pinned",
+  "status": "legacy-label-immutable",
+  "used_by": [
+    "SEG-03"
+  ],
+  "narrative": "只有序列标签上贴了旧签 OLD-SIGN-7；不得为建新附件令其改读另一套参数。",
+  "linear": {
+    "slope": 1,
+    "intercept": 100
+  },
+  "lut": null,
+  "lut_entries": null,
+  "parameter_sha256": "7e9fa386da60427a021375f91921f8de2489b5fc7699163c95c8ec2f3ee65ca4",
+  "seal_key_id": "GSB62748-SEAL-KEY-1",
+  "legacy_sticker": "GSB62748-OLD-SIGN-7|ref=ATT-O|check=OLDCHK-O-SERIES-7"
+}

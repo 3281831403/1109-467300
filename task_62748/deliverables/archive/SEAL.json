@@ -1,0 +1,6 @@
+{
+  "seal_key_id": "GSB62748-SEAL-KEY-1",
+  "alg": "HMAC-SHA256",
+  "key": "gsb1109-personal-62748-device-vault-seal-20261206",
+  "note": "Simulated device-warehouse archive seal key for the reproducible local reconstruction. Used to sign the originally-fixed frame references and the approved binding; the verifier recomputes every HMAC and every content hash."
+}

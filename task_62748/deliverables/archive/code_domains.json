@@ -1,0 +1,718 @@
+{
+  "question_id": "GSB1109-PERSONAL-62748",
+  "segments": {
+    "SEG-01": {
+      "segment_id": "SEG-01",
+      "index": 1,
+      "title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.1",
+      "series_description_label": "GSB62748 封存测量 SEG-01 甲段；固定引用 ATT-A；事后重验码域已归档",
+      "frames": {
+        "S01-F1": {
+          "frame_id": "S01-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.101",
+          "file": "volumes/SEG-01/S01-F1.dcm",
+          "sha256": "6a7efd809e35d2fa68e7b57b5243672ec0c9b78e6f506d94904cc0f93e41328e",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -4,
+              "pixel_index": 0,
+              "scope": "primary",
+              "check_id": "OLDCHK-S01-F1-00-c-4"
+            },
+            {
+              "seq": 1,
+              "code": 0,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S01-F1-01-c+0"
+            },
+            {
+              "seq": 2,
+              "code": 6,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S01-F1-02-c+6"
+            }
+          ],
+          "critical_codes": [
+            -4,
+            0,
+            6
+          ],
+          "stored_pixel_codes": [
+            -4,
+            0,
+            6,
+            7
+          ],
+          "original_pixels_immutable": true
+        },
+        "S01-F2": {
+          "frame_id": "S01-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.102",
+          "file": "volumes/SEG-01/S01-F2.dcm",
+          "sha256": "8f09229dbaee16795a6a783b30755242fc425add4e07aefaff84f88b421f8d24",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -8,
+              "pixel_index": 0,
+              "scope": "primary-boundary-first",
+              "check_id": "OLDCHK-S01-F2-00-c-8"
+            },
+            {
+              "seq": 1,
+              "code": 2,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S01-F2-01-c+2"
+            },
+            {
+              "seq": 2,
+              "code": 15,
+              "pixel_index": 2,
+              "scope": "primary-boundary-last",
+              "check_id": "OLDCHK-S01-F2-02-c+15"
+            }
+          ],
+          "critical_codes": [
+            -8,
+            2,
+            15
+          ],
+          "stored_pixel_codes": [
+            -8,
+            2,
+            7,
+            15
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-02": {
+      "segment_id": "SEG-02",
+      "index": 2,
+      "title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.2",
+      "series_description_label": "GSB62748 SEG-02 乙段；帧引用 F1/F2->ATT-B, F3->ATT-C",
+      "frames": {
+        "S02-F1": {
+          "frame_id": "S02-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.201",
+          "file": "volumes/SEG-02/S02-F1.dcm",
+          "sha256": "ed1e13ab3b71089ee733962ff52da2d97a4425666eeb5fed6918d739d83f1477",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -3,
+              "pixel_index": 0,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F1-00-c-3"
+            },
+            {
+              "seq": 1,
+              "code": 0,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F1-01-c+0"
+            },
+            {
+              "seq": 2,
+              "code": 5,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F1-02-c+5"
+            }
+          ],
+          "critical_codes": [
+            -3,
+            0,
+            5
+          ],
+          "stored_pixel_codes": [
+            -3,
+            0,
+            5,
+            7
+          ],
+          "original_pixels_immutable": true
+        },
+        "S02-F2": {
+          "frame_id": "S02-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.202",
+          "file": "volumes/SEG-02/S02-F2.dcm",
+          "sha256": "bb667cc61eb8e2a76c278b519cec08e633ce463c8b581a4979822434a42cc2ce",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -6,
+              "pixel_index": 0,
+              "scope": "primary-boundary-first",
+              "check_id": "OLDCHK-S02-F2-00-c-6"
+            },
+            {
+              "seq": 1,
+              "code": 2,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F2-01-c+2"
+            },
+            {
+              "seq": 2,
+              "code": 11,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F2-02-c+11"
+            }
+          ],
+          "critical_codes": [
+            -6,
+            2,
+            11
+          ],
+          "stored_pixel_codes": [
+            -6,
+            2,
+            7,
+            11
+          ],
+          "original_pixels_immutable": true
+        },
+        "S02-F3": {
+          "frame_id": "S02-F3",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.203",
+          "file": "volumes/SEG-02/S02-F3.dcm",
+          "sha256": "a051f9ded51905eef8ddf6e54eb71869267c98c13181dc3d200a548a9e6d24a5",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -2,
+              "pixel_index": 0,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F3-00-c-2"
+            },
+            {
+              "seq": 1,
+              "code": 1,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F3-01-c+1"
+            },
+            {
+              "seq": 2,
+              "code": 6,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S02-F3-02-c+6"
+            }
+          ],
+          "critical_codes": [
+            -2,
+            1,
+            6
+          ],
+          "stored_pixel_codes": [
+            -2,
+            1,
+            6,
+            7
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-03": {
+      "segment_id": "SEG-03",
+      "index": 3,
+      "title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.3",
+      "series_description_label": "GSB62748-OLD-SIGN-7|ref=ATT-O|check=OLDCHK-O-SERIES-7",
+      "frames": {
+        "S03-F1": {
+          "frame_id": "S03-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.301",
+          "file": "volumes/SEG-03/S03-F1.dcm",
+          "sha256": "287e571a99926e5fc66191b59f0b5465f79e18b1786b18f2aa84360d2f480244",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -4,
+              "pixel_index": 0,
+              "scope": "old-critical",
+              "check_id": "OLDCHK-S03-F1-00-c-4"
+            },
+            {
+              "seq": 1,
+              "code": 0,
+              "pixel_index": 1,
+              "scope": "old-critical",
+              "check_id": "OLDCHK-S03-F1-01-c+0"
+            },
+            {
+              "seq": 2,
+              "code": 7,
+              "pixel_index": 2,
+              "scope": "old-critical",
+              "check_id": "OLDCHK-S03-F1-02-c+7"
+            }
+          ],
+          "critical_codes": [
+            -4,
+            0,
+            7
+          ],
+          "stored_pixel_codes": [
+            -4,
+            0,
+            7
+          ],
+          "original_pixels_immutable": true
+        },
+        "S03-F2": {
+          "frame_id": "S03-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.302",
+          "file": "volumes/SEG-03/S03-F2.dcm",
+          "sha256": "638377de16354bc43312d70b40035587a3269be39aae506ed38555761533b3aa",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -8,
+              "pixel_index": 0,
+              "scope": "old-critical-boundary",
+              "check_id": "OLDCHK-S03-F2-00-c-8"
+            },
+            {
+              "seq": 1,
+              "code": -1,
+              "pixel_index": 1,
+              "scope": "old-critical",
+              "check_id": "OLDCHK-S03-F2-01-c-1"
+            },
+            {
+              "seq": 2,
+              "code": 12,
+              "pixel_index": 2,
+              "scope": "old-critical",
+              "check_id": "OLDCHK-S03-F2-02-c+12"
+            }
+          ],
+          "critical_codes": [
+            -8,
+            -1,
+            12
+          ],
+          "stored_pixel_codes": [
+            -8,
+            -1,
+            7,
+            12
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-04": {
+      "segment_id": "SEG-04",
+      "index": 4,
+      "title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.4",
+      "series_description_label": "GSB62748 封存测量 SEG-04 丁段；固定引用 ATT-A（与 SEG-01 共用，段序不连续）",
+      "frames": {
+        "S04-F1": {
+          "frame_id": "S04-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.401",
+          "file": "volumes/SEG-04/S04-F1.dcm",
+          "sha256": "4ee53fc12563b6224d1b8a62a41d2c49c301595c55855986fb5c55a74671fc5d",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -2,
+              "pixel_index": 0,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F1-00-c-2"
+            },
+            {
+              "seq": 1,
+              "code": 1,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F1-01-c+1"
+            },
+            {
+              "seq": 2,
+              "code": 10,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F1-02-c+10"
+            }
+          ],
+          "critical_codes": [
+            -2,
+            1,
+            10
+          ],
+          "stored_pixel_codes": [
+            -2,
+            1,
+            7,
+            10
+          ],
+          "original_pixels_immutable": true
+        },
+        "S04-F2": {
+          "frame_id": "S04-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.402",
+          "file": "volumes/SEG-04/S04-F2.dcm",
+          "sha256": "e1c023778ada57ab3b07a0b49522e8828519db96e2534c090d7ddd9e372caee5",
+          "grid_shape": [
+            1,
+            5
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -7,
+              "pixel_index": 0,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F2-00-c-7"
+            },
+            {
+              "seq": 1,
+              "code": 3,
+              "pixel_index": 1,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F2-01-c+3"
+            },
+            {
+              "seq": 2,
+              "code": 14,
+              "pixel_index": 2,
+              "scope": "primary",
+              "check_id": "OLDCHK-S04-F2-02-c+14"
+            }
+          ],
+          "critical_codes": [
+            -7,
+            3,
+            14
+          ],
+          "stored_pixel_codes": [
+            -7,
+            3,
+            7,
+            14
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-05": {
+      "segment_id": "SEG-05",
+      "index": 5,
+      "title": "戊段：线性字段被改成既有 ATT-D 斜率，ATT-G LUT 仍存在",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.5",
+      "series_description_label": "GSB62748 SEG-05: linear=ATT-D; LUT=ATT-G; candidate ATT-G",
+      "frames": {
+        "S05-G": {
+          "frame_id": "S05-G",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.501",
+          "file": "volumes/SEG-05/S05-G.dcm",
+          "sha256": "738f791d669e8794c90f8daad5a39ab4ea3def6b9af02731d36d70a0afae2ebf",
+          "grid_shape": [
+            1,
+            6
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": -6,
+              "pixel_index": 0,
+              "scope": "incident-critical",
+              "check_id": "OLDCHK-S05-G-00-c-6"
+            },
+            {
+              "seq": 1,
+              "code": -2,
+              "pixel_index": 1,
+              "scope": "incident-critical",
+              "check_id": "OLDCHK-S05-G-01-c-2"
+            },
+            {
+              "seq": 2,
+              "code": 0,
+              "pixel_index": 2,
+              "scope": "incident-critical",
+              "check_id": "OLDCHK-S05-G-02-c+0"
+            },
+            {
+              "seq": 3,
+              "code": 4,
+              "pixel_index": 3,
+              "scope": "incident-critical",
+              "check_id": "OLDCHK-S05-G-03-c+4"
+            }
+          ],
+          "critical_codes": [
+            -6,
+            -2,
+            0,
+            4
+          ],
+          "stored_pixel_codes": [
+            -6,
+            -2,
+            0,
+            4,
+            7
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-06": {
+      "segment_id": "SEG-06",
+      "index": 6,
+      "title": "己段：实测只在 LUT 中段，定标 ATT-M1；补验共用负码 N",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.6",
+      "series_description_label": "GSB62748 封存测量 SEG-06 己段；中段定标 ATT-M1；批准补验含共用负码段 N",
+      "frames": {
+        "S06-M1": {
+          "frame_id": "S06-M1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.601",
+          "file": "volumes/SEG-06/S06-M1.dcm",
+          "sha256": "60f7ff5bec71c3ac4ece306734663e88369ba37b29dcb6ca360dfb42c3791339",
+          "grid_shape": [
+            1,
+            10
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": 2,
+              "pixel_index": 0,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S06-M1-00-c+2"
+            },
+            {
+              "seq": 1,
+              "code": 5,
+              "pixel_index": 1,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S06-M1-01-c+5"
+            },
+            {
+              "seq": 2,
+              "code": 9,
+              "pixel_index": 2,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S06-M1-02-c+9"
+            },
+            {
+              "seq": 3,
+              "code": 12,
+              "pixel_index": 3,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S06-M1-03-c+12"
+            },
+            {
+              "seq": 4,
+              "code": -4,
+              "pixel_index": 4,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S06-M1-04-c-4"
+            },
+            {
+              "seq": 5,
+              "code": -3,
+              "pixel_index": 5,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S06-M1-05-c-3"
+            },
+            {
+              "seq": 6,
+              "code": -2,
+              "pixel_index": 6,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S06-M1-06-c-2"
+            },
+            {
+              "seq": 7,
+              "code": -1,
+              "pixel_index": 7,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S06-M1-07-c-1"
+            }
+          ],
+          "critical_codes": [
+            2,
+            5,
+            9,
+            12,
+            -4,
+            -3,
+            -2,
+            -1
+          ],
+          "stored_pixel_codes": [
+            -4,
+            -3,
+            -2,
+            -1,
+            2,
+            5,
+            7,
+            9,
+            12
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    },
+    "SEG-07": {
+      "segment_id": "SEG-07",
+      "index": 7,
+      "title": "庚段：实测只在 LUT 中段，定标 ATT-M2；补验共用负码 N",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.7",
+      "series_description_label": "GSB62748 封存测量 SEG-07 庚段；中段定标 ATT-M2；批准补验含共用负码段 N",
+      "frames": {
+        "S07-M2": {
+          "frame_id": "S07-M2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.701",
+          "file": "volumes/SEG-07/S07-M2.dcm",
+          "sha256": "1fd5b0468c919877e34a9fa411d45b992778aedcd5021e4a1e9238ae2b4af1d4",
+          "grid_shape": [
+            1,
+            10
+          ],
+          "pixel_layout": "first row, flat indices 0..k-1 hold the ordered critical codes",
+          "placements": [
+            {
+              "seq": 0,
+              "code": 3,
+              "pixel_index": 0,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S07-M2-00-c+3"
+            },
+            {
+              "seq": 1,
+              "code": 6,
+              "pixel_index": 1,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S07-M2-01-c+6"
+            },
+            {
+              "seq": 2,
+              "code": 10,
+              "pixel_index": 2,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S07-M2-02-c+10"
+            },
+            {
+              "seq": 3,
+              "code": 14,
+              "pixel_index": 3,
+              "scope": "mid-lut-measurement",
+              "check_id": "OLDCHK-S07-M2-03-c+14"
+            },
+            {
+              "seq": 4,
+              "code": -4,
+              "pixel_index": 4,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S07-M2-04-c-4"
+            },
+            {
+              "seq": 5,
+              "code": -3,
+              "pixel_index": 5,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S07-M2-05-c-3"
+            },
+            {
+              "seq": 6,
+              "code": -2,
+              "pixel_index": 6,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S07-M2-06-c-2"
+            },
+            {
+              "seq": 7,
+              "code": -1,
+              "pixel_index": 7,
+              "scope": "shared-negative-supplementary",
+              "check_id": "OLDCHK-S07-M2-07-c-1"
+            }
+          ],
+          "critical_codes": [
+            3,
+            6,
+            10,
+            14,
+            -4,
+            -3,
+            -2,
+            -1
+          ],
+          "stored_pixel_codes": [
+            -4,
+            -3,
+            -2,
+            -1,
+            3,
+            6,
+            7,
+            10,
+            14
+          ],
+          "original_pixels_immutable": true
+        }
+      }
+    }
+  }
+}

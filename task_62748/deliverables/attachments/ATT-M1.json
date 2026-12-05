@@ -1,0 +1,55 @@
+{
+  "attachment_id": "ATT-M1",
+  "title": "中段 LUT 定标 M1（线性 5*x+400）",
+  "role": "middle-lut-calibration-segment-06",
+  "status": "approved-candidate",
+  "used_by": [
+    "SEG-06"
+  ],
+  "narrative": "SEG-06 实测码只落在 LUT 中间，采用自己的不同定标 M1。",
+  "linear": {
+    "slope": 5,
+    "intercept": 400
+  },
+  "lut": {
+    "number_of_entries": 32,
+    "first_input_mapped": -8,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    360,
+    365,
+    370,
+    375,
+    380,
+    385,
+    390,
+    395,
+    400,
+    405,
+    410,
+    415,
+    420,
+    425,
+    430,
+    435,
+    440,
+    445,
+    450,
+    455,
+    460,
+    465,
+    470,
+    475,
+    480,
+    485,
+    490,
+    495,
+    500,
+    505,
+    510,
+    515
+  ],
+  "parameter_sha256": "3a6c3542c9a05d8f155e028768b981f8390a3671ed6fc100c7c8f09274399c79",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

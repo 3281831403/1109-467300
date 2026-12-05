@@ -1,0 +1,48 @@
+{
+  "attachment_id": "ATT-A",
+  "title": "共用定标 A（线性 1*x+20，一致 Modality LUT）",
+  "role": "shared-across-noncontiguous-segments",
+  "status": "approved-shared",
+  "used_by": [
+    "SEG-01",
+    "SEG-04"
+  ],
+  "narrative": "附件可由不连续的几段共用：SEG-01 与 SEG-04 之间隔着 SEG-02/SEG-03。",
+  "linear": {
+    "slope": 1,
+    "intercept": 20
+  },
+  "lut": {
+    "number_of_entries": 24,
+    "first_input_mapped": -8,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+  ],
+  "parameter_sha256": "b7e9e51ae5e23787050121506b4fca38ccba148b3633725edad9a30b78c6ca7f",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

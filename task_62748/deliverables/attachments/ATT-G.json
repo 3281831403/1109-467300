@@ -1,0 +1,56 @@
+{
+  "attachment_id": "ATT-G",
+  "title": "突变组原定标 G（线性 3*x+300，Modality LUT 仍封存在卷内）",
+  "role": "incident-original-lut-and-approved-candidate",
+  "status": "approved-candidate",
+  "used_by": [
+    "SEG-05-lut-view",
+    "SEG-05-approved-candidate"
+  ],
+  "narrative": "线性字段被改写后，仍存在的 ATT-G LUT 使 pydicom 新台取另一结果；G 是该段批准的候选定标。",
+  "linear": {
+    "slope": 3,
+    "intercept": 300
+  },
+  "lut": {
+    "number_of_entries": 32,
+    "first_input_mapped": -10,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    270,
+    273,
+    276,
+    279,
+    282,
+    285,
+    288,
+    291,
+    294,
+    297,
+    300,
+    303,
+    306,
+    309,
+    312,
+    315,
+    318,
+    321,
+    324,
+    327,
+    330,
+    333,
+    336,
+    339,
+    342,
+    345,
+    348,
+    351,
+    354,
+    357,
+    360,
+    363
+  ],
+  "parameter_sha256": "3ba3356c0343e9b878a5b04953073e2e2fd54a26c890ca28b58c0599b40cab66",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

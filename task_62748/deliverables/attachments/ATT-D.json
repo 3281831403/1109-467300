@@ -1,0 +1,47 @@
+{
+  "attachment_id": "ATT-D",
+  "title": "既有斜率定标 D（线性 2*x+200，带一致 LUT 的库内既有附件）",
+  "role": "existing-slope-copied-in-incident",
+  "status": "archived-existing-library-attachment",
+  "used_by": [
+    "SEG-05-linear-view"
+  ],
+  "narrative": "SEG-05 某组的线性参数曾被改成这份既有附件的斜率/截距；旧台（线性读端）据此值相符。",
+  "linear": {
+    "slope": 2,
+    "intercept": 200
+  },
+  "lut": {
+    "number_of_entries": 24,
+    "first_input_mapped": -10,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    180,
+    182,
+    184,
+    186,
+    188,
+    190,
+    192,
+    194,
+    196,
+    198,
+    200,
+    202,
+    204,
+    206,
+    208,
+    210,
+    212,
+    214,
+    216,
+    218,
+    220,
+    222,
+    224,
+    226
+  ],
+  "parameter_sha256": "d51da7c2b18ff33bb07e4c509c0d8018cb632470fff63b0c0190b997d196c0de",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

@@ -1,0 +1,1047 @@
+{
+  "question_id": "GSB1109-PERSONAL-62748",
+  "method": "Exhaustive subset search (2^8 attachment universe); coverage by exact mapping reproduction; forced closure from signed binding graph.",
+  "universe_attachment_ids": [
+    "ATT-A",
+    "ATT-B",
+    "ATT-C",
+    "ATT-D",
+    "ATT-G",
+    "ATT-M1",
+    "ATT-M2",
+    "ATT-O"
+  ],
+  "total_archived_checks": 94,
+  "full": {
+    "minimum_attachment_count": 8,
+    "minimum_sets": [
+      [
+        "ATT-A",
+        "ATT-B",
+        "ATT-C",
+        "ATT-D",
+        "ATT-G",
+        "ATT-M1",
+        "ATT-M2",
+        "ATT-O"
+      ]
+    ],
+    "unique_minimum": true,
+    "carry_set": [
+      "ATT-A",
+      "ATT-B",
+      "ATT-C",
+      "ATT-D",
+      "ATT-G",
+      "ATT-M1",
+      "ATT-M2",
+      "ATT-O"
+    ],
+    "forced_binding_closure": [
+      "ATT-A",
+      "ATT-B",
+      "ATT-C",
+      "ATT-D",
+      "ATT-G",
+      "ATT-M1",
+      "ATT-M2",
+      "ATT-O"
+    ]
+  },
+  "candidate_only_counterfactual": {
+    "minimum_attachment_count": 7,
+    "minimum_sets": [
+      [
+        "ATT-A",
+        "ATT-B",
+        "ATT-C",
+        "ATT-G",
+        "ATT-M1",
+        "ATT-M2",
+        "ATT-O"
+      ]
+    ],
+    "carry_set": [
+      "ATT-A",
+      "ATT-B",
+      "ATT-C",
+      "ATT-G",
+      "ATT-M1",
+      "ATT-M2",
+      "ATT-O"
+    ],
+    "excluded_checks": [
+      {
+        "check_id": "OLDCHK-S05-G-00-c-6",
+        "segment_id": "SEG-05",
+        "frame_id": "S05-G",
+        "code": -6,
+        "endpoint": "linear",
+        "origin": "ATT-D"
+      },
+      {
+        "check_id": "OLDCHK-S05-G-01-c-2",
+        "segment_id": "SEG-05",
+        "frame_id": "S05-G",
+        "code": -2,
+        "endpoint": "linear",
+        "origin": "ATT-D"
+      },
+      {
+        "check_id": "OLDCHK-S05-G-02-c+0",
+        "segment_id": "SEG-05",
+        "frame_id": "S05-G",
+        "code": 0,
+        "endpoint": "linear",
+        "origin": "ATT-D"
+      },
+      {
+        "check_id": "OLDCHK-S05-G-03-c+4",
+        "segment_id": "SEG-05",
+        "frame_id": "S05-G",
+        "code": 4,
+        "endpoint": "linear",
+        "origin": "ATT-D"
+      }
+    ],
+    "marginal_extra_attachments": [
+      "ATT-D"
+    ],
+    "count_delta": 1,
+    "interpretation": "只带每段批准候选定标时为 7 份；SEG-05 线性读端旧查验（ATT-D）是唯一 +1。"
+  },
+  "mid_negative_merge_test": {
+    "shared_codes": [
+      -4,
+      -3,
+      -2,
+      -1
+    ],
+    "merge_feasible": false,
+    "witness": [
+      {
+        "code": -4,
+        "SEG-06": {
+          "origin": "ATT-M1",
+          "reading": 380
+        },
+        "SEG-07": {
+          "origin": "ATT-M2",
+          "reading": 322
+        },
+        "readings_differ": true
+      },
+      {
+        "code": -3,
+        "SEG-06": {
+          "origin": "ATT-M1",
+          "reading": 385
+        },
+        "SEG-07": {
+          "origin": "ATT-M2",
+          "reading": 329
+        },
+        "readings_differ": true
+      },
+      {
+        "code": -2,
+        "SEG-06": {
+          "origin": "ATT-M1",
+          "reading": 390
+        },
+        "SEG-07": {
+          "origin": "ATT-M2",
+          "reading": 336
+        },
+        "readings_differ": true
+      },
+      {
+        "code": -1,
+        "SEG-06": {
+          "origin": "ATT-M1",
+          "reading": 395
+        },
+        "SEG-07": {
+          "origin": "ATT-M2",
+          "reading": 343
+        },
+        "readings_differ": true
+      }
+    ],
+    "merged_attachment_count_hypothetical": 1,
+    "feasible_split_count": 2,
+    "marginal_second_attachment": [
+      "ATT-M1",
+      "ATT-M2"
+    ],
+    "interpretation": "共用负码上 M1/M2 读数逐码不同，一份共享附件不可能同时满足；MID 对必须各带一份。"
+  },
+  "attachment_equivalence_on_full_code_domain": [
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-B",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-B_reading": 34
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-B_reading": 36
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-B_reading": 38
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-B_reading": 42
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-C",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-C_reading": 48
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-C_reading": 52
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-C_reading": 56
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-C_reading": 64
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-D",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-D_reading": 184
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-D_reading": 186
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-D_reading": 188
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-D_reading": 192
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-G",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-G_reading": 276
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-G_reading": 279
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-G_reading": 282
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-G_reading": 288
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-M1",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-M1_reading": 360
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-M1_reading": 365
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-M1_reading": 370
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-M1_reading": 380
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-A",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-A_reading": 12,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-A_reading": 13,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-A_reading": 14,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-A_reading": 16,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-C",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-C_reading": 48
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-C_reading": 52
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-C_reading": 56
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-C_reading": 64
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-D",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-D_reading": 184
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-D_reading": 186
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-D_reading": 188
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-D_reading": 192
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-G",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-G_reading": 276
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-G_reading": 279
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-G_reading": 282
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-G_reading": 288
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-M1",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-M1_reading": 360
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-M1_reading": 365
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-M1_reading": 370
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-M1_reading": 380
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-B",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-B_reading": 34,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-B_reading": 36,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-B_reading": 38,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-B_reading": 42,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-C",
+      "attachment_b": "ATT-D",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-C_reading": 48,
+          "ATT-D_reading": 184
+        },
+        {
+          "code": -7,
+          "ATT-C_reading": 52,
+          "ATT-D_reading": 186
+        },
+        {
+          "code": -6,
+          "ATT-C_reading": 56,
+          "ATT-D_reading": 188
+        },
+        {
+          "code": -4,
+          "ATT-C_reading": 64,
+          "ATT-D_reading": 192
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-C",
+      "attachment_b": "ATT-G",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-C_reading": 48,
+          "ATT-G_reading": 276
+        },
+        {
+          "code": -7,
+          "ATT-C_reading": 52,
+          "ATT-G_reading": 279
+        },
+        {
+          "code": -6,
+          "ATT-C_reading": 56,
+          "ATT-G_reading": 282
+        },
+        {
+          "code": -4,
+          "ATT-C_reading": 64,
+          "ATT-G_reading": 288
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-C",
+      "attachment_b": "ATT-M1",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-C_reading": 48,
+          "ATT-M1_reading": 360
+        },
+        {
+          "code": -7,
+          "ATT-C_reading": 52,
+          "ATT-M1_reading": 365
+        },
+        {
+          "code": -6,
+          "ATT-C_reading": 56,
+          "ATT-M1_reading": 370
+        },
+        {
+          "code": -4,
+          "ATT-C_reading": 64,
+          "ATT-M1_reading": 380
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-C",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-C_reading": 48,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-C_reading": 52,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-C_reading": 56,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-C_reading": 64,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-C",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-C_reading": 48,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-C_reading": 52,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-C_reading": 56,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-C_reading": 64,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-D",
+      "attachment_b": "ATT-G",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-D_reading": 184,
+          "ATT-G_reading": 276
+        },
+        {
+          "code": -7,
+          "ATT-D_reading": 186,
+          "ATT-G_reading": 279
+        },
+        {
+          "code": -6,
+          "ATT-D_reading": 188,
+          "ATT-G_reading": 282
+        },
+        {
+          "code": -4,
+          "ATT-D_reading": 192,
+          "ATT-G_reading": 288
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-D",
+      "attachment_b": "ATT-M1",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-D_reading": 184,
+          "ATT-M1_reading": 360
+        },
+        {
+          "code": -7,
+          "ATT-D_reading": 186,
+          "ATT-M1_reading": 365
+        },
+        {
+          "code": -6,
+          "ATT-D_reading": 188,
+          "ATT-M1_reading": 370
+        },
+        {
+          "code": -4,
+          "ATT-D_reading": 192,
+          "ATT-M1_reading": 380
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-D",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-D_reading": 184,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-D_reading": 186,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-D_reading": 188,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-D_reading": 192,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-D",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-D_reading": 184,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-D_reading": 186,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-D_reading": 188,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-D_reading": 192,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-G",
+      "attachment_b": "ATT-M1",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-G_reading": 276,
+          "ATT-M1_reading": 360
+        },
+        {
+          "code": -7,
+          "ATT-G_reading": 279,
+          "ATT-M1_reading": 365
+        },
+        {
+          "code": -6,
+          "ATT-G_reading": 282,
+          "ATT-M1_reading": 370
+        },
+        {
+          "code": -4,
+          "ATT-G_reading": 288,
+          "ATT-M1_reading": 380
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-G",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-G_reading": 276,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-G_reading": 279,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-G_reading": 282,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-G_reading": 288,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-G",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-G_reading": 276,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-G_reading": 279,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-G_reading": 282,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-G_reading": 288,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-M1",
+      "attachment_b": "ATT-M2",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-M1_reading": 360,
+          "ATT-M2_reading": 294
+        },
+        {
+          "code": -7,
+          "ATT-M1_reading": 365,
+          "ATT-M2_reading": 301
+        },
+        {
+          "code": -6,
+          "ATT-M1_reading": 370,
+          "ATT-M2_reading": 308
+        },
+        {
+          "code": -4,
+          "ATT-M1_reading": 380,
+          "ATT-M2_reading": 322
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-M1",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-M1_reading": 360,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-M1_reading": 365,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-M1_reading": 370,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-M1_reading": 380,
+          "ATT-O_reading": 96
+        }
+      ]
+    },
+    {
+      "attachment_a": "ATT-M2",
+      "attachment_b": "ATT-O",
+      "mergeable_on_verification_domain": false,
+      "differing_code_count": 21,
+      "first_differences": [
+        {
+          "code": -8,
+          "ATT-M2_reading": 294,
+          "ATT-O_reading": 92
+        },
+        {
+          "code": -7,
+          "ATT-M2_reading": 301,
+          "ATT-O_reading": 93
+        },
+        {
+          "code": -6,
+          "ATT-M2_reading": 308,
+          "ATT-O_reading": 94
+        },
+        {
+          "code": -4,
+          "ATT-M2_reading": 322,
+          "ATT-O_reading": 96
+        }
+      ]
+    }
+  ],
+  "any_two_attachments_mergeable": false,
+  "reference_sharing": [
+    {
+      "attachment_id": "ATT-A",
+      "frame_reference_count": 4,
+      "segments_touched": [
+        "SEG-01",
+        "SEG-04"
+      ],
+      "shared_by_multiple_noncontiguous_segments": true
+    },
+    {
+      "attachment_id": "ATT-B",
+      "frame_reference_count": 2,
+      "segments_touched": [
+        "SEG-02"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    },
+    {
+      "attachment_id": "ATT-C",
+      "frame_reference_count": 1,
+      "segments_touched": [
+        "SEG-02"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    },
+    {
+      "attachment_id": "ATT-G",
+      "frame_reference_count": 1,
+      "segments_touched": [
+        "SEG-05"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    },
+    {
+      "attachment_id": "ATT-M1",
+      "frame_reference_count": 1,
+      "segments_touched": [
+        "SEG-06"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    },
+    {
+      "attachment_id": "ATT-M2",
+      "frame_reference_count": 1,
+      "segments_touched": [
+        "SEG-07"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    },
+    {
+      "attachment_id": "ATT-O",
+      "frame_reference_count": 2,
+      "segments_touched": [
+        "SEG-03"
+      ],
+      "shared_by_multiple_noncontiguous_segments": false
+    }
+  ],
+  "forced_legacy_pins": [
+    {
+      "segment_id": "SEG-03",
+      "label": "GSB62748-OLD-SIGN-7|ref=ATT-O|check=OLDCHK-O-SERIES-7",
+      "pinned_attachment": "ATT-O",
+      "no_rebind": true
+    }
+  ],
+  "conflict_ledger_entry_count": 24,
+  "headline_answer": {
+    "minimum_attachments_to_carry": 8,
+    "decomposition": {
+      "ATT-A": "SEG-01+SEG-04 不连续共用",
+      "ATT-B": "SEG-02 F1/F2 帧级固定引用",
+      "ATT-C": "SEG-02 F3 帧级固定引用",
+      "ATT-O": "SEG-03 序列标签旧签强制（禁止新建替换）",
+      "ATT-G": "SEG-05 原 LUT 视源/批准候选",
+      "ATT-D": "SEG-05 线性字段被改成的既有斜率；保住线性旧临界查验则 +1",
+      "ATT-M1": "SEG-06 中段定标（负码见证不可与 M2 合并）",
+      "ATT-M2": "SEG-07 中段定标（负码见证不可与 M1 合并）"
+    }
+  }
+}

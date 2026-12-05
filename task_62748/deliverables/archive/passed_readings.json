@@ -1,0 +1,357 @@
+{
+  "question_id": "GSB1109-PERSONAL-62748",
+  "segments": {
+    "SEG-01": {
+      "segment_id": "SEG-01",
+      "title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "frames": {
+        "S01-F1": {
+          "frame_id": "S01-F1",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-4": 16,
+              "0": 20,
+              "6": 26
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-A",
+            "embedded_lut_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-4": 16,
+              "0": 20,
+              "6": 26
+            }
+          }
+        },
+        "S01-F2": {
+          "frame_id": "S01-F2",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-8": 12,
+              "2": 22,
+              "15": 35
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-A",
+            "embedded_lut_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-8": 12,
+              "2": 22,
+              "15": 35
+            }
+          }
+        }
+      }
+    },
+    "SEG-02": {
+      "segment_id": "SEG-02",
+      "title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "frames": {
+        "S02-F1": {
+          "frame_id": "S02-F1",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-B",
+            "passed_readings_by_code": {
+              "-3": 44,
+              "0": 50,
+              "5": 60
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-B",
+            "embedded_lut_attachment": "ATT-B",
+            "passed_readings_by_code": {
+              "-3": 44,
+              "0": 50,
+              "5": 60
+            }
+          }
+        },
+        "S02-F2": {
+          "frame_id": "S02-F2",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-B",
+            "passed_readings_by_code": {
+              "-6": 38,
+              "2": 54,
+              "11": 72
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-B",
+            "embedded_lut_attachment": "ATT-B",
+            "passed_readings_by_code": {
+              "-6": 38,
+              "2": 54,
+              "11": 72
+            }
+          }
+        },
+        "S02-F3": {
+          "frame_id": "S02-F3",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-C",
+            "passed_readings_by_code": {
+              "-2": 72,
+              "1": 84,
+              "6": 104
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-C",
+            "embedded_lut_attachment": "ATT-C",
+            "passed_readings_by_code": {
+              "-2": 72,
+              "1": 84,
+              "6": 104
+            }
+          }
+        }
+      }
+    },
+    "SEG-03": {
+      "segment_id": "SEG-03",
+      "title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "frames": {
+        "S03-F1": {
+          "frame_id": "S03-F1",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-O",
+            "passed_readings_by_code": {
+              "-4": 96,
+              "0": 100,
+              "7": 107
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "rescale_fallback",
+            "origin_attachment": "ATT-O",
+            "embedded_lut_attachment": null,
+            "passed_readings_by_code": {
+              "-4": 96,
+              "0": 100,
+              "7": 107
+            }
+          }
+        },
+        "S03-F2": {
+          "frame_id": "S03-F2",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-O",
+            "passed_readings_by_code": {
+              "-8": 92,
+              "-1": 99,
+              "12": 112
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "rescale_fallback",
+            "origin_attachment": "ATT-O",
+            "embedded_lut_attachment": null,
+            "passed_readings_by_code": {
+              "-8": 92,
+              "-1": 99,
+              "12": 112
+            }
+          }
+        }
+      }
+    },
+    "SEG-04": {
+      "segment_id": "SEG-04",
+      "title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "frames": {
+        "S04-F1": {
+          "frame_id": "S04-F1",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-2": 18,
+              "1": 21,
+              "10": 30
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-A",
+            "embedded_lut_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-2": 18,
+              "1": 21,
+              "10": 30
+            }
+          }
+        },
+        "S04-F2": {
+          "frame_id": "S04-F2",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-7": 13,
+              "3": 23,
+              "14": 34
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-A",
+            "embedded_lut_attachment": "ATT-A",
+            "passed_readings_by_code": {
+              "-7": 13,
+              "3": 23,
+              "14": 34
+            }
+          }
+        }
+      }
+    },
+    "SEG-05": {
+      "segment_id": "SEG-05",
+      "title": "戊段：线性字段被改成既有 ATT-D 斜率，ATT-G LUT 仍存在",
+      "frames": {
+        "S05-G": {
+          "frame_id": "S05-G",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-D",
+            "passed_readings_by_code": {
+              "-6": 188,
+              "-2": 196,
+              "0": 200,
+              "4": 208
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-G",
+            "embedded_lut_attachment": "ATT-G",
+            "passed_readings_by_code": {
+              "-6": 282,
+              "-2": 294,
+              "0": 300,
+              "4": 312
+            }
+          }
+        }
+      }
+    },
+    "SEG-06": {
+      "segment_id": "SEG-06",
+      "title": "己段：实测只在 LUT 中段，定标 ATT-M1；补验共用负码 N",
+      "frames": {
+        "S06-M1": {
+          "frame_id": "S06-M1",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-M1",
+            "passed_readings_by_code": {
+              "2": 410,
+              "5": 425,
+              "9": 445,
+              "12": 460,
+              "-4": 380,
+              "-3": 385,
+              "-2": 390,
+              "-1": 395
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-M1",
+            "embedded_lut_attachment": "ATT-M1",
+            "passed_readings_by_code": {
+              "2": 410,
+              "5": 425,
+              "9": 445,
+              "12": 460,
+              "-4": 380,
+              "-3": 385,
+              "-2": 390,
+              "-1": 395
+            }
+          }
+        }
+      }
+    },
+    "SEG-07": {
+      "segment_id": "SEG-07",
+      "title": "庚段：实测只在 LUT 中段，定标 ATT-M2；补验共用负码 N",
+      "frames": {
+        "S07-M2": {
+          "frame_id": "S07-M2",
+          "linear_only_reviewer": {
+            "reader": "linear fields RescaleSlope/RescaleIntercept only",
+            "mechanism": "rescale_fields",
+            "origin_attachment": "ATT-M2",
+            "passed_readings_by_code": {
+              "3": 371,
+              "6": 392,
+              "10": 420,
+              "14": 448,
+              "-4": 322,
+              "-3": 329,
+              "-2": 336,
+              "-1": 343
+            }
+          },
+          "pydicom_lut_reviewer": {
+            "reader": "pydicom.pixels.apply_modality_lut",
+            "mechanism": "modality_lut",
+            "origin_attachment": "ATT-M2",
+            "embedded_lut_attachment": "ATT-M2",
+            "passed_readings_by_code": {
+              "3": 371,
+              "6": 392,
+              "10": 420,
+              "14": 448,
+              "-4": 322,
+              "-3": 329,
+              "-2": 336,
+              "-1": 343
+            }
+          }
+        }
+      }
+    }
+  }
+}

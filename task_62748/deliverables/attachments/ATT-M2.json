@@ -1,0 +1,55 @@
+{
+  "attachment_id": "ATT-M2",
+  "title": "中段 LUT 定标 M2（线性 7*x+350）",
+  "role": "middle-lut-calibration-segment-07",
+  "status": "approved-candidate",
+  "used_by": [
+    "SEG-07"
+  ],
+  "narrative": "SEG-07 实测码只落在 LUT 中间，采用自己的不同定标 M2；共用负码证明 M1/M2 不能合并。",
+  "linear": {
+    "slope": 7,
+    "intercept": 350
+  },
+  "lut": {
+    "number_of_entries": 32,
+    "first_input_mapped": -8,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    294,
+    301,
+    308,
+    315,
+    322,
+    329,
+    336,
+    343,
+    350,
+    357,
+    364,
+    371,
+    378,
+    385,
+    392,
+    399,
+    406,
+    413,
+    420,
+    427,
+    434,
+    441,
+    448,
+    455,
+    462,
+    469,
+    476,
+    483,
+    490,
+    497,
+    504,
+    511
+  ],
+  "parameter_sha256": "e48ab95d6ee16c897a00703c07f78bfc0a95bf023d841272828fda075291ad6a",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}

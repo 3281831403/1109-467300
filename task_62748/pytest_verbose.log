@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- /Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62748/workspace/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62748/workspace
+configfile: pyproject.toml
+collecting ... collected 15 items
+
+task_62748/tests/test_package.py::test_twelve_real_part10_dicom_volumes PASSED [  6%]
+task_62748/tests/test_package.py::test_original_pixel_codes_preserved_at_recorded_positions PASSED [ 13%]
+task_62748/tests/test_package.py::test_binding_and_reference_hmacs_and_hashes_verify PASSED [ 20%]
+task_62748/tests/test_package.py::test_both_endpoints_pass_every_critical_code PASSED [ 26%]
+task_62748/tests/test_package.py::test_reviewer_cli_runs_as_separate_process PASSED [ 33%]
+task_62748/tests/test_package.py::test_minimum_attachments_is_eight_unique_set PASSED [ 40%]
+task_62748/tests/test_package.py::test_att_a_shared_by_noncontiguous_segments PASSED [ 46%]
+task_62748/tests/test_package.py::test_seg02_frames_use_their_own_signed_parameters PASSED [ 53%]
+task_62748/tests/test_package.py::test_legacy_series_label_pin_forces_att_o_no_rebind PASSED [ 60%]
+task_62748/tests/test_package.py::test_seg05_slope_rewrite_divergence_is_reopened PASSED [ 66%]
+task_62748/tests/test_package.py::test_candidate_only_counterfactual_marginal_is_att_d PASSED [ 73%]
+task_62748/tests/test_package.py::test_negative_code_witness_proves_mid_pair_cannot_share PASSED [ 80%]
+task_62748/tests/test_package.py::test_no_two_attachments_are_equivalent_on_verification_domain PASSED [ 86%]
+task_62748/tests/test_package.py::test_conflict_ledger_covers_every_non_joint_code_endpoint_with_marginal PASSED [ 93%]
+task_62748/tests/test_package.py::test_rebuild_is_byte_deterministic PASSED [100%]
+
+============================== 15 passed in 0.26s ==============================

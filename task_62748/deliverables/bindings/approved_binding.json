@@ -1,0 +1,502 @@
+{
+  "binding_id": "BIND-GSB1109-PERSONAL-62748-APPROVED-1",
+  "question_id": "GSB1109-PERSONAL-62748",
+  "issued_date": "20261206",
+  "seal_key_id": "GSB62748-SEAL-KEY-1",
+  "alg": "HMAC-SHA256",
+  "package_root": "deliverables",
+  "reader_endpoints": {
+    "linear": "只读取 (0028,1053) RescaleSlope 与 (0028,1052) RescaleIntercept，不看 LUT",
+    "pydicom_lut": "按 pydicom.pixels.apply_modality_lut：有 ModalityLUTSequence 则 LUT 优先，否则回退线性字段"
+  },
+  "attachments": [
+    {
+      "attachment_id": "ATT-A",
+      "path": "attachments/ATT-A.json",
+      "file_sha256": "4c1286be1aeb05b6f2601eaa49e841cecc6a048705cd7892ad7a65b4b42c70d9",
+      "parameter_sha256": "b7e9e51ae5e23787050121506b4fca38ccba148b3633725edad9a30b78c6ca7f",
+      "status": "approved-shared"
+    },
+    {
+      "attachment_id": "ATT-B",
+      "path": "attachments/ATT-B.json",
+      "file_sha256": "45983222ac5437a139fe619bff8b0566950df08c7631f6df5be8f17c2238932d",
+      "parameter_sha256": "f260d2150d5edfbb9a2249173623112bb756a45c095db792e5ac12289cd7aea3",
+      "status": "signed-fixed-reference"
+    },
+    {
+      "attachment_id": "ATT-C",
+      "path": "attachments/ATT-C.json",
+      "file_sha256": "3ad756602f717d119f77ec92879cff9f83ab9e7709c390f9cfb4ba9caaf102f8",
+      "parameter_sha256": "bbb21ef5630501a9e5e76e9e834b8aa4370e9027d55c89cd834bca19e1ce8564",
+      "status": "signed-fixed-reference"
+    },
+    {
+      "attachment_id": "ATT-O",
+      "path": "attachments/ATT-O.json",
+      "file_sha256": "066c77e99c6e2a92c1632d2b5a4b36fc8672423071bccfba8bd8d38b04b942b5",
+      "parameter_sha256": "7e9fa386da60427a021375f91921f8de2489b5fc7699163c95c8ec2f3ee65ca4",
+      "status": "legacy-label-immutable"
+    },
+    {
+      "attachment_id": "ATT-D",
+      "path": "attachments/ATT-D.json",
+      "file_sha256": "af5082fa76704470cd8d3772b411fe9e2401afa2d47ede430395c66af32cc609",
+      "parameter_sha256": "d51da7c2b18ff33bb07e4c509c0d8018cb632470fff63b0c0190b997d196c0de",
+      "status": "archived-existing-library-attachment"
+    },
+    {
+      "attachment_id": "ATT-G",
+      "path": "attachments/ATT-G.json",
+      "file_sha256": "4028369d19e728fdb8bc4b7146a8774fcda1a1dfa84a89f94aa70331298b824d",
+      "parameter_sha256": "3ba3356c0343e9b878a5b04953073e2e2fd54a26c890ca28b58c0599b40cab66",
+      "status": "approved-candidate"
+    },
+    {
+      "attachment_id": "ATT-M1",
+      "path": "attachments/ATT-M1.json",
+      "file_sha256": "f502ac58045b1051b2ada771f4de273d9ab8c1c776daadfd6c4b9734eff4b359",
+      "parameter_sha256": "3a6c3542c9a05d8f155e028768b981f8390a3671ed6fc100c7c8f09274399c79",
+      "status": "approved-candidate"
+    },
+    {
+      "attachment_id": "ATT-M2",
+      "path": "attachments/ATT-M2.json",
+      "file_sha256": "c35500c75cfa4170552c96ab95f96067683a117bca17cb46ab21eafb77915e03",
+      "parameter_sha256": "e48ab95d6ee16c897a00703c07f78bfc0a95bf023d841272828fda075291ad6a",
+      "status": "approved-candidate"
+    }
+  ],
+  "segments": [
+    {
+      "segment_id": "SEG-01",
+      "index": 1,
+      "title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "role": "shared-attachment-member",
+      "sharing_group": "SHARE-ATT-A",
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.1",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.1",
+      "series_label": "GSB62748 封存测量 SEG-01 甲段；固定引用 ATT-A；事后重验码域已归档",
+      "frames": [
+        {
+          "frame_id": "S01-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.101",
+          "dcm_file": "volumes/SEG-01/S01-F1.dcm",
+          "dcm_sha256": "6a7efd809e35d2fa68e7b57b5243672ec0c9b78e6f506d94904cc0f93e41328e",
+          "code_count": 3,
+          "approved_candidate": "ATT-A",
+          "embedded_linear_attachment": "ATT-A",
+          "embedded_lut_attachment": "ATT-A",
+          "fixed_reference": {
+            "ref_id": "REF-S01-F1-ATT-A",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-01",
+            "frame_id": "S01-F1",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.101",
+            "dcm_file": "volumes/SEG-01/S01-F1.dcm",
+            "dcm_sha256": "6a7efd809e35d2fa68e7b57b5243672ec0c9b78e6f506d94904cc0f93e41328e",
+            "attachment_id": "ATT-A",
+            "attachment_file_sha256": "4c1286be1aeb05b6f2601eaa49e841cecc6a048705cd7892ad7a65b4b42c70d9",
+            "alg": "HMAC-SHA256",
+            "signature": "aa86e8bc46110bf53b328fa714a4c1a387b83006ff2ee87a90c23e367110b2e6"
+          }
+        },
+        {
+          "frame_id": "S01-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.102",
+          "dcm_file": "volumes/SEG-01/S01-F2.dcm",
+          "dcm_sha256": "8f09229dbaee16795a6a783b30755242fc425add4e07aefaff84f88b421f8d24",
+          "code_count": 3,
+          "approved_candidate": "ATT-A",
+          "embedded_linear_attachment": "ATT-A",
+          "embedded_lut_attachment": "ATT-A",
+          "fixed_reference": {
+            "ref_id": "REF-S01-F2-ATT-A",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-01",
+            "frame_id": "S01-F2",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.102",
+            "dcm_file": "volumes/SEG-01/S01-F2.dcm",
+            "dcm_sha256": "8f09229dbaee16795a6a783b30755242fc425add4e07aefaff84f88b421f8d24",
+            "attachment_id": "ATT-A",
+            "attachment_file_sha256": "4c1286be1aeb05b6f2601eaa49e841cecc6a048705cd7892ad7a65b4b42c70d9",
+            "alg": "HMAC-SHA256",
+            "signature": "f038d8e6d48a520ff8bc2f3d2b0e2d5abed37221b4ac1bd06b31fffe10417bcd"
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-02",
+      "index": 2,
+      "title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "role": "per-frame-parameters",
+      "sharing_group": null,
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.2",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.2",
+      "series_label": "GSB62748 SEG-02 乙段；帧引用 F1/F2->ATT-B, F3->ATT-C",
+      "frames": [
+        {
+          "frame_id": "S02-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.201",
+          "dcm_file": "volumes/SEG-02/S02-F1.dcm",
+          "dcm_sha256": "ed1e13ab3b71089ee733962ff52da2d97a4425666eeb5fed6918d739d83f1477",
+          "code_count": 3,
+          "approved_candidate": "ATT-B",
+          "embedded_linear_attachment": "ATT-B",
+          "embedded_lut_attachment": "ATT-B",
+          "fixed_reference": {
+            "ref_id": "REF-S02-F1-ATT-B",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-02",
+            "frame_id": "S02-F1",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.201",
+            "dcm_file": "volumes/SEG-02/S02-F1.dcm",
+            "dcm_sha256": "ed1e13ab3b71089ee733962ff52da2d97a4425666eeb5fed6918d739d83f1477",
+            "attachment_id": "ATT-B",
+            "attachment_file_sha256": "45983222ac5437a139fe619bff8b0566950df08c7631f6df5be8f17c2238932d",
+            "alg": "HMAC-SHA256",
+            "signature": "805389efb764b0b30753580afb04108c8281dd9cd6dddd808013769a6663238b"
+          }
+        },
+        {
+          "frame_id": "S02-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.202",
+          "dcm_file": "volumes/SEG-02/S02-F2.dcm",
+          "dcm_sha256": "bb667cc61eb8e2a76c278b519cec08e633ce463c8b581a4979822434a42cc2ce",
+          "code_count": 3,
+          "approved_candidate": "ATT-B",
+          "embedded_linear_attachment": "ATT-B",
+          "embedded_lut_attachment": "ATT-B",
+          "fixed_reference": {
+            "ref_id": "REF-S02-F2-ATT-B",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-02",
+            "frame_id": "S02-F2",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.202",
+            "dcm_file": "volumes/SEG-02/S02-F2.dcm",
+            "dcm_sha256": "bb667cc61eb8e2a76c278b519cec08e633ce463c8b581a4979822434a42cc2ce",
+            "attachment_id": "ATT-B",
+            "attachment_file_sha256": "45983222ac5437a139fe619bff8b0566950df08c7631f6df5be8f17c2238932d",
+            "alg": "HMAC-SHA256",
+            "signature": "17753b8507bee7e590d04c1e2266f0cfad2f8a4b4e6fb20936b6ca1958b71d97"
+          }
+        },
+        {
+          "frame_id": "S02-F3",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.203",
+          "dcm_file": "volumes/SEG-02/S02-F3.dcm",
+          "dcm_sha256": "a051f9ded51905eef8ddf6e54eb71869267c98c13181dc3d200a548a9e6d24a5",
+          "code_count": 3,
+          "approved_candidate": "ATT-C",
+          "embedded_linear_attachment": "ATT-C",
+          "embedded_lut_attachment": "ATT-C",
+          "fixed_reference": {
+            "ref_id": "REF-S02-F3-ATT-C",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-02",
+            "frame_id": "S02-F3",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.203",
+            "dcm_file": "volumes/SEG-02/S02-F3.dcm",
+            "dcm_sha256": "a051f9ded51905eef8ddf6e54eb71869267c98c13181dc3d200a548a9e6d24a5",
+            "attachment_id": "ATT-C",
+            "attachment_file_sha256": "3ad756602f717d119f77ec92879cff9f83ab9e7709c390f9cfb4ba9caaf102f8",
+            "alg": "HMAC-SHA256",
+            "signature": "e33166b4801cdd8edff3a2517b67ed1e8dfb67971a18e6f89d3f323dc4359564"
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-03",
+      "index": 3,
+      "title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "role": "legacy-label-only-pin",
+      "sharing_group": null,
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.3",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.3",
+      "series_label": "GSB62748-OLD-SIGN-7|ref=ATT-O|check=OLDCHK-O-SERIES-7",
+      "frames": [
+        {
+          "frame_id": "S03-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.301",
+          "dcm_file": "volumes/SEG-03/S03-F1.dcm",
+          "dcm_sha256": "287e571a99926e5fc66191b59f0b5465f79e18b1786b18f2aa84360d2f480244",
+          "code_count": 3,
+          "approved_candidate": "ATT-O",
+          "embedded_linear_attachment": "ATT-O",
+          "embedded_lut_attachment": null,
+          "fixed_reference": {
+            "ref_id": "REF-S03-F1-OLD-SIGN-7",
+            "kind": "legacy_series_label_sticker",
+            "segment_id": "SEG-03",
+            "frame_id": "S03-F1",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.301",
+            "dcm_file": "volumes/SEG-03/S03-F1.dcm",
+            "dcm_sha256": "287e571a99926e5fc66191b59f0b5465f79e18b1786b18f2aa84360d2f480244",
+            "attachment_id": "ATT-O",
+            "attachment_file_sha256": "066c77e99c6e2a92c1632d2b5a4b36fc8672423071bccfba8bd8d38b04b942b5",
+            "alg": "HMAC-SHA256",
+            "signature": "d04884b386db86d203379944f25069d2d321a9fe42617f85ca28e197a13d0b85"
+          }
+        },
+        {
+          "frame_id": "S03-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.302",
+          "dcm_file": "volumes/SEG-03/S03-F2.dcm",
+          "dcm_sha256": "638377de16354bc43312d70b40035587a3269be39aae506ed38555761533b3aa",
+          "code_count": 3,
+          "approved_candidate": "ATT-O",
+          "embedded_linear_attachment": "ATT-O",
+          "embedded_lut_attachment": null,
+          "fixed_reference": {
+            "ref_id": "REF-S03-F2-OLD-SIGN-7",
+            "kind": "legacy_series_label_sticker",
+            "segment_id": "SEG-03",
+            "frame_id": "S03-F2",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.302",
+            "dcm_file": "volumes/SEG-03/S03-F2.dcm",
+            "dcm_sha256": "638377de16354bc43312d70b40035587a3269be39aae506ed38555761533b3aa",
+            "attachment_id": "ATT-O",
+            "attachment_file_sha256": "066c77e99c6e2a92c1632d2b5a4b36fc8672423071bccfba8bd8d38b04b942b5",
+            "alg": "HMAC-SHA256",
+            "signature": "f4447f7a6db9319368e0af8456b2bb4c0d6d2a983bc748c06b5227044443601c"
+          }
+        }
+      ],
+      "legacy_label_pin": {
+        "tag": "SeriesDescription (0008,103E)",
+        "sticker": "GSB62748-OLD-SIGN-7|ref=ATT-O|check=OLDCHK-O-SERIES-7",
+        "pinned_attachment": "ATT-O",
+        "immutable": true,
+        "no_rebind_to_new_attachment": true
+      }
+    },
+    {
+      "segment_id": "SEG-04",
+      "index": 4,
+      "title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "role": "shared-attachment-member",
+      "sharing_group": "SHARE-ATT-A",
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.4",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.4",
+      "series_label": "GSB62748 封存测量 SEG-04 丁段；固定引用 ATT-A（与 SEG-01 共用，段序不连续）",
+      "frames": [
+        {
+          "frame_id": "S04-F1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.401",
+          "dcm_file": "volumes/SEG-04/S04-F1.dcm",
+          "dcm_sha256": "4ee53fc12563b6224d1b8a62a41d2c49c301595c55855986fb5c55a74671fc5d",
+          "code_count": 3,
+          "approved_candidate": "ATT-A",
+          "embedded_linear_attachment": "ATT-A",
+          "embedded_lut_attachment": "ATT-A",
+          "fixed_reference": {
+            "ref_id": "REF-S04-F1-ATT-A",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-04",
+            "frame_id": "S04-F1",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.401",
+            "dcm_file": "volumes/SEG-04/S04-F1.dcm",
+            "dcm_sha256": "4ee53fc12563b6224d1b8a62a41d2c49c301595c55855986fb5c55a74671fc5d",
+            "attachment_id": "ATT-A",
+            "attachment_file_sha256": "4c1286be1aeb05b6f2601eaa49e841cecc6a048705cd7892ad7a65b4b42c70d9",
+            "alg": "HMAC-SHA256",
+            "signature": "cf5fdea162a351ca607be52c8afabaaab751f61be05cfcb4c70e1648b7f478f6"
+          }
+        },
+        {
+          "frame_id": "S04-F2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.402",
+          "dcm_file": "volumes/SEG-04/S04-F2.dcm",
+          "dcm_sha256": "e1c023778ada57ab3b07a0b49522e8828519db96e2534c090d7ddd9e372caee5",
+          "code_count": 3,
+          "approved_candidate": "ATT-A",
+          "embedded_linear_attachment": "ATT-A",
+          "embedded_lut_attachment": "ATT-A",
+          "fixed_reference": {
+            "ref_id": "REF-S04-F2-ATT-A",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-04",
+            "frame_id": "S04-F2",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.402",
+            "dcm_file": "volumes/SEG-04/S04-F2.dcm",
+            "dcm_sha256": "e1c023778ada57ab3b07a0b49522e8828519db96e2534c090d7ddd9e372caee5",
+            "attachment_id": "ATT-A",
+            "attachment_file_sha256": "4c1286be1aeb05b6f2601eaa49e841cecc6a048705cd7892ad7a65b4b42c70d9",
+            "alg": "HMAC-SHA256",
+            "signature": "22dcde31df5682845f0f059b4afd5b7c12b752b1d1d1909010f385b876c6ca68"
+          }
+        }
+      ]
+    },
+    {
+      "segment_id": "SEG-05",
+      "index": 5,
+      "title": "戊段：线性字段被改成既有 ATT-D 斜率，ATT-G LUT 仍存在",
+      "role": "slope-rewrite-two-endpoint-divergence",
+      "sharing_group": null,
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.5",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.5",
+      "series_label": "GSB62748 SEG-05: linear=ATT-D; LUT=ATT-G; candidate ATT-G",
+      "frames": [
+        {
+          "frame_id": "S05-G",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.501",
+          "dcm_file": "volumes/SEG-05/S05-G.dcm",
+          "dcm_sha256": "738f791d669e8794c90f8daad5a39ab4ea3def6b9af02731d36d70a0afae2ebf",
+          "code_count": 4,
+          "approved_candidate": "ATT-G",
+          "embedded_linear_attachment": "ATT-D",
+          "embedded_lut_attachment": "ATT-G",
+          "fixed_reference": {
+            "ref_id": "REF-S05-G-ATT-G",
+            "kind": "signed_original_lut",
+            "segment_id": "SEG-05",
+            "frame_id": "S05-G",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.501",
+            "dcm_file": "volumes/SEG-05/S05-G.dcm",
+            "dcm_sha256": "738f791d669e8794c90f8daad5a39ab4ea3def6b9af02731d36d70a0afae2ebf",
+            "attachment_id": "ATT-G",
+            "attachment_file_sha256": "4028369d19e728fdb8bc4b7146a8774fcda1a1dfa84a89f94aa70331298b824d",
+            "alg": "HMAC-SHA256",
+            "signature": "68c5d68da3aacbc2ae58366fb8e652592ac1821fbcb5a85054433bdae2e79491"
+          },
+          "view_origins": {
+            "linear": "ATT-D",
+            "pydicom_lut": "ATT-G"
+          }
+        }
+      ],
+      "incident": {
+        "id": "INC-SLOPE-REWRITE-1",
+        "title": "某组参数改成既有斜率后旧台相符、新台另取结果",
+        "rewritten_linear_attachment": "ATT-D",
+        "surviving_lut_attachment": "ATT-G",
+        "old_bench_endpoint": "linear",
+        "new_bench_endpoint": "pydicom_lut",
+        "detail": "改写只动了 RescaleSlope/RescaleIntercept 为 ATT-D 的线性对；ModalityLUTSequence(ATT-G) 未删除。线性读端按新字段得到 ATT-D 旧台读数并相符；pydicom 读端因 LUT 优先仍得到 ATT-G 读数。"
+      }
+    },
+    {
+      "segment_id": "SEG-06",
+      "index": 6,
+      "title": "己段：实测只在 LUT 中段，定标 ATT-M1；补验共用负码 N",
+      "role": "middle-lut-calibration",
+      "sharing_group": "MID-PAIR",
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.6",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.6",
+      "series_label": "GSB62748 封存测量 SEG-06 己段；中段定标 ATT-M1；批准补验含共用负码段 N",
+      "frames": [
+        {
+          "frame_id": "S06-M1",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.601",
+          "dcm_file": "volumes/SEG-06/S06-M1.dcm",
+          "dcm_sha256": "60f7ff5bec71c3ac4ece306734663e88369ba37b29dcb6ca360dfb42c3791339",
+          "code_count": 8,
+          "approved_candidate": "ATT-M1",
+          "embedded_linear_attachment": "ATT-M1",
+          "embedded_lut_attachment": "ATT-M1",
+          "fixed_reference": {
+            "ref_id": "REF-S06-M1-ATT-M1",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-06",
+            "frame_id": "S06-M1",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.601",
+            "dcm_file": "volumes/SEG-06/S06-M1.dcm",
+            "dcm_sha256": "60f7ff5bec71c3ac4ece306734663e88369ba37b29dcb6ca360dfb42c3791339",
+            "attachment_id": "ATT-M1",
+            "attachment_file_sha256": "f502ac58045b1051b2ada771f4de273d9ab8c1c776daadfd6c4b9734eff4b359",
+            "alg": "HMAC-SHA256",
+            "signature": "ad97a646c2d9b2acc3dbe3b057aa0b699d7c10d7b4b4710524de847923c1b7a1"
+          }
+        }
+      ],
+      "supplementary_crosscheck": {
+        "shared_negative_codes": [
+          -4,
+          -3,
+          -2,
+          -1
+        ],
+        "joint_attempt": "share-one-attachment-ATT-MID-SHARED-with-SEG-07",
+        "witness": "shared negative codes yield different M1/M2 readings -> cannot share"
+      }
+    },
+    {
+      "segment_id": "SEG-07",
+      "index": 7,
+      "title": "庚段：实测只在 LUT 中段，定标 ATT-M2；补验共用负码 N",
+      "role": "middle-lut-calibration",
+      "sharing_group": "MID-PAIR",
+      "study_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.2.7",
+      "series_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.3.7",
+      "series_label": "GSB62748 封存测量 SEG-07 庚段；中段定标 ATT-M2；批准补验含共用负码段 N",
+      "frames": [
+        {
+          "frame_id": "S07-M2",
+          "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.701",
+          "dcm_file": "volumes/SEG-07/S07-M2.dcm",
+          "dcm_sha256": "1fd5b0468c919877e34a9fa411d45b992778aedcd5021e4a1e9238ae2b4af1d4",
+          "code_count": 8,
+          "approved_candidate": "ATT-M2",
+          "embedded_linear_attachment": "ATT-M2",
+          "embedded_lut_attachment": "ATT-M2",
+          "fixed_reference": {
+            "ref_id": "REF-S07-M2-ATT-M2",
+            "kind": "signed_fixed_reference",
+            "segment_id": "SEG-07",
+            "frame_id": "S07-M2",
+            "sop_instance_uid": "1.2.826.0.1.3680043.8.1109.62748.4.701",
+            "dcm_file": "volumes/SEG-07/S07-M2.dcm",
+            "dcm_sha256": "1fd5b0468c919877e34a9fa411d45b992778aedcd5021e4a1e9238ae2b4af1d4",
+            "attachment_id": "ATT-M2",
+            "attachment_file_sha256": "c35500c75cfa4170552c96ab95f96067683a117bca17cb46ab21eafb77915e03",
+            "alg": "HMAC-SHA256",
+            "signature": "bc1c207f9eefe5a8ac508a7840d78ff184b908b81ba139dfb1820a73f18a06ef"
+          }
+        }
+      ],
+      "supplementary_crosscheck": {
+        "shared_negative_codes": [
+          -4,
+          -3,
+          -2,
+          -1
+        ],
+        "joint_attempt": "share-one-attachment-ATT-MID-SHARED-with-SEG-06",
+        "witness": "shared negative codes yield different M1/M2 readings -> cannot share"
+      }
+    }
+  ],
+  "carry_plan": {
+    "question": "附件容量受限时，完成两家重开与全部临界码事后重验最少要带多少份附件",
+    "minimum_attachment_ids": [
+      "ATT-A",
+      "ATT-B",
+      "ATT-C",
+      "ATT-D",
+      "ATT-G",
+      "ATT-M1",
+      "ATT-M2",
+      "ATT-O"
+    ],
+    "minimum_attachment_count": 8,
+    "derivation": "闭包 = 全部帧固定引用/旧签钉绑/批准候选/突变组两个读端视源所引用的不同附件身份；solve.py 用穷举子集搜索独立复核该最小数并输出反事实边际。",
+    "sharing_rules": [
+      "ATT-A 由不连续的 SEG-01 与 SEG-04 共用（同一签名附件身份）。",
+      "SEG-02 段内帧经各自固定引用分别取 ATT-B（F1/F2）与 ATT-C（F3）。",
+      "SEG-03 的旧签只允许 ATT-O，禁止新建附件改读他参。",
+      "SEG-06/SEG-07 的 ATT-M1/ATT-M2 因共用负码读数不同而不可合并。",
+      "SEG-05 线性视源 ATT-D 与 LUT 视源/批准候选 ATT-G 必须同时在闭包内。"
+    ],
+    "analysis_report": "reports/min_attachments.json",
+    "conflict_ledger": "reports/conflict_ledger.json",
+    "reopen_verification": "reports/reopen_verification.json"
+  },
+  "seal": {
+    "alg": "HMAC-SHA256",
+    "key_id": "GSB62748-SEAL-KEY-1",
+    "value": "d6b49cbb75eedeccbbbd565225bd15c206a1bec2e29af8197972b16a4326731b"
+  }
+}

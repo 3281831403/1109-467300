@@ -1,0 +1,73 @@
+{
+  "question_id": "GSB1109-PERSONAL-62748",
+  "segments": {
+    "SEG-01": {
+      "segment_id": "SEG-01",
+      "title": "甲段：与不连续的 SEG-04 共用 ATT-A",
+      "segment_approved_candidate": "ATT-A",
+      "frame_candidates": {
+        "S01-F1": "ATT-A",
+        "S01-F2": "ATT-A"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-02": {
+      "segment_id": "SEG-02",
+      "title": "乙段：段内各帧按原签固定引用取 ATT-B / ATT-C",
+      "segment_approved_candidate": null,
+      "frame_candidates": {
+        "S02-F1": "ATT-B",
+        "S02-F2": "ATT-B",
+        "S02-F3": "ATT-C"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-03": {
+      "segment_id": "SEG-03",
+      "title": "丙段：仅序列标签贴旧签 OLD-SIGN-7，强制 ATT-O",
+      "segment_approved_candidate": "ATT-O",
+      "frame_candidates": {
+        "S03-F1": "ATT-O",
+        "S03-F2": "ATT-O"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-04": {
+      "segment_id": "SEG-04",
+      "title": "丁段：与不连续的 SEG-01 共用 ATT-A",
+      "segment_approved_candidate": "ATT-A",
+      "frame_candidates": {
+        "S04-F1": "ATT-A",
+        "S04-F2": "ATT-A"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-05": {
+      "segment_id": "SEG-05",
+      "title": "戊段：线性字段被改成既有 ATT-D 斜率，ATT-G LUT 仍存在",
+      "segment_approved_candidate": "ATT-G",
+      "frame_candidates": {
+        "S05-G": "ATT-G"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-06": {
+      "segment_id": "SEG-06",
+      "title": "己段：实测只在 LUT 中段，定标 ATT-M1；补验共用负码 N",
+      "segment_approved_candidate": "ATT-M1",
+      "frame_candidates": {
+        "S06-M1": "ATT-M1"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    },
+    "SEG-07": {
+      "segment_id": "SEG-07",
+      "title": "庚段：实测只在 LUT 中段，定标 ATT-M2；补验共用负码 N",
+      "segment_approved_candidate": "ATT-M2",
+      "frame_candidates": {
+        "S07-M2": "ATT-M2"
+      },
+      "note": "Each original segment is archived with one approved candidate calibration; SEG-02 carries distinct per-frame candidates via its signed fixed references."
+    }
+  }
+}

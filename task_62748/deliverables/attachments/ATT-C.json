@@ -1,0 +1,39 @@
+{
+  "attachment_id": "ATT-C",
+  "title": "段内帧定标 C（线性 4*x+80，一致 Modality LUT）",
+  "role": "within-segment-frame-parameter",
+  "status": "signed-fixed-reference",
+  "used_by": [
+    "SEG-02-F3"
+  ],
+  "narrative": "同一段 SEG-02 的第 3 帧按原签固定引用取自己的参数 ATT-C。",
+  "linear": {
+    "slope": 4,
+    "intercept": 80
+  },
+  "lut": {
+    "number_of_entries": 16,
+    "first_input_mapped": -5,
+    "bits_per_entry": 16
+  },
+  "lut_entries": [
+    60,
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120
+  ],
+  "parameter_sha256": "bbb21ef5630501a9e5e76e9e834b8aa4370e9027d55c89cd834bca19e1ce8564",
+  "seal_key_id": "GSB62748-SEAL-KEY-1"
+}
