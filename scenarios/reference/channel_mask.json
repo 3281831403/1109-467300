@@ -1,0 +1,7 @@
+{
+  "mask": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/scenarios/reference/channel_mask.asc",
+  "source_grid": "data/dir.asc",
+  "rule": "d8_accumulation >= 800",
+  "allowed_cells": 2603,
+  "total_cells": 131753
+}

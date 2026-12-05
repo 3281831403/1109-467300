@@ -1,0 +1,61 @@
+{
+  "description": "Season-2 D8 flow direction recomputed from data/dem.tif with the pinned pysheds",
+  "pysheds_version": "0.2.6",
+  "pysheds_source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/pysheds/__init__.py",
+  "python": "3.11.13",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "numpy_version": "1.23.5",
+  "rasterio_version": "1.3.11",
+  "input_dem": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/data/dem.tif",
+  "input_dem_sha256": "b6ed6303945b0d85b59c314df8a265c91a85b9768dc70dff3c5df35970e49b6b",
+  "output_grid": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/grids/season2_pysheds_d8.asc",
+  "output_sha256": "986c2894bb41baad9f19b912735d66e334ff4f67f1ab48b0e84f27c0bfa277c1",
+  "output_array_sha256": "77394805589859f8e2f52d419e72e0bc1d63b6aaa6b0370cebcabd78b075c868",
+  "geometry": {
+    "ncols": 367,
+    "nrows": 359,
+    "xllcorner": -97.4849999999961,
+    "yllcorner": 32.5224999999987,
+    "cellsize": 0.0008333333333333,
+    "affine": [
+      0.0008333333333333,
+      0.0,
+      -97.4849999999961,
+      0.0,
+      -0.0008333333333333,
+      32.82166666666536,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "dirmap_order_neighbours": [
+    64,
+    128,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "code_convention": "1=E,2=SE,4=S,8=SW,16=W,32=NW,64=N,128=NE; 0=border/undefined; -1=pits",
+  "pipeline": [
+    "Grid.from_raster(data/dem.tif, data_name='dem')",
+    "grid.fill_depressions(grid.dem, inplace=False)",
+    "grid.resolve_flats(filled, inplace=False)",
+    "grid.flowdir(inflated, inplace=False)"
+  ],
+  "code_counts": {
+    "-1": 126,
+    "0": 1448,
+    "1": 25173,
+    "2": 15961,
+    "4": 16140,
+    "8": 9300,
+    "16": 11278,
+    "32": 11722,
+    "64": 22512,
+    "128": 18093
+  }
+}

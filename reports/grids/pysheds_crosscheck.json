@@ -1,0 +1,12 @@
+{
+  "anchor_row_col": [
+    100,
+    228
+  ],
+  "our_catchment_size": 11430,
+  "pysheds_catchment_size": 11430,
+  "identical": true,
+  "missing_vs_pysheds": 0,
+  "extra_vs_pysheds": 0,
+  "reference": "pysheds.grid.Grid._d8_catchment with default dirmap on data/dir.asc"
+}

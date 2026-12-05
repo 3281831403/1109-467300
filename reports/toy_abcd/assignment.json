@@ -1,0 +1,371 @@
+{
+  "generated_at_utc": "2026-12-05T20:16:51.643796+00:00",
+  "scenario": "toy_abcd_题面标准例",
+  "status": "optimal",
+  "distance_metric": "crs_euclidean",
+  "coordinate_units": "meters",
+  "total_displacement_crs_units": 51.23105625617661,
+  "search": {
+    "nodes": 4,
+    "elapsed_seconds": 8e-05,
+    "tie_key": [
+      14,
+      38
+    ]
+  },
+  "grids": {
+    "season1": {
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/scenarios/toy_abcd/season1.asc",
+      "sha256": "9a6dcc770f1609adeb1b8dacf297c92efcdf7a60ad65ac8846c1fbd4f8d27b31",
+      "shape": [
+        8,
+        8
+      ],
+      "affine": [
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        -10.0,
+        80.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "crs": null,
+      "nodata": -9999.0
+    },
+    "season2": {
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/scenarios/toy_abcd/season2.asc",
+      "sha256": "4486e57e68ac1ce754f91af73c58d76f3a2929576ae1d9e4f534d20a270da1db",
+      "shape": [
+        8,
+        8
+      ],
+      "affine": [
+        10.0,
+        0.0,
+        0.0,
+        0.0,
+        -10.0,
+        80.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "crs": null,
+      "nodata": -9999.0
+    }
+  },
+  "assignment": [
+    {
+      "probe": "US",
+      "label": "上口（上游测流断面）",
+      "nominal": {
+        "row": 0,
+        "col": 1,
+        "grid": "R000C001",
+        "gid": 2,
+        "x": 15.0,
+        "y": 75.0
+      },
+      "assigned": {
+        "row": 1,
+        "col": 5,
+        "grid": "R001C005",
+        "gid": 14,
+        "x": 55.0,
+        "y": 65.0,
+        "displacement_crs": 41.23105625617661
+      },
+      "displacement_crs_units": 41.23105625617661,
+      "displacement_metres": 41.23105625617661
+    },
+    {
+      "probe": "DS",
+      "label": "下口（下游测流断面）",
+      "nominal": {
+        "row": 4,
+        "col": 6,
+        "grid": "R004C006",
+        "gid": 39,
+        "x": 65.0,
+        "y": 35.0
+      },
+      "assigned": {
+        "row": 4,
+        "col": 5,
+        "grid": "R004C005",
+        "gid": 38,
+        "x": 55.0,
+        "y": 35.0,
+        "displacement_crs": 10.0
+      },
+      "displacement_crs_units": 10.0,
+      "displacement_metres": 10.0
+    }
+  ],
+  "constraint_checks": [
+    {
+      "constraint": "signed_upper_to_lower",
+      "type": "flows_to",
+      "a": "US",
+      "b": "DS",
+      "ok": true,
+      "versions": [
+        {
+          "version": "season1",
+          "ok": true,
+          "detail": "path reaches target in 4 D8 steps",
+          "overlap_upstream_cells": null,
+          "catchment_a_size": null,
+          "catchment_b_size": null,
+          "trace": [
+            {
+              "step": 0,
+              "row": 1,
+              "col": 5,
+              "gid": 14,
+              "x": 55.0,
+              "y": 65.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 1,
+              "row": 2,
+              "col": 5,
+              "gid": 22,
+              "x": 55.0,
+              "y": 55.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 2,
+              "row": 3,
+              "col": 5,
+              "gid": 30,
+              "x": 55.0,
+              "y": 45.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 3,
+              "row": 4,
+              "col": 5,
+              "gid": 38,
+              "x": 55.0,
+              "y": 35.0,
+              "code": 4,
+              "direction": "S"
+            }
+          ]
+        },
+        {
+          "version": "season2",
+          "ok": true,
+          "detail": "path reaches target in 4 D8 steps",
+          "overlap_upstream_cells": null,
+          "catchment_a_size": null,
+          "catchment_b_size": null,
+          "trace": [
+            {
+              "step": 0,
+              "row": 1,
+              "col": 5,
+              "gid": 14,
+              "x": 55.0,
+              "y": 65.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 1,
+              "row": 2,
+              "col": 5,
+              "gid": 22,
+              "x": 55.0,
+              "y": 55.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 2,
+              "row": 3,
+              "col": 5,
+              "gid": 30,
+              "x": 55.0,
+              "y": 45.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 3,
+              "row": 4,
+              "col": 5,
+              "gid": 38,
+              "x": 55.0,
+              "y": 35.0,
+              "code": 4,
+              "direction": "S"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "baseline_nearest": [
+    {
+      "probe": "US",
+      "nearest": {
+        "row": 1,
+        "col": 1,
+        "grid": "R001C001",
+        "gid": 10,
+        "x": 15.0,
+        "y": 65.0,
+        "displacement_crs": 10.0
+      },
+      "cost": 10.0
+    },
+    {
+      "probe": "DS",
+      "nearest": {
+        "row": 4,
+        "col": 5,
+        "grid": "R004C005",
+        "gid": 38,
+        "x": 55.0,
+        "y": 35.0,
+        "displacement_crs": 10.0
+      },
+      "cost": 10.0
+    }
+  ],
+  "baseline_constraint_checks": [
+    {
+      "constraint": "signed_upper_to_lower",
+      "type": "flows_to",
+      "a": "US",
+      "b": "DS",
+      "ok": false,
+      "versions": [
+        {
+          "version": "season1",
+          "ok": false,
+          "detail": "no route to target; walk ended status=exit_grid reason=next step leaves the raster bounds at cell (row=8, col=1)",
+          "overlap_upstream_cells": null,
+          "catchment_a_size": null,
+          "catchment_b_size": null,
+          "trace": [
+            {
+              "step": 0,
+              "row": 1,
+              "col": 1,
+              "gid": 10,
+              "x": 15.0,
+              "y": 65.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 1,
+              "row": 2,
+              "col": 1,
+              "gid": 18,
+              "x": 15.0,
+              "y": 55.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 2,
+              "row": 3,
+              "col": 1,
+              "gid": 26,
+              "x": 15.0,
+              "y": 45.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 3,
+              "row": 4,
+              "col": 1,
+              "gid": 34,
+              "x": 15.0,
+              "y": 35.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 4,
+              "row": 5,
+              "col": 1,
+              "gid": 42,
+              "x": 15.0,
+              "y": 25.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 5,
+              "row": 6,
+              "col": 1,
+              "gid": 50,
+              "x": 15.0,
+              "y": 15.0,
+              "code": 4,
+              "direction": "S"
+            },
+            {
+              "step": 6,
+              "row": 7,
+              "col": 1,
+              "gid": 58,
+              "x": 15.0,
+              "y": 5.0,
+              "code": 4,
+              "direction": "S"
+            }
+          ]
+        },
+        {
+          "version": "season2",
+          "ok": false,
+          "detail": "no route to target; walk ended status=exit_grid reason=next step leaves the raster bounds at cell (row=-1, col=-1)",
+          "overlap_upstream_cells": null,
+          "catchment_a_size": null,
+          "catchment_b_size": null,
+          "trace": [
+            {
+              "step": 0,
+              "row": 1,
+              "col": 1,
+              "gid": 10,
+              "x": 15.0,
+              "y": 65.0,
+              "code": 32,
+              "direction": "NW"
+            },
+            {
+              "step": 1,
+              "row": 0,
+              "col": 0,
+              "gid": 1,
+              "x": 5.0,
+              "y": 75.0,
+              "code": 32,
+              "direction": "NW"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "baseline_duplicate_groups": [],
+  "empty_domains": [],
+  "diagnosis": null
+}

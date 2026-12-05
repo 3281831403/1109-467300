@@ -1,0 +1,86 @@
+{
+  "crosscheck": {
+    "anchor_row_col": [
+      100,
+      228
+    ],
+    "our_catchment_size": 11430,
+    "pysheds_catchment_size": 11430,
+    "identical": true,
+    "missing_vs_pysheds": 0,
+    "extra_vs_pysheds": 0,
+    "reference": "pysheds.grid.Grid._d8_catchment with default dirmap on data/dir.asc"
+  },
+  "scenarios": {
+    "toy_abcd": {
+      "status": "optimal",
+      "total_cost": 51.23105625617661,
+      "assignment": {
+        "DS": {
+          "grid": "R004C005",
+          "gid": 38,
+          "displacement": 10.0
+        },
+        "US": {
+          "grid": "R001C005",
+          "gid": 14,
+          "displacement": 41.23105625617661
+        }
+      },
+      "stuck": [],
+      "outputs": {
+        "json": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/toy_abcd/assignment.json",
+        "csv": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/toy_abcd/assignment.csv",
+        "markdown": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/toy_abcd/report.md",
+        "traces_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/toy_abcd/traces"
+      }
+    },
+    "reference": {
+      "status": "optimal",
+      "total_cost": 0.0008333333333325754,
+      "assignment": {
+        "IB": {
+          "grid": "R054C269",
+          "gid": 20088,
+          "displacement": 0.0008333333333325754
+        },
+        "IA": {
+          "grid": "R100C228",
+          "gid": 36929,
+          "displacement": 0.0
+        },
+        "DN": {
+          "grid": "R063C254",
+          "gid": 23376,
+          "displacement": 0.0
+        },
+        "UP": {
+          "grid": "R083C234",
+          "gid": 30696,
+          "displacement": 0.0
+        }
+      },
+      "stuck": [],
+      "outputs": {
+        "json": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/reference/assignment.json",
+        "csv": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/reference/assignment.csv",
+        "markdown": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/reference/report.md",
+        "traces_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/reference/traces"
+      }
+    },
+    "infeasible": {
+      "status": "infeasible",
+      "total_cost": null,
+      "assignment": {},
+      "stuck": [
+        "signed_east_branch_both_seasons"
+      ],
+      "outputs": {
+        "json": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/infeasible/assignment.json",
+        "csv": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/infeasible/assignment.csv",
+        "markdown": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/infeasible/report.md",
+        "traces_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/infeasible/traces"
+      }
+    }
+  }
+}

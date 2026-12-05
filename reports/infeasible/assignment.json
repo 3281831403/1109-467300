@@ -1,0 +1,548 @@
+{
+  "generated_at_utc": "2026-12-05T20:16:52.136392+00:00",
+  "scenario": "infeasible_east_branch_东支跨版断流",
+  "status": "infeasible",
+  "distance_metric": "crs_euclidean",
+  "coordinate_units": "degrees",
+  "total_displacement_crs_units": null,
+  "search": {
+    "nodes": 6,
+    "elapsed_seconds": 0.001166,
+    "tie_key": []
+  },
+  "grids": {
+    "season1": {
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/data/dir.asc",
+      "sha256": "d329408bb831cf5c68b82b3d8cc151feb03780d695e8b58074af6301b018568f",
+      "shape": [
+        359,
+        367
+      ],
+      "affine": [
+        0.0008333333333333,
+        0.0,
+        -97.4849999999961,
+        0.0,
+        -0.0008333333333333,
+        32.82166666666536,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "crs": "EPSG:4326",
+      "nodata": 255.0
+    },
+    "season2": {
+      "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62764/workspace/reports/grids/season2_pysheds_d8.asc",
+      "sha256": "986c2894bb41baad9f19b912735d66e334ff4f67f1ab48b0e84f27c0bfa277c1",
+      "shape": [
+        359,
+        367
+      ],
+      "affine": [
+        0.0008333333333333,
+        0.0,
+        -97.4849999999961,
+        0.0,
+        -0.0008333333333333,
+        32.82166666666536,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "crs": "EPSG:4326",
+      "nodata": -9999.0
+    }
+  },
+  "assignment": [
+    {
+      "probe": "EU",
+      "label": "东支·上游签单断面",
+      "assigned": null
+    },
+    {
+      "probe": "ED",
+      "label": "东支·下游出境签单断面",
+      "assigned": null
+    }
+  ],
+  "constraint_checks": [],
+  "baseline_nearest": [
+    {
+      "probe": "EU",
+      "nearest": {
+        "row": 35,
+        "col": 352,
+        "grid": "R035C352",
+        "gid": 13198,
+        "x": -97.19124999999612,
+        "y": 32.79208333333202,
+        "displacement_crs": 0.0
+      },
+      "cost": 0.0
+    },
+    {
+      "probe": "ED",
+      "nearest": {
+        "row": 39,
+        "col": 366,
+        "grid": "R039C366",
+        "gid": 14680,
+        "x": -97.17958333332945,
+        "y": 32.78874999999869,
+        "displacement_crs": 0.0
+      },
+      "cost": 0.0
+    }
+  ],
+  "baseline_constraint_checks": [],
+  "baseline_duplicate_groups": [],
+  "empty_domains": [],
+  "diagnosis": {
+    "stuck_constraint_ids": [
+      "signed_east_branch_both_seasons"
+    ],
+    "season_dump_version": "season2",
+    "season_dump_text": "rows 23..45, cols 333..366 (codes: [1, 2, 4, 8, 16, 32, 64, 128])\n       3   4   5   6   7   8   9   0   1   2   3   4   5   6   7   8   9   0   1   2   3   4   5   6   7   8   9   0   1   2   3   4   5   6\nr023   2   1   2   4   2   4   2   4   4   4   8   8   8   4   4   8   8 128  64  64 128  64 128  64  32   1   2   1   1 128  64  64  64   0\nr024   1   2   2   4   1   4   1   2   4   8  16  16   4   4   8  16  16  64  64  32  16   1 128  64   2   1   1  -1 128  64  64  64   1   0\nr025 128   2   1   4   1   2   2   1   2   4   4   8   4   4   8  16  16  32 128  64  32 128  64  64   1   2   4  64  -1  64  64 128   1   0\nr026   1   1   1   2   2   1   2   1   2   2   4   4   4   4  16  16  16   8  16  64  64  64   1   2   1   2   4   8  64  32 128  64   1   0\nr027   2   1   1   1   1   1   1   1   1   2   2   4   4   8  16  16   8  16   8   1 128   1   1   1   2   4   4   4   8  64  64   1   1   0\nr028   4   1   2   1   1   1 128   1   1   1   1   2   4   8   4  16   8   8   8   4  64   2   2   2   1   2   4   4   4   8   1 128   1   0\nr029   1   1   1 128 128 128   a 128   1   1   1   1   2   4   4  16  16  16   8   8   2   4   2   1   2   4   4   4   4   8   8  64   1   0\nr030   1   1 128   1 128  64   a   1 128 128 128 128   1   2   4   4  16  16   8   4   2   4   2   4   2   4   4   2   4   8   8   8 128   0\nr031  64  64  64  64  64  32  64 128  64  64  64  64   1   2   2   4  16   8   8   4   8   4   1   2   1   4   2   1   4   4   4   8   8   0\nr032  64  64  64  32   2   4   1   2   1   2   4  16   1   1   1   2   4   4   4   4   4   8   8   2   4   8   1   1   2   4   4   8   8   0\nr033  32   2   4   4   4   4   1   1   1   1   2   4   1 128   1   1   a   4   4   8   8   8   2   4   4   8   1   2   1   2   4   8   4   0\nr034   2   1   1   2   4   4   1   1   1   1   1   1   1 128  64  64   1   1   a   4   4   2   4   4   4   4   4   2   4   4   8  16   2   0\nr035   1   1   1   1   2   2   1 128  64  64   1 128  64  64  32  16 128   1   1   A   4   4   4   4   4   4   4   4   4   4   4   4   4   0\nr036   1 128   1   1   1   1 128  64  64  64 128  64  32  16   8  16 128 128   1   1  -1  -1  -1  -1  -1   b  -1  -1   b  -1  -1  -1   2   0\nr037 128  64 128   1 128 128  64  32  64  32 128 128  64  32  16  16   2   1 128  64  64  64  64  64  64  64  64  64  64  64  64   b   1   0\nr038  64  64  64 128  64  64  64  64  32  16   1   1 128  64  16  16   1 128  64  64 128  64 128  64  32   1 128  64  64 128  64  64   b   0\nr039  32   1 128  64   2   4   1  64  64  32 128   1  64  64  32  16  16   1  64  64  32 128  64  64  32 128  64   2   4   4   1  -1   1   B\nr040  64 128  64   1   1   1 128  64  64  32 128 128  64  64  64  32  32   1  64  64 128   2   4   4   4   1   2   1   4   4   1   2   1   0\nr041  64 128   1 128 128  64  64  64  32  64 128  64 128  64  64  32   1 128  64  64  64   1   2   4   4   4   1   1  -1   2   4   1  -1   0\nr042   1 128  64  64  64  64  64  32  32 128  64  64  64 128  64  64 128  64   1   2   4   1   1  -1  -1   4   1  -1  -1   1  -1  -1  -1   0\nr043 128  64  16  32  64  32  64  64  64  64  64  64  64 128   1   1   1   1 128   1   2   1   1  64  -1   2   4   8  64   1  -1  -1  -1   0\nr044  64  64  32  16  64  32 128 128  64  64  32 128 128 128 128 128   1 128  64   1   1 128 128   1  -1   1  -1  16  -1 128  64  64  64   0\nr045  64  32  16  32  32 128  64 128  64  64  32   2   1 128   1   1 128  64   1   1 128  64 128   1  64 128  64  32  -1  -1  64  64   1   0",
+    "notes": [
+      "关系 signed_east_branch_both_seasons（flows_to：EU→ED）在全部候选对中，没有任何一对能同时满足版本 season1、season2 的约束"
+    ],
+    "pair_diagnostics": [
+      {
+        "constraint": "signed_east_branch_both_seasons",
+        "type": "flows_to",
+        "a": "EU",
+        "b": "ED",
+        "feasible_pairs": 0,
+        "stuck": true,
+        "pairs": [
+          {
+            "a_cell": "R035C352",
+            "b_cell": "R039C366",
+            "a_gid": 13198,
+            "b_gid": 14680,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 15 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R035C352",
+            "b_cell": "R038C365",
+            "a_gid": 13198,
+            "b_gid": 14312,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 14 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R035C352",
+            "b_cell": "R037C364",
+            "a_gid": 13198,
+            "b_gid": 13944,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 13 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R035C352",
+            "b_cell": "R036C361",
+            "a_gid": 13198,
+            "b_gid": 13574,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 10 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R035C352",
+            "b_cell": "R036C358",
+            "a_gid": 13198,
+            "b_gid": 13571,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 7 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R034C351",
+            "b_cell": "R039C366",
+            "a_gid": 12830,
+            "b_gid": 14680,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 16 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R034C351",
+            "b_cell": "R038C365",
+            "a_gid": 12830,
+            "b_gid": 14312,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 15 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R034C351",
+            "b_cell": "R037C364",
+            "a_gid": 12830,
+            "b_gid": 13944,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 14 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R034C351",
+            "b_cell": "R036C361",
+            "a_gid": 12830,
+            "b_gid": 13574,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 11 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R034C351",
+            "b_cell": "R036C358",
+            "a_gid": 12830,
+            "b_gid": 13571,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 8 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R033C349",
+            "b_cell": "R039C366",
+            "a_gid": 12461,
+            "b_gid": 14680,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 18 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R033C349",
+            "b_cell": "R038C365",
+            "a_gid": 12461,
+            "b_gid": 14312,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 17 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R033C349",
+            "b_cell": "R037C364",
+            "a_gid": 12461,
+            "b_gid": 13944,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 16 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R033C349",
+            "b_cell": "R036C361",
+            "a_gid": 12461,
+            "b_gid": 13574,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 13 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R033C349",
+            "b_cell": "R036C358",
+            "a_gid": 12461,
+            "b_gid": 13571,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 10 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R030C339",
+            "b_cell": "R039C366",
+            "a_gid": 11350,
+            "b_gid": 14680,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 29 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R030C339",
+            "b_cell": "R038C365",
+            "a_gid": 11350,
+            "b_gid": 14312,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 28 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R030C339",
+            "b_cell": "R037C364",
+            "a_gid": 11350,
+            "b_gid": 13944,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 27 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R030C339",
+            "b_cell": "R036C361",
+            "a_gid": 11350,
+            "b_gid": 13574,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 24 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R030C339",
+            "b_cell": "R036C358",
+            "a_gid": 11350,
+            "b_gid": 13571,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 21 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R029C339",
+            "b_cell": "R039C366",
+            "a_gid": 10983,
+            "b_gid": 14680,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 28 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R029C339",
+            "b_cell": "R038C365",
+            "a_gid": 10983,
+            "b_gid": 14312,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 27 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R029C339",
+            "b_cell": "R037C364",
+            "a_gid": 10983,
+            "b_gid": 13944,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 26 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R029C339",
+            "b_cell": "R036C361",
+            "a_gid": 10983,
+            "b_gid": 13574,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 23 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          },
+          {
+            "a_cell": "R029C339",
+            "b_cell": "R036C358",
+            "a_gid": 10983,
+            "b_gid": 13571,
+            "ok": false,
+            "versions": {
+              "season1": {
+                "ok": true,
+                "detail": "path reaches target in 20 D8 steps"
+              },
+              "season2": {
+                "ok": false,
+                "detail": "no route to target; walk ended status=invalid_code reason=cell code -1 is not a valid D8 direction at cell (row=36, col=353)"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

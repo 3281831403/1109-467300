@@ -1,0 +1,39 @@
+{
+  "name": "infeasible_east_branch_东支跨版断流",
+  "crs": "EPSG:4326",
+  "coordinate_units": "degrees",
+  "distance_metric": "crs_euclidean",
+  "grid_ref": "season1",
+  "report_season": "season2",
+  "require_routable_versions": ["season1"],
+  "grids": {
+    "season1": "../../data/dir.asc",
+    "season2": "../../reports/grids/season2_pysheds_d8.asc"
+  },
+  "probes": [
+    {
+      "id": "EU",
+      "label": "东支·上游签单断面",
+      "nominal": {"row": 35, "col": 352},
+      "range": {"type": "cells", "cells": [[35, 352], [34, 351], [33, 349], [30, 339], [29, 339]]},
+      "note": "第一季存档图中东主干过渡带（R035C352 以 SE 码汇入 R036C353 东行支）；名册原格号 R035C352"
+    },
+    {
+      "id": "ED",
+      "label": "东支·下游出境签单断面",
+      "nominal": {"row": 39, "col": 366},
+      "range": {"type": "cells", "cells": [[39, 366], [38, 365], [37, 364], [36, 361], [36, 358]]},
+      "note": "第一季东支沿 r36 东行至 r39c366 出境（累计约 7.7 万格）；第二季复算图该走廊出现 -1 坑点群（r36c353-361、r37c364）与边界 0 码，支关系不再贯通"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "signed_east_branch_both_seasons",
+      "type": "flows_to",
+      "a": "EU",
+      "b": "ED",
+      "versions": ["season1", "season2"],
+      "note": "签单确认东支上游 EU 必须在两版河网都通到下游 ED；用于演示凑不齐时输出卡住关系与其中一季实际流向"
+    }
+  ]
+}

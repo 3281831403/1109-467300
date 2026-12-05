@@ -1,0 +1,39 @@
+{
+  "name": "toy_abcd_题面标准例",
+  "coordinate_units": "meters",
+  "distance_metric": "crs_euclidean",
+  "grid_ref": "season1",
+  "report_season": "season1",
+  "grids": {
+    "season1": "season1.asc",
+    "season2": "season2.asc"
+  },
+  "probes": [
+    {
+      "id": "US",
+      "label": "上口（上游测流断面）",
+      "nominal": {"row": 0, "col": 1},
+      "range": {"type": "cells", "cells": [[1, 1], [1, 5]]},
+      "note": "允许落点 A=(r1,c1) 或 C=(r1,c5)；名册只发一份格号，原格号 N_U=(r0,c1)，距 A 10 m、距 C sqrt(1700) m"
+    },
+    {
+      "id": "DS",
+      "label": "下口（下游测流断面）",
+      "nominal": {"row": 4, "col": 6},
+      "range": {"type": "cells", "cells": [[4, 1], [4, 5]]},
+      "note": "允许落点 B=(r4,c1) 或 D=(r4,c5)；名册原格号 N_D=(r4,c6)，距 D 10 m、距 B 50 m"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "signed_upper_to_lower",
+      "type": "flows_to",
+      "a": "US",
+      "b": "DS",
+      "versions": ["season1", "season2"],
+      "note": "签单确认上口通到下口，两版河网都必须成立"
+    }
+  ],
+  "expected_assignment": {"US": [1, 5], "DS": [4, 5]},
+  "expected_note": "第一季 A->B 且 C->D；第二季仅 C->D 留下；各自最近为 A、D，但 (A,D) 无连通关系，双版约束下唯一最优为 C、D"
+}

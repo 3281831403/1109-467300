@@ -1,0 +1,62 @@
+{
+  "name": "reference_pysheds_watershed_参考名册",
+  "crs": "EPSG:4326",
+  "coordinate_units": "degrees",
+  "distance_metric": "crs_euclidean",
+  "grid_ref": "season1",
+  "report_season": "season1",
+  "grids": {
+    "season1": "../../data/dir.asc",
+    "season2": "../../reports/grids/season2_pysheds_d8.asc"
+  },
+  "probes": [
+    {
+      "id": "UP",
+      "label": "上口·主河签单上游断面",
+      "nominal": {"row": 83, "col": 234},
+      "range": {"type": "radius_cells", "radius": 3},
+      "note": "名册格号取自第一季存档图主河走廊 R083C234（约 -97.289583, 32.752083）；允许周围 3 格 index 半径"
+    },
+    {
+      "id": "DN",
+      "label": "下口·主河签单下游断面",
+      "nominal": {"row": 63, "col": 254},
+      "range": {"type": "radius_cells", "radius": 3},
+      "note": "名册格号 R063C254（约 -97.272917, 32.768750），位于 UP 下游约 30 个 D8 步"
+    },
+    {
+      "id": "IA",
+      "label": "独立取数点甲·西支流域出口",
+      "nominal": {"row": 100, "col": 228},
+      "range": {"type": "window", "row_min": 98, "row_max": 102, "col_min": 226, "col_max": 230},
+      "note": "pysheds 教程 Pour 点 (-97.294167,32.73750) 所在格；v1 上游汇水 11430 格"
+    },
+    {
+      "id": "IB",
+      "label": "独立取数点乙·东向支流 mouth",
+      "nominal": {"row": 54, "col": 270},
+      "range": {"type": "cells", "cells": [[54, 270], [54, 269], [53, 269], [55, 269], [54, 268], [53, 270]]},
+      "mask": {"type": "raster", "path": "channel_mask.asc", "name": "channel_network_acc800"},
+      "note": "名册格号 R054C270 是主河汇流格（与甲同链、共享上游）；掩膜为 v1 汇流累积>=800 的渠道网；支流口 R054C269 的 v1 汇水 1361 格，与甲在两版均不相交"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "signed_main_stem_up_to_down",
+      "type": "flows_to",
+      "a": "UP",
+      "b": "DN",
+      "versions": ["season1", "season2"],
+      "note": "签单确认上口 UP 通到下口 DN，两版河网都必须成立"
+    },
+    {
+      "id": "signed_independent_sites_disjoint",
+      "type": "disjoint_upstream",
+      "a": "IA",
+      "b": "IB",
+      "versions": ["season1", "season2"],
+      "note": "签明独立取数的甲乙两处，在同一版不应共享任何上游格"
+    }
+  ],
+  "meta_note": "本名册是随解法包发布的确定性参考实例：两套流向分别为仓库自带 data/dir.asc（第一季存档 D8）与用锁定 pysheds 0.2.6 从 data/dem.tif 复算的 reports/grids/season2_pysheds_d8.asc（第二季）。真实测绘员名册可用同一 JSON schema 直接替换。"
+}

@@ -1,0 +1,3 @@
+probe,label,nominal_row,nominal_col,nominal_grid,assigned_row,assigned_col,assigned_grid,assigned_gid,x,y,displacement_crs_units,displacement_metres
+US,上口（上游测流断面）,0,1,R000C001,1,5,R001C005,14,55.0000000000,65.0000000000,41.2310562562,41.231
+DS,下口（下游测流断面）,4,6,R004C006,4,5,R004C005,38,55.0000000000,35.0000000000,10.0000000000,10.000
