@@ -1,0 +1,404 @@
+{
+  "task": "GSB1109-PERSONAL-62715",
+  "units": "bits (dit default base-2)",
+  "N": 100,
+  "N_even_required": true,
+  "optimal_dictionary": {
+    "甲-第一类-块a": "C1",
+    "甲-第一类-块b": "C1",
+    "甲-第二类-P": "C2",
+    "Q": "C2",
+    "乙-第一类-块a": "C1",
+    "乙-第一类-块b": "C1",
+    "乙-第二类-P": "C2"
+  },
+  "dictionary_description": [
+    "甲站/晴天/第一类 两块（均全过，各 N 项）-> C1",
+    "甲站/晴天/第二类 P（全没过，N 项）-> C2",
+    "Q 待补批次（N 项，允许通过数 0..N）在甲、乙两站晴天各被引用一次，共用同一实际通过数 -> C2",
+    "乙站/晴天/第一类 两块（均全没过，各 N 项）-> C1",
+    "乙站/晴天/第二类 P（全过，N 项）-> C2"
+  ],
+  "guarantee": {
+    "formula": "2*H2(3/8) - H2(1/4)",
+    "value_bits": 1.0975898813907974,
+    "value_from_convex_optimizer_bits": 1.0975898813907974,
+    "per_station_mi_at_worst_bits": {
+      "甲": 0.5487949406953987,
+      "乙": 0.5487949406953987
+    },
+    "dit_mi_readback_bits": {
+      "甲": 0.5487949406953987,
+      "乙": 0.5487949406953987
+    },
+    "dit_cmi_readback_bits": {
+      "甲": 0.5487949406953987,
+      "乙": 0.5487949406953987
+    },
+    "worst_shared_pass_count": {
+      "batch": "Q",
+      "k": 50,
+      "k_over_N": 0.5
+    },
+    "note": "S(q)=I_A(q)+I_B(q) is strictly convex and symmetric about q=1/2; for even N the integer worst case is exactly k=N/2. At either legal endpoint k=0 or k=N the sum is 1 + H2(1/4) - H2(1/2)/2 = 1.311278... bits, strictly larger than the half-pass floor.",
+    "endpoint_guarantee_bits": 1.311278124459133
+  },
+  "actual_frequency_tables_at_lower_bound": {
+    "甲": {
+      "total": 400,
+      "counts": {
+        "(P,C1)": 200,
+        "(P,C2)": 50,
+        "(F,C1)": 0,
+        "(F,C2)": 150
+      },
+      "shared_Q_pass": 50
+    },
+    "乙": {
+      "total": 400,
+      "counts": {
+        "(P,C1)": 0,
+        "(P,C2)": 150,
+        "(F,C1)": 200,
+        "(F,C2)": 50
+      },
+      "shared_Q_pass": 50
+    }
+  },
+  "all_legal_groupings_ranked": [
+    {
+      "rank": 1,
+      "guarantee_bits": 1.0975898813907974,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 0,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 2,
+      "guarantee_bits": 1.0975898813907974,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 7,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 3,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 100
+      },
+      "edit_distance_to_signed_table": 2,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 4,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 100
+      },
+      "edit_distance_to_signed_table": 2,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 5,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 0
+      },
+      "edit_distance_to_signed_table": 2,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 6,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 0
+      },
+      "edit_distance_to_signed_table": 2,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 7,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 0
+      },
+      "edit_distance_to_signed_table": 5,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 8,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 0
+      },
+      "edit_distance_to_signed_table": 5,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 9,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 100
+      },
+      "edit_distance_to_signed_table": 5,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 10,
+      "guarantee_bits": 0.31127812445913294,
+      "worst_pass_counts": {
+        "Q": 100
+      },
+      "edit_distance_to_signed_table": 5,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 11,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 3,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 12,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 3,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 13,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 3,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 14,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 3,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C1"
+      }
+    },
+    {
+      "rank": 15,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 4,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 16,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 4,
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C2",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 17,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 4,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C2",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    },
+    {
+      "rank": 18,
+      "guarantee_bits": 0.09758988139079738,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "edit_distance_to_signed_table": 4,
+      "mapping": {
+        "甲-第一类-块a": "C2",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C1",
+        "乙-第一类-块a": "C2",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C1",
+        "Q": "C2"
+      }
+    }
+  ],
+  "signed_membership_legal_groupings": [
+    {
+      "guarantee_bits": 1.0975898813907974,
+      "worst_pass_counts": {
+        "Q": 50
+      },
+      "mapping": {
+        "甲-第一类-块a": "C1",
+        "甲-第一类-块b": "C1",
+        "甲-第二类-P": "C2",
+        "乙-第一类-块a": "C1",
+        "乙-第一类-块b": "C1",
+        "乙-第二类-P": "C2",
+        "Q": "C2"
+      }
+    }
+  ],
+  "scalability_check": {
+    "large_N": 100000000,
+    "worst_Q_pass": 50000000,
+    "exact_midpoint": true,
+    "guarantee_bits": 1.0975898813907974,
+    "objective_evaluations": 52,
+    "elapsed_seconds": 0.025690624956041574,
+    "pass_counts_enumerated": false,
+    "duplicate_references_expanded": false
+  },
+  "dit_version": "1.2.3"
+}
