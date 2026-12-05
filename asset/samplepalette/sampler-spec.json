@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "conversion": {
+    "kind": "linear",
+    "count_max": 65000,
+    "linear_max": 1.0
+  },
+  "backgrounds": {
+    "white": 1.0,
+    "dark": 0.0
+  },
+  "labels": {
+    "sample": {
+      "alpha": 1.0,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      }
+    },
+    "counted_zero": {
+      "alpha": 1.0,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      }
+    },
+    "over_range_black": {
+      "alpha": 1.0,
+      "count": 65535,
+      "linear": 0.0,
+      "tolerance": {
+        "white": 0.012,
+        "dark": 0.0025
+      },
+      "fixed": true
+    },
+    "no_sample": {
+      "transparent": true,
+      "alpha": 0.0
+    },
+    "unread": {
+      "default": true,
+      "alpha": 1.0,
+      "count": 30000,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      },
+      "fixed": true
+    },
+    "index_tint": {
+      "alpha": 0.6,
+      "count": 20000,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      }
+    },
+    "index_clear": {
+      "alpha": 0.0,
+      "transparent": true,
+      "linear": 0.0
+    },
+    "fine_a": {
+      "alpha": 1.0,
+      "count": 40000,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      }
+    },
+    "fine_b": {
+      "alpha": 1.0,
+      "count": 40650,
+      "tolerance": {
+        "white": 0.006,
+        "dark": 0.0025
+      }
+    }
+  },
+  "regions": [
+    {
+      "id": "mixed",
+      "file": "regions/mixed.png",
+      "format": "count16",
+      "trns_label": "no_sample",
+      "rules": [
+        {
+          "label": "over_range_black",
+          "counts": [
+            65535
+          ]
+        },
+        {
+          "label": "counted_zero",
+          "counts": [
+            0,
+            1
+          ]
+        },
+        {
+          "label": "unread",
+          "counts": [
+            30000
+          ]
+        }
+      ],
+      "default_label": "sample"
+    },
+    {
+      "id": "band",
+      "file": "regions/band.png",
+      "format": "count16",
+      "default_label": "fine_a",
+      "rules": [
+        {
+          "label": "fine_b",
+          "range": [
+            40650,
+            42300
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sbit10",
+      "file": "regions/sbit10.png",
+      "format": "count16",
+      "default_label": "counted_zero"
+    },
+    {
+      "id": "index",
+      "file": "regions/index-alpha.png",
+      "format": "index",
+      "index_labels": {
+        "0": "index_clear",
+        "1": "index_tint",
+        "2": "sample"
+      },
+      "index_linear": {
+        "0": 0.0,
+        "1": 0.3076923076923077,
+        "2": 0.6923076923076923
+      }
+    }
+  ]
+}

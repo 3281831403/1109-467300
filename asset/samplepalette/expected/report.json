@@ -1,0 +1,1801 @@
+{
+  "accounting": {
+    "bucket_ranges": {
+      "default": {
+        "max": 30000,
+        "min": 30000
+      },
+      "over_range": {
+        "max": 65535,
+        "min": 65535
+      },
+      "transparent": {
+        "max": 64500,
+        "min": 64500
+      },
+      "true_zero": {
+        "max": 0,
+        "min": 0
+      },
+      "visible": {
+        "max": 46300,
+        "min": 1
+      }
+    },
+    "buckets": {
+      "default": 1,
+      "over_range": 1,
+      "transparent": 2,
+      "true_zero": 1,
+      "visible": 14
+    },
+    "buckets_per_region": {
+      "band": {
+        "visible": 4
+      },
+      "index": {
+        "transparent": 1,
+        "visible": 2
+      },
+      "mixed": {
+        "default": 1,
+        "over_range": 1,
+        "transparent": 1,
+        "true_zero": 1,
+        "visible": 4
+      },
+      "sbit10": {
+        "visible": 4
+      }
+    },
+    "count_max": 65000.0,
+    "note": "counts are the stored 16-bit samples; sBIT is recorded but asDirect scaling is deliberately not applied",
+    "per_label": {
+      "counted_zero": 6,
+      "fine_a": 2,
+      "fine_b": 2,
+      "index_clear": 1,
+      "index_tint": 1,
+      "no_sample": 1,
+      "over_range_black": 1,
+      "sample": 4,
+      "unread": 1
+    },
+    "per_region": {
+      "band": 4,
+      "index": 3,
+      "mixed": 8,
+      "sbit10": 4
+    },
+    "regions": {
+      "band": {
+        "bitdepth": 16,
+        "height": 1,
+        "raw_distinct": 4,
+        "raw_max": 42300,
+        "raw_min": 40000,
+        "sbit": [
+          16
+        ],
+        "width": 4
+      },
+      "index": {
+        "bitdepth": 2,
+        "height": 1,
+        "raw_distinct": 3,
+        "raw_max": 2,
+        "raw_min": 0,
+        "sbit": null,
+        "width": 3
+      },
+      "mixed": {
+        "bitdepth": 16,
+        "height": 1,
+        "raw_distinct": 8,
+        "raw_max": 65535,
+        "raw_min": 0,
+        "sbit": [
+          16
+        ],
+        "width": 8
+      },
+      "sbit10": {
+        "bitdepth": 16,
+        "height": 1,
+        "raw_distinct": 4,
+        "raw_max": 16384,
+        "raw_min": 4096,
+        "sbit": [
+          10
+        ],
+        "width": 4
+      }
+    }
+  },
+  "canvas": {
+    "height": 4,
+    "width": 8
+  },
+  "conflict_summary": {
+    "interval_pairs": 74,
+    "pairs": 15,
+    "split_on_both_backgrounds": 14,
+    "white_merge_dark_split": 1
+  },
+  "conflicts": [
+    {
+      "alpha_code": 255,
+      "closest_code": 158,
+      "failures": [
+        {
+          "actual": 0.6196078431372549,
+          "background": "dark",
+          "code": 158,
+          "excess": 0.002507541478129651,
+          "label": "fine_a",
+          "required": 0.6246153846153846,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.6196078431372549,
+          "background": "dark",
+          "code": 158,
+          "excess": 0.0017232277526395023,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        159,
+        159
+      ],
+      "interval_b": [
+        157,
+        157
+      ],
+      "kind": "white_merge_dark_split",
+      "label_a": "fine_a",
+      "label_b": "sample",
+      "merge_dark": false,
+      "merge_white": true,
+      "per_background": {
+        "dark": {
+          "closest_code": 158,
+          "overlap": false,
+          "valid_a": [
+            159
+          ],
+          "valid_b": [
+            157
+          ],
+          "worst_error": 0.005007541478129651
+        },
+        "white": {
+          "closest_code": 158,
+          "overlap": true,
+          "valid_a": [
+            158,
+            159,
+            160
+          ],
+          "valid_b": [
+            156,
+            157,
+            158
+          ],
+          "worst_error": 0.005007541478129651
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        159
+      ],
+      "valid_b": [
+        157
+      ],
+      "worst_error": 0.005007541478129651
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 78,
+      "failures": [
+        {
+          "actual": 0.3058823529411765,
+          "background": "dark",
+          "code": 78,
+          "excess": 0.3070022624434389,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3058823529411765,
+          "background": "white",
+          "code": 78,
+          "excess": 0.3035022624434389,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.006
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        157,
+        157
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "counted_zero",
+      "label_b": "fine_a",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            157
+          ],
+          "worst_error": 0.3095022624434389
+        },
+        "white": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1
+          ],
+          "valid_b": [
+            156,
+            157,
+            158
+          ],
+          "worst_error": 0.3095022624434389
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        157
+      ],
+      "worst_error": 0.3095022624434389
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 81,
+      "failures": [
+        {
+          "actual": 0.3176470588235294,
+          "background": "dark",
+          "code": 81,
+          "excess": 0.3151470588235294,
+          "label": "counted_zero",
+          "required": 0.0,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3176470588235294,
+          "background": "dark",
+          "code": 81,
+          "excess": 0.31369909502262444,
+          "label": "fine_b",
+          "required": 0.6338461538461538,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        161,
+        162
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "counted_zero",
+      "label_b": "fine_b",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 81,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            161,
+            162
+          ],
+          "worst_error": 0.3176470588235294
+        },
+        "white": {
+          "closest_code": 81,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1
+          ],
+          "valid_b": [
+            161,
+            162,
+            163
+          ],
+          "worst_error": 0.3176470588235294
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        161,
+        162
+      ],
+      "worst_error": 0.3176470588235294
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 8,
+      "failures": [
+        {
+          "actual": 0.03137254901960784,
+          "background": "dark",
+          "code": 8,
+          "excess": 0.02914283559577677,
+          "label": "counted_zero",
+          "required": 0.06301538461538461,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.03137254901960784,
+          "background": "dark",
+          "code": 8,
+          "excess": 0.028872549019607844,
+          "label": "over_range_black",
+          "required": 0.0,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        16,
+        16
+      ],
+      "interval_b": [
+        0,
+        0
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "counted_zero",
+      "label_b": "over_range_black",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 8,
+          "overlap": false,
+          "valid_a": [
+            16
+          ],
+          "valid_b": [
+            0
+          ],
+          "worst_error": 0.03164283559577677
+        },
+        "white": {
+          "closest_code": 8,
+          "overlap": false,
+          "valid_a": [
+            15,
+            16,
+            17
+          ],
+          "valid_b": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "worst_error": 0.03164283559577677
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        16
+      ],
+      "valid_b": [
+        0
+      ],
+      "worst_error": 0.03164283559577677
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 78,
+      "failures": [
+        {
+          "actual": 0.3058823529411765,
+          "background": "dark",
+          "code": 78,
+          "excess": 0.3070022624434389,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3058823529411765,
+          "background": "white",
+          "code": 78,
+          "excess": 0.3035022624434389,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.006
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        157,
+        157
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "counted_zero",
+      "label_b": "sample",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            157
+          ],
+          "worst_error": 0.3095022624434389
+        },
+        "white": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1
+          ],
+          "valid_b": [
+            156,
+            157,
+            158
+          ],
+          "worst_error": 0.3095022624434389
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        157
+      ],
+      "worst_error": 0.3095022624434389
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 59,
+      "failures": [
+        {
+          "actual": 0.23137254901960785,
+          "background": "dark",
+          "code": 59,
+          "excess": 0.22887254901960785,
+          "label": "counted_zero",
+          "required": 0.0,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.23137254901960785,
+          "background": "dark",
+          "code": 59,
+          "excess": 0.2276659125188537,
+          "label": "unread",
+          "required": 0.46153846153846156,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        118,
+        118
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "counted_zero",
+      "label_b": "unread",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 59,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            118
+          ],
+          "worst_error": 0.23137254901960785
+        },
+        "white": {
+          "closest_code": 59,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1
+          ],
+          "valid_b": [
+            117,
+            118,
+            119
+          ],
+          "worst_error": 0.23137254901960785
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        118
+      ],
+      "worst_error": 0.23137254901960785
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 159,
+      "failures": [
+        {
+          "actual": 0.6235294117647059,
+          "background": "dark",
+          "code": 159,
+          "excess": 0.007816742081447949,
+          "label": "fine_b",
+          "required": 0.6338461538461538,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.6235294117647059,
+          "background": "dark",
+          "code": 159,
+          "excess": 0.005644796380090468,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        157,
+        157
+      ],
+      "interval_b": [
+        161,
+        162
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_a",
+      "label_b": "fine_b",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 159,
+          "overlap": false,
+          "valid_a": [
+            157
+          ],
+          "valid_b": [
+            161,
+            162
+          ],
+          "worst_error": 0.01031674208144795
+        },
+        "white": {
+          "closest_code": 159,
+          "overlap": false,
+          "valid_a": [
+            156,
+            157,
+            158
+          ],
+          "valid_b": [
+            161,
+            162,
+            163
+          ],
+          "worst_error": 0.01031674208144795
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        157
+      ],
+      "valid_b": [
+        161,
+        162
+      ],
+      "worst_error": 0.01031674208144795
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 78,
+      "failures": [
+        {
+          "actual": 0.3058823529411765,
+          "background": "dark",
+          "code": 78,
+          "excess": 0.3070022624434389,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3058823529411765,
+          "background": "white",
+          "code": 78,
+          "excess": 0.3035022624434389,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.006
+        }
+      ],
+      "interval_a": [
+        157,
+        157
+      ],
+      "interval_b": [
+        0,
+        0
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_a",
+      "label_b": "over_range_black",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            157
+          ],
+          "valid_b": [
+            0
+          ],
+          "worst_error": 0.3095022624434389
+        },
+        "white": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            156,
+            157,
+            158
+          ],
+          "valid_b": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "worst_error": 0.3095022624434389
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        157
+      ],
+      "valid_b": [
+        0
+      ],
+      "worst_error": 0.3095022624434389
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 137,
+      "failures": [
+        {
+          "actual": 0.5372549019607843,
+          "background": "dark",
+          "code": 137,
+          "excess": 0.07562971342383112,
+          "label": "fine_a",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.5372549019607843,
+          "background": "dark",
+          "code": 137,
+          "excess": 0.07321644042232273,
+          "label": "unread",
+          "required": 0.46153846153846156,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        157,
+        157
+      ],
+      "interval_b": [
+        118,
+        118
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_a",
+      "label_b": "unread",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 137,
+          "overlap": false,
+          "valid_a": [
+            157
+          ],
+          "valid_b": [
+            118
+          ],
+          "worst_error": 0.07812971342383113
+        },
+        "white": {
+          "closest_code": 137,
+          "overlap": false,
+          "valid_a": [
+            156,
+            157,
+            158
+          ],
+          "valid_b": [
+            117,
+            118,
+            119
+          ],
+          "worst_error": 0.07812971342383113
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        157
+      ],
+      "valid_b": [
+        118
+      ],
+      "worst_error": 0.07812971342383113
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 81,
+      "failures": [
+        {
+          "actual": 0.3176470588235294,
+          "background": "dark",
+          "code": 81,
+          "excess": 0.3151470588235294,
+          "label": "over_range_black",
+          "required": 0.0,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3176470588235294,
+          "background": "dark",
+          "code": 81,
+          "excess": 0.31369909502262444,
+          "label": "fine_b",
+          "required": 0.6338461538461538,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        161,
+        162
+      ],
+      "interval_b": [
+        0,
+        0
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_b",
+      "label_b": "over_range_black",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 81,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162
+          ],
+          "valid_b": [
+            0
+          ],
+          "worst_error": 0.3176470588235294
+        },
+        "white": {
+          "closest_code": 81,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162,
+            163
+          ],
+          "valid_b": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "worst_error": 0.3176470588235294
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        161,
+        162
+      ],
+      "valid_b": [
+        0
+      ],
+      "worst_error": 0.3176470588235294
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 159,
+      "failures": [
+        {
+          "actual": 0.6235294117647059,
+          "background": "dark",
+          "code": 159,
+          "excess": 0.007816742081447949,
+          "label": "fine_b",
+          "required": 0.6338461538461538,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.6235294117647059,
+          "background": "dark",
+          "code": 159,
+          "excess": 0.005644796380090468,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        161,
+        162
+      ],
+      "interval_b": [
+        157,
+        157
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_b",
+      "label_b": "sample",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 159,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162
+          ],
+          "valid_b": [
+            157
+          ],
+          "worst_error": 0.01031674208144795
+        },
+        "white": {
+          "closest_code": 159,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162,
+            163
+          ],
+          "valid_b": [
+            156,
+            157,
+            158
+          ],
+          "worst_error": 0.01031674208144795
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        161,
+        162
+      ],
+      "valid_b": [
+        157
+      ],
+      "worst_error": 0.01031674208144795
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 140,
+      "failures": [
+        {
+          "actual": 0.5490196078431373,
+          "background": "dark",
+          "code": 140,
+          "excess": 0.08498114630467574,
+          "label": "unread",
+          "required": 0.46153846153846156,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.5490196078431373,
+          "background": "dark",
+          "code": 140,
+          "excess": 0.08232654600301653,
+          "label": "fine_b",
+          "required": 0.6338461538461538,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        161,
+        162
+      ],
+      "interval_b": [
+        118,
+        118
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "fine_b",
+      "label_b": "unread",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 140,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162
+          ],
+          "valid_b": [
+            118
+          ],
+          "worst_error": 0.08748114630467574
+        },
+        "white": {
+          "closest_code": 140,
+          "overlap": false,
+          "valid_a": [
+            161,
+            162,
+            163
+          ],
+          "valid_b": [
+            117,
+            118,
+            119
+          ],
+          "worst_error": 0.08748114630467574
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        161,
+        162
+      ],
+      "valid_b": [
+        118
+      ],
+      "worst_error": 0.08748114630467574
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 78,
+      "failures": [
+        {
+          "actual": 0.3058823529411765,
+          "background": "dark",
+          "code": 78,
+          "excess": 0.3070022624434389,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.3058823529411765,
+          "background": "white",
+          "code": 78,
+          "excess": 0.3035022624434389,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.006
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        157,
+        157
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "over_range_black",
+      "label_b": "sample",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            157
+          ],
+          "worst_error": 0.3095022624434389
+        },
+        "white": {
+          "closest_code": 78,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "valid_b": [
+            156,
+            157,
+            158
+          ],
+          "worst_error": 0.3095022624434389
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        157
+      ],
+      "worst_error": 0.3095022624434389
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 59,
+      "failures": [
+        {
+          "actual": 0.23137254901960785,
+          "background": "dark",
+          "code": 59,
+          "excess": 0.22887254901960785,
+          "label": "over_range_black",
+          "required": 0.0,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.23137254901960785,
+          "background": "dark",
+          "code": 59,
+          "excess": 0.2276659125188537,
+          "label": "unread",
+          "required": 0.46153846153846156,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        0,
+        0
+      ],
+      "interval_b": [
+        118,
+        118
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "over_range_black",
+      "label_b": "unread",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 59,
+          "overlap": false,
+          "valid_a": [
+            0
+          ],
+          "valid_b": [
+            118
+          ],
+          "worst_error": 0.23137254901960785
+        },
+        "white": {
+          "closest_code": 59,
+          "overlap": false,
+          "valid_a": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "valid_b": [
+            117,
+            118,
+            119
+          ],
+          "worst_error": 0.23137254901960785
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        0
+      ],
+      "valid_b": [
+        118
+      ],
+      "worst_error": 0.23137254901960785
+    },
+    {
+      "alpha_code": 255,
+      "closest_code": 137,
+      "failures": [
+        {
+          "actual": 0.5372549019607843,
+          "background": "dark",
+          "code": 137,
+          "excess": 0.07562971342383112,
+          "label": "sample",
+          "required": 0.6153846153846154,
+          "tolerance": 0.0025
+        },
+        {
+          "actual": 0.5372549019607843,
+          "background": "dark",
+          "code": 137,
+          "excess": 0.07321644042232273,
+          "label": "unread",
+          "required": 0.46153846153846156,
+          "tolerance": 0.0025
+        }
+      ],
+      "interval_a": [
+        157,
+        157
+      ],
+      "interval_b": [
+        118,
+        118
+      ],
+      "kind": "split_on_both_backgrounds",
+      "label_a": "sample",
+      "label_b": "unread",
+      "merge_dark": false,
+      "merge_white": false,
+      "per_background": {
+        "dark": {
+          "closest_code": 137,
+          "overlap": false,
+          "valid_a": [
+            157
+          ],
+          "valid_b": [
+            118
+          ],
+          "worst_error": 0.07812971342383113
+        },
+        "white": {
+          "closest_code": 137,
+          "overlap": false,
+          "valid_a": [
+            156,
+            157,
+            158
+          ],
+          "valid_b": [
+            117,
+            118,
+            119
+          ],
+          "worst_error": 0.07812971342383113
+        }
+      },
+      "proof": "no integer code satisfies both backgrounds; white and dark intervals are reported separately",
+      "valid_a": [
+        157
+      ],
+      "valid_b": [
+        118
+      ],
+      "worst_error": 0.07812971342383113
+    }
+  ],
+  "merges": [
+    {
+      "distinct_sources": [
+        0,
+        64500
+      ],
+      "index": 0,
+      "labels": [
+        "index_clear",
+        "no_sample"
+      ],
+      "merged": true,
+      "palette_entry": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pixels": 2
+    },
+    {
+      "distinct_sources": [
+        1
+      ],
+      "index": 1,
+      "labels": [
+        "index_tint"
+      ],
+      "merged": false,
+      "palette_entry": [
+        79,
+        79,
+        79,
+        153
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        0,
+        1,
+        65535
+      ],
+      "index": 2,
+      "labels": [
+        "counted_zero",
+        "over_range_black"
+      ],
+      "merged": true,
+      "palette_entry": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "pixels": 3
+    },
+    {
+      "distinct_sources": [
+        4096
+      ],
+      "index": 3,
+      "labels": [
+        "counted_zero"
+      ],
+      "merged": false,
+      "palette_entry": [
+        16,
+        16,
+        16,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        8192
+      ],
+      "index": 4,
+      "labels": [
+        "counted_zero"
+      ],
+      "merged": false,
+      "palette_entry": [
+        32,
+        32,
+        32,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        12288
+      ],
+      "index": 5,
+      "labels": [
+        "counted_zero"
+      ],
+      "merged": false,
+      "palette_entry": [
+        48,
+        48,
+        48,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        16384
+      ],
+      "index": 6,
+      "labels": [
+        "counted_zero"
+      ],
+      "merged": false,
+      "palette_entry": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        30000
+      ],
+      "index": 7,
+      "labels": [
+        "unread"
+      ],
+      "merged": false,
+      "palette_entry": [
+        118,
+        118,
+        118,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        40000
+      ],
+      "index": 8,
+      "labels": [
+        "fine_a",
+        "sample"
+      ],
+      "merged": true,
+      "palette_entry": [
+        157,
+        157,
+        157,
+        255
+      ],
+      "pixels": 2
+    },
+    {
+      "distinct_sources": [
+        40600
+      ],
+      "index": 9,
+      "labels": [
+        "fine_a"
+      ],
+      "merged": false,
+      "palette_entry": [
+        159,
+        159,
+        159,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        41200
+      ],
+      "index": 10,
+      "labels": [
+        "fine_b"
+      ],
+      "merged": false,
+      "palette_entry": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        42300
+      ],
+      "index": 11,
+      "labels": [
+        "fine_b"
+      ],
+      "merged": false,
+      "palette_entry": [
+        166,
+        166,
+        166,
+        255
+      ],
+      "pixels": 1
+    },
+    {
+      "distinct_sources": [
+        2,
+        45000
+      ],
+      "index": 12,
+      "labels": [
+        "sample"
+      ],
+      "merged": true,
+      "palette_entry": [
+        177,
+        177,
+        177,
+        255
+      ],
+      "pixels": 2
+    },
+    {
+      "distinct_sources": [
+        46300
+      ],
+      "index": 13,
+      "labels": [
+        "sample"
+      ],
+      "merged": false,
+      "palette_entry": [
+        182,
+        182,
+        182,
+        255
+      ],
+      "pixels": 1
+    }
+  ],
+  "minimum": {
+    "alpha_classes": [
+      {
+        "alpha_code": 0,
+        "codes": [
+          0
+        ],
+        "entries": 1
+      },
+      {
+        "alpha_code": 153,
+        "codes": [
+          79
+        ],
+        "entries": 1
+      },
+      {
+        "alpha_code": 255,
+        "codes": [
+          0,
+          16,
+          32,
+          48,
+          64,
+          118,
+          157,
+          159,
+          162,
+          166,
+          177,
+          182
+        ],
+        "entries": 12
+      }
+    ],
+    "entries": 14,
+    "method": "exact greedy interval stabbing per palette alpha class"
+  },
+  "naive_expansion": {
+    "per_region": {
+      "band": 4,
+      "index": 3,
+      "mixed": 6,
+      "sbit10": 4
+    },
+    "sum_per_region": 17,
+    "union_entries": 14
+  },
+  "palette": [
+    {
+      "entry": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "index": 0
+    },
+    {
+      "entry": [
+        79,
+        79,
+        79,
+        153
+      ],
+      "index": 1
+    },
+    {
+      "entry": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "index": 2
+    },
+    {
+      "entry": [
+        16,
+        16,
+        16,
+        255
+      ],
+      "index": 3
+    },
+    {
+      "entry": [
+        32,
+        32,
+        32,
+        255
+      ],
+      "index": 4
+    },
+    {
+      "entry": [
+        48,
+        48,
+        48,
+        255
+      ],
+      "index": 5
+    },
+    {
+      "entry": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "index": 6
+    },
+    {
+      "entry": [
+        118,
+        118,
+        118,
+        255
+      ],
+      "index": 7
+    },
+    {
+      "entry": [
+        157,
+        157,
+        157,
+        255
+      ],
+      "index": 8
+    },
+    {
+      "entry": [
+        159,
+        159,
+        159,
+        255
+      ],
+      "index": 9
+    },
+    {
+      "entry": [
+        162,
+        162,
+        162,
+        255
+      ],
+      "index": 10
+    },
+    {
+      "entry": [
+        166,
+        166,
+        166,
+        255
+      ],
+      "index": 11
+    },
+    {
+      "entry": [
+        177,
+        177,
+        177,
+        255
+      ],
+      "index": 12
+    },
+    {
+      "entry": [
+        182,
+        182,
+        182,
+        255
+      ],
+      "index": 13
+    }
+  ],
+  "palette_entries": 14,
+  "png": "shared-palette.png",
+  "png_sha256": "a9dcb782832af2d87397283e7eadb90ddc7e3138a1c96ee4ba441458bd7d1c97",
+  "region_layout": [
+    {
+      "height": 1,
+      "region": "mixed",
+      "width": 8,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "height": 1,
+      "region": "band",
+      "width": 4,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "height": 1,
+      "region": "sbit10",
+      "width": 4,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "height": 1,
+      "region": "index",
+      "width": 3,
+      "x": 0,
+      "y": 3
+    }
+  ],
+  "sbit_witness": [
+    {
+      "asdirect_bitdepth": 10,
+      "asdirect_values": [
+        64,
+        128,
+        192,
+        256
+      ],
+      "read_bitdepth": 16,
+      "read_values": [
+        4096,
+        8192,
+        12288,
+        16384
+      ],
+      "region": "sbit10",
+      "sbit": [
+        10
+      ],
+      "shift_bits": 6
+    }
+  ],
+  "spec": "sampler-spec.json",
+  "spec_sha256": "91cba52b5a73cd68899f6227abe916c48600a35b3cec63037e4e0647b9211e8f",
+  "verification": {
+    "checked_count": 19,
+    "checked_sample": [
+      {
+        "index": 12,
+        "measured": {
+          "dark": 0.6941176470588235,
+          "white": 0.6941176470588235
+        },
+        "ok": true,
+        "plte": [
+          177,
+          177,
+          177,
+          255
+        ],
+        "required": {
+          "dark": 0.6923076923076923,
+          "white": 0.6923076923076923
+        },
+        "slot": 0,
+        "tolerance": {
+          "dark": 0.0025,
+          "white": 0.006
+        }
+      },
+      {
+        "index": 13,
+        "measured": {
+          "dark": 0.7137254901960784,
+          "white": 0.7137254901960784
+        },
+        "ok": true,
+        "plte": [
+          182,
+          182,
+          182,
+          255
+        ],
+        "required": {
+          "dark": 0.7123076923076923,
+          "white": 0.7123076923076923
+        },
+        "slot": 1,
+        "tolerance": {
+          "dark": 0.0025,
+          "white": 0.006
+        }
+      },
+      {
+        "index": 2,
+        "measured": {
+          "dark": 0.0,
+          "white": 0.0
+        },
+        "ok": true,
+        "plte": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "required": {
+          "dark": 0.0,
+          "white": 0.0
+        },
+        "slot": 2,
+        "tolerance": {
+          "dark": 0.0025,
+          "white": 0.006
+        }
+      }
+    ],
+    "composite_read_path": "png.Reader.asRGBA8",
+    "failures": [],
+    "height": 4,
+    "ok": true,
+    "palette_entries": 14,
+    "palette_read_path": "png.Reader.read",
+    "png": "shared-palette.png",
+    "rgba_meta": {
+      "bitdepth": 8,
+      "palette_entries": 14,
+      "planes": 4
+    },
+    "width": 8
+  }
+}
