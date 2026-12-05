@@ -6,7 +6,7 @@ import six
 from .utils import Vector3, Quaternion, quat2coord_system
 from .words import Word, text2words
 
-from .exceptions import GCodeParameterError, GCodeWordStrError
+from .exceptions import GCodeParameterError, GCodeWordStrError, MachineInvalidState
 
 # Terminology of a "G-Code"
 #   For the purposes of this library, so-called "G" codes do not necessarily
@@ -1296,6 +1296,22 @@ class GCodeSet(GCodeNonModal):
     word_key = Word('G', 10)
     exec_order = 230
 
+    def _process(self, machine):
+        if self.L not in (2, 20):
+            raise MachineInvalidState("unsupported G10 mode: L%r" % self.L)
+        if self.P is None:
+            raise MachineInvalidState("G10 L%r requires a P (coordinate system) parameter" % self.L)
+        if self.L == 2:
+            if self.R not in (None, 0.0):
+                raise MachineInvalidState("G10 L2 axis rotation (R%r) is not supported" % self.R)
+            machine.set_coord_system_offset(
+                int(self.P), self.get_param_dict('ABCXYZ')
+            )
+        else:
+            machine.set_coord_system_offset_to_current(
+                int(self.P), self.get_param_dict('ABCXYZ')
+            )
+
 
 class GCodeGotoPredefinedPosition(GCodeNonModal):
     """G28,G30: Goto Predefined Position (rapid movement)"""
@@ -1324,7 +1340,11 @@ class GCodeMoveInMachineCoords(GCodeNonModal):
 class GCodeCoordSystemOffset(GCodeNonModal):
     """G92: Coordinate System Offset"""
     word_key = Word('G', 92)
+    param_letters = set('ABCXYZ')
     exec_order = 230
+
+    def _process(self, machine):
+        machine.set_g92_offset(self.get_param_dict('ABCXYZ'))
 
 
 class GCodeResetCoordSystemOffset(GCodeNonModal):
@@ -1335,13 +1355,17 @@ class GCodeResetCoordSystemOffset(GCodeNonModal):
     default_word = Word('G', 92.1)
     exec_order = 230
 
-    # TODO: machine.state.offset *= 0
+    def _process(self, machine):
+        machine.reset_g92_offset(stash=(self.word.value == 92.2))
 
 
 class GCodeRestoreCoordSystemOffset(GCodeNonModal):
     """G92.3: Restore Coordinate System Offset"""
     word_key = Word('G', 92.3)
     exec_order = 230
+
+    def _process(self, machine):
+        machine.restore_g92_offset()
 
 
 class GCodeUserDefined(GCodeNonModal):

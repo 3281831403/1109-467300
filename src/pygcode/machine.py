@@ -193,7 +193,7 @@ class CoordinateSystem(object):
         self.offset = Position(axes=axes)
 
     def __copy__(self):
-        obj = self.__class__()
+        obj = self.__class__(axes=self.offset.axes)
         obj.offset = copy(self.offset)
         return obj
 
@@ -221,6 +221,7 @@ class State(object):
 
         # Temporary Offset
         self.offset = Position(axes) # G92 offset (reset by G92.x)
+        self.offset_stash = None # G92.3 restores the offset saved by G92.2
 
         # Missing from state (according to LinuxCNC's state variables):
         #   - G38.2 probe result (Position())
@@ -242,8 +243,10 @@ class State(object):
 
     def __copy__(self):
         obj = self.__class__(axes=self._axes)
-        obj.coord_systems = [copy(cs) for cs in self.coord_systems]
+        obj.coord_systems = dict((k, copy(cs)) for (k, cs) in self.coord_systems.items())
+        obj.cur_coord_sys = self.cur_coord_sys
         obj.offset = copy(self.offset)
+        obj.offset_stash = copy(self.offset_stash) if self.offset_stash is not None else None
         return obj
 
     @property
@@ -544,6 +547,78 @@ class Machine(object):
     def _update_abs_range(self, pos):
         self.abs_range_min = Position.min(pos, self.abs_range_min)
         self.abs_range_max = Position.max(pos, self.abs_range_max)
+
+    # =================== Coordinate System Offsets ===================
+    def set_coord_system_offset(self, coord_sys_id, axes_params):
+        """
+        Set the offset of a coordinate system (G10 L2)
+
+        Only the given axes are changed; the machine does not move, and the
+        mapping between absolute and work coordinates changes instead.
+        """
+        if coord_sys_id == 0:
+            coord_sys_id = self.state.cur_coord_sys
+        if coord_sys_id not in self.state.coord_systems:
+            raise MachineInvalidState("invalid coordinate system: %r" % coord_sys_id)
+        coord_sys = self.state.coord_systems[coord_sys_id]
+        coord_sys_offset = copy(coord_sys.offset)
+        for (letter, value) in axes_params.items():
+            setattr(coord_sys_offset, letter, value)
+        coord_sys.offset = coord_sys_offset
+
+    def set_coord_system_offset_to_current(self, coord_sys_id, axes_params):
+        """
+        Set a coordinate system's offset such that the current absolute position
+        has the given work coordinates (G10 L20)
+
+        Only the given axes are changed; the other axes retain their offset.
+        """
+        if coord_sys_id == 0:
+            coord_sys_id = self.state.cur_coord_sys
+        if coord_sys_id not in self.state.coord_systems:
+            raise MachineInvalidState("invalid coordinate system: %r" % coord_sys_id)
+        coord_sys = self.state.coord_systems[coord_sys_id]
+        target_work = copy(self.abs2work(self.abs_pos))
+        for (letter, value) in axes_params.items():
+            setattr(target_work, letter, value)
+        axes = set(axes_params) & set(self.axes)
+        new_offset = copy(coord_sys.offset)
+        for letter in axes:
+            setattr(
+                new_offset, letter,
+                getattr(self.abs_pos, letter) - getattr(self.state.offset, letter) - getattr(target_work, letter)
+            )
+        coord_sys.offset = new_offset
+
+    def set_g92_offset(self, axes_params):
+        """
+        Set the temporary G92 offset such that the current absolute position
+        has the given work coordinates (G92)
+
+        Only the given axes are changed; the other axes retain their offset.
+        """
+        offset = copy(self.state.offset)
+        for (letter, value) in axes_params.items():
+            work_pos = copy(self.abs2work(self.abs_pos))
+            setattr(work_pos, letter, value)
+            coord_sys_offset = getattr(self.state.coord_sys, 'offset', Position(axes=self.axes))
+            setattr(
+                offset, letter,
+                getattr(self.abs_pos, letter) - getattr(work_pos, letter) - getattr(coord_sys_offset, letter)
+            )
+        self.state.offset = offset
+
+    def reset_g92_offset(self, stash=False):
+        """G92.1, G92.2: clear the temporary offset (optionally saving it)"""
+        if stash:
+            self.state.offset_stash = copy(self.state.offset)
+        self.state.offset = Position(axes=self.axes)
+
+    def restore_g92_offset(self):
+        """G92.3: restore the temporary offset previously saved by G92.2"""
+        if self.state.offset_stash is None:
+            raise MachineInvalidState("no G92 offset has been saved")
+        self.state.offset = copy(self.state.offset_stash)
 
     # =================== Machine Actions ===================
     def move_to(self, rapid=False, **coords):
