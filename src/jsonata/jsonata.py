@@ -258,6 +258,38 @@ class Jsonata:
             _this.input = _input
             _this.environment = _environment
 
+    #
+    # Optional observer for variable bindings and source reads. The pricing
+    # reuse audit (jsonata.pricing_reuse) installs one to report which binding
+    # changed a value's source. It stays inert (a single attribute lookup) when
+    # no observer is installed.
+    #
+    binding_observer: Optional[Callable] = None
+
+    def set_binding_observer(self, observer: Optional[Callable]) -> None:
+        self.binding_observer = observer
+        # eval() runs on a per-thread shallow copy (see get_per_thread_instance)
+        cached = getattr(Jsonata.CURRENT, "jsonata", None)
+        if cached is not None:
+            cached.binding_observer = observer
+
+    def _notify(self, kind: str, expr: Optional[parser.Parser.Symbol] = None,
+                name: Optional[str] = None, value: Optional[Any] = None,
+                input: Optional[Any] = None, environment: Optional[Frame] = None,
+                **extra) -> None:
+        observer = getattr(self, "binding_observer", None)
+        if observer is None:
+            return
+        observer({
+            "kind": kind,
+            "name": name,
+            "value": value,
+            "expr": expr,
+            "input": input,
+            "environment": environment,
+            **extra,
+        })
+
     def _eval(self, expr: Optional[parser.Parser.Symbol], input: Optional[Any], environment: Optional[Frame]) -> Optional[Any]:
         result = None
 
@@ -282,6 +314,8 @@ class Jsonata:
                 result = self.evaluate_unary(expr, input, environment)
             elif expr.type == "name":
                 result = self.evaluate_name(expr, input, environment)
+                self._notify("read", expr, name=str(expr.value), value=result,
+                             input=input, environment=environment)
                 if self.parser.dbg:
                     print("evalName " + result)
             elif expr.type == "string" or expr.type == "number" or expr.type == "value":
@@ -292,6 +326,8 @@ class Jsonata:
                 result = self.evaluate_descendants(expr, input)  # , environment);
             elif expr.type == "parent":
                 result = environment.lookup(expr.slot.label)
+                self._notify("read", expr, name=str(expr.slot.label), value=result,
+                             input=input, environment=environment)
             elif expr.type == "condition":
                 result = self.evaluate_condition(expr, input, environment)
             elif expr.type == "block":
@@ -1087,8 +1123,9 @@ class Jsonata:
         # The LHS is the name of the variable to bind to - should be a VARIABLE token (enforced by parser)
         value = self.eval(expr.rhs, input, environment)
         environment.bind(str(expr.lhs.value), value)
+        self._notify("bind", expr, name=str(expr.lhs.value), value=value,
+                     input=input, environment=environment)
         return value
-
     #
     # Evaluate condition against input data
     # @param {Object} expr - JSONata expression
@@ -1155,6 +1192,8 @@ class Jsonata:
             result = input[0] if isinstance(input, utils.Utils.JList) and input.outer_wrapper else input
         else:
             result = environment.lookup(str(expr.value))
+            self._notify("read", expr, name=str(expr.value), value=result,
+                         input=input, environment=environment)
             if self.parser.dbg:
                 print("variable name=" + expr.value + " val=" + result)
         return result

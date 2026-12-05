@@ -139,6 +139,40 @@ expr = jsonata.Jsonata("<JSONata expression>", re2_regex_engine, timeout=1000, s
 result = expr.evaluate(data)
 ```
 
+## Reusing pricing rules under a receiving contract
+
+`jsonata.pricing_reuse` decides which expressions from a JSONata pricing rule can be copied into a smaller
+receiving contract. A contract records, per original field, the allowed value domain, whether the field may be
+missing, whether it may be an explicit null, which part relationships may occur, and which sources each price class
+may read. Only the slices that need no external service are supported: field selection, conditions, function bindings,
+and same-shape parts up to a bounded depth.
+
+```python
+import json
+from jsonata import pricing_reuse as reuse
+
+contract = reuse.Contract.from_dict(json.load(open("samples/pricing/contract.json")))
+old_rule = open("samples/pricing/old_rule.jsonata").read()
+new_rule = open("samples/pricing/new_rule.jsonata").read()
+inputs = json.load(open("samples/pricing/inputs.json"))
+
+verdict = reuse.decide_reuse(old_rule, new_rule, contract, inputs)
+print(verdict.applicable)
+print(verdict.minimal.describe())          # fewest-node input that still diverges
+for change in verdict.minimal.source_changes:
+    print(change.describe())               # which rule, which binding, which occurrence
+```
+
+Rules are evaluated as written. `evaluate_rule` turns a raised `$error(...)` into a functional-error outcome and a
+no-match path into an undefined outcome, both distinct from an explicit JSON null and from a negative result. Input
+nodes are counted as one each for the root, every container, every scalar and every explicit null; ties in the
+fewest-node choice keep the first input in the given order. Runtime binding events are fed by the optional observer
+(`Jsonata.set_binding_observer`), so the report can name the rule and the order of the binding that changed a value's
+source (own field, inherited parent, or local function argument).
+
+`samples/pricing/` holds the old and new rules, the contract, candidate inputs and `review.py`, which prints the
+verdict as JSON.
+
 ## Running Tests
 
 This project uses the repository of the reference implementation as a submodule. This allows referencing the current version of the unit tests. To clone this repository, run:

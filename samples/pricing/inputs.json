@@ -1,0 +1,49 @@
+{
+  "quoted-list": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "list",
+    "parts": [
+      {"pn": "A", "costCode": "C1", "model": "M1", "quoted": true},
+      {"pn": "B", "costCode": "C11", "model": "M11", "quoted": true}
+    ]
+  },
+  "quoted-net": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "net",
+    "parts": [
+      {"pn": "A", "costCode": "C1", "model": "M1", "quoted": true}
+    ]
+  },
+  "null-child-list": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "list",
+    "parts": [
+      {"pn": "A", "costCode": "C1", "model": "M1"},
+      {"pn": "B", "costCode": null, "model": null}
+    ]
+  },
+  "null-child-net": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "net",
+    "parts": [
+      {"pn": "A", "costCode": "C1", "model": "M1"},
+      {"pn": "B", "costCode": null, "model": null}
+    ]
+  },
+  "missing-list": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "list",
+    "parts": [{"pn": "C"}]
+  },
+  "missing-net": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "net",
+    "parts": [{"pn": "C"}]
+  },
+  "null-kid": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "list",
+    "parts": [{"pn": "B", "costCode": null, "model": null, "parts": [{"pn": "B1"}]}]
+  },
+  "nested-list": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "list",
+    "parts": [{"pn": "A", "costCode": "C1", "model": "M1", "parts": [{"pn": "A1"}]}]
+  },
+  "nested-net": {
+    "pn": "ROOT", "costCode": "C0", "model": "M0", "priceClass": "net",
+    "parts": [{"pn": "A", "costCode": "C1", "model": "M1", "parts": [{"pn": "A1"}]}]
+  }
+}

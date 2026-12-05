@@ -1,0 +1,25 @@
+{
+  "name": "small-receiving-contract",
+  "fields": {
+    "pn": {"values": ["A", "A1", "B", "B1", "C", "C1", "D", "ROOT"], "missing": false},
+    "costCode": {"values": ["C0", "C1", "C11", "C2"], "missing": true, "explicit_null": true},
+    "model": {"values": ["M0", "M1", "M11", "M2"], "missing": true, "explicit_null": true},
+    "priceClass": {"values": ["list", "net"], "missing": false, "sources": ["own"]}
+  },
+  "part_relations": {
+    "assembly": ["assembly", "part", "quoted"],
+    "part": ["part", "quoted"],
+    "quoted": []
+  },
+  "price_classes": {
+    "list": {
+      "costCode": ["own", "inherited"],
+      "model": ["own", "inherited"]
+    },
+    "net": {
+      "costCode": ["own"],
+      "model": ["own", "inherited"]
+    }
+  },
+  "max_part_depth": 2
+}

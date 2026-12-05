@@ -1,0 +1,14 @@
+(
+  $costCode := $$.costCode;
+  $model := $$.model;
+  $$.parts.(
+    $costCode := ($type(costCode) = "null") ? $costCode : ($exists(costCode) ? costCode : $costCode);
+    $model := ($type(model) = "null") ? $model : ($exists(model) ? model : $model);
+    {
+      "pn": pn,
+      "costCode": $costCode,
+      "model": $model,
+      "kids": parts.{"pn": pn, "costCode": costCode, "model": model}
+    }
+  )
+)

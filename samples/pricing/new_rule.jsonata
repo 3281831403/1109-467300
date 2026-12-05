@@ -1,0 +1,23 @@
+(
+  $quote := function($p, $i, $parCostCode, $parModel, $cls) {
+    (
+      $costCode := $p.costCode;
+      $model := $p.model;
+      $hasCode := $exists($costCode);
+      $nullCode := $type($costCode) = "null";
+      $costCode := $nullCode
+        ? $costCode
+        : ($hasCode
+          ? $costCode
+          : ($cls = "net" ? $error("COST_CODE_NOT_ALLOWED") : $parCostCode));
+      $model := $exists($model) ? $model : $parModel;
+      {
+        "pn": $p.pn,
+        "costCode": $costCode,
+        "model": $model,
+        "kids": $p.parts#$j.($quote($, $j, %.costCode, %.model, $cls))
+      }
+    )
+  };
+  $$.parts#$i.($quote($, $i, %.costCode, %.model, $$.priceClass))
+)
