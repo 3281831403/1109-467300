@@ -97,3 +97,34 @@ However, ``f90nml`` can still provide some level of control over the starting
 index of a vector.  The starting index can be explicitly set using various
 properties defined in the ``Parser`` and ``Namelist`` objects.  For more
 information, see the class API.
+
+
+Provenance
+----------
+
+When several versions of a namelist are received, ``f90nml`` can retain the
+source of each physical array cell.  Enable it on a parser:
+
+.. code:: python
+
+   parser = f90nml.Parser()
+   parser.provenance = True
+   nml = parser.read('version-1.nml')
+
+Every parsed section then exposes ``provenance``, which maps Python list
+positions to the logical Fortran index and the assignment statement which
+last wrote that value.  Reports include the receiving order (version), the
+section occurrence, and the statement segment.
+
+For a sequence of deliveries, use :func:`f90nml.ingest`:
+
+.. code:: python
+
+   nml, ledger = f90nml.ingest(['version-1.nml', 'version-2.nml'])
+   print(ledger.report())
+
+Omitted cells keep earlier values.  An explicit null in a sparse assignment
+(``a(0) =``) is an observation, not a write: it never replaces an existing
+value.  When an unindexed assignment is compatible with more than one Fortran
+start index, the report marks the cell as unconfirmed and lists the plausible
+logical positions.

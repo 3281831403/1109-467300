@@ -16,6 +16,7 @@ import itertools
 from f90nml.findex import FIndex
 from f90nml.fpy import pyfloat, pycomplex, pybool, pystr
 from f90nml.namelist import Namelist
+from f90nml.provenance import ProvenanceEvent, SourceRef
 from f90nml.scanner import scan
 
 
@@ -39,6 +40,14 @@ class Parser(object):
         self._sparse_arrays = False
         self._row_major = False
         self._strict_logical = True
+        self._provenance = False
+
+        # Provenance state (reset per read)
+        self._prov_version = 0
+        self._prov_group = 0
+        self._prov_statement = 0
+        self._prov_current = None
+        self._prov_collecting = False
 
     @property
     def comment_tokens(self):
@@ -166,6 +175,28 @@ class Parser(object):
         self._global_start_index = value
 
     @property
+    def provenance(self):
+        """Record the source statement and logical index of every value.
+
+        :type: ``bool``
+        :default: ``False``
+
+        When enabled, each parsed group exposes a ``provenance`` ledger.
+        The ledger records the receive order of the source, the occurrence of
+        each repeated section, the reader's index order (``column_major`` or
+        ``row_major``), and the logical Fortran index of every physical list
+        cell.  An unindexed assignment with more than one compatible start
+        index is reported as unconfirmed or unresolved.
+        """
+        return self._provenance
+
+    @provenance.setter
+    def provenance(self, value):
+        if not isinstance(value, bool):
+            raise TypeError('provenance attribute must be a logical type.')
+        self._provenance = value
+
+    @property
     def row_major(self):
         """Read multidimensional arrays in row-major format.
 
@@ -252,6 +283,10 @@ class Parser(object):
         >>> parser = f90nml.Parser()
         >>> data_nml = parser.read('data.nml')
         """
+        if self._provenance:
+            self._prov_path = getattr(nml_fname, 'name', str(nml_fname))
+            self._prov_version = 0
+
         # For switching based on files versus paths
         nml_is_path = not hasattr(nml_fname, 'read')
         patch_is_path = not hasattr(patch_fname, 'read')
@@ -292,12 +327,16 @@ class Parser(object):
             if self.pfile and patch_is_path:
                 self.pfile.close()
 
-    def reads(self, nml_string):
+    def reads(self, nml_string, version=0):
         """Parse a namelist string and return an equivalent Namelist object.
 
         >>> parser = f90nml.Parser()
         >>> data_nml = parser.reads('&data_nml x=1 y=2 /')
+
+        The optional ``version`` argument records the receive order of this
+        source when provenance is enabled.
         """
+        self._prov_version = version
         try:
             return self._readstream(iter(nml_string.splitlines(True)))
         except StopIteration:
@@ -310,6 +349,13 @@ class Parser(object):
 
         self.tokens = iter(f90lex)
         nmls = Namelist()
+
+        self._prov_events = None
+        if self._provenance:
+            self._prov_group_counts = {}
+            self._prov_sections = []
+            self._prov_section_index = 0
+            nmls._provenance_versions = self._prov_sections
 
         # Attempt to get first token; abort on empty file
         try:
@@ -344,6 +390,26 @@ class Parser(object):
             g_vars = Namelist()
             v_name = None
 
+            if self._provenance:
+                g_base = g_name.lower()
+                g_occurrence = self._prov_group_counts.get(g_base, 0)
+                self._prov_group_counts[g_base] = g_occurrence + 1
+                self._prov_group = g_occurrence
+                self._prov_statement = 0
+                self._prov_current = None
+                g_vars._provenance_events = []
+                self._prov_events = g_vars._provenance_events
+                g_vars._provenance_versions = nmls._provenance_versions
+                g_vars._provenance_order = (
+                    'row_major' if self.row_major else 'column_major')
+                g_vars._provenance_default_start = self.default_start_index
+                g_vars._provenance_reader = (
+                    'row_major' if self.row_major else 'column_major')
+                g_vars._provenance_path = getattr(self, '_prov_path', None)
+                g_vars._provenance_section = self._prov_section_index
+                g_vars._provenance_group = self._prov_group
+                self._prov_section_index += 1
+
             # TODO: Edit `Namelist` to support case-insensitive `get` calls
             # NOTE: A patch may contain cogroups, i.e. repeated group names,
             #   so the next group matching this name is popped.
@@ -373,6 +439,9 @@ class Parser(object):
                         g_vars,
                         patch_nml=grp_patch
                     )
+
+                    if self._provenance:
+                        self._prov_current = None
 
                     if v_name in g_vars:
                         v_prior_values = g_vars[v_name]
@@ -421,6 +490,17 @@ class Parser(object):
                         for v_str in v_strs:
                             self.pfile.write(v_str + '\n')
 
+                    if self._provenance:
+                        self._prov_sections.append({
+                            'name': g_name.lower(),
+                            'group': self._prov_group,
+                            'version': self._prov_version,
+                            'section': g_vars._provenance_section,
+                            'start_index': dict(g_vars.start_index),
+                            'order': g_vars._provenance_order,
+                            'path': getattr(self, '_prov_path', None),
+                        })
+
                     # Append the grouplist to the namelist
                     if g_name in nmls:
                         nmls.add_cogroup(g_name, g_vars)
@@ -457,6 +537,20 @@ class Parser(object):
         v_name = self.prior_token
         v_values = []
 
+        if self._provenance:
+            if self._prov_current is None:
+                self._prov_statement += 1
+                self._prov_current = SourceRef(
+                    version=self._prov_version,
+                    group=self._prov_group,
+                    statement=self._prov_statement - 1,
+                    variable=v_name,
+                    order=('row_major' if self.row_major else 'column_major'),
+                )
+            source = self._prov_current
+        else:
+            source = None
+
         # Patch state
         patch_values = None
 
@@ -476,6 +570,8 @@ class Parser(object):
         if self.token == '(':
 
             v_idx_bounds = self._parse_indices()
+            if source is not None:
+                source.bounds = tuple(v_idx_bounds)
             v_idx = self._record_indexed_var(parent, v_name, v_idx_bounds)
 
             self._update_tokens()
@@ -632,6 +728,8 @@ class Parser(object):
             if v_idx is not None and _is_single_element_bound(v_idx_bounds):
                 single_idx_v_idx = v_idx
                 v_idx = None
+                if self._provenance:
+                    self._prov_collecting = True
 
             # Add variables until next variable trigger
             while (self.token not in ('=', '(', '%') or
@@ -721,14 +819,32 @@ class Parser(object):
         if patch_values:
             v_values = patch_values
 
+        if self._provenance:
+            self._prov_collecting = False
+
         # Single-element indexed assignment
         if single_idx_v_idx is not None:
             collected = v_values
             v_values = []
             if len(collected) > 1 and v_name is not None:
-                # Positional struct row (K>1)
-                parent.positional.add(v_name.lower())
-                self._append_value(v_values, list(collected), single_idx_v_idx)
+                if _is_scalar_array(parent, v_name):
+                    # `a(i) = v1, v2, ...` extends an existing scalar array
+                    # from i, assigning consecutive cells.
+                    i_start = v_idx_bounds[0][0]
+                    run_bounds = [(i_start, i_start + len(collected), None)]
+                    run_idx = FIndex(
+                        bounds=run_bounds,
+                        first=None,
+                        default_start_index=self.default_start_index,
+                    )
+                    run_idx.first = list(single_idx_v_idx.first)
+                    for value in collected:
+                        self._append_value(v_values, value, run_idx)
+                else:
+                    # Positional struct row (K>1)
+                    parent.positional.add(v_name.lower())
+                    self._append_value(
+                        v_values, list(collected), single_idx_v_idx)
             else:
                 # Scalar at the index (K=1)
                 scalar = collected[0] if collected else None
@@ -971,6 +1087,35 @@ class Parser(object):
                     # There are more values than indices, so we stop here
                     break
 
+                if (self._provenance and not self._prov_collecting
+                        and self._prov_events is not None):
+                    source = self._prov_current
+                    logical = tuple(v_i)
+                    chosen_start = tuple(v_idx.first)
+                    bounds = source.bounds if source is not None else None
+                    candidates = []
+                    for b in (bounds or ()):
+                        if b[0] is None:
+                            candidates.append(_unique_starts(
+                                (self.default_start_index, 0)))
+                        else:
+                            candidates.append((b[0],))
+                    explicit = bool(bounds) and all(b[0] is not None
+                                                    for b in bounds)
+                    event = ProvenanceEvent(
+                        variable=source.variable if source else
+                        self.prior_token,
+                        value=next_value,
+                        logical=logical,
+                        chosen_start=chosen_start,
+                        candidates=candidates,
+                        source=source,
+                        rank=len(logical),
+                        explicit=explicit,
+                        default_start_index=self.default_start_index,
+                    )
+                    self._prov_events.append(event)
+
                 v_s = [self.default_start_index if idx is None else idx
                        for idx in v_idx.first]
 
@@ -1005,6 +1150,29 @@ class Parser(object):
                     v_subval.extend(None for _ in range(size, i_v - i_s + 1))
                     v_subval[i_v - i_s] = next_value
             else:
+                if (self._provenance and not self._prov_collecting
+                        and self._prov_current is not None
+                        and self._prov_events is not None):
+                    offset = len(v_values)
+                    chosen = (self.default_start_index,)
+                    explicit = False
+                    starts = _unique_starts(
+                        (self.default_start_index, 0))
+                    candidates = [tuple(starts)]
+                    logical = tuple(s + offset for s in chosen)
+                    rank = len(chosen)
+                    event = ProvenanceEvent(
+                        variable=self._prov_current.variable,
+                        value=next_value,
+                        logical=logical,
+                        chosen_start=chosen,
+                        candidates=candidates,
+                        source=self._prov_current,
+                        rank=rank,
+                        explicit=explicit,
+                        default_start_index=self.default_start_index,
+                    )
+                    self._prov_events.append(event)
                 v_values.append(next_value)
 
 
@@ -1109,6 +1277,28 @@ def _wrap_as_positional_row(value):
     nm = Namelist()
     nm['_positional_row'] = list(value) if isinstance(value, list) else [value]
     return nm
+
+
+def _is_scalar_array(parent, v_name):
+    """Return True if an existing variable is a plain scalar array."""
+    lname = v_name.lower()
+    if lname not in parent or lname in parent.positional:
+        return False
+    value = parent[lname]
+    if isinstance(value, Namelist):
+        return False
+    if isinstance(value, list):
+        return not any(isinstance(v, Namelist) for v in value)
+    return False
+
+
+def _unique_starts(starts):
+    """Return the distinct plausible start indices for a dimension."""
+    out = []
+    for start in starts:
+        if start is not None and start not in out:
+            out.append(start)
+    return out
 
 
 def _is_single_element_bound(v_idx_bounds):

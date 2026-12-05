@@ -5,6 +5,8 @@
 """
 from f90nml.namelist import Namelist
 from f90nml.parser import Parser
+from f90nml.provenance import ProvenanceLedger
+from f90nml.ingest import ingest
 from f90nml.version import __version__
 
 

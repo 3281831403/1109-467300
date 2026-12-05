@@ -325,6 +325,19 @@ class Namelist(OrderedDict):
         self._default_start_index = value
 
     @property
+    def provenance(self):
+        """Cell-level provenance for variables in this section.
+
+        :type: ``Provenance``
+
+        This ledger is populated when a ``Parser`` was read with
+        ``provenance=True``.  It maps each physical Python list cell to the
+        Fortran logical index and assignment statement which produced it.
+        """
+        from f90nml.provenance import Provenance
+        return Provenance(self)
+
+    @property
     def end_comma(self):
         """Append commas to the end of namelist variable entries.
 
