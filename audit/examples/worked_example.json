@@ -1,0 +1,86 @@
+{
+  "_note": "Synthetic worked example matching the audit rules: three registered processes, one private page plus two non-private pages each, PSS-pinned sharing, PID reuse with a new create_time, a signed stable interval, a quarantined reclaim sample, disjoint per-item read windows and a page-precision ambiguity.",
+  "page_size": 4096,
+  "share_rounding": "floor",
+  "external_sharers_min": 1,
+  "external_sharers_max": 2,
+  "billing_group": ["100@0.0", "200@0.0", "300@0.0", "300@48.0"],
+  "quota_pages": 4,
+  "report_instants": [5, 25, 55, 72, 77, 95],
+  "processes": [
+    {"pid": 100, "create_time": 0.0, "display": "indexer-A"},
+    {"pid": 200, "create_time": 0.0, "display": "indexer-B"},
+    {"pid": 300, "create_time": 0.0, "display": "indexer-C", "exit_time": 45.0},
+    {"pid": 300, "create_time": 48.0, "display": "indexer-C-reincarnated"}
+  ],
+  "mappings": [
+    {"mapping_id": "priv", "kind": "private"},
+    {"mapping_id": "sh1", "kind": "shared"},
+    {"mapping_id": "sh2", "kind": "shared"}
+  ],
+  "samples": [
+    {
+      "sample_id": "s1",
+      "window": {"start": 0, "end": 10},
+      "signed_stable": true,
+      "stable_window": {"start": 1, "end": 9},
+      "events": [],
+      "readings": [
+        {"process": "100@0.0", "mapping": "priv", "uss_pages": 1},
+        {"process": "200@0.0", "mapping": "priv", "uss_pages": 1},
+        {"process": "300@0.0", "mapping": "priv", "uss_pages": 1},
+        {"process": "100@0.0", "mapping": "sh1", "pss_pages": 0.5},
+        {"process": "200@0.0", "mapping": "sh1", "pss_pages": 0.5},
+        {"process": "100@0.0", "mapping": "sh2", "pss_pages": 0.3333333333},
+        {"process": "200@0.0", "mapping": "sh2", "pss_pages": 0.3333333333}
+      ]
+    },
+    {
+      "sample_id": "s2",
+      "window": {"start": 20, "end": 30},
+      "signed_stable": false,
+      "stable_window": null,
+      "events": [],
+      "readings": [
+        {"process": "100@0.0", "mapping": "sh1", "pss_pages": 0.5},
+        {"process": "200@0.0", "mapping": "sh1", "pss_pages": 0.5}
+      ]
+    },
+    {
+      "sample_id": "s3",
+      "window": {"start": 40, "end": 60},
+      "signed_stable": false,
+      "stable_window": null,
+      "events": [
+        {"process": "300@48.0", "event": "reclaim", "at": 50, "mapping": "sh2"}
+      ],
+      "readings": [
+        {"process": "300@48.0", "mapping": "sh2", "pss_pages": 0.5}
+      ]
+    },
+    {
+      "sample_id": "s4",
+      "window": {"start": 70, "end": 80},
+      "signed_stable": false,
+      "stable_window": null,
+      "events": [],
+      "readings": [
+        {"process": "100@0.0", "mapping": "sh1", "pss_pages": 0.5,
+         "read_window": {"start": 71, "end": 73}},
+        {"process": "200@0.0", "mapping": "sh1", "pss_pages": 0.5,
+         "read_window": {"start": 76, "end": 78}}
+      ]
+    },
+    {
+      "sample_id": "s5",
+      "window": {"start": 90, "end": 100},
+      "signed_stable": false,
+      "stable_window": null,
+      "events": [],
+      "readings": [
+        {"process": "300@48.0", "mapping": "sh1",
+         "page_rounded_pages": 1}
+      ]
+    }
+  ]
+}
