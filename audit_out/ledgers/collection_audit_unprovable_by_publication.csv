@@ -1,0 +1,6 @@
+subject_key,study_event_oid,study_event_repeat_key,form_oid,form_repeat_key,file_oid,creation_datetime,condition_result,status
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,ODM.AUDIT.F1,2026-01-10T12:00:00,,unprovable
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,ODM.AUDIT.F2,2026-01-12T15:00:00,,unprovable
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,ODM.AUDIT.F3,2026-02-01T12:00:00,,unprovable
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,ODM.AUDIT.F4,2026-02-03T09:00:00,false,displayable
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,ODM.AUDIT.F5,2026-03-01T10:00:00,false,displayable

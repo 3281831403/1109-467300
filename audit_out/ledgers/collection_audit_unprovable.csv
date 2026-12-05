@@ -1,0 +1,2 @@
+subject_key,study_event_oid,study_event_repeat_key,form_oid,form_repeat_key,condition_oid,condition_expression,reason
+SUBJ.001,EV.VISIT,2,FM.FOLLOWUP,,CD.FU_HIDDEN_WHEN_NO,audit-expression: IT.PREQUYN == 'NO',No FormData node exists in any replayed ODM record for this visit occurrence; the current condition could open the form but the display cannot be proven historically and no form may be materialized.

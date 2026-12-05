@@ -1,0 +1,6 @@
+file_oid,prior_file_oid,file_type,creation_datetime,as_of_datetime,transaction_count
+ODM.AUDIT.F1,,Snapshot,2026-01-10T12:00:00,,7
+ODM.AUDIT.F2,ODM.AUDIT.F1,Transactional,2026-01-12T15:00:00,,7
+ODM.AUDIT.F3,ODM.AUDIT.F2,Transactional,2026-02-01T12:00:00,,4
+ODM.AUDIT.F4,ODM.AUDIT.F3,Transactional,2026-02-03T09:00:00,,4
+ODM.AUDIT.F5,ODM.AUDIT.F4,Transactional,2026-03-01T10:00:00,,7
