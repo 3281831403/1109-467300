@@ -218,6 +218,45 @@ a - npg.uaggregate(group_idx, a, func="mean")  # demean within each group
 
 The rest of the exports are small and situational: `unpack` (broadcast a per-group result back) and `unpack_into` (the same, into a preallocated array — Numba only), `step_count` and `step_indices` (runs of equal labels), `multi_arange`, `label_contiguous_1d`, `relabel_groups_unique` and `relabel_groups_masked` (close gaps in sparse labels), `default_fill_value` and `purge_cache` (remove the cached compiles of the Numba backend, see below). All of them are described in the [reference](https://github.com/ml31415/numpy-groupies/blob/master/docs/functions.md#helper-functions).
 
+### Re-opening an old summary
+
+When the same original item can show up at more than one source position (a `(page, slot)` pair) and the windowing of a report changes, the evidence behind the report is held separately from the aggregation. `reopen_summary(records, links)` re-opens an old summary from its intake evidence and returns a frozen case; later evidence is a new case, so the old one stays queryable unchanged.
+
+- `SourceRecord` carries one position: its in-page order, the first raw value (a really-read `nan` is declared with `nan_read=True` and keeps its own provenance, distinct from an unaddressed original), the last valid value, the inclusive time window and a pinned actual time.
+- `IdentityLink` is an explicit statement about positions — `"same"` (one item), `"distinct"` or `"ambiguous"` — and always carries a stated `basis`. Identity is never inferred from equal integers or equal nans.
+- A `"same"` link is one event with one actual time: the windows must intersect and pinned times must agree. `case.partitions()` enumerates every identity partition the evidence allows, and `feasible_reports(case, WindowScheme(...), received=...)` gives every bucket report that can hold at the same time as the evidence, keeping the first value and the last valid value on the true original order.
+- `compare_reports(old, new)` locates a divergence at the layer it lives on: original number (`"identity"`), actual time (`"time"`) or the window split (`"window"`).
+
+```python
+from numpy_groupies.reconcile import (
+    SourceRecord, IdentityLink, WindowScheme,
+    reopen_summary, feasible_reports,
+)
+
+records = [
+    SourceRecord("P", 0, order=0, observed=float("nan"), nan_read=True,
+                 time_window=(10, 10), actual_time=10),
+    SourceRecord("P", 1, order=1, observed=None, time_window=(11, 19)),  # X
+    SourceRecord("P", 2, order=2, observed=7.0, last_valid=7.0,
+                 time_window=(20, 20), actual_time=20),
+    SourceRecord("Q", 0, order=0, observed=None, time_window=(18, 18), actual_time=18),  # Y
+    SourceRecord("Q", 1, order=1, observed=7.0, last_valid=7.0,
+                 time_window=(20, 20), actual_time=20),
+    SourceRecord("Q", 2, order=2, observed=8.0, last_valid=8.0,
+                 time_window=(30, 30), actual_time=30),
+]
+links = [
+    IdentityLink(frozenset({("P", 2), ("Q", 1)}), "same", "both cite original 7"),
+    IdentityLink(frozenset({("P", 1), ("Q", 0)}), "ambiguous", "X and Y could be one item or two"),
+]
+
+case = reopen_summary(records, links)
+reports = feasible_reports(case, WindowScheme(boundary=15))
+{tuple(r.counts.values()) for r in reports}   # {(1, 3), (2, 3), (1, 4)} — never (2, 4)
+```
+
+Pinning X at 12s rules the X/Y merge out (12s and 18s cannot be one time), so the later case admits only the `(2, 3)` report; an unaddressed original (`addressed=False`) keeps its provenance and stays out of every bucket instead of becoming an extra item.
+
 ### The cache of the compiled kernels
 
 The Numba backend compiles its kernels on the first call and caches them on the disk, so that the next process starts without compiling them again. The cache lives in `$NUMBA_CACHE_DIR` if that variable is set and in `~/.cache/numba/numpy_groupies` otherwise — *not* next to the source, where the cache of Numba would put it: Numba never cleans its cache up, and the cache of an installed package would sit in the installation directory, survive the uninstallation and leave a broken installation behind ([numba #9312](https://github.com/numba/numba/issues/9312)).

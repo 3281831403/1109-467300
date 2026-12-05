@@ -29,6 +29,19 @@ from typing import TYPE_CHECKING, Any, cast
 from numpy_groupies import npg_purepy
 from numpy_groupies.cache import purge_cache
 from numpy_groupies.functions import bind_functions
+from numpy_groupies.reconcile import (
+    BucketReport,
+    CanonicalEvent,
+    Discrepancy,
+    IdentityLink,
+    IdentityPartition,
+    ReconciliationCase,
+    SourceRecord,
+    WindowScheme,
+    compare_reports,
+    feasible_reports,
+    reopen_summary,
+)
 from numpy_groupies.registry import function_names
 
 if TYPE_CHECKING:
