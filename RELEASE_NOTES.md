@@ -1,5 +1,9 @@
 # pynmeagps Release Notes
 
+### UNRELEASED
+
+1. Add `magreview` helpers for reviewing RMC/VTG magnetic track readings against calibration detent work orders.
+
 ### RELEASE 1.2.0
 
 1. Fix dechunk CRLF issue #104

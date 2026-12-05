@@ -15,6 +15,7 @@ from pynmeagps.exceptions import (
     NMEAStreamError,
     NMEATypeError,
 )
+from pynmeagps.magreview import *
 from pynmeagps.nmeahelpers import *
 from pynmeagps.nmeamessage import NMEAMessage
 from pynmeagps.nmeareader import NMEAReader

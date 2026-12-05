@@ -335,6 +335,26 @@ b'$EIGNQ,RMC*24\r\n'
 
 See [Sphinx documentation](https://www.semuconsulting.com/pynmeagps/pynmeagps.html#module-pynmeagaps.nmeahelpers) for details.
 
+### Magnetic track review (RMC / VTG)
+
+`review_magnetic_tracks` checks RMC/VTG magnetic track readings against a calibration work order. It keeps blanks as `None`, applies one variation per calibration band, and only reports dispatchable detents (`zero + n * step`).
+
+```python
+from pynmeagps import review_magnetic_tracks
+
+report = review_magnetic_tracks(
+    ("359.95", "0.05"),
+    {"A": ("0", "0.1")},           # band: (knob zero, step)
+    true_interval=("359.95", "0.05"),
+    turn_limit="0.10",             # closed interval: 0.10 passes, 0.09 fails
+)
+print(report.closable, report.turns[0].turn)   # True 0.1
+```
+
+A narrow work-order window can contain a continuous value with no detent: `solve_detents("0.1", "0.2", "9.91", "10.09")` reports no detent, while widening to `[9.9, 10.1]` yields `9.9` and `10.1`. Band changes use `shift_positions` and `shift_limit`; `reset_positions` skips the consecutive pair. `review_rmc_vtg` pairs parsed `NMEAMessage` objects view by view, and `report.to_dict()` is suitable for a review sheet.
+
+See [Sphinx documentation](https://www.semuconsulting.com/pynmeagps/pynmeagps.html#module-pynmeagps.magreview) for details.
+
 ---
 ## <a name="examples">Examples</a>
 

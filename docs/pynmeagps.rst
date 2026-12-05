@@ -12,6 +12,14 @@ pynmeagps.exceptions module
    :undoc-members:
    :show-inheritance:
 
+pynmeagps.magreview module
+--------------------------
+
+.. automodule:: pynmeagps.magreview
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 pynmeagps.nmeahelpers module
 ----------------------------
 
