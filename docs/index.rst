@@ -15,6 +15,7 @@ Library user documentation content
 
    quickstart
    reading
+   reconciliation
    client
    tans
    transfers
