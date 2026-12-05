@@ -1,0 +1,8 @@
+R0 放行 changed=1 inbox[0].code='PATCH'
+C2 拦截：glob ['inbox', '0', 'code'] 落到封存项 ['inbox/0/code']；全部命中=['inbox/0/code']；树未变=True
+C1 拦截第二笔：glob ['**', 'code'] 落到封存项 ['code']；全部命中=['code', 'OLD-001/code']
+C1 拦截后封存值仍为 'SEALED-ROOT-CODE'，新对象合法件仍为 'PUB-OLD-001'（第一笔更改已按顺序保留）
+C3 拦截：glob ['**', '0', 'code'] 落到封存项 ['0/code']；全部命中=['inbox/0/code', '0/code']；封存未动=True
+N 提前失败保留：PathNotFound: Path: ['ORD-001', 'rows', '0', 'code'][1]；后续封存未动=True
+
+守卫示例：R0 放行；C1/C2/C3 全部在写入前拦截；N 由 dpath 提前失败中止。

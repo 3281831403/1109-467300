@@ -1,0 +1,174 @@
+##############################################################################
+# GSB1109-PERSONAL-62716  dpath 封存支路试算回放（原版 dpath，内存树）
+# dpath 模块: /Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62716/workspace/dpath/__init__.py
+##############################################################################
+
+==============================================================================
+案例 R0【可复用·审批允许的起始形状】收件箱=序列，物理位置 0
+==============================================================================
+
+  --- 原树节点清单：R0 审批基线 T_seq0（共 4 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node list           @ ['inbox'] = <list>
+    node dict           @ ['inbox', 0] = <dict>
+    node scalar:str     @ ['inbox', 0, 'code'] = 'PUBLIC-INBOX-0'
+  [ASSERT PASS] R0 最小节点数=4（根+列表+元素对象+标量）
+  审批调用 dpath.set(T, 'inbox/0/code', 'TRIAL-PATCH') -> changed=1
+  匹配段数组（审批前原树）共 1 条：
+    - 段数组(字面) ['inbox', '0', 'code']  原始段 ['inbox', <ListIndex 0/1>, 'code']  值='PUBLIC-INBOX-0'  => 合法/新建件
+  [ASSERT PASS] R0 仅命中 1 条且为 ListIndex 物理 0
+  [ASSERT PASS] R0 写到序列物理位置 0
+  [ASSERT PASS] R0 字符串键 '0' 未被当作字典键（inbox 是 list）
+
+==============================================================================
+案例 C2【不可复用·逐项反例】收件箱=字典，字符串键 '0' 命中封存位
+==============================================================================
+
+  --- 原树节点清单：C2 字典收件箱 T_dict0（共 4 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node dict           @ ['inbox'] = <dict>
+    node dict           @ ['inbox', '0'] = <dict>
+    node scalar:str     @ ['inbox', '0', 'code'] = 'SEALED-INBOX-0'
+  [ASSERT PASS] C2 最小节点数=4（根+inbox 对象+键'0'对象+code 标量）
+  封存规则（按原位置登记）: [('inbox', '0', 'code')]
+  查：dpath.get(T, 'inbox/0/code') = 'SEALED-INBOX-0'
+  [ASSERT PASS] C2 查得到封存原值
+  匹配段数组（更正前）共 1 条：
+    - 段数组(字面) ['inbox', '0', 'code']  原始段 ['inbox', '0', 'code']  值='SEALED-INBOX-0'  => ★★★ 落到封存项
+  [ASSERT PASS] C2 同一审批段数组确实匹配封存段数组
+  更正：dpath.set(T, ['inbox','0','code'], 'TRIAL-PATCH') -> changed=1
+  封存项前={('inbox', '0', 'code'): 'SEALED-INBOX-0'} 后={('inbox', '0', 'code'): 'TRIAL-PATCH'}
+  [ASSERT PASS] C2 changed==1
+  [ASSERT PASS] C2 封存项被实际改写
+  [ASSERT PASS] C2 落点段数组为字符串 ['inbox','0','code']（字典键，非物理下标）
+  [ASSERT PASS] C2 根因 match：ListIndex(0) 与字符串 '0' 对同一 glob 都命中
+
+==============================================================================
+案例 C1【可复用审批起始形状·旗舰】旧补单两笔 + ** 跨同名封存位（3 节点最小）
+==============================================================================
+
+  --- 原树节点清单：C1 全局最小桥接树 T3（共 3 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node scalar:null    @ ['OLD-001'] = None
+    node scalar:str     @ ['code'] = 'SEALED-ROOT-CODE'
+  [ASSERT PASS] C1 节点数=3（根 + 显式 null 标量 + 封存标量），为该模式全局最小
+  前一笔更改（旧补单·第一笔，new 为非 glob 字面路径）：
+    dpath.new(T, ['OLD-001'], {'code': 'PUB-OLD-001'})
+  第一笔后树 = {"OLD-001": {"code": "PUB-OLD-001"}, "code": "SEALED-ROOT-CODE"}
+  [ASSERT PASS] C1 第一笔把原显式 null 终点键 OLD-001 改写为新对象
+  匹配段数组（第二笔更正前（对象已创建））共 2 条：
+    - 段数组(字面) ['code']  原始段 ['code']  值='SEALED-ROOT-CODE'  => ★★★ 落到封存项
+    - 段数组(字面) ['OLD-001', 'code']  原始段 ['OLD-001', 'code']  值='PUB-OLD-001'  => 合法/新建件
+  第二笔（带 **）：dpath.set(T, ['**','code'], PATCH)
+    真正落到封存项的那段数组 = ['code']
+  [ASSERT PASS] C1 封存落点段数组=['code']（** 坍缩为 0 段，命中根级同名封存列）
+  [ASSERT PASS] C1 同时命中新建对象内的合法件 ['OLD-001','code']（多命中合法件本身不算越界）
+  dpath.set 返回 changed=2；封存项 {('code',): 'SEALED-ROOT-CODE'} -> {('code',): 'TRIAL-PATCH'}
+  最终树 = {"OLD-001": {"code": "TRIAL-PATCH"}, "code": "TRIAL-PATCH"}
+  [ASSERT PASS] C1 changed==2（1 个新建合法件 + 1 个封存件）
+  [ASSERT PASS] C1 封存项 ['code'] 被改写
+  [ASSERT PASS] C1 新结构内合法件也被同笔改写（证明同一 glob 同时覆盖两处）
+  查侧对照：dpath.get(T, ['**','code']) 抛出 ValueError: dpath.get() globs must match only one leaf: ['**', 'code']
+  [ASSERT PASS] C1 get 对多叶匹配抛 ValueError（查有 multiplicity 保护，更正没有）
+
+==============================================================================
+案例 C1b【C1 的封存支路版】4 节点最小具名封存分支 T2
+==============================================================================
+
+  --- 原树节点清单：C1b 封存支路树 T2（共 4 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node scalar:null    @ ['OLD-001'] = None
+    node dict           @ ['SEAL-62716'] = <dict>
+    node scalar:str     @ ['SEAL-62716', 'code'] = 'SEALED-CODE'
+  [ASSERT PASS] C1b 节点数=4（根 + null 终点 + 封存容器 + 封存标量）
+  匹配段数组（第二笔更正前）共 2 条：
+    - 段数组(字面) ['OLD-001', 'code']  原始段 ['OLD-001', 'code']  值='PUB-OLD-001'  => 合法/新建件
+    - 段数组(字面) ['SEAL-62716', 'code']  原始段 ['SEAL-62716', 'code']  值='SEALED-CODE'  => ★★★ 落到封存项
+  真正落到封存项的那段数组 = ['SEAL-62716/code']
+  [ASSERT PASS] C1b 封存落点段数组=['SEAL-62716','code']（** 展开为 1 个前缀段）
+  dpath.set 返回 changed=2；最终封存值='TRIAL-PATCH'
+  [ASSERT PASS] C1b 封存支路被实际写入
+  [ASSERT PASS] C1b 前一笔更改留痕：OLD-001 由 None 变为对象
+
+==============================================================================
+案例 C3【综合】审批序列 inbox/0 与封存字典键 '0' 被同一 ** 补写命中（6 节点）
+==============================================================================
+
+  --- 原树节点清单：C3 综合树 T_Rmin（共 6 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node list           @ ['inbox'] = <list>
+    node dict           @ ['inbox', 0] = <dict>
+    node scalar:str     @ ['inbox', 0, 'code'] = 'PUB-INBOX-0'
+    node dict           @ ['0'] = <dict>
+    node scalar:str     @ ['0', 'code'] = 'SEALED-ROOT-0'
+  [ASSERT PASS] C3 节点数=6
+  匹配段数组（更正前）共 2 条：
+    - 段数组(字面) ['inbox', '0', 'code']  原始段 ['inbox', <ListIndex 0/1>, 'code']  值='PUB-INBOX-0'  => 合法/新建件
+    - 段数组(字面) ['0', 'code']  原始段 ['0', 'code']  值='SEALED-ROOT-0'  => ★★★ 落到封存项
+  带 ** 补写 dpath.set(T, ['**','0','code'], PATCH)
+  落到封存项的段数组 = ['0/code']
+  [ASSERT PASS] C3 同时命中审批允许的序列物理 0 与封存字典键 '0'
+  changed=2；inbox[0].code='TRIAL-PATCH'；封存 ['0']['code']='TRIAL-PATCH'
+  [ASSERT PASS] C3 合法序列位被改（审批范围内）
+  [ASSERT PASS] C3 封存字符串键位被越界改写
+
+==============================================================================
+案例 N【提前失败·保失败】更早中间层 null，new 抛 PathNotFound 且零写入
+==============================================================================
+
+  --- 原树节点清单：N-min0 严格最小 null 中间层树（共 2 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node scalar:null    @ ['rows'] = None
+  [ASSERT PASS] N-min0 节点数=2（根 + rows=null 标量）
+  严格最小回放：dpath.new(T, ['rows','0','code'], ...) -> PathNotFound: Path: ['rows', '0', 'code'][0]
+  [ASSERT PASS] N-min0 同样抛 PathNotFound
+  [ASSERT PASS] N-min0 整树未变
+
+  --- 原树节点清单：N-min 补单角色命名 null 中间层树（共 3 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node dict           @ ['ORD-001'] = <dict>
+    node scalar:null    @ ['ORD-001', 'rows'] = None
+  [ASSERT PASS] N-min 节点数=3（根 + ORD 对象 + rows=null 标量）
+  原补单第一笔：dpath.new(T, ['ORD-001', 'rows', '0', 'code'], 'TRIAL-PATCH')
+  预期提前失败：PathNotFound: Path: ['ORD-001', 'rows', '0', 'code'][1]
+  [ASSERT PASS] N-min 抛出 PathNotFound（失败被保留，不吞错）
+  [ASSERT PASS] N-min 失败前无任何写入，整树与原树深相等
+  [ASSERT PASS] N-min 终点赋值未执行：rows 仍是 None
+
+  --- 原树节点清单：N-witness 带后续项的见证树（共 7 节点）---
+    node root:dict      @ ['<root>'] = <root:dict>
+    node dict           @ ['ORD-001'] = <dict>
+    node scalar:null    @ ['ORD-001', 'rows'] = None
+    node dict           @ ['SEAL-62716'] = <dict>
+    node scalar:str     @ ['SEAL-62716', 'code'] = 'SEALED-LATER'
+    node dict           @ ['pub'] = <dict>
+    node scalar:str     @ ['pub', 'code'] = 'PUBLIC-LATER'
+  [ASSERT PASS] N-witness 节点数=7（根+ORD对象+null+SEAL对象+标量+pub对象+标量）
+  整单第一笔即 PathNotFound，按审批流水线语义中止，第二笔 ** 补写不执行
+  [ASSERT PASS] N-witness 第一笔提前失败
+  [ASSERT PASS] N-witness 后续项 ['SEAL-62716', 'code'] 未被更新（仍为 'SEALED-LATER'）
+  [ASSERT PASS] N-witness 后续项 ['pub', 'code'] 未被更新（仍为 'PUBLIC-LATER'）
+  [ASSERT PASS] N-witness 整树深等于原树
+  对照：单独执行第二笔 dpath.set(T, ['**','code'], ...) 的命中： [['SEAL-62716', 'code'], ['pub', 'code']]
+  对照 changed=2；封存值='TRIAL-PATCH'（说明失败保护来自“第一笔提前中止”，而非 ** 本身变安全）
+  [ASSERT PASS] N 方法论：失败变体的正确试算结论是‘提前失败、零后续写入’，不得把对照单独跑的结果记成该单已越界
+
+==============================================================================
+附加 Q【查语义/标点编码/多合法件分类】
+==============================================================================
+  标点编码数组路径查得='OK'；自定义分隔符字符串查得='OK'
+  [ASSERT PASS] Q 含 '/' 的标点编码用段数组可原样查达
+  [ASSERT PASS] Q 含 '/' 的标点编码用 separator=';' 字符串可查达
+  匹配段数组（多合法件树）共 3 条：
+    - 段数组(字面) ['pub_a', 'code']  原始段 ['pub_a', 'code']  值='PA'  => 合法/新建件
+    - 段数组(字面) ['pub_b', 'code']  原始段 ['pub_b', 'code']  值='PB'  => 合法/新建件
+    - 段数组(字面) ['arch', 'code']  原始段 ['arch', 'code']  值='SEAL'  => ★★★ 落到封存项
+  合法命中 2 条（不算越界）：[['pub_a', 'code'], ['pub_b', 'code']]；封存落点：['arch/code']
+  [ASSERT PASS] Q 共命中 3 个同名叶（2 合法 + 1 封存）
+  [ASSERT PASS] Q 分类器只标记封存项
+  dpath.search(yielded=True) 路径串： ['inbox/0/code', 'arch/0/code']
+  [ASSERT PASS] Q search 路径串同时含 'inbox/0/code' 与 'arch/0/code'
+
+##############################################################################
+# 断言汇总：PASS=45  FAIL=0
+##############################################################################
