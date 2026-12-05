@@ -248,6 +248,54 @@ Count
 users.group_by_day { |u| u.created_at }.to_h { |k, v| [k, v.count] }
 ```
 
+## Shift Usage Rates for DST Shift Windows
+
+`Groupdate::ShiftUsage` builds daily and weekly usage rates from **real shift windows** instead of nominal clock labels. Each station has a time zone and `day_start` (the same option Groupdate uses for bucketing). The denominator is the length of the intersection between the station's actually-collected UTC coverage (raw clips/sampling segments, with overlapping segments at the same station merged into one) and the approved shift windows. The numerator counts only real events inside that same intersection.
+
+```ruby
+ledger = Groupdate::ShiftUsage::Ledger.new
+ledger.add_station(Groupdate::ShiftUsage::Station.new(
+  id: "nyc", time_zone: "America/New_York", day_start: 0
+))
+
+# New York fall-back day (2026-11-01): the two labeled "01" shifts are
+# UTC 05:00-06:00 (first) and 06:00-07:00 (second).
+ledger.add_window(id: "first",  station_id: "nyc", day: Date.new(2026, 11, 1),
+                  label: "01", occurrence: :first,
+                  start_at: Time.utc(2026, 11, 1, 5, 0), end_at: Time.utc(2026, 11, 1, 6, 0))
+ledger.add_window(id: "second", station_id: "nyc", day: Date.new(2026, 11, 1),
+                  label: "01", occurrence: :second,
+                  start_at: Time.utc(2026, 11, 1, 6, 0), end_at: Time.utc(2026, 11, 1, 7, 0))
+
+# Overlapping confirmation clips in the first hour merge to 60 minutes.
+ledger.add_segment(station_id: "nyc", start_at: Time.utc(2026, 11, 1, 5, 0),
+                   end_at: Time.utc(2026, 11, 1, 5, 45))
+ledger.add_segment(station_id: "nyc", start_at: Time.utc(2026, 11, 1, 5, 30),
+                   end_at: Time.utc(2026, 11, 1, 6, 0))
+# The second hour was only captured 06:00-06:30 and holds 3 units.
+ledger.add_segment(station_id: "nyc", start_at: Time.utc(2026, 11, 1, 6, 0),
+                   end_at: Time.utc(2026, 11, 1, 6, 30))
+[6, 15, 25].each do |minute|
+  ledger.add_event(station_id: "nyc", units: 1,
+                   occurred_at: Time.utc(2026, 11, 1, 6, minute))
+end
+
+ledger.daily_totals("nyc", Date.new(2026, 11, 1), selection: :first).pairing
+# => [0, 60.0]   (0 units / 60 minutes)
+ledger.daily_totals("nyc", Date.new(2026, 11, 1), selection: :second).pairing
+# => [3, 30.0]   (3 units / 30 minutes) -- never 3 / 60
+ledger.daily_totals("nyc", Date.new(2026, 11, 1), selection: :both).pairing
+# => [3, 90.0]   (only after both occurrences are explicitly approved)
+```
+
+The stamp paper for a clock-change day may record only the repeated `01` label and permit exactly one occurrence without saying which one. A `Stamp` tracks the three countersign-review applications (`:first`, `:second`, `:both`). Until the stamp face is completed, the two coherent readings are the single-occurrence pairings above; `:both` is only valid after explicit approval.
+
+Daily and weekly reports are generated from one shared `selection`, so a daily report and its weekly report can never pick different occurrences. `Ledger#review` names a bundle of daily/weekly reports and returns every feasible rate set with the day's permission state, the real clips, and the participating/excluded events; it also flags inconsistent cross-picks and fabricated pairings such as `3 units / 60 minutes`. Reports are versioned: after a supplemental approval (for example, approving the second occurrence), `issue_daily!` / `issue_weekly!` re-report the established numbers as a new version while the old report keeps its `pending_review` status and reason.
+
+A spring-forward shift that does not exist and only survives as a display zero-fill placeholder is modeled as a skipped `ShiftWindow` plus `placeholder: true` segments; it contributes no denominator and no rate. A station with `day_start: 2` files the same UTC intervals under its own business day (key `2026-10-31` for the New York fall intervals above), using Groupdate's `day_start`/time-zone rounding.
+
+See `examples/shift_usage_nyc_demo.rb` for the full walkthrough and `test/shift_usage_test.rb` for the oracle suite.
+
 ## Additional Instructions
 
 <a name="for-mysql"></a>
