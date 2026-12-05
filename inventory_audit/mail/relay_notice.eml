@@ -1,0 +1,47 @@
+Message-ID: <notice@relay.example>
+Subject: FW: Inventory stock notice
+Date: Mon, 30 Nov 2026 10:30:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="OUTER"
+
+--OUTER
+Content-Type: text/plain; charset=utf-8
+
+Forwarding the inventory notice for review.
+--OUTER
+Content-Type: text/csv; name="stock.csv"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="stock.csv"
+
+c2t1LHdhcmVob3VzZSxxdHkNClNLVS0wMDEsV0gtQSwxMA0KU0tVLTAwMixXSC1BLDcNClNLVS0w
+MDMsV0gtQiwyNQ0K
+--OUTER
+Content-Type: message/rfc822
+Content-Disposition: inline
+
+Message-ID: <notice@origin.example>
+Subject: Inventory stock notice (original)
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="INNER"
+
+--INNER
+Content-Type: text/plain; charset=utf-8
+
+Original stock notice, see stock.csv.
+--INNER
+Content-Type: text/csv; name="stock.csv"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="stock.csv"
+
+c2t1LHdhcmVo
+b3VzZSxxdHkN
+ClNLVS0wMDEs
+V0gtQSwxMA0K
+U0tVLTAwMixX
+SC1BLDcNClNL
+VS0wMDMsV0gt
+QiwyNQ0K
+--INNER--
+
+--OUTER--

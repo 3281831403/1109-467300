@@ -1,0 +1,20 @@
+[
+  {
+    "from_message": "<notice@origin.example>",
+    "to_message": "<notice@relay.example>",
+    "relation": "forwarded-as-message/rfc822",
+    "trusted": true,
+    "attachment_layer": "1.3.1.2",
+    "allows_reuse": false,
+    "note": "outer and inner stock.csv decode to the same file but reuse across sign batches is not authorised"
+  },
+  {
+    "from_message": "<notice@origin.example>",
+    "to_message": "<notice@origin.example>",
+    "relation": "separate-return-registration",
+    "trusted": true,
+    "source_file_to": "returned_origin.eml",
+    "allows_reuse": false,
+    "note": "same Message-ID does not carry a confirmed attachment onto a different transit layer"
+  }
+]

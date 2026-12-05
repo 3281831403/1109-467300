@@ -1,0 +1,9 @@
+{
+  "receipt_id": "R-C1",
+  "sign_batch": "C",
+  "date": "2026-12-04",
+  "filename": "stock.csv",
+  "basis": "representation",
+  "digest": "f512f346eafff7c12edae7aff94bc3e6c0e03e14124c8afa17e210f60b3ded58",
+  "mime_path": null
+}

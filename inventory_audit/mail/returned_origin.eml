@@ -1,0 +1,20 @@
+Message-ID: <notice@origin.example>
+Subject: Re: Inventory stock notice (returned copy)
+Date: Tue, 01 Dec 2026 14:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="RETURN"
+
+--RETURN
+Content-Type: text/plain; charset=utf-8
+
+Returning the original notice envelope separately.
+--RETURN
+Content-Type: text/csv; name="stock.csv"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="stock.csv"
+
+c2t1LHdhcmVob3VzZSxxdHkNClNLVS
+0wMDEsV0gtQSwxMA0KU0tVLTAwMixX
+SC1BLDcNClNLVS0wMDMsV0gtQiwyNQ
+0K
+--RETURN--

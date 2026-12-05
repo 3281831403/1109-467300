@@ -1,0 +1,21 @@
+[
+  {
+    "message_id": "<notice@relay.example>",
+    "source_file": "relay_notice.eml",
+    "layer": "outer-envelope",
+    "note": "relay envelope that wraps the forwarded original"
+  },
+  {
+    "message_id": "<notice@origin.example>",
+    "source_file": "relay_notice.eml",
+    "layer": "embedded-message/rfc822",
+    "mime_path": "1.3.1",
+    "note": "original envelope nested inside the relay message"
+  },
+  {
+    "message_id": "<notice@origin.example>",
+    "source_file": "returned_origin.eml",
+    "layer": "standalone-return",
+    "note": "same Message-ID, separately registered transit layer"
+  }
+]
