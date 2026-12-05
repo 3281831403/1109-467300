@@ -62,3 +62,14 @@ API reference
 
 .. automodule:: pyte.charsets
     :members:
+
+pyte.audit
+^^^^^^^^^^
+
+Reconciliation entry point for old terminal scrolls: replays candidate
+packetizations through the real stream/screen engine, evaluates screen
+tags at their own receipt points and reports visible cells with byte-level
+provenance.
+
+.. automodule:: pyte.audit
+   :members:

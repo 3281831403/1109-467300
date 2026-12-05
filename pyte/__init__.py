@@ -24,10 +24,13 @@
 __version__ = "0.8.3.dev"
 
 __all__ = ("Screen", "DiffScreen", "HistoryScreen", "DebugScreen",
-           "Stream", "ByteStream")
+           "Stream", "ByteStream", "audit", "audit_scroll", "replay_scroll")
 
 from .screens import Screen, DiffScreen, HistoryScreen, DebugScreen
 from .streams import Stream, ByteStream
+from . import audit
+from .audit import audit as audit_scroll
+from .audit import replay as replay_scroll
 
 
 if __debug__:
