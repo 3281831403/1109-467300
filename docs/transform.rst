@@ -243,6 +243,27 @@ Validation
 .. autofunction:: petl.transform.validation.validate
 
 
+.. module:: petl.transform.warehouse
+.. _transform_warehouse:
+
+Warehouse receipt attribution
+-----------------------------
+
+Only source proofs still in force are attributed to the same original
+occurrence ``(source, occurrence)``. Each duplicated column pair has exactly
+two placements (left/right), shared by every table carrying the same stamp.
+Proofs failing the verifiable checks (received over declared, gross minus
+tare equals net) are parked as pending and can never be quarantined. Only
+permitted suspicious occurrences may be quarantined, using the smallest
+isolation set the station quota allows.
+
+.. autofunction:: petl.transform.warehouse.verify_sources
+.. autofunction:: petl.transform.warehouse.warehouse_attribution
+.. autoclass:: petl.transform.warehouse.ColumnPair
+.. autoclass:: petl.transform.warehouse.ReceiptTable
+.. autoclass:: petl.transform.warehouse.WarehouseHistory
+
+
 .. module:: petl.transform.intervals
 .. _transform_intervals:
 

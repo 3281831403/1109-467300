@@ -55,3 +55,9 @@ from petl.transform.intervals import intervaljoin, intervalleftjoin, \
     facetintervalrecordlookupone, collapsedintervals
 
 from petl.transform.validation import validate
+
+from petl.transform.warehouse import (
+    LEFT, RIGHT, SIDES,
+    ColumnPair, ReceiptTable, WarehouseHistory,
+    verify_sources, warehouse_attribution,
+)
