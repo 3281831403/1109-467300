@@ -1,0 +1,917 @@
+{
+  "station": "CP-1",
+  "ocpp_version": "2.0.1",
+  "window": {
+    "start": "2026-12-05T00:00:00Z",
+    "end": "2026-12-06T02:00:00Z"
+  },
+  "rules": {
+    "unit": "W",
+    "signed_voltage": 230.0
+  },
+  "messages": [
+    {
+      "uid": "cp1-0001",
+      "ts": "2026-12-05T08:00:00Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0002",
+      "ts": "2026-12-05T08:05:00Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0003",
+      "ts": "2026-12-05T09:00:00Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0004",
+      "ts": "2026-12-05T09:30:00Z",
+      "action": "ClearChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0005",
+      "ts": "2026-12-05T10:00:00Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0006",
+      "ts": "2026-12-05T10:00:05Z",
+      "action": "SetChargingProfile",
+      "result": "Rejected"
+    },
+    {
+      "uid": "cp1-0007",
+      "ts": "2026-12-05T10:59:50Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0008",
+      "ts": "2026-12-05T11:00:30Z",
+      "action": "GetCompositeSchedule",
+      "result": "Accepted"
+    },
+    {
+      "uid": "cp1-0009",
+      "ts": "2026-12-05T15:00:00Z",
+      "action": "SetChargingProfile",
+      "result": "LOST"
+    },
+    {
+      "uid": "cp1-0010",
+      "ts": "2026-12-05T22:00:00Z",
+      "action": "SetChargingProfile",
+      "result": "Accepted"
+    }
+  ],
+  "lost_receipts": [
+    {
+      "uid": "cp1-0009",
+      "ts": "2026-12-05T15:00:00Z",
+      "action": "SetChargingProfile",
+      "payload": {
+        "evseId": 1,
+        "chargingProfile": {
+          "id": 601,
+          "stackLevel": 5,
+          "chargingProfilePurpose": "TxDefaultProfile",
+          "chargingProfileKind": "Absolute",
+          "chargingSchedule": [
+            {
+              "id": 1,
+              "startSchedule": "2026-12-05T15:30:00Z",
+              "duration": 3600,
+              "chargingRateUnit": "A",
+              "chargingSchedulePeriod": [
+                {
+                  "startPeriod": 0,
+                  "limit": 40.0
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw": "[2,\"cp1-0009\",\"SetChargingProfile\",{\"evseId\":1,\"chargingProfile\":{\"id\":601,\"stackLevel\":5,\"chargingProfilePurpose\":\"TxDefaultProfile\",\"chargingProfileKind\":\"Absolute\",\"chargingSchedule\":[{\"id\":1,\"startSchedule\":\"2026-12-05T15:30:00Z\",\"duration\":3600,\"chargingRateUnit\":\"A\",\"chargingSchedulePeriod\":[{\"startPeriod\":0,\"limit\":40.0}]}]}}]"
+    }
+  ],
+  "evidence": {
+    "cp1-0004": {
+      "call": "[2,\"cp1-0004\",\"ClearChargingProfile\",{\"chargingProfileId\":201}]",
+      "result": "[3,\"cp1-0004\",{\"status\":\"Accepted\"}]"
+    },
+    "cp1-0006": {
+      "call": "[2,\"cp1-0006\",\"SetChargingProfile\",{\"evseId\":2,\"chargingProfile\":{\"id\":302,\"stackLevel\":2,\"chargingProfilePurpose\":\"TxDefaultProfile\",\"chargingProfileKind\":\"Absolute\",\"chargingSchedule\":[{\"id\":1,\"startSchedule\":\"2026-12-05T10:15:00Z\",\"duration\":3600,\"chargingRateUnit\":\"A\",\"chargingSchedulePeriod\":[{\"startPeriod\":0,\"limit\":32.0}]}]}}]",
+      "result": "[3,\"cp1-0006\",{\"status\":\"Rejected\",\"statusInfo\":{\"reasonCode\":\"UnsupportedRequest\",\"additionalInfo\":\"station rejected duplicate version for evse2\"}}]"
+    },
+    "cp1-0008": {
+      "call": "[2,\"cp1-0008\",\"GetCompositeSchedule\",{\"duration\":60,\"chargingRateUnit\":\"W\",\"evseId\":1}]",
+      "result": "[3,\"cp1-0008\",{\"status\":\"Accepted\",\"schedule\":{\"evseId\":1,\"duration\":60,\"scheduleStart\":\"2026-12-05T11:00:00Z\",\"chargingRateUnit\":\"W\",\"chargingSchedulePeriod\":[{\"startPeriod\":0,\"limit\":10000.0}]}}]"
+    },
+    "cp1-0009": {
+      "call": "[2,\"cp1-0009\",\"SetChargingProfile\",{\"evseId\":1,\"chargingProfile\":{\"id\":601,\"stackLevel\":5,\"chargingProfilePurpose\":\"TxDefaultProfile\",\"chargingProfileKind\":\"Absolute\",\"chargingSchedule\":[{\"id\":1,\"startSchedule\":\"2026-12-05T15:30:00Z\",\"duration\":3600,\"chargingRateUnit\":\"A\",\"chargingSchedulePeriod\":[{\"startPeriod\":0,\"limit\":40.0}]}]}}]",
+      "result": null
+    }
+  },
+  "histories": {
+    "H1_lost_set_accepted": {
+      "1": [
+        {
+          "start": "2026-12-05T00:00:00Z",
+          "end": "2026-12-05T08:00:00Z",
+          "limit_w": null,
+          "profiles": []
+        },
+        {
+          "start": "2026-12-05T08:00:00Z",
+          "end": "2026-12-05T09:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T09:00:00Z",
+          "end": "2026-12-05T09:30:00Z",
+          "limit_w": 16000.0,
+          "profiles": [
+            101,
+            201
+          ]
+        },
+        {
+          "start": "2026-12-05T09:30:00Z",
+          "end": "2026-12-05T10:15:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T10:15:00Z",
+          "end": "2026-12-05T11:00:00Z",
+          "limit_w": 7360.0,
+          "profiles": [
+            101,
+            301
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:00Z",
+          "end": "2026-12-05T11:00:20Z",
+          "limit_w": 10000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:20Z",
+          "end": "2026-12-05T11:00:45Z",
+          "limit_w": 4000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:45Z",
+          "end": "2026-12-05T11:30:00Z",
+          "limit_w": 8000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:30:00Z",
+          "end": "2026-12-05T15:30:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T15:30:00Z",
+          "end": "2026-12-05T16:30:00Z",
+          "limit_w": 9200.0,
+          "profiles": [
+            101,
+            601
+          ]
+        },
+        {
+          "start": "2026-12-05T16:30:00Z",
+          "end": "2026-12-05T22:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T22:00:00Z",
+          "end": "2026-12-05T23:30:00Z",
+          "limit_w": 12000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-05T23:30:00Z",
+          "end": "2026-12-06T01:00:00Z",
+          "limit_w": 7000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-06T01:00:00Z",
+          "end": "2026-12-06T02:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        }
+      ],
+      "2": [
+        {
+          "start": "2026-12-05T00:00:00Z",
+          "end": "2026-12-05T08:00:00Z",
+          "limit_w": null,
+          "profiles": []
+        },
+        {
+          "start": "2026-12-05T08:00:00Z",
+          "end": "2026-12-05T09:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T09:00:00Z",
+          "end": "2026-12-05T21:00:00Z",
+          "limit_w": 4600.0,
+          "profiles": [
+            101,
+            300
+          ]
+        },
+        {
+          "start": "2026-12-05T21:00:00Z",
+          "end": "2026-12-05T22:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T22:00:00Z",
+          "end": "2026-12-05T23:30:00Z",
+          "limit_w": 12000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-05T23:30:00Z",
+          "end": "2026-12-06T01:00:00Z",
+          "limit_w": 7000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-06T01:00:00Z",
+          "end": "2026-12-06T02:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        }
+      ]
+    },
+    "H2_lost_set_rejected": {
+      "1": [
+        {
+          "start": "2026-12-05T00:00:00Z",
+          "end": "2026-12-05T08:00:00Z",
+          "limit_w": null,
+          "profiles": []
+        },
+        {
+          "start": "2026-12-05T08:00:00Z",
+          "end": "2026-12-05T09:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T09:00:00Z",
+          "end": "2026-12-05T09:30:00Z",
+          "limit_w": 16000.0,
+          "profiles": [
+            101,
+            201
+          ]
+        },
+        {
+          "start": "2026-12-05T09:30:00Z",
+          "end": "2026-12-05T10:15:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T10:15:00Z",
+          "end": "2026-12-05T11:00:00Z",
+          "limit_w": 7360.0,
+          "profiles": [
+            101,
+            301
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:00Z",
+          "end": "2026-12-05T11:00:20Z",
+          "limit_w": 10000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:20Z",
+          "end": "2026-12-05T11:00:45Z",
+          "limit_w": 4000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:00:45Z",
+          "end": "2026-12-05T11:30:00Z",
+          "limit_w": 8000.0,
+          "profiles": [
+            101,
+            501
+          ]
+        },
+        {
+          "start": "2026-12-05T11:30:00Z",
+          "end": "2026-12-05T22:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T22:00:00Z",
+          "end": "2026-12-05T23:30:00Z",
+          "limit_w": 12000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-05T23:30:00Z",
+          "end": "2026-12-06T01:00:00Z",
+          "limit_w": 7000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-06T01:00:00Z",
+          "end": "2026-12-06T02:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        }
+      ],
+      "2": [
+        {
+          "start": "2026-12-05T00:00:00Z",
+          "end": "2026-12-05T08:00:00Z",
+          "limit_w": null,
+          "profiles": []
+        },
+        {
+          "start": "2026-12-05T08:00:00Z",
+          "end": "2026-12-05T09:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T09:00:00Z",
+          "end": "2026-12-05T21:00:00Z",
+          "limit_w": 4600.0,
+          "profiles": [
+            101,
+            300
+          ]
+        },
+        {
+          "start": "2026-12-05T21:00:00Z",
+          "end": "2026-12-05T22:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        },
+        {
+          "start": "2026-12-05T22:00:00Z",
+          "end": "2026-12-05T23:30:00Z",
+          "limit_w": 12000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-05T23:30:00Z",
+          "end": "2026-12-06T01:00:00Z",
+          "limit_w": 7000.0,
+          "profiles": [
+            101,
+            401
+          ]
+        },
+        {
+          "start": "2026-12-06T01:00:00Z",
+          "end": "2026-12-06T02:00:00Z",
+          "limit_w": 22080.0,
+          "profiles": [
+            101
+          ]
+        }
+      ]
+    }
+  },
+  "common_proven_segments": {
+    "1": [
+      {
+        "start": "2026-12-05T00:00:00Z",
+        "end": "2026-12-05T08:00:00Z",
+        "limit_w": null,
+        "profiles": []
+      },
+      {
+        "start": "2026-12-05T08:00:00Z",
+        "end": "2026-12-05T09:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T09:00:00Z",
+        "end": "2026-12-05T09:30:00Z",
+        "limit_w": 16000.0,
+        "profiles": [
+          101,
+          201
+        ]
+      },
+      {
+        "start": "2026-12-05T09:30:00Z",
+        "end": "2026-12-05T10:15:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T10:15:00Z",
+        "end": "2026-12-05T11:00:00Z",
+        "limit_w": 7360.0,
+        "profiles": [
+          101,
+          301
+        ]
+      },
+      {
+        "start": "2026-12-05T11:00:00Z",
+        "end": "2026-12-05T11:00:20Z",
+        "limit_w": 10000.0,
+        "profiles": [
+          101,
+          501
+        ]
+      },
+      {
+        "start": "2026-12-05T11:00:20Z",
+        "end": "2026-12-05T11:00:45Z",
+        "limit_w": 4000.0,
+        "profiles": [
+          101,
+          501
+        ]
+      },
+      {
+        "start": "2026-12-05T11:00:45Z",
+        "end": "2026-12-05T11:30:00Z",
+        "limit_w": 8000.0,
+        "profiles": [
+          101,
+          501
+        ]
+      },
+      {
+        "start": "2026-12-05T11:30:00Z",
+        "end": "2026-12-05T15:30:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T16:30:00Z",
+        "end": "2026-12-05T22:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T22:00:00Z",
+        "end": "2026-12-05T23:30:00Z",
+        "limit_w": 12000.0,
+        "profiles": [
+          101,
+          401
+        ]
+      },
+      {
+        "start": "2026-12-05T23:30:00Z",
+        "end": "2026-12-06T01:00:00Z",
+        "limit_w": 7000.0,
+        "profiles": [
+          101,
+          401
+        ]
+      },
+      {
+        "start": "2026-12-06T01:00:00Z",
+        "end": "2026-12-06T02:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      }
+    ],
+    "2": [
+      {
+        "start": "2026-12-05T00:00:00Z",
+        "end": "2026-12-05T08:00:00Z",
+        "limit_w": null,
+        "profiles": []
+      },
+      {
+        "start": "2026-12-05T08:00:00Z",
+        "end": "2026-12-05T09:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T09:00:00Z",
+        "end": "2026-12-05T21:00:00Z",
+        "limit_w": 4600.0,
+        "profiles": [
+          101,
+          300
+        ]
+      },
+      {
+        "start": "2026-12-05T21:00:00Z",
+        "end": "2026-12-05T22:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      },
+      {
+        "start": "2026-12-05T22:00:00Z",
+        "end": "2026-12-05T23:30:00Z",
+        "limit_w": 12000.0,
+        "profiles": [
+          101,
+          401
+        ]
+      },
+      {
+        "start": "2026-12-05T23:30:00Z",
+        "end": "2026-12-06T01:00:00Z",
+        "limit_w": 7000.0,
+        "profiles": [
+          101,
+          401
+        ]
+      },
+      {
+        "start": "2026-12-06T01:00:00Z",
+        "end": "2026-12-06T02:00:00Z",
+        "limit_w": 22080.0,
+        "profiles": [
+          101
+        ]
+      }
+    ]
+  },
+  "limit_changes": [
+    {
+      "evse": 1,
+      "at": "2026-12-05T08:00:00Z",
+      "from_w": null,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          101
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T09:00:00Z",
+      "from_w": 22080.0,
+      "to_w": 16000.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          201,
+          300
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T09:30:00Z",
+      "from_w": 16000.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "cleared",
+        "uid": "cp1-0004",
+        "removed": [
+          201
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T10:15:00Z",
+      "from_w": 22080.0,
+      "to_w": 7360.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          301
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T11:00:00Z",
+      "from_w": 7360.0,
+      "to_w": 10000.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          501
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T11:00:20Z",
+      "from_w": 10000.0,
+      "to_w": 4000.0,
+      "cause": {
+        "kind": "period_switch"
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T11:00:45Z",
+      "from_w": 4000.0,
+      "to_w": 8000.0,
+      "cause": {
+        "kind": "period_switch"
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T11:30:00Z",
+      "from_w": 8000.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "expired",
+        "profile_ids": [
+          501
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T15:30:00Z",
+      "from_w": 22080.0,
+      "to_w": 9200.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          601
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T16:30:00Z",
+      "from_w": 9200.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "expired",
+        "profile_ids": [
+          601
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T22:00:00Z",
+      "from_w": 22080.0,
+      "to_w": 12000.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          401
+        ]
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-05T23:30:00Z",
+      "from_w": 12000.0,
+      "to_w": 7000.0,
+      "cause": {
+        "kind": "period_switch"
+      }
+    },
+    {
+      "evse": 1,
+      "at": "2026-12-06T01:00:00Z",
+      "from_w": 7000.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "expired",
+        "profile_ids": [
+          401
+        ]
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-05T08:00:00Z",
+      "from_w": null,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          101
+        ]
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-05T09:00:00Z",
+      "from_w": 22080.0,
+      "to_w": 4600.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          201,
+          300
+        ]
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-05T21:00:00Z",
+      "from_w": 4600.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "expired",
+        "profile_ids": [
+          300
+        ]
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-05T22:00:00Z",
+      "from_w": 22080.0,
+      "to_w": 12000.0,
+      "cause": {
+        "kind": "profile_start",
+        "profile_ids": [
+          401
+        ]
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-05T23:30:00Z",
+      "from_w": 12000.0,
+      "to_w": 7000.0,
+      "cause": {
+        "kind": "period_switch"
+      }
+    },
+    {
+      "evse": 2,
+      "at": "2026-12-06T01:00:00Z",
+      "from_w": 7000.0,
+      "to_w": 22080.0,
+      "cause": {
+        "kind": "expired",
+        "profile_ids": [
+          401
+        ]
+      }
+    }
+  ],
+  "findings": {
+    "expiry_vs_clear": {
+      "profile_id": 201,
+      "cleared_at": "2026-12-05T09:30:00Z",
+      "clear_uid": "cp1-0004",
+      "natural_expiry": "2026-12-05T10:00:00Z",
+      "verdict": "中间被 Clear 清掉"
+    },
+    "coarse_meter": [
+      {
+        "uid": "cp1-0008",
+        "evse": 1,
+        "start": "2026-12-05T11:00:00Z",
+        "duration": 60,
+        "coarse_minute_aligned_only": true,
+        "coarse_periods": [
+          {
+            "start": "2026-12-05T11:00:00Z",
+            "limit_w": 10000.0
+          }
+        ],
+        "real_segments": [
+          {
+            "start": "2026-12-05T11:00:00Z",
+            "limit_w": 10000.0
+          },
+          {
+            "start": "2026-12-05T11:00:20Z",
+            "limit_w": 4000.0
+          },
+          {
+            "start": "2026-12-05T11:00:45Z",
+            "limit_w": 8000.0
+          }
+        ],
+        "hidden_switches": [
+          {
+            "start": "2026-12-05T11:00:20Z",
+            "limit_w": 4000.0
+          },
+          {
+            "start": "2026-12-05T11:00:45Z",
+            "limit_w": 8000.0
+          }
+        ]
+      }
+    ],
+    "relative_anchor": {
+      "profile_id": 401,
+      "anchor": "2026-12-05T22:00:00Z",
+      "reanchor_attempt_returned_original": true,
+      "effective_after_2026-12-06T01:00Z": false
+    }
+  }
+}
