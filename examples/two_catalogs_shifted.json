@@ -1,0 +1,235 @@
+{
+  "common_epoch": [
+    2000,
+    1,
+    1.5
+  ],
+  "catalogs": [
+    {
+      "name": "archival",
+      "bins": [
+        {
+          "name": "A",
+          "ra_min": 354.0,
+          "ra_max": 6.0,
+          "dec_min": -12.0,
+          "dec_max": 12.0
+        },
+        {
+          "name": "B",
+          "ra_min": 6.0,
+          "ra_max": 18.0,
+          "dec_min": -12.0,
+          "dec_max": 12.0
+        },
+        {
+          "name": "P",
+          "ra_min": 0.0,
+          "ra_max": 20.0,
+          "dec_min": 80.0,
+          "dec_max": 90.0
+        }
+      ],
+      "source_ids": [
+        "S-TANGENT",
+        "S-RANGE",
+        "S-SPILL",
+        "S-DUP",
+        "S-POLE",
+        "S-EMPTY"
+      ]
+    },
+    {
+      "name": "modern",
+      "bins": [
+        {
+          "name": "west",
+          "ra_min": 350.0,
+          "ra_max": 10.0,
+          "dec_min": -15.0,
+          "dec_max": 15.0
+        },
+        {
+          "name": "east",
+          "ra_min": 10.0,
+          "ra_max": 25.0,
+          "dec_min": -15.0,
+          "dec_max": 15.0
+        }
+      ],
+      "source_ids": [
+        "S-TANGENT",
+        "S-RANGE",
+        "S-SPILL",
+        "S-DUP"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "S-TANGENT",
+      "observations": [
+        {
+          "obs_id": "T-0001",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 0.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 21600.0
+        },
+        {
+          "obs_id": "T-0002",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 12.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 21600.0
+        }
+      ]
+    },
+    {
+      "source_id": "S-RANGE",
+      "observations": [
+        {
+          "obs_id": "R-0001",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 0.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 23400.0
+        },
+        {
+          "obs_id": "R-0002",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 12.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 23400.0
+        }
+      ]
+    },
+    {
+      "source_id": "S-SPILL",
+      "observations": [
+        {
+          "obs_id": "L-0001",
+          "epoch": [
+            1950,
+            5,
+            15.0
+          ],
+          "ra_deg": 357.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 23400.0
+        },
+        {
+          "obs_id": "L-0002",
+          "epoch": [
+            1995,
+            11,
+            20.0
+          ],
+          "ra_deg": 9.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 23400.0
+        }
+      ]
+    },
+    {
+      "source_id": "S-DUP",
+      "observations": [
+        {
+          "obs_id": "D-0001",
+          "epoch": [
+            1968,
+            4,
+            10.0
+          ],
+          "ra_deg": 15.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 1800.0
+        },
+        {
+          "obs_id": "D-0002",
+          "epoch": [
+            1999,
+            10,
+            20.0
+          ],
+          "ra_deg": 18.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 1440.0
+        }
+      ]
+    },
+    {
+      "source_id": "S-POLE",
+      "observations": [
+        {
+          "obs_id": "P-0001",
+          "epoch": [
+            1991,
+            6,
+            30.5
+          ],
+          "ra_deg": 180.0,
+          "dec_deg": 89.99,
+          "error_arcsec": 3600.0
+        }
+      ]
+    },
+    {
+      "source_id": "S-EMPTY",
+      "observations": [
+        {
+          "obs_id": "E-0001",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 15.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 1440.0
+        },
+        {
+          "obs_id": "E-0002",
+          "epoch": [
+            2000,
+            1,
+            1.5
+          ],
+          "ra_deg": 16.0,
+          "dec_deg": 0.0,
+          "error_arcsec": 1440.0
+        }
+      ]
+    }
+  ],
+  "joint_queries": [
+    {
+      "first_catalog": "archival",
+      "first_bin": "A",
+      "second_catalog": "modern",
+      "second_bin": "west"
+    },
+    {
+      "first_catalog": "archival",
+      "first_bin": "B",
+      "second_catalog": "modern",
+      "second_bin": "west"
+    }
+  ]
+}
