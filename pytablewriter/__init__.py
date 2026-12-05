@@ -64,3 +64,13 @@ from .writer import (
     UnicodeTableWriter,
     YamlTableWriter,
 )
+from .writer.text._markdown_byte_correction import (
+    ByteCorrectionReport,
+    ByteRegionVisa,
+    CellInstruction,
+    CellKind,
+    ReviewReason,
+    correct_markdown_byte_regions,
+    split_jia_row,
+    split_yi_row,
+)

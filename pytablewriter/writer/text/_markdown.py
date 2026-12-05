@@ -1,5 +1,5 @@
 import copy
-from typing import List
+from typing import Iterable, List
 
 import dataproperty as dp
 import typepy
@@ -9,6 +9,11 @@ from mbstrdecoder import MultiByteStrDecoder
 from ...error import EmptyTableDataError
 from ...style import Align, GFMarkdownStyler, MarkdownStyler, StylerInterface
 from .._table_writer import AbstractTableWriter
+from ._markdown_byte_correction import (
+    ByteCorrectionReport,
+    OrderInput,
+    correct_markdown_byte_regions,
+)
 from ._text_writer import IndentationTextTableWriter
 
 
@@ -122,6 +127,19 @@ class MarkdownTableWriter(IndentationTextTableWriter):
             self._write_table(**kwargs)
             if self.is_write_null_line_after_table:
                 self.write_null_line()
+
+    def correct_signed_byte_regions(
+        self, table_text: str, visas: Iterable[OrderInput]
+    ) -> ByteCorrectionReport:
+        """Correct signed Markdown byte circles under visa constraints.
+
+        The correction is limited to the byte regions described by ``visas``.
+        Successful circles report their new byte addresses and separator moves;
+        circles that are locked, too small, or not readable by both split
+        conventions are rolled back and returned as pending review items.
+        """
+
+        return correct_markdown_byte_regions(table_text, visas)
 
     def _write_table_iter(self, **kwargs) -> None:
         self.__write_chapter()
