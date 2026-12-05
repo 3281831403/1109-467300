@@ -52,6 +52,7 @@ Documentation
    macrospec
    latex2text
    latexencode
+   ingest
    changes
 
 

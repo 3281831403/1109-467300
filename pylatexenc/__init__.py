@@ -36,3 +36,41 @@ from .version import version_str as _version_str
 
 __version__ = _version_str
 
+
+_INGEST_EXPORT_NAMES = (
+    "TEX_COLUMN", "ORDINARY_COLUMN", "SAME_COLUMN", "COLUMN_SWITCH",
+    "SEAM_OPEN", "SEAM_SAME", "SEAM_SWITCH", "SEAM_CLOSED_UNRESOLVED",
+    "PROVENANCE_MANIFEST", "PROVENANCE_VERBATIM", "PROVENANCE_TEX",
+    "PROVENANCE_NORMALIZED", "PROVENANCE_HANDOFF", "PROVENANCE_PROVISIONAL",
+    "IngestError", "ByteSpan", "SourceSpan", "ByteRange", "Chunk",
+    "IncomingChunk", "Piece", "BytePiece", "Seal", "FieldSeal", "SealEvent",
+    "ColumnSeal", "LedgerEntry", "SignedRecord", "Attestation",
+    "SegmentRecord", "Event", "BatchReplacements", "ShortWordReplacements",
+    "BatchShortWordReplacements", "Ledger", "SigningLedger",
+    "AppendOnlyLedger", "StreamingIngestor", "StreamIngestor",
+    "StreamingReceiver", "StreamReceiver", "IngestReceiver",
+    "LatexStreamIngestor", "LatexIngestReceiver", "IngestStream",
+    "StreamIngestReceiver", "LatexStreamReceiver", "StreamingLatexReceiver",
+    "TeXStreamReceiver", "TexStreamReceiver", "LatexIngestStream",
+    "BibliographicIngestor", "CatalogIngestor", "SeamAwareReceiver",
+    "SealedStreamReceiver", "FieldSealReceiver", "StreamingLatexIngestor",
+    "OutputRecord", "SignedSegment", "AttestationRecord", "SealRecord",
+    "FieldSealRecord", "PieceRecord", "Span", "SourceRange", "Range",
+    "PieceLedger", "StreamLedger", "SealedLedger", "run_stream",
+    "stream_ingest", "ingest_stream", "receive_stream", "stream_receive",
+    "IngestResult", "self_check", "main",
+)
+
+__all__ = ["__version__"] + list(_INGEST_EXPORT_NAMES)
+
+
+def __getattr__(name):
+    if name in _INGEST_EXPORT_NAMES:
+        from . import ingest as _ingest
+        return getattr(_ingest, name)
+    raise AttributeError("module %r has no attribute %r" % (__name__, name))
+
+
+def __dir__():
+    return sorted(set(list(globals().keys()) + list(_INGEST_EXPORT_NAMES)))
+
