@@ -1,0 +1,15 @@
+; Old bibliography shared by the two procurement stations.
+; Every scalar below is one physical occurrence; duplicate forms inside a set
+; are written on purpose so the ordinary Python reader's collapses are visible.
+{:biblio/id "OLD-BIB-1998"
+ :biblio/stacks
+ {:stacks/export-approved
+  {:hold/single-tag-set #{#stock/flag 0}
+   :hold/true-and-one-set #{true 1}
+   :hold/bool-int-keyed-map {true "bool-slot" 1 "int-slot"}
+   :hold/genuine-duplicate-set #{7 7}
+   :hold/unlisted-values-set #{9 10 #_ 11}}
+  :stacks/intake-two
+  {:hold/late-tag-set #{#stock/mark 0}}
+  :stacks/elsewhere
+  {:hold/mark-outside-scope #{#stock/mark 0 2}}}}

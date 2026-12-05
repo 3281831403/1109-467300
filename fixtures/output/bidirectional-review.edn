@@ -1,0 +1,300 @@
+{
+  :review/jia-intake2 {
+    :review/ok true
+    :review/physical-count 28
+    :review/live-count 27
+    :review/discarded-count 1
+    :review/leaf-count 28
+    :review/findings [
+    ]
+  }
+  :review/yi-intake2 {
+    :review/ok true
+    :review/physical-count 28
+    :review/live-count 27
+    :review/discarded-count 1
+    :review/leaf-count 28
+    :review/findings [
+    ]
+  }
+  :review/roundtrip-jia {
+    :roundtrip/ok true
+    :roundtrip/checks [
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            217
+            635
+          ]
+          :bracket/line 1
+          :bracket/column 1
+        }
+        :roundtrip/edn "{:biblio/id \"OLD-BIB-1998\"\n :biblio/stacks\n {:stacks/export-approved\n  {:hold/single-tag-set #{#stock/flag 0}\n   :hold/true-and-one-set #{true 1}\n   :hold/bool-int-keyed-map {true \"bool-slot\" 1 \"int-slot\"}\n   :hold/genuine-duplicate-set #{7 7}\n   :hold/unlisted-values-set #{9 10 #_ 11}}\n  :stacks/intake-two\n  {:hold/late-tag-set #{#stock/mark 0}}\n  :stacks/elsewhere\n  {:hold/mark-outside-scope #{#stock/mark 0 2}}}}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            261
+            634
+          ]
+          :bracket/line 1
+          :bracket/column 2
+        }
+        :roundtrip/edn "{:stacks/export-approved\n  {:hold/single-tag-set #{#stock/flag 0}\n   :hold/true-and-one-set #{true 1}\n   :hold/bool-int-keyed-map {true \"bool-slot\" 1 \"int-slot\"}\n   :hold/genuine-duplicate-set #{7 7}\n   :hold/unlisted-values-set #{9 10 #_ 11}}\n  :stacks/intake-two\n  {:hold/late-tag-set #{#stock/mark 0}}\n  :stacks/elsewhere\n  {:hold/mark-outside-scope #{#stock/mark 0 2}}}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            288
+            504
+          ]
+          :bracket/line 1
+          :bracket/column 3
+        }
+        :roundtrip/edn "{:hold/single-tag-set #{#stock/flag 0}\n   :hold/true-and-one-set #{true 1}\n   :hold/bool-int-keyed-map {true \"bool-slot\" 1 \"int-slot\"}\n   :hold/genuine-duplicate-set #{7 7}\n   :hold/unlisted-values-set #{9 10 #_ 11}}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            310
+            326
+          ]
+          :bracket/line 1
+          :bracket/column 25
+        }
+        :roundtrip/edn "#{#stock/flag 0}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            353
+            362
+          ]
+          :bracket/line 1
+          :bracket/column 27
+        }
+        :roundtrip/edn "#{true 1}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            391
+            422
+          ]
+          :bracket/line 1
+          :bracket/column 29
+        }
+        :roundtrip/edn "{true \"bool-slot\" 1 \"int-slot\"}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            454
+            460
+          ]
+          :bracket/line 1
+          :bracket/column 32
+        }
+        :roundtrip/edn "#{7 7}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            490
+            503
+          ]
+          :bracket/line 1
+          :bracket/column 30
+        }
+        :roundtrip/edn "#{9 10 #_ 11}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            528
+            565
+          ]
+          :bracket/line 1
+          :bracket/column 3
+        }
+        :roundtrip/edn "{:hold/late-tag-set #{#stock/mark 0}}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            548
+            564
+          ]
+          :bracket/line 1
+          :bracket/column 23
+        }
+        :roundtrip/edn "#{#stock/mark 0}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            588
+            633
+          ]
+          :bracket/line 1
+          :bracket/column 3
+        }
+        :roundtrip/edn "{:hold/mark-outside-scope #{#stock/mark 0 2}}"
+        :roundtrip/same-physical-count true
+      }
+      {
+        :roundtrip/bracket {
+          :bracket/kind :bracket/set
+          :bracket/open "#{"
+          :bracket/close "}"
+          :bracket/offset [
+            614
+            632
+          ]
+          :bracket/line 1
+          :bracket/column 29
+        }
+        :roundtrip/edn "#{#stock/mark 0 2}"
+        :roundtrip/same-physical-count true
+      }
+    ]
+  }
+  :review/rules-jia [
+    {
+      :rule/tag :stock/flag
+      :rule/station :jia
+      :rule/equivalence 1
+      :rule/scope [
+      ]
+      :rule/intake 1
+    }
+    {
+      :rule/tag :stock/mark
+      :rule/station :jia
+      :rule/equivalence 1
+      :rule/scope [
+        :biblio/stacks
+        :stacks/intake-two
+      ]
+      :rule/intake 2
+    }
+  ]
+  :review/rules-yi [
+    {
+      :rule/tag :stock/flag
+      :rule/station :yi
+      :rule/equivalence :code/flag-007
+      :rule/scope [
+      ]
+      :rule/intake 1
+    }
+    {
+      :rule/tag :stock/mark
+      :rule/station :yi
+      :rule/equivalence :code/mark-042
+      :rule/scope [
+        :biblio/stacks
+        :stacks/intake-two
+      ]
+      :rule/intake 2
+    }
+  ]
+  :review/manifest [
+    {
+      :manifest/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/single-tag-set
+      ]
+      :manifest/intake 1
+      :manifest/note "only parent approved to emit a single tag"
+    }
+  ]
+  :review/locate-true-one [
+    {
+      :locate/occ 8
+      :locate/line 1
+      :locate/column 29
+      :locate/offset [
+        355
+        359
+      ]
+      :locate/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          353
+          362
+        ]
+        :bracket/line 1
+        :bracket/column 27
+      }
+      :locate/bracket-text "#{true 1}"
+    }
+    {
+      :locate/occ 9
+      :locate/line 1
+      :locate/column 34
+      :locate/offset [
+        360
+        361
+      ]
+      :locate/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          353
+          362
+        ]
+        :bracket/line 1
+        :bracket/column 27
+      }
+      :locate/bracket-text "#{true 1}"
+    }
+  ]
+}

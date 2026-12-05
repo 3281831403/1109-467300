@@ -1,0 +1,71 @@
+{
+  :plain/note "ordinary edn_format reader; global tag rules apply, layer-scoped rules are kept as raw tagged values because handlers receive no path"
+  :plain/intake1-yi {
+    :biblio/id "OLD-BIB-1998"
+    :biblio/stacks {
+      :stacks/export-approved {
+        :hold/single-tag-set #{
+          :code/flag-007
+        }
+        :hold/true-and-one-set #{
+          true
+        }
+        :hold/bool-int-keyed-map {
+          true "int-slot"
+        }
+        :hold/genuine-duplicate-set #{
+          7
+        }
+        :hold/unlisted-values-set #{
+          9
+          10
+        }
+      }
+      :stacks/intake-two {
+        :hold/late-tag-set #{
+          #stock/mark 0
+        }
+      }
+      :stacks/elsewhere {
+        :hold/mark-outside-scope #{
+          2
+          #stock/mark 0
+        }
+      }
+    }
+  }
+  :plain/intake2-yi {
+    :biblio/id "OLD-BIB-1998"
+    :biblio/stacks {
+      :stacks/export-approved {
+        :hold/single-tag-set #{
+          :code/flag-007
+        }
+        :hold/true-and-one-set #{
+          true
+        }
+        :hold/bool-int-keyed-map {
+          true "int-slot"
+        }
+        :hold/genuine-duplicate-set #{
+          7
+        }
+        :hold/unlisted-values-set #{
+          9
+          10
+        }
+      }
+      :stacks/intake-two {
+        :hold/late-tag-set #{
+          #stock/mark 0
+        }
+      }
+      :stacks/elsewhere {
+        :hold/mark-outside-scope #{
+          2
+          #stock/mark 0
+        }
+      }
+    }
+  }
+}

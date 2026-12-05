@@ -1,0 +1,2862 @@
+{
+  "kind" "map"
+  "record" {
+    :collection/kind :collection/map
+    :collection/bracket {
+      :bracket/kind :bracket/map
+      :bracket/open "{"
+      :bracket/close "}"
+      :bracket/offset [
+        217
+        635
+      ]
+      :bracket/line 1
+      :bracket/column 1
+    }
+    :collection/path [
+    ]
+    :collection/tag nil
+    :collection/discarded false
+    :collection/children [
+      {
+        "kind" "scalar"
+        "record" {
+          :occ 1
+          :reading/raw {
+            :identity/kind "keyword"
+            :identity/value :biblio/id
+          }
+          :reading/effective {
+            :identity/kind "keyword"
+            :identity/value :biblio/id
+          }
+          :reading/resolved-by :resolve/literal
+          :reading/path [
+            [
+              :bracket/map-pair
+              0
+              :bracket/key
+            ]
+          ]
+          :reading/key-path [
+          ]
+          :reading/bracket {
+            :bracket/kind :bracket/map
+            :bracket/open "{"
+            :bracket/close "}"
+            :bracket/offset [
+              217
+              635
+            ]
+            :bracket/line 1
+            :bracket/column 1
+          }
+          :reading/discarded false
+        }
+      }
+      {
+        "kind" "scalar"
+        "record" {
+          :occ 2
+          :reading/raw {
+            :identity/kind "string"
+            :identity/value "OLD-BIB-1998"
+          }
+          :reading/effective {
+            :identity/kind "string"
+            :identity/value "OLD-BIB-1998"
+          }
+          :reading/resolved-by :resolve/literal
+          :reading/path [
+            [
+              :bracket/map-pair
+              0
+              :bracket/value
+            ]
+          ]
+          :reading/key-path [
+            "biblio/id"
+          ]
+          :reading/bracket {
+            :bracket/kind :bracket/map
+            :bracket/open "{"
+            :bracket/close "}"
+            :bracket/offset [
+              217
+              635
+            ]
+            :bracket/line 1
+            :bracket/column 1
+          }
+          :reading/discarded false
+        }
+      }
+      {
+        "kind" "scalar"
+        "record" {
+          :occ 3
+          :reading/raw {
+            :identity/kind "keyword"
+            :identity/value :biblio/stacks
+          }
+          :reading/effective {
+            :identity/kind "keyword"
+            :identity/value :biblio/stacks
+          }
+          :reading/resolved-by :resolve/literal
+          :reading/path [
+            [
+              :bracket/map-pair
+              1
+              :bracket/key
+            ]
+          ]
+          :reading/key-path [
+          ]
+          :reading/bracket {
+            :bracket/kind :bracket/map
+            :bracket/open "{"
+            :bracket/close "}"
+            :bracket/offset [
+              217
+              635
+            ]
+            :bracket/line 1
+            :bracket/column 1
+          }
+          :reading/discarded false
+        }
+      }
+      {
+        "kind" "map"
+        "record" {
+          :collection/kind :collection/map
+          :collection/bracket {
+            :bracket/kind :bracket/map
+            :bracket/open "{"
+            :bracket/close "}"
+            :bracket/offset [
+              261
+              634
+            ]
+            :bracket/line 1
+            :bracket/column 2
+          }
+          :collection/path [
+            [
+              :bracket/map-pair
+              1
+              :bracket/value
+            ]
+          ]
+          :collection/tag nil
+          :collection/discarded false
+          :collection/children [
+            {
+              "kind" "scalar"
+              "record" {
+                :occ 4
+                :reading/raw {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/export-approved
+                }
+                :reading/effective {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/export-approved
+                }
+                :reading/resolved-by :resolve/literal
+                :reading/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    0
+                    :bracket/key
+                  ]
+                ]
+                :reading/key-path [
+                  "biblio/stacks"
+                ]
+                :reading/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    261
+                    634
+                  ]
+                  :bracket/line 1
+                  :bracket/column 2
+                }
+                :reading/discarded false
+              }
+            }
+            {
+              "kind" "map"
+              "record" {
+                :collection/kind :collection/map
+                :collection/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    288
+                    504
+                  ]
+                  :bracket/line 1
+                  :bracket/column 3
+                }
+                :collection/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    0
+                    :bracket/value
+                  ]
+                ]
+                :collection/tag nil
+                :collection/discarded false
+                :collection/children [
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 5
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/single-tag-set
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/single-tag-set
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/export-approved"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          288
+                          504
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          310
+                          326
+                        ]
+                        :bracket/line 1
+                        :bracket/column 25
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 6
+                            :reading/raw {
+                              :identity/kind "tagged"
+                              :identity/tag "stock/flag"
+                              :identity/inner {
+                                :identity/kind "nil"
+                                :identity/value nil
+                              }
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                            :reading/resolved-by :resolve/rule
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/single-tag-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                310
+                                326
+                              ]
+                              :bracket/line 1
+                              :bracket/column 25
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        6
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 1
+                          }
+                          :member/occurrences [
+                            6
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :set/collision-groups [
+                      ]
+                      :set/python-projection #{
+                        1
+                      }
+                    }
+                  }
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 7
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/true-and-one-set
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/true-and-one-set
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/export-approved"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          288
+                          504
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          353
+                          362
+                        ]
+                        :bracket/line 1
+                        :bracket/column 27
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 8
+                            :reading/raw {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            :reading/effective {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/true-and-one-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                353
+                                362
+                              ]
+                              :bracket/line 1
+                              :bracket/column 27
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 9
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                1
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/true-and-one-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                353
+                                362
+                              ]
+                              :bracket/line 1
+                              :bracket/column 27
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        8
+                        9
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "bool"
+                            :identity/value true
+                          }
+                          :member/occurrences [
+                            8
+                          ]
+                          :member/multiplicity 1
+                        }
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 1
+                          }
+                          :member/occurrences [
+                            9
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :set/collision-groups [
+                        {
+                          :collision/identities [
+                            {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                          ]
+                          :collision/occurrences [
+                            8
+                            9
+                          ]
+                        }
+                      ]
+                      :set/python-projection #{
+                        true
+                      }
+                    }
+                  }
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 10
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/bool-int-keyed-map
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/bool-int-keyed-map
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          2
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/export-approved"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          288
+                          504
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "map"
+                    "record" {
+                      :collection/kind :collection/map
+                      :collection/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          391
+                          422
+                        ]
+                        :bracket/line 1
+                        :bracket/column 29
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          2
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 11
+                            :reading/raw {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            :reading/effective {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/key
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/bool-int-keyed-map"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/map
+                              :bracket/open "{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                391
+                                422
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 12
+                            :reading/raw {
+                              :identity/kind "string"
+                              :identity/value "bool-slot"
+                            }
+                            :reading/effective {
+                              :identity/kind "string"
+                              :identity/value "bool-slot"
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/bool-int-keyed-map"
+                              "True"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/map
+                              :bracket/open "{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                391
+                                422
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 13
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/key
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/bool-int-keyed-map"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/map
+                              :bracket/open "{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                391
+                                422
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 14
+                            :reading/raw {
+                              :identity/kind "string"
+                              :identity/value "int-slot"
+                            }
+                            :reading/effective {
+                              :identity/kind "string"
+                              :identity/value "int-slot"
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/bool-int-keyed-map"
+                              "1"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/map
+                              :bracket/open "{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                391
+                                422
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :map/physical-pairs [
+                        {
+                          :pair/key-occ 11
+                          :pair/value-occ 12
+                          :pair/value-bracket nil
+                          :pair/structural-step [
+                            [
+                              :bracket/map-pair
+                              0
+                              :bracket/value
+                            ]
+                          ]
+                        }
+                        {
+                          :pair/key-occ 13
+                          :pair/value-occ 14
+                          :pair/value-bracket nil
+                          :pair/structural-step [
+                            [
+                              :bracket/map-pair
+                              1
+                              :bracket/value
+                            ]
+                          ]
+                        }
+                      ]
+                      :map/strict-pairs [
+                        {
+                          :member/key-identity {
+                            :identity/kind "bool"
+                            :identity/value true
+                          }
+                          :member/key-occurrences [
+                            11
+                          ]
+                          :member/pairs [
+                            {
+                              :pair/key-occ 11
+                              :pair/value-occ 12
+                              :pair/value-bracket nil
+                              :pair/structural-step [
+                                [
+                                  :bracket/map-pair
+                                  0
+                                  :bracket/value
+                                ]
+                              ]
+                            }
+                          ]
+                          :member/multiplicity 1
+                        }
+                        {
+                          :member/key-identity {
+                            :identity/kind "int"
+                            :identity/value 1
+                          }
+                          :member/key-occurrences [
+                            13
+                          ]
+                          :member/pairs [
+                            {
+                              :pair/key-occ 13
+                              :pair/value-occ 14
+                              :pair/value-bracket nil
+                              :pair/structural-step [
+                                [
+                                  :bracket/map-pair
+                                  1
+                                  :bracket/value
+                                ]
+                              ]
+                            }
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :map/key-collision-groups [
+                        {
+                          :collision/identities [
+                            {
+                              :identity/kind "bool"
+                              :identity/value true
+                            }
+                            {
+                              :identity/kind "int"
+                              :identity/value 1
+                            }
+                          ]
+                          :collision/key-occurrences [
+                            11
+                            13
+                          ]
+                        }
+                      ]
+                      :map/python-projection {
+                        true "int-slot"
+                      }
+                    }
+                  }
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 15
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/genuine-duplicate-set
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/genuine-duplicate-set
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          3
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/export-approved"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          288
+                          504
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          454
+                          460
+                        ]
+                        :bracket/line 1
+                        :bracket/column 32
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          3
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 16
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 7
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 7
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                3
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/genuine-duplicate-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                454
+                                460
+                              ]
+                              :bracket/line 1
+                              :bracket/column 32
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 17
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 7
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 7
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                3
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                1
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/genuine-duplicate-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                454
+                                460
+                              ]
+                              :bracket/line 1
+                              :bracket/column 32
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        16
+                        17
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 7
+                          }
+                          :member/occurrences [
+                            16
+                            17
+                          ]
+                          :member/multiplicity 2
+                        }
+                      ]
+                      :set/collision-groups [
+                      ]
+                      :set/python-projection #{
+                        7
+                      }
+                    }
+                  }
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 18
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/unlisted-values-set
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/unlisted-values-set
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          4
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/export-approved"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          288
+                          504
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          490
+                          503
+                        ]
+                        :bracket/line 1
+                        :bracket/column 30
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          4
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 19
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 9
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 9
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                4
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/unlisted-values-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                490
+                                503
+                              ]
+                              :bracket/line 1
+                              :bracket/column 30
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 20
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 10
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 10
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                4
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                1
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/unlisted-values-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                490
+                                503
+                              ]
+                              :bracket/line 1
+                              :bracket/column 30
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 21
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 11
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 11
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                4
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                2
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/export-approved"
+                              "hold/unlisted-values-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                490
+                                503
+                              ]
+                              :bracket/line 1
+                              :bracket/column 30
+                            }
+                            :reading/discarded true
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        19
+                        20
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 9
+                          }
+                          :member/occurrences [
+                            19
+                          ]
+                          :member/multiplicity 1
+                        }
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 10
+                          }
+                          :member/occurrences [
+                            20
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :set/collision-groups [
+                      ]
+                      :set/python-projection #{
+                        9
+                        10
+                      }
+                    }
+                  }
+                ]
+                :map/physical-pairs [
+                  {
+                    :pair/key-occ 5
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        310
+                        326
+                      ]
+                      :bracket/line 1
+                      :bracket/column 25
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        0
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                  {
+                    :pair/key-occ 7
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        353
+                        362
+                      ]
+                      :bracket/line 1
+                      :bracket/column 27
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        1
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                  {
+                    :pair/key-occ 10
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/map
+                      :bracket/open "{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        391
+                        422
+                      ]
+                      :bracket/line 1
+                      :bracket/column 29
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        2
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                  {
+                    :pair/key-occ 15
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        454
+                        460
+                      ]
+                      :bracket/line 1
+                      :bracket/column 32
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        3
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                  {
+                    :pair/key-occ 18
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        490
+                        503
+                      ]
+                      :bracket/line 1
+                      :bracket/column 30
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        4
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                ]
+                :map/strict-pairs [
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/single-tag-set
+                    }
+                    :member/key-occurrences [
+                      5
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 5
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            310
+                            326
+                          ]
+                          :bracket/line 1
+                          :bracket/column 25
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            0
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/true-and-one-set
+                    }
+                    :member/key-occurrences [
+                      7
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 7
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            353
+                            362
+                          ]
+                          :bracket/line 1
+                          :bracket/column 27
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            1
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/bool-int-keyed-map
+                    }
+                    :member/key-occurrences [
+                      10
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 10
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/map
+                          :bracket/open "{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            391
+                            422
+                          ]
+                          :bracket/line 1
+                          :bracket/column 29
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            2
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/genuine-duplicate-set
+                    }
+                    :member/key-occurrences [
+                      15
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 15
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            454
+                            460
+                          ]
+                          :bracket/line 1
+                          :bracket/column 32
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            3
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/unlisted-values-set
+                    }
+                    :member/key-occurrences [
+                      18
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 18
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            490
+                            503
+                          ]
+                          :bracket/line 1
+                          :bracket/column 30
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            4
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                ]
+                :map/key-collision-groups [
+                ]
+                :map/python-projection {
+                  :hold/single-tag-set #{
+                    1
+                  }
+                  :hold/true-and-one-set #{
+                    true
+                  }
+                  :hold/bool-int-keyed-map {
+                    true "int-slot"
+                  }
+                  :hold/genuine-duplicate-set #{
+                    7
+                  }
+                  :hold/unlisted-values-set #{
+                    9
+                    10
+                  }
+                }
+              }
+            }
+            {
+              "kind" "scalar"
+              "record" {
+                :occ 22
+                :reading/raw {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/intake-two
+                }
+                :reading/effective {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/intake-two
+                }
+                :reading/resolved-by :resolve/literal
+                :reading/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/key
+                  ]
+                ]
+                :reading/key-path [
+                  "biblio/stacks"
+                ]
+                :reading/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    261
+                    634
+                  ]
+                  :bracket/line 1
+                  :bracket/column 2
+                }
+                :reading/discarded false
+              }
+            }
+            {
+              "kind" "map"
+              "record" {
+                :collection/kind :collection/map
+                :collection/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    528
+                    565
+                  ]
+                  :bracket/line 1
+                  :bracket/column 3
+                }
+                :collection/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                ]
+                :collection/tag nil
+                :collection/discarded false
+                :collection/children [
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 23
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/late-tag-set
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/late-tag-set
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/intake-two"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          528
+                          565
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          548
+                          564
+                        ]
+                        :bracket/line 1
+                        :bracket/column 23
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 24
+                            :reading/raw {
+                              :identity/kind "tagged"
+                              :identity/tag "stock/mark"
+                              :identity/inner {
+                                :identity/kind "nil"
+                                :identity/value nil
+                              }
+                            }
+                            :reading/effective {
+                              :identity/kind "tagged"
+                              :identity/tag "stock/mark"
+                              :identity/inner {
+                                :identity/kind "nil"
+                                :identity/value nil
+                              }
+                            }
+                            :reading/resolved-by :resolve/raw-tagged
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/intake-two"
+                              "hold/late-tag-set"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                548
+                                564
+                              ]
+                              :bracket/line 1
+                              :bracket/column 23
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        24
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "tagged"
+                            :identity/tag "stock/mark"
+                            :identity/inner {
+                              :identity/kind "nil"
+                              :identity/value nil
+                            }
+                          }
+                          :member/occurrences [
+                            24
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :set/collision-groups [
+                      ]
+                      :set/python-projection #{
+                        #stock/mark nil
+                      }
+                    }
+                  }
+                ]
+                :map/physical-pairs [
+                  {
+                    :pair/key-occ 23
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        548
+                        564
+                      ]
+                      :bracket/line 1
+                      :bracket/column 23
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        0
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                ]
+                :map/strict-pairs [
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/late-tag-set
+                    }
+                    :member/key-occurrences [
+                      23
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 23
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            548
+                            564
+                          ]
+                          :bracket/line 1
+                          :bracket/column 23
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            0
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                ]
+                :map/key-collision-groups [
+                ]
+                :map/python-projection {
+                  :hold/late-tag-set #{
+                    #stock/mark nil
+                  }
+                }
+              }
+            }
+            {
+              "kind" "scalar"
+              "record" {
+                :occ 25
+                :reading/raw {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/elsewhere
+                }
+                :reading/effective {
+                  :identity/kind "keyword"
+                  :identity/value :stacks/elsewhere
+                }
+                :reading/resolved-by :resolve/literal
+                :reading/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    2
+                    :bracket/key
+                  ]
+                ]
+                :reading/key-path [
+                  "biblio/stacks"
+                ]
+                :reading/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    261
+                    634
+                  ]
+                  :bracket/line 1
+                  :bracket/column 2
+                }
+                :reading/discarded false
+              }
+            }
+            {
+              "kind" "map"
+              "record" {
+                :collection/kind :collection/map
+                :collection/bracket {
+                  :bracket/kind :bracket/map
+                  :bracket/open "{"
+                  :bracket/close "}"
+                  :bracket/offset [
+                    588
+                    633
+                  ]
+                  :bracket/line 1
+                  :bracket/column 3
+                }
+                :collection/path [
+                  [
+                    :bracket/map-pair
+                    1
+                    :bracket/value
+                  ]
+                  [
+                    :bracket/map-pair
+                    2
+                    :bracket/value
+                  ]
+                ]
+                :collection/tag nil
+                :collection/discarded false
+                :collection/children [
+                  {
+                    "kind" "scalar"
+                    "record" {
+                      :occ 26
+                      :reading/raw {
+                        :identity/kind "keyword"
+                        :identity/value :hold/mark-outside-scope
+                      }
+                      :reading/effective {
+                        :identity/kind "keyword"
+                        :identity/value :hold/mark-outside-scope
+                      }
+                      :reading/resolved-by :resolve/literal
+                      :reading/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          2
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/key
+                        ]
+                      ]
+                      :reading/key-path [
+                        "biblio/stacks"
+                        "stacks/elsewhere"
+                      ]
+                      :reading/bracket {
+                        :bracket/kind :bracket/map
+                        :bracket/open "{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          588
+                          633
+                        ]
+                        :bracket/line 1
+                        :bracket/column 3
+                      }
+                      :reading/discarded false
+                    }
+                  }
+                  {
+                    "kind" "set"
+                    "record" {
+                      :collection/kind :collection/set
+                      :collection/bracket {
+                        :bracket/kind :bracket/set
+                        :bracket/open "#{"
+                        :bracket/close "}"
+                        :bracket/offset [
+                          614
+                          632
+                        ]
+                        :bracket/line 1
+                        :bracket/column 29
+                      }
+                      :collection/path [
+                        [
+                          :bracket/map-pair
+                          1
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          2
+                          :bracket/value
+                        ]
+                        [
+                          :bracket/map-pair
+                          0
+                          :bracket/value
+                        ]
+                      ]
+                      :collection/tag nil
+                      :collection/discarded false
+                      :collection/children [
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 27
+                            :reading/raw {
+                              :identity/kind "tagged"
+                              :identity/tag "stock/mark"
+                              :identity/inner {
+                                :identity/kind "nil"
+                                :identity/value nil
+                              }
+                            }
+                            :reading/effective {
+                              :identity/kind "tagged"
+                              :identity/tag "stock/mark"
+                              :identity/inner {
+                                :identity/kind "nil"
+                                :identity/value nil
+                              }
+                            }
+                            :reading/resolved-by :resolve/raw-tagged
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                0
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/elsewhere"
+                              "hold/mark-outside-scope"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                614
+                                632
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                        {
+                          "kind" "scalar"
+                          "record" {
+                            :occ 28
+                            :reading/raw {
+                              :identity/kind "int"
+                              :identity/value 2
+                            }
+                            :reading/effective {
+                              :identity/kind "int"
+                              :identity/value 2
+                            }
+                            :reading/resolved-by :resolve/literal
+                            :reading/path [
+                              [
+                                :bracket/map-pair
+                                1
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                2
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/map-pair
+                                0
+                                :bracket/value
+                              ]
+                              [
+                                :bracket/set-index
+                                1
+                              ]
+                            ]
+                            :reading/key-path [
+                              "biblio/stacks"
+                              "stacks/elsewhere"
+                              "hold/mark-outside-scope"
+                            ]
+                            :reading/bracket {
+                              :bracket/kind :bracket/set
+                              :bracket/open "#{"
+                              :bracket/close "}"
+                              :bracket/offset [
+                                614
+                                632
+                              ]
+                              :bracket/line 1
+                              :bracket/column 29
+                            }
+                            :reading/discarded false
+                          }
+                        }
+                      ]
+                      :set/physical-readings [
+                        27
+                        28
+                      ]
+                      :set/strict-members [
+                        {
+                          :member/identity {
+                            :identity/kind "tagged"
+                            :identity/tag "stock/mark"
+                            :identity/inner {
+                              :identity/kind "nil"
+                              :identity/value nil
+                            }
+                          }
+                          :member/occurrences [
+                            27
+                          ]
+                          :member/multiplicity 1
+                        }
+                        {
+                          :member/identity {
+                            :identity/kind "int"
+                            :identity/value 2
+                          }
+                          :member/occurrences [
+                            28
+                          ]
+                          :member/multiplicity 1
+                        }
+                      ]
+                      :set/collision-groups [
+                      ]
+                      :set/python-projection #{
+                        2
+                        #stock/mark nil
+                      }
+                    }
+                  }
+                ]
+                :map/physical-pairs [
+                  {
+                    :pair/key-occ 26
+                    :pair/value-occ nil
+                    :pair/value-bracket {
+                      :bracket/kind :bracket/set
+                      :bracket/open "#{"
+                      :bracket/close "}"
+                      :bracket/offset [
+                        614
+                        632
+                      ]
+                      :bracket/line 1
+                      :bracket/column 29
+                    }
+                    :pair/structural-step [
+                      [
+                        :bracket/map-pair
+                        0
+                        :bracket/value
+                      ]
+                    ]
+                  }
+                ]
+                :map/strict-pairs [
+                  {
+                    :member/key-identity {
+                      :identity/kind "keyword"
+                      :identity/value :hold/mark-outside-scope
+                    }
+                    :member/key-occurrences [
+                      26
+                    ]
+                    :member/pairs [
+                      {
+                        :pair/key-occ 26
+                        :pair/value-occ nil
+                        :pair/value-bracket {
+                          :bracket/kind :bracket/set
+                          :bracket/open "#{"
+                          :bracket/close "}"
+                          :bracket/offset [
+                            614
+                            632
+                          ]
+                          :bracket/line 1
+                          :bracket/column 29
+                        }
+                        :pair/structural-step [
+                          [
+                            :bracket/map-pair
+                            0
+                            :bracket/value
+                          ]
+                        ]
+                      }
+                    ]
+                    :member/multiplicity 1
+                  }
+                ]
+                :map/key-collision-groups [
+                ]
+                :map/python-projection {
+                  :hold/mark-outside-scope #{
+                    2
+                    #stock/mark nil
+                  }
+                }
+              }
+            }
+          ]
+          :map/physical-pairs [
+            {
+              :pair/key-occ 4
+              :pair/value-occ nil
+              :pair/value-bracket {
+                :bracket/kind :bracket/map
+                :bracket/open "{"
+                :bracket/close "}"
+                :bracket/offset [
+                  288
+                  504
+                ]
+                :bracket/line 1
+                :bracket/column 3
+              }
+              :pair/structural-step [
+                [
+                  :bracket/map-pair
+                  0
+                  :bracket/value
+                ]
+              ]
+            }
+            {
+              :pair/key-occ 22
+              :pair/value-occ nil
+              :pair/value-bracket {
+                :bracket/kind :bracket/map
+                :bracket/open "{"
+                :bracket/close "}"
+                :bracket/offset [
+                  528
+                  565
+                ]
+                :bracket/line 1
+                :bracket/column 3
+              }
+              :pair/structural-step [
+                [
+                  :bracket/map-pair
+                  1
+                  :bracket/value
+                ]
+              ]
+            }
+            {
+              :pair/key-occ 25
+              :pair/value-occ nil
+              :pair/value-bracket {
+                :bracket/kind :bracket/map
+                :bracket/open "{"
+                :bracket/close "}"
+                :bracket/offset [
+                  588
+                  633
+                ]
+                :bracket/line 1
+                :bracket/column 3
+              }
+              :pair/structural-step [
+                [
+                  :bracket/map-pair
+                  2
+                  :bracket/value
+                ]
+              ]
+            }
+          ]
+          :map/strict-pairs [
+            {
+              :member/key-identity {
+                :identity/kind "keyword"
+                :identity/value :stacks/export-approved
+              }
+              :member/key-occurrences [
+                4
+              ]
+              :member/pairs [
+                {
+                  :pair/key-occ 4
+                  :pair/value-occ nil
+                  :pair/value-bracket {
+                    :bracket/kind :bracket/map
+                    :bracket/open "{"
+                    :bracket/close "}"
+                    :bracket/offset [
+                      288
+                      504
+                    ]
+                    :bracket/line 1
+                    :bracket/column 3
+                  }
+                  :pair/structural-step [
+                    [
+                      :bracket/map-pair
+                      0
+                      :bracket/value
+                    ]
+                  ]
+                }
+              ]
+              :member/multiplicity 1
+            }
+            {
+              :member/key-identity {
+                :identity/kind "keyword"
+                :identity/value :stacks/intake-two
+              }
+              :member/key-occurrences [
+                22
+              ]
+              :member/pairs [
+                {
+                  :pair/key-occ 22
+                  :pair/value-occ nil
+                  :pair/value-bracket {
+                    :bracket/kind :bracket/map
+                    :bracket/open "{"
+                    :bracket/close "}"
+                    :bracket/offset [
+                      528
+                      565
+                    ]
+                    :bracket/line 1
+                    :bracket/column 3
+                  }
+                  :pair/structural-step [
+                    [
+                      :bracket/map-pair
+                      1
+                      :bracket/value
+                    ]
+                  ]
+                }
+              ]
+              :member/multiplicity 1
+            }
+            {
+              :member/key-identity {
+                :identity/kind "keyword"
+                :identity/value :stacks/elsewhere
+              }
+              :member/key-occurrences [
+                25
+              ]
+              :member/pairs [
+                {
+                  :pair/key-occ 25
+                  :pair/value-occ nil
+                  :pair/value-bracket {
+                    :bracket/kind :bracket/map
+                    :bracket/open "{"
+                    :bracket/close "}"
+                    :bracket/offset [
+                      588
+                      633
+                    ]
+                    :bracket/line 1
+                    :bracket/column 3
+                  }
+                  :pair/structural-step [
+                    [
+                      :bracket/map-pair
+                      2
+                      :bracket/value
+                    ]
+                  ]
+                }
+              ]
+              :member/multiplicity 1
+            }
+          ]
+          :map/key-collision-groups [
+          ]
+          :map/python-projection {
+            :stacks/export-approved {
+              :hold/single-tag-set #{
+                1
+              }
+              :hold/true-and-one-set #{
+                true
+              }
+              :hold/bool-int-keyed-map {
+                true "int-slot"
+              }
+              :hold/genuine-duplicate-set #{
+                7
+              }
+              :hold/unlisted-values-set #{
+                9
+                10
+              }
+            }
+            :stacks/intake-two {
+              :hold/late-tag-set #{
+                #stock/mark nil
+              }
+            }
+            :stacks/elsewhere {
+              :hold/mark-outside-scope #{
+                2
+                #stock/mark nil
+              }
+            }
+          }
+        }
+      }
+    ]
+    :map/physical-pairs [
+      {
+        :pair/key-occ 1
+        :pair/value-occ 2
+        :pair/value-bracket nil
+        :pair/structural-step [
+          [
+            :bracket/map-pair
+            0
+            :bracket/value
+          ]
+        ]
+      }
+      {
+        :pair/key-occ 3
+        :pair/value-occ nil
+        :pair/value-bracket {
+          :bracket/kind :bracket/map
+          :bracket/open "{"
+          :bracket/close "}"
+          :bracket/offset [
+            261
+            634
+          ]
+          :bracket/line 1
+          :bracket/column 2
+        }
+        :pair/structural-step [
+          [
+            :bracket/map-pair
+            1
+            :bracket/value
+          ]
+        ]
+      }
+    ]
+    :map/strict-pairs [
+      {
+        :member/key-identity {
+          :identity/kind "keyword"
+          :identity/value :biblio/id
+        }
+        :member/key-occurrences [
+          1
+        ]
+        :member/pairs [
+          {
+            :pair/key-occ 1
+            :pair/value-occ 2
+            :pair/value-bracket nil
+            :pair/structural-step [
+              [
+                :bracket/map-pair
+                0
+                :bracket/value
+              ]
+            ]
+          }
+        ]
+        :member/multiplicity 1
+      }
+      {
+        :member/key-identity {
+          :identity/kind "keyword"
+          :identity/value :biblio/stacks
+        }
+        :member/key-occurrences [
+          3
+        ]
+        :member/pairs [
+          {
+            :pair/key-occ 3
+            :pair/value-occ nil
+            :pair/value-bracket {
+              :bracket/kind :bracket/map
+              :bracket/open "{"
+              :bracket/close "}"
+              :bracket/offset [
+                261
+                634
+              ]
+              :bracket/line 1
+              :bracket/column 2
+            }
+            :pair/structural-step [
+              [
+                :bracket/map-pair
+                1
+                :bracket/value
+              ]
+            ]
+          }
+        ]
+        :member/multiplicity 1
+      }
+    ]
+    :map/key-collision-groups [
+    ]
+    :map/python-projection {
+      :biblio/id "OLD-BIB-1998"
+      :biblio/stacks {
+        :stacks/export-approved {
+          :hold/single-tag-set #{
+            1
+          }
+          :hold/true-and-one-set #{
+            true
+          }
+          :hold/bool-int-keyed-map {
+            true "int-slot"
+          }
+          :hold/genuine-duplicate-set #{
+            7
+          }
+          :hold/unlisted-values-set #{
+            9
+            10
+          }
+        }
+        :stacks/intake-two {
+          :hold/late-tag-set #{
+            #stock/mark nil
+          }
+        }
+        :stacks/elsewhere {
+          :hold/mark-outside-scope #{
+            2
+            #stock/mark nil
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  :transfer/intake 2
+  :transfer/export-root [
+    :biblio/stacks
+    :stacks/export-approved
+  ]
+  :transfer/manifest [
+    {
+      :manifest/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/single-tag-set
+      ]
+      :manifest/intake 1
+      :manifest/note "only parent approved to emit a single tag"
+    }
+  ]
+  :transfer/moved [
+    {
+      :transfer/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          310
+          326
+        ]
+        :bracket/line 1
+        :bracket/column 25
+      }
+      :transfer/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/single-tag-set
+      ]
+      :transfer/manifest-intake 1
+      :transfer/moved-members [
+        {
+          :transfer/jia-identity {
+            :identity/kind "int"
+            :identity/value 1
+          }
+          :transfer/yi-identity {
+            :identity/kind "keyword"
+            :identity/value :code/flag-007
+          }
+          :transfer/occurrences [
+            6
+          ]
+          :transfer/decision :transfer/moved
+        }
+      ]
+    }
+  ]
+  :transfer/retained-duplicates [
+    {
+      :transfer/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/genuine-duplicate-set
+      ]
+      :transfer/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          454
+          460
+        ]
+        :bracket/line 1
+        :bracket/column 32
+      }
+      :transfer/jia-identity {
+        :identity/kind "int"
+        :identity/value 7
+      }
+      :transfer/jia-multiplicity 2
+      :transfer/occurrences [
+        16
+        17
+      ]
+      :transfer/decision :transfer/retained-at-jia
+      :transfer/reason "not-on-manifest-true-duplicate"
+    }
+  ]
+  :transfer/side-ledger [
+    {
+      :ledger/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/true-and-one-set
+      ]
+      :ledger/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          353
+          362
+        ]
+        :bracket/line 1
+        :bracket/column 27
+      }
+      :ledger/identity {
+        :identity/kind "bool"
+        :identity/value true
+      }
+      :ledger/collision-bucket [
+        "value"
+        true
+      ]
+      :ledger/reason "formally-visible-python-equality-collision"
+    }
+    {
+      :ledger/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/true-and-one-set
+      ]
+      :ledger/bracket {
+        :bracket/kind :bracket/set
+        :bracket/open "#{"
+        :bracket/close "}"
+        :bracket/offset [
+          353
+          362
+        ]
+        :bracket/line 1
+        :bracket/column 27
+      }
+      :ledger/identity {
+        :identity/kind "int"
+        :identity/value 1
+      }
+      :ledger/collision-bucket [
+        "value"
+        true
+      ]
+      :ledger/reason "formally-visible-python-equality-collision"
+    }
+    {
+      :ledger/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/bool-int-keyed-map
+      ]
+      :ledger/bracket {
+        :bracket/kind :bracket/map
+        :bracket/open "{"
+        :bracket/close "}"
+        :bracket/offset [
+          391
+          422
+        ]
+        :bracket/line 1
+        :bracket/column 29
+      }
+      :ledger/identity {
+        :identity/kind "bool"
+        :identity/value true
+      }
+      :ledger/collision-bucket [
+        "value"
+        true
+      ]
+      :ledger/reason "formally-visible-python-equality-collision"
+    }
+    {
+      :ledger/layer [
+        :biblio/stacks
+        :stacks/export-approved
+        :hold/bool-int-keyed-map
+      ]
+      :ledger/bracket {
+        :bracket/kind :bracket/map
+        :bracket/open "{"
+        :bracket/close "}"
+        :bracket/offset [
+          391
+          422
+        ]
+        :bracket/line 1
+        :bracket/column 29
+      }
+      :ledger/identity {
+        :identity/kind "int"
+        :identity/value 1
+      }
+      :ledger/collision-bucket [
+        "value"
+        true
+      ]
+      :ledger/reason "formally-visible-python-equality-collision"
+    }
+  ]
+}
