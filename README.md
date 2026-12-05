@@ -73,6 +73,76 @@ All value below the min bound will be included in the first group and all value 
 [array([], dtype=float64), array([2.5, 3.5]), array([6.5]), array([], dtype=float64)]
 ```
 
+## Exact integer binning
+
+The historical implementation casts values to `float64` and compares
+floating-point costs.  This is wrong for integer readings so close that
+`float64` cannot tell them apart (for instance `2**53` and `2**53 + 1` are the
+same `double`), and it can merge or shift a one-bin difference.
+
+An explicitly opt-in **integer mode** performs the Fisher-Jenks optimization
+with exact arbitrary-precision integer/rational arithmetic:
+
+```python
+>>> import jenkspy
+
+>>> N = 2 ** 53
+>>> jenkspy.jenks_breaks([N, N + 1, N + 2, N + 100], n_classes=2, integer=True)
+[9007199254740992, 9007199254740994, 9007199254741092]
+```
+
+The default behavior (`integer=False`) is unchanged and still uses the
+float64/C implementation and its results.  Integer mode can be selected with
+`integer=True`, `exact=True` or `method="integer"`; it also works through
+`JenksNaturalBreaks(n_classes=..., integer=True)` and the dedicated
+`jenkspy.IntegerJenksNaturalBreaks` class / `jenkspy.integer_jenks_breaks`.
+
+Semantics of the integer mode:
+
+- The objective is the true within-group sum of squared deviations, compared
+  with exact mathematical values (cross-multiplied rational costs, no float).
+- Rows with identical values are compressed into distinct values with
+  multiplicities and can never be split across classes; the runtime scales
+  with the number of distinct readings (divide-and-conquer DP optimization,
+  with an optional exact C accelerator and a pure-Python fallback), so
+  250,000 distinct readings and up to 10 classes are handled.
+- When several partitions have the same minimal cost, the one whose internal
+  upper bounds (`breaks[1:-1]`), compared from low to high, are
+  lexicographically smallest is returned.
+- A value exactly equal to an internal upper bound is assigned to the lower
+  class (the class whose upper bound it is), matching the regular
+  `JenksNaturalBreaks` labeling rule.
+- Returned breaks are exact Python `int` values taken from the input.
+
+### Handover reports and break-only re-classification
+
+The integer workflow can emit a JSON-serializable report containing the exact
+break integers, the original row labels (when rows are labeled) and the groups
+with their labels/values in original within-group order:
+
+```python
+>>> from jenkspy import build_integer_report, IntegerBreaks
+>>> rows = [("r1", N), ("r2", N + 1), ("r3", N + 2), ("r4", N + 100)]
+>>> report = build_integer_report(rows, n_classes=2)
+>>> report["breaks"]
+[9007199254740992, 9007199254740994, 9007199254741092]
+>>> report["groups"][0]["labels"]
+['r1', 'r2', 'r3']
+```
+
+The next shift only needs the saved breaks to recover the same bin numbers;
+it never recomputes them:
+
+```python
+>>> next_shift = IntegerBreaks.from_report(report)  # or IntegerBreaks(report["breaks"])
+>>> next_shift.classify([N, N + 1, N + 2, N + 100])
+[0, 0, 0, 1]
+```
+
+The report can also be written/read with `save_integer_report` /
+`load_integer_report`, and `JenksNaturalBreaks.from_integer_breaks(breaks)`
+builds a fitted-style classifier from saved breaks alone.
+
 ## Installation
 
 - **From pypi**

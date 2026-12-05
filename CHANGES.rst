@@ -1,6 +1,24 @@
 Changes
 =======
 
+Unreleased
+----------
+
+- Add an explicitly opt-in exact integer binning mode to ``jenks_breaks``
+  (``integer=True`` / ``exact=True`` / ``method="integer"``), to
+  ``JenksNaturalBreaks(integer=True)`` and to the new ``jenkspy.integer``
+  module (``integer_jenks_breaks``, ``IntegerJenksNaturalBreaks``,
+  ``IntegerBreaks``, ``build_integer_report`` and JSON save/load helpers).
+  Costs are compared with exact arbitrary-precision rational arithmetic,
+  equal-valued rows are never split, equal-cost partitions are resolved by
+  the lexicographically smallest internal upper bounds, and a value exactly
+  on an upper bound goes to the lower class.  The DP uses distinct-value
+  compression with multiplicities and divide-and-conquer optimization
+  (plus an optional exact C accelerator with a pure-Python fallback) so that
+  250k distinct readings with up to 10 classes stay practical.  The legacy
+  float64/C behavior and results are unchanged when the new option is not
+  used.
+
 0.4.1 (2024-06-03)
 ------------------
 
