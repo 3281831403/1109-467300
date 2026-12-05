@@ -1,0 +1,15 @@
+{
+  "station_id": "ST-77",
+  "source": "station archive",
+  "note": "Each cap bounds the whole station group for its window. It must not be rebuilt by summing per-vehicle maxima.",
+  "group_caps": [
+    {
+      "window": {
+        "start": "2026-11-20T10:08:00Z",
+        "end": "2026-11-20T10:12:00Z"
+      },
+      "energy_cap_wh": 180.0,
+      "note": "grid-side station meter ceiling across the unconfirmed meter-swap window"
+    }
+  ]
+}

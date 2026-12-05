@@ -1,0 +1,66 @@
+{
+  "station_id": "ST-77",
+  "sessions": [
+    {
+      "session_id": "S-A",
+      "connector_id": 1,
+      "transaction_ids": [501, "tx-501b"]
+    },
+    {
+      "session_id": "S-B",
+      "connector_id": 2,
+      "transaction_ids": [502, "tx-502b"]
+    },
+    {
+      "session_id": "S-C",
+      "connector_id": 3,
+      "transaction_ids": [503, "tx-503b"]
+    }
+  ],
+  "meters": [
+    {
+      "connector_id": 1,
+      "old_meter_serial": "M-OLD-1",
+      "new_meter_serial": "M-NEW-1",
+      "shared_meter": false,
+      "handover": {
+        "at": "2026-11-20T10:05:00Z",
+        "confirmed": true,
+        "offline_from": "2026-11-20T10:04:30Z",
+        "offline_until": "2026-11-20T10:05:30Z",
+        "old_transaction_id": 501,
+        "new_transaction_id": "tx-501b",
+        "old_final_wh": 1200.0,
+        "new_initial_wh": 0.0
+      }
+    },
+    {
+      "connector_id": 2,
+      "old_meter_serial": "M-SHARED-2",
+      "new_meter_serial": "M-SHARED-2",
+      "shared_meter": true,
+      "handover": {
+        "at": "2026-11-20T10:05:00Z",
+        "confirmed": true,
+        "offline_from": "2026-11-20T10:04:30Z",
+        "offline_until": "2026-11-20T10:05:30Z",
+        "old_transaction_id": 502,
+        "new_transaction_id": "tx-502b"
+      }
+    },
+    {
+      "connector_id": 3,
+      "old_meter_serial": "M-OLD-3",
+      "new_meter_serial": "M-NEW-3",
+      "shared_meter": false,
+      "handover": {
+        "at": "2026-11-20T10:08:00Z",
+        "confirmed": false,
+        "offline_from": "2026-11-20T10:08:00Z",
+        "offline_until": "2026-11-20T10:12:00Z",
+        "old_transaction_id": 503,
+        "new_transaction_id": "tx-503b"
+      }
+    }
+  ]
+}

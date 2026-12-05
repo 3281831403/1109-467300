@@ -1,0 +1,226 @@
+{
+  "station_id": "ST-77",
+  "cabinet": "new-cabinet",
+  "ocpp_version": "2.0.1",
+  "frames": [
+    [2, "v201-001", "TransactionEvent", {
+      "eventType": "Started",
+      "timestamp": "2026-11-20T10:05:30Z",
+      "triggerReason": "Authorized",
+      "seqNo": 1,
+      "evse": {"id": 1, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-501b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:05:30Z",
+          "sampledValue": [
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "context": "Transaction.Begin", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-002", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:06:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 2,
+      "evse": {"id": 1, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-501b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:06:00Z",
+          "sampledValue": [
+            {"value": 40, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 25, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 15, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 2400, "measurand": "Power.Active.Import", "unitOfMeasure": {"unit": "W"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-003", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:07:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 3,
+      "evse": {"id": 1, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-501b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:07:00Z",
+          "sampledValue": [
+            {"value": 90, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 55, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-004", "TransactionEvent", {
+      "eventType": "Ended",
+      "timestamp": "2026-11-20T10:08:00Z",
+      "triggerReason": "EVDeparted",
+      "seqNo": 4,
+      "evse": {"id": 1, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-501b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:08:00Z",
+          "sampledValue": [
+            {"value": 130, "measurand": "Energy.Active.Import.Register", "context": "Transaction.End", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 75, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 55, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+
+    [2, "v201-101", "TransactionEvent", {
+      "eventType": "Started",
+      "timestamp": "2026-11-20T10:05:30Z",
+      "triggerReason": "Authorized",
+      "seqNo": 1,
+      "evse": {"id": 2, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-502b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:05:30Z",
+          "sampledValue": [
+            {"value": 5120, "measurand": "Energy.Active.Import.Register", "context": "Transaction.Begin", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 3040, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 2080, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-102", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:06:30Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 2,
+      "evse": {"id": 2, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-502b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:06:30Z",
+          "sampledValue": [
+            {"value": 5170, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 3070, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 2100, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-103", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:07:30Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 3,
+      "evse": {"id": 2, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-502b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:07:30Z",
+          "sampledValue": [
+            {"value": 5210, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 2125, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-104", "TransactionEvent", {
+      "eventType": "Ended",
+      "timestamp": "2026-11-20T10:08:30Z",
+      "triggerReason": "EVDeparted",
+      "seqNo": 4,
+      "evse": {"id": 2, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-502b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:08:30Z",
+          "sampledValue": [
+            {"value": 5250, "measurand": "Energy.Active.Import.Register", "context": "Transaction.End", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 3100, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 2150, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+
+    [2, "v201-201", "TransactionEvent", {
+      "eventType": "Started",
+      "timestamp": "2026-11-20T10:12:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 1,
+      "evse": {"id": 3, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-503b"},
+      "offline": true,
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:12:00Z",
+          "sampledValue": [
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "context": "Transaction.Begin", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 0, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-202", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:13:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 2,
+      "evse": {"id": 3, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-503b"},
+      "offline": true,
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:13:00Z",
+          "sampledValue": [
+            {"value": 30, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 18, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 12, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-203", "TransactionEvent", {
+      "eventType": "Updated",
+      "timestamp": "2026-11-20T10:14:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 3,
+      "evse": {"id": 3, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-503b"},
+      "offline": true,
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:14:00Z",
+          "sampledValue": [
+            {"value": 70, "measurand": "Energy.Active.Import.Register", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 42, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }],
+    [2, "v201-204", "TransactionEvent", {
+      "eventType": "Ended",
+      "timestamp": "2026-11-20T10:15:00Z",
+      "triggerReason": "EVDeparted",
+      "seqNo": 4,
+      "evse": {"id": 3, "connectorId": 1},
+      "transactionInfo": {"transactionId": "tx-503b"},
+      "meterValue": [
+        {
+          "timestamp": "2026-11-20T10:15:00Z",
+          "sampledValue": [
+            {"value": 100, "measurand": "Energy.Active.Import.Register", "context": "Transaction.End", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 60, "measurand": "Energy.Active.Import.Register", "phase": "L1", "unitOfMeasure": {"unit": "Wh"}},
+            {"value": 40, "measurand": "Energy.Active.Import.Register", "phase": "L2", "unitOfMeasure": {"unit": "Wh"}}
+          ]
+        }
+      ]
+    }]
+  ]
+}

@@ -1,0 +1,385 @@
+{
+  "station_id": "ST-77",
+  "cabinet": "old-cabinet",
+  "ocpp_version": "1.6",
+  "frames": [
+    [
+      2,
+      "v16-001",
+      "StartTransaction",
+      {
+        "connectorId": 1,
+        "idTag": "EV-A",
+        "meterStart": 1000,
+        "timestamp": "2026-11-20T10:00:00Z"
+      }
+    ],
+    [
+      2,
+      "v16-002",
+      "MeterValues",
+      {
+        "connectorId": 1,
+        "transactionId": 501,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:01:00Z",
+            "sampledValue": [
+              {
+                "value": "1050",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "600",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "450",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L2",
+                "unit": "Wh"
+              },
+              {
+                "value": "3000",
+                "measurand": "Power.Active.Import",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-003",
+      "MeterValues",
+      {
+        "connectorId": 1,
+        "transactionId": 501,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:02:00Z",
+            "sampledValue": [
+              {
+                "value": "1100",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "630",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "470",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L2",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-004",
+      "MeterValues",
+      {
+        "connectorId": 1,
+        "transactionId": 501,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:02:00Z",
+            "sampledValue": [
+              {
+                "value": "1100",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "630",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "470",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L2",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-005",
+      "MeterValues",
+      {
+        "connectorId": 1,
+        "transactionId": 501,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:03:00Z",
+            "sampledValue": [
+              {
+                "value": "1150",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "660",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "3100",
+                "measurand": "Power.Active.Import",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-006",
+      "MeterValues",
+      {
+        "connectorId": 1,
+        "transactionId": 501,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:04:00Z",
+            "sampledValue": [
+              {
+                "value": "1200",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-007",
+      "StopTransaction",
+      {
+        "transactionId": 501,
+        "meterStop": 1200,
+        "timestamp": "2026-11-20T10:04:30Z",
+        "reason": "PowerLoss"
+      }
+    ],
+    [
+      2,
+      "v16-101",
+      "StartTransaction",
+      {
+        "connectorId": 2,
+        "idTag": "EV-B",
+        "meterStart": 5000,
+        "timestamp": "2026-11-20T10:00:00Z"
+      }
+    ],
+    [
+      2,
+      "v16-102",
+      "MeterValues",
+      {
+        "connectorId": 2,
+        "transactionId": 502,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:01:00Z",
+            "sampledValue": [
+              {
+                "value": "5060",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "3000",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "2060",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L2",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-103",
+      "MeterValues",
+      {
+        "connectorId": 2,
+        "transactionId": 502,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:04:00Z",
+            "sampledValue": [
+              {
+                "value": "5120",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-104",
+      "StopTransaction",
+      {
+        "transactionId": 502,
+        "meterStop": 5120,
+        "timestamp": "2026-11-20T10:05:30Z",
+        "reason": "PowerLoss"
+      }
+    ],
+    [
+      2,
+      "v16-201",
+      "StartTransaction",
+      {
+        "connectorId": 3,
+        "idTag": "EV-C",
+        "meterStart": 200,
+        "timestamp": "2026-11-20T10:00:00Z"
+      }
+    ],
+    [
+      2,
+      "v16-202",
+      "MeterValues",
+      {
+        "connectorId": 3,
+        "transactionId": 503,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:01:00Z",
+            "sampledValue": [
+              {
+                "value": "230",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "130",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L1",
+                "unit": "Wh"
+              },
+              {
+                "value": "100",
+                "measurand": "Energy.Active.Import.Register",
+                "phase": "L2",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-203",
+      "MeterValues",
+      {
+        "connectorId": 3,
+        "transactionId": 503,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:02:00Z",
+            "sampledValue": [
+              {
+                "value": "260",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-204",
+      "MeterValues",
+      {
+        "connectorId": 3,
+        "transactionId": 503,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:02:00Z",
+            "sampledValue": [
+              {
+                "value": "265",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-205",
+      "MeterValues",
+      {
+        "connectorId": 3,
+        "transactionId": 503,
+        "meterValue": [
+          {
+            "timestamp": "2026-11-20T10:07:00Z",
+            "sampledValue": [
+              {
+                "value": "290",
+                "measurand": "Energy.Active.Import.Register",
+                "unit": "Wh"
+              },
+              {
+                "value": "2200",
+                "measurand": "Power.Active.Import",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    [
+      2,
+      "v16-206",
+      "StopTransaction",
+      {
+        "transactionId": 503,
+        "meterStop": 290,
+        "timestamp": "2026-11-20T10:07:30Z",
+        "reason": "PowerLoss"
+      }
+    ]
+  ]
+}
