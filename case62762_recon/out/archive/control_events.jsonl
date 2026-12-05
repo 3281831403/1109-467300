@@ -1,0 +1,8 @@
+{"tick": 66, "kind": "dev_xoff", "actor": "peer_device", "detail": "称重终端发出 XOFF(0x13) 对端暂停指令", "round_id": "R2"}
+{"tick": 66, "kind": "ixon_xoff_latch", "actor": "line_discipline", "detail": "收到 XOFF(0x13) 且 xonxoff=True：IXON 挂起主机出站，控制字节不上送 read()", "round_id": "R2"}
+{"tick": 96, "kind": "tcooff", "actor": "host_program", "detail": "Serial.set_output_flow_control(False) -> tcflow(TCOOFF) 暂停本机出站", "round_id": "GAP"}
+{"tick": 106, "kind": "dev_xon", "actor": "peer_device", "detail": "称重终端发出 XON(0x11) 恢复指令", "round_id": "GAP"}
+{"tick": 106, "kind": "ixon_xon_release", "actor": "line_discipline", "detail": "收到 XON(0x11) 且 xonxoff=True：IXON 解除对端暂停锁存，控制字节不上送 read()", "round_id": "GAP"}
+{"tick": 122, "kind": "tcoon", "actor": "host_program", "detail": "Serial.set_output_flow_control(True) -> tcflow(TCOON) 调用恢复（仅清本机锁存）", "round_id": "GAP"}
+{"tick": 138, "kind": "reconfigure", "actor": "host_program", "detail": "PySerial 设置修改回执 CFG-RCPT-01: {'xonxoff': False}；TCSANOW 不清队列", "round_id": "GAP"}
+{"tick": 146, "kind": "dev_apply_link_config", "actor": "peer_device", "detail": "WS-720 已取齐配置帧并应用新链路参数；随后执行登记的接收 FIFO 清缓规则", "round_id": "R3"}

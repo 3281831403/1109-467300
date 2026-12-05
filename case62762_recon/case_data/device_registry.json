@@ -1,0 +1,55 @@
+{
+  "schema": "gsb1109-device-registry/v1",
+  "default_device": "WS-720",
+  "devices": {
+    "WS-720": {
+      "device_name": "WS-720 老式称重终端（登记型号）",
+      "protocol": "ASCII 行帧，8N1，9600bps 出厂；支持 XON/XOFF 软件流控",
+      "xon": "0x11",
+      "xoff": "0x13",
+      "buffer_clear_rules": [
+        {
+          "rule_id": "CLR-HOST-TCOFLUSH",
+          "actor": "host_termios",
+          "trigger": "host_reset_output_buffer",
+          "target": "host_tx",
+          "discards": "host_kernel_tx_queue",
+          "effect": "PySerial reset_output_buffer() -> tcflush(fd, TCOFLUSH)，中止并丢弃主机发送缓冲中尚未出线的字节（serial/serialposix.py:733）",
+          "leaves_wire_trace": false
+        },
+        {
+          "rule_id": "CLR-HOST-TCIFLUSH",
+          "actor": "host_termios",
+          "trigger": "host_reset_input_buffer",
+          "target": "host_rx",
+          "discards": "host_kernel_rx_queue",
+          "effect": "PySerial reset_input_buffer() -> tcflush(fd, TCIFLUSH)，丢弃主机接收缓冲（serial/serialposix.py:727）",
+          "leaves_wire_trace": false
+        },
+        {
+          "rule_id": "CLR-DEV-RX-ON-CFG-APPLY",
+          "actor": "peer_device",
+          "trigger": "device_apply_link_config",
+          "target": "dev_rx",
+          "discards": "device_rx_fifo",
+          "effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答",
+          "leaves_wire_trace": false
+        },
+        {
+          "rule_id": "CLR-DEV-TX-ON-XOFF",
+          "actor": "peer_device",
+          "trigger": "device_emit_xoff",
+          "target": "dev_tx",
+          "discards": "device_tx_pending_beyond_frame",
+          "effect": "WS-720 发出 XOFF 暂停对端时，停止续发当前读数帧之后的排队读数；当前帧已在发送移位寄存器中的字节不收回",
+          "leaves_wire_trace": true
+        }
+      ],
+      "notes": [
+        "规则只描述缓冲丢弃，不构成任何应用层应答；被清掉的字节只能记为 buffer_sunk，不能写成收到设备明确应答。",
+        "XON(0x11)/XOFF(0x13) 在主机 xonxoff=True 时由 termios 行规程截获并参与暂停/恢复；xonxoff=False 时同样字节作为普通数据进入 read()。",
+        "主机侧 TCOOFF/TCOON（set_output_flow_control）与对端 XOFF/XON（IXON）是两个独立暂停锁存，恢复调用只清自己的锁存。"
+      ]
+    }
+  }
+}

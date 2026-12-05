@@ -1,0 +1,11 @@
+fragment_id,direction,kind,requested,write_returned,tick
+SEG-Q1,H2D,poll,4,4,2
+RDG-1,D2H,reading,18,18,6
+SEG-Q2,H2D,poll,4,4,42
+RDG-2,D2H,reading,18,18,46
+SEG-CFG-A,H2D,command,8,8,70
+SEG-CFG-B,H2D,command,9,9,74
+SEG-Q3,H2D,poll,4,4,78
+RDG-3,D2H,reading,18,18,142
+SEG-Q4,H2D,poll,4,4,192
+RDG-4,D2H,reading,18,18,196

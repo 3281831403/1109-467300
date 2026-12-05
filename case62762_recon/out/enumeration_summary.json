@@ -1,0 +1,94 @@
+{
+  "case_id": "GSB1109-PERSONAL-62762",
+  "total_legal_candidates": 12,
+  "archive_reference": "ORD-peer-host-sett__apply_clear_miss",
+  "archive_signature": {
+    "R1": {
+      "H2D": "51310D0A",
+      "D2H": "572C30303031322E33342C6B672C53540D0A"
+    },
+    "R2": {
+      "H2D": "51320D0A",
+      "D2H": "572C30303031382E37322C6B672C53540D0A13"
+    },
+    "GAP": {
+      "H2D": "53455420464C4F5720584F46463D300D0A51",
+      "D2H": "11"
+    },
+    "R3": {
+      "H2D": "330D0A",
+      "D2H": "572C30303032342E30352C6B672C53540D0A"
+    },
+    "R4": {
+      "H2D": "51340D0A",
+      "D2H": "572C30303033312E39302C6B672C53540D0A"
+    }
+  },
+  "matching_candidate_ids": [
+    "ORD-peer-host-sett__apply_clear_hit",
+    "ORD-peer-host-sett__apply_clear_miss"
+  ],
+  "timeline_classes": [
+    {
+      "representative_id": "ORD-peer-host-sett__apply_clear_hit",
+      "members": [
+        "ORD-peer-host-sett__apply_clear_hit"
+      ]
+    },
+    {
+      "representative_id": "ORD-peer-host-sett__apply_clear_miss",
+      "members": [
+        "ORD-peer-host-sett__apply_clear_miss"
+      ]
+    }
+  ],
+  "timeline_A": {
+    "id": "ORD-peer-host-sett__apply_clear_hit",
+    "role": "clear_hit_sunk",
+    "sunk_bytes": [
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 0,
+        "hex": "51",
+        "direction": "H2D",
+        "wire_tick": 139,
+        "round": "GAP",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 1,
+        "hex": "33",
+        "direction": "H2D",
+        "wire_tick": 140,
+        "round": "R3",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 2,
+        "hex": "0D",
+        "direction": "H2D",
+        "wire_tick": 141,
+        "round": "R3",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      }
+    ],
+    "end_device_rx": {},
+    "explicit_acks": []
+  },
+  "timeline_B": {
+    "id": "ORD-peer-host-sett__apply_clear_miss",
+    "role": "clear_miss_received_unknown",
+    "sunk_bytes": [],
+    "end_device_rx": {},
+    "explicit_acks": []
+  },
+  "replay": {
+    "A_ok": true,
+    "B_ok": true
+  }
+}

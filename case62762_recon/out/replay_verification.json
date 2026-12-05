@@ -1,0 +1,74 @@
+{
+  "A": {
+    "timeline_id": "ORD-peer-host-sett__apply_clear_hit",
+    "replay_ok": true,
+    "signature": {
+      "R1": {
+        "H2D": "51310D0A",
+        "D2H": "572C30303031322E33342C6B672C53540D0A"
+      },
+      "R2": {
+        "H2D": "51320D0A",
+        "D2H": "572C30303031382E37322C6B672C53540D0A13"
+      },
+      "GAP": {
+        "H2D": "53455420464C4F5720584F46463D300D0A51",
+        "D2H": "11"
+      },
+      "R3": {
+        "H2D": "330D0A",
+        "D2H": "572C30303032342E30352C6B672C53540D0A"
+      },
+      "R4": {
+        "H2D": "51340D0A",
+        "D2H": "572C30303033312E39302C6B672C53540D0A"
+      }
+    },
+    "wire_byte_count": 107,
+    "sunk": [
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 0,
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 1,
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 2,
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY"
+      }
+    ]
+  },
+  "B": {
+    "timeline_id": "ORD-peer-host-sett__apply_clear_miss",
+    "replay_ok": true,
+    "signature": {
+      "R1": {
+        "H2D": "51310D0A",
+        "D2H": "572C30303031322E33342C6B672C53540D0A"
+      },
+      "R2": {
+        "H2D": "51320D0A",
+        "D2H": "572C30303031382E37322C6B672C53540D0A13"
+      },
+      "GAP": {
+        "H2D": "53455420464C4F5720584F46463D300D0A51",
+        "D2H": "11"
+      },
+      "R3": {
+        "H2D": "330D0A",
+        "D2H": "572C30303032342E30352C6B672C53540D0A"
+      },
+      "R4": {
+        "H2D": "51340D0A",
+        "D2H": "572C30303033312E39302C6B672C53540D0A"
+      }
+    },
+    "wire_byte_count": 107,
+    "sunk": []
+  }
+}

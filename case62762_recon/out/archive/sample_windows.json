@@ -1,0 +1,37 @@
+[
+  {
+    "window_id": "R1",
+    "start_tick": 0,
+    "end_tick": 40,
+    "label": "采样第一轮（正常出仓）",
+    "role": "round"
+  },
+  {
+    "window_id": "R2",
+    "start_tick": 40,
+    "end_tick": 88,
+    "label": "采样第二轮（对端 XOFF 暂停）",
+    "role": "round"
+  },
+  {
+    "window_id": "GAP",
+    "start_tick": 88,
+    "end_tick": 140,
+    "label": "设置/暂停空档（R2 止点—R3 起点之间）",
+    "role": "gap"
+  },
+  {
+    "window_id": "R3",
+    "start_tick": 140,
+    "end_tick": 188,
+    "label": "采样第三轮（延迟字节在下一采样轮出线）",
+    "role": "round"
+  },
+  {
+    "window_id": "R4",
+    "start_tick": 188,
+    "end_tick": 236,
+    "label": "采样第四轮（恢复后正常）",
+    "role": "round"
+  }
+]

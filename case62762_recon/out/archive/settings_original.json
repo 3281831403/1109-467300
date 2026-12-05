@@ -1,0 +1,23 @@
+{
+  "case_id": "GSB1109-PERSONAL-62762",
+  "settings": {
+    "baudrate": 9600,
+    "bytesize": 8,
+    "parity": "N",
+    "stopbits": 1,
+    "xonxoff": true,
+    "rtscts": false
+  },
+  "full": {
+    "port": "/dev/tty.usbserial-WS720",
+    "baudrate": 9600,
+    "bytesize": 8,
+    "parity": "N",
+    "stopbits": 1,
+    "timeout": 1.0,
+    "write_timeout": null,
+    "xonxoff": true,
+    "rtscts": false,
+    "dsrdtr": false
+  }
+}

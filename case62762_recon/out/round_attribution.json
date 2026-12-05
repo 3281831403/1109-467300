@@ -1,0 +1,1357 @@
+{
+  "reference_timeline": "ORD-peer-host-sett__apply_clear_miss",
+  "attribution": {
+    "SEG-Q1": {
+      "direction": "H2D",
+      "kind": "poll",
+      "payload_ascii": "Q1\r\n",
+      "payload_hex": "51310d0a",
+      "write_returned": 4,
+      "requested_bytes": 4,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "51",
+          "tick_enqueued": 2,
+          "tick_wire": 2,
+          "round": "R1",
+          "arrived_peer_tick": 2,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 1,
+          "hex": "31",
+          "tick_enqueued": 2,
+          "tick_wire": 3,
+          "round": "R1",
+          "arrived_peer_tick": 3,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 2,
+          "hex": "0D",
+          "tick_enqueued": 2,
+          "tick_wire": 4,
+          "round": "R1",
+          "arrived_peer_tick": 4,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 3,
+          "hex": "0A",
+          "tick_enqueued": 2,
+          "tick_wire": 5,
+          "round": "R1",
+          "arrived_peer_tick": 5,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R1",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51310D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "RDG-1": {
+      "direction": "D2H",
+      "kind": "reading",
+      "payload_ascii": "W,00012.34,kg,ST\r\n",
+      "payload_hex": "572c30303031322e33342c6b672c53540d0a",
+      "write_returned": 18,
+      "requested_bytes": 18,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "57",
+          "tick_enqueued": 6,
+          "tick_wire": 6,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 1,
+          "hex": "2C",
+          "tick_enqueued": 6,
+          "tick_wire": 7,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 2,
+          "hex": "30",
+          "tick_enqueued": 6,
+          "tick_wire": 8,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 3,
+          "hex": "30",
+          "tick_enqueued": 6,
+          "tick_wire": 9,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 4,
+          "hex": "30",
+          "tick_enqueued": 6,
+          "tick_wire": 10,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 5,
+          "hex": "31",
+          "tick_enqueued": 6,
+          "tick_wire": 11,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 6,
+          "hex": "32",
+          "tick_enqueued": 6,
+          "tick_wire": 12,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 7,
+          "hex": "2E",
+          "tick_enqueued": 6,
+          "tick_wire": 13,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 8,
+          "hex": "33",
+          "tick_enqueued": 6,
+          "tick_wire": 14,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 9,
+          "hex": "34",
+          "tick_enqueued": 6,
+          "tick_wire": 15,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 10,
+          "hex": "2C",
+          "tick_enqueued": 6,
+          "tick_wire": 16,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 11,
+          "hex": "6B",
+          "tick_enqueued": 6,
+          "tick_wire": 17,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 12,
+          "hex": "67",
+          "tick_enqueued": 6,
+          "tick_wire": 18,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 13,
+          "hex": "2C",
+          "tick_enqueued": 6,
+          "tick_wire": 19,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 14,
+          "hex": "53",
+          "tick_enqueued": 6,
+          "tick_wire": 20,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 15,
+          "hex": "54",
+          "tick_enqueued": 6,
+          "tick_wire": 21,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 16,
+          "hex": "0D",
+          "tick_enqueued": 6,
+          "tick_wire": 22,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 17,
+          "hex": "0A",
+          "tick_enqueued": 6,
+          "tick_wire": 23,
+          "round": "R1",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R1",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303031322E33342C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "SEG-Q2": {
+      "direction": "H2D",
+      "kind": "poll",
+      "payload_ascii": "Q2\r\n",
+      "payload_hex": "51320d0a",
+      "write_returned": 4,
+      "requested_bytes": 4,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "51",
+          "tick_enqueued": 42,
+          "tick_wire": 42,
+          "round": "R2",
+          "arrived_peer_tick": 42,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 1,
+          "hex": "32",
+          "tick_enqueued": 42,
+          "tick_wire": 43,
+          "round": "R2",
+          "arrived_peer_tick": 43,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 2,
+          "hex": "0D",
+          "tick_enqueued": 42,
+          "tick_wire": 44,
+          "round": "R2",
+          "arrived_peer_tick": 44,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 3,
+          "hex": "0A",
+          "tick_enqueued": 42,
+          "tick_wire": 45,
+          "round": "R2",
+          "arrived_peer_tick": 45,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R2",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51320D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "RDG-2": {
+      "direction": "D2H",
+      "kind": "reading",
+      "payload_ascii": "W,00018.72,kg,ST\r\n",
+      "payload_hex": "572c30303031382e37322c6b672c53540d0a",
+      "write_returned": 18,
+      "requested_bytes": 18,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "57",
+          "tick_enqueued": 46,
+          "tick_wire": 46,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 1,
+          "hex": "2C",
+          "tick_enqueued": 46,
+          "tick_wire": 47,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 2,
+          "hex": "30",
+          "tick_enqueued": 46,
+          "tick_wire": 48,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 3,
+          "hex": "30",
+          "tick_enqueued": 46,
+          "tick_wire": 49,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 4,
+          "hex": "30",
+          "tick_enqueued": 46,
+          "tick_wire": 50,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 5,
+          "hex": "31",
+          "tick_enqueued": 46,
+          "tick_wire": 51,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 6,
+          "hex": "38",
+          "tick_enqueued": 46,
+          "tick_wire": 52,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 7,
+          "hex": "2E",
+          "tick_enqueued": 46,
+          "tick_wire": 53,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 8,
+          "hex": "37",
+          "tick_enqueued": 46,
+          "tick_wire": 54,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 9,
+          "hex": "32",
+          "tick_enqueued": 46,
+          "tick_wire": 55,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 10,
+          "hex": "2C",
+          "tick_enqueued": 46,
+          "tick_wire": 56,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 11,
+          "hex": "6B",
+          "tick_enqueued": 46,
+          "tick_wire": 57,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 12,
+          "hex": "67",
+          "tick_enqueued": 46,
+          "tick_wire": 58,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 13,
+          "hex": "2C",
+          "tick_enqueued": 46,
+          "tick_wire": 59,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 14,
+          "hex": "53",
+          "tick_enqueued": 46,
+          "tick_wire": 60,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 15,
+          "hex": "54",
+          "tick_enqueued": 46,
+          "tick_wire": 61,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 16,
+          "hex": "0D",
+          "tick_enqueued": 46,
+          "tick_wire": 62,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 17,
+          "hex": "0A",
+          "tick_enqueued": 46,
+          "tick_wire": 63,
+          "round": "R2",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R2",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303031382E37322C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "SEG-CFG-A": {
+      "direction": "H2D",
+      "kind": "command",
+      "payload_ascii": "SET FLOW",
+      "payload_hex": "53455420464c4f57",
+      "write_returned": 8,
+      "requested_bytes": 8,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "53",
+          "tick_enqueued": 70,
+          "tick_wire": 122,
+          "round": "GAP",
+          "arrived_peer_tick": 122,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 1,
+          "hex": "45",
+          "tick_enqueued": 70,
+          "tick_wire": 123,
+          "round": "GAP",
+          "arrived_peer_tick": 123,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 2,
+          "hex": "54",
+          "tick_enqueued": 70,
+          "tick_wire": 124,
+          "round": "GAP",
+          "arrived_peer_tick": 124,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 3,
+          "hex": "20",
+          "tick_enqueued": 70,
+          "tick_wire": 125,
+          "round": "GAP",
+          "arrived_peer_tick": 125,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 4,
+          "hex": "46",
+          "tick_enqueued": 70,
+          "tick_wire": 126,
+          "round": "GAP",
+          "arrived_peer_tick": 126,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 5,
+          "hex": "4C",
+          "tick_enqueued": 70,
+          "tick_wire": 127,
+          "round": "GAP",
+          "arrived_peer_tick": 127,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 6,
+          "hex": "4F",
+          "tick_enqueued": 70,
+          "tick_wire": 128,
+          "round": "GAP",
+          "arrived_peer_tick": 128,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 7,
+          "hex": "57",
+          "tick_enqueued": 70,
+          "tick_wire": 129,
+          "round": "GAP",
+          "arrived_peer_tick": 129,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            7
+          ],
+          "byte_count": 8,
+          "hex": "53455420464C4F57"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 8
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "SEG-CFG-B": {
+      "direction": "H2D",
+      "kind": "command",
+      "payload_ascii": " XOFF=0\r\n",
+      "payload_hex": "20584f46463d300d0a",
+      "write_returned": 9,
+      "requested_bytes": 9,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "20",
+          "tick_enqueued": 74,
+          "tick_wire": 130,
+          "round": "GAP",
+          "arrived_peer_tick": 130,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 1,
+          "hex": "58",
+          "tick_enqueued": 74,
+          "tick_wire": 131,
+          "round": "GAP",
+          "arrived_peer_tick": 131,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 2,
+          "hex": "4F",
+          "tick_enqueued": 74,
+          "tick_wire": 132,
+          "round": "GAP",
+          "arrived_peer_tick": 132,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 3,
+          "hex": "46",
+          "tick_enqueued": 74,
+          "tick_wire": 133,
+          "round": "GAP",
+          "arrived_peer_tick": 133,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 4,
+          "hex": "46",
+          "tick_enqueued": 74,
+          "tick_wire": 134,
+          "round": "GAP",
+          "arrived_peer_tick": 134,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 5,
+          "hex": "3D",
+          "tick_enqueued": 74,
+          "tick_wire": 135,
+          "round": "GAP",
+          "arrived_peer_tick": 135,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 6,
+          "hex": "30",
+          "tick_enqueued": 74,
+          "tick_wire": 136,
+          "round": "GAP",
+          "arrived_peer_tick": 136,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 7,
+          "hex": "0D",
+          "tick_enqueued": 74,
+          "tick_wire": 137,
+          "round": "GAP",
+          "arrived_peer_tick": 137,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        },
+        {
+          "index": 8,
+          "hex": "0A",
+          "tick_enqueued": 74,
+          "tick_wire": 138,
+          "round": "GAP",
+          "arrived_peer_tick": 138,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_config_apply"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            8
+          ],
+          "byte_count": 9,
+          "hex": "20584F46463D300D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 9
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "SEG-Q3": {
+      "direction": "H2D",
+      "kind": "poll",
+      "payload_ascii": "Q3\r\n",
+      "payload_hex": "51330d0a",
+      "write_returned": 4,
+      "requested_bytes": 4,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "51",
+          "tick_enqueued": 78,
+          "tick_wire": 139,
+          "round": "GAP",
+          "arrived_peer_tick": 139,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 1,
+          "hex": "33",
+          "tick_enqueued": 78,
+          "tick_wire": 140,
+          "round": "R3",
+          "arrived_peer_tick": 140,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 2,
+          "hex": "0D",
+          "tick_enqueued": 78,
+          "tick_wire": 141,
+          "round": "R3",
+          "arrived_peer_tick": 141,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 3,
+          "hex": "0A",
+          "tick_enqueued": 78,
+          "tick_wire": 142,
+          "round": "R3",
+          "arrived_peer_tick": 142,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            0
+          ],
+          "byte_count": 1,
+          "hex": "51"
+        },
+        {
+          "round": "R3",
+          "byte_index_range": [
+            1,
+            3
+          ],
+          "byte_count": 3,
+          "hex": "330D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "RDG-3": {
+      "direction": "D2H",
+      "kind": "reading",
+      "payload_ascii": "W,00024.05,kg,ST\r\n",
+      "payload_hex": "572c30303032342e30352c6b672c53540d0a",
+      "write_returned": 18,
+      "requested_bytes": 18,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "57",
+          "tick_enqueued": 142,
+          "tick_wire": 142,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 1,
+          "hex": "2C",
+          "tick_enqueued": 142,
+          "tick_wire": 143,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 2,
+          "hex": "30",
+          "tick_enqueued": 142,
+          "tick_wire": 144,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 3,
+          "hex": "30",
+          "tick_enqueued": 142,
+          "tick_wire": 145,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 4,
+          "hex": "30",
+          "tick_enqueued": 142,
+          "tick_wire": 146,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 5,
+          "hex": "32",
+          "tick_enqueued": 142,
+          "tick_wire": 147,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 6,
+          "hex": "34",
+          "tick_enqueued": 142,
+          "tick_wire": 148,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 7,
+          "hex": "2E",
+          "tick_enqueued": 142,
+          "tick_wire": 149,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 8,
+          "hex": "30",
+          "tick_enqueued": 142,
+          "tick_wire": 150,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 9,
+          "hex": "35",
+          "tick_enqueued": 142,
+          "tick_wire": 151,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 10,
+          "hex": "2C",
+          "tick_enqueued": 142,
+          "tick_wire": 152,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 11,
+          "hex": "6B",
+          "tick_enqueued": 142,
+          "tick_wire": 153,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 12,
+          "hex": "67",
+          "tick_enqueued": 142,
+          "tick_wire": 154,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 13,
+          "hex": "2C",
+          "tick_enqueued": 142,
+          "tick_wire": 155,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 14,
+          "hex": "53",
+          "tick_enqueued": 142,
+          "tick_wire": 156,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 15,
+          "hex": "54",
+          "tick_enqueued": 142,
+          "tick_wire": 157,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 16,
+          "hex": "0D",
+          "tick_enqueued": 142,
+          "tick_wire": 158,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 17,
+          "hex": "0A",
+          "tick_enqueued": 142,
+          "tick_wire": 159,
+          "round": "R3",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R3",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303032342E30352C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "SEG-Q4": {
+      "direction": "H2D",
+      "kind": "poll",
+      "payload_ascii": "Q4\r\n",
+      "payload_hex": "51340d0a",
+      "write_returned": 4,
+      "requested_bytes": 4,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "51",
+          "tick_enqueued": 192,
+          "tick_wire": 192,
+          "round": "R4",
+          "arrived_peer_tick": 192,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 1,
+          "hex": "34",
+          "tick_enqueued": 192,
+          "tick_wire": 193,
+          "round": "R4",
+          "arrived_peer_tick": 193,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 2,
+          "hex": "0D",
+          "tick_enqueued": 192,
+          "tick_wire": 194,
+          "round": "R4",
+          "arrived_peer_tick": 194,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        },
+        {
+          "index": 3,
+          "hex": "0A",
+          "tick_enqueued": 192,
+          "tick_wire": 195,
+          "round": "R4",
+          "arrived_peer_tick": 195,
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": "device_protocol_frame"
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R4",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51340D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    },
+    "RDG-4": {
+      "direction": "D2H",
+      "kind": "reading",
+      "payload_ascii": "W,00031.90,kg,ST\r\n",
+      "payload_hex": "572c30303033312e39302c6b672c53540d0a",
+      "write_returned": 18,
+      "requested_bytes": 18,
+      "bytes": [
+        {
+          "index": 0,
+          "hex": "57",
+          "tick_enqueued": 196,
+          "tick_wire": 196,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 1,
+          "hex": "2C",
+          "tick_enqueued": 196,
+          "tick_wire": 197,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 2,
+          "hex": "30",
+          "tick_enqueued": 196,
+          "tick_wire": 198,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 3,
+          "hex": "30",
+          "tick_enqueued": 196,
+          "tick_wire": 199,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 4,
+          "hex": "30",
+          "tick_enqueued": 196,
+          "tick_wire": 200,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 5,
+          "hex": "33",
+          "tick_enqueued": 196,
+          "tick_wire": 201,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 6,
+          "hex": "31",
+          "tick_enqueued": 196,
+          "tick_wire": 202,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 7,
+          "hex": "2E",
+          "tick_enqueued": 196,
+          "tick_wire": 203,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 8,
+          "hex": "39",
+          "tick_enqueued": 196,
+          "tick_wire": 204,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 9,
+          "hex": "30",
+          "tick_enqueued": 196,
+          "tick_wire": 205,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 10,
+          "hex": "2C",
+          "tick_enqueued": 196,
+          "tick_wire": 206,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 11,
+          "hex": "6B",
+          "tick_enqueued": 196,
+          "tick_wire": 207,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 12,
+          "hex": "67",
+          "tick_enqueued": 196,
+          "tick_wire": 208,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 13,
+          "hex": "2C",
+          "tick_enqueued": 196,
+          "tick_wire": 209,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 14,
+          "hex": "53",
+          "tick_enqueued": 196,
+          "tick_wire": 210,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 15,
+          "hex": "54",
+          "tick_enqueued": 196,
+          "tick_wire": 211,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 16,
+          "hex": "0D",
+          "tick_enqueued": 196,
+          "tick_wire": 212,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        },
+        {
+          "index": 17,
+          "hex": "0A",
+          "tick_enqueued": 196,
+          "tick_wire": 213,
+          "round": "R4",
+          "status": "wire_observed",
+          "cleared_by": null,
+          "consumed_by": null
+        }
+      ],
+      "round_attribution": [
+        {
+          "round": "R4",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303033312E39302C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "explicit_device_ack": false,
+      "ack_note": "记录中无匹配 ACK 模式的设备应答帧；暂停解除/恢复不等于交付或应答"
+    }
+  }
+}

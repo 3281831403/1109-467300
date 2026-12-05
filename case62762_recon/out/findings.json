@@ -1,0 +1,278 @@
+{
+  "case_id": "GSB1109-PERSONAL-62762",
+  "headline": "write 返回个数只证明字节进入 PySerial/内核发送队列；两次暂停与设置空档使部分原片延迟到 GAP/R3 才出线；设备清缓是否命中在途 Q3 无法由线路记录区分，保留 A/B 两份可重放时间线。",
+  "pauses": {
+    "episode_1_peer_xoff": {
+      "tick": 66,
+      "cause": "peer_device XOFF(0x13) + IXON",
+      "window": "R2"
+    },
+    "episode_2_local_tcooff": {
+      "tick": 96,
+      "cause": "host_program set_output_flow_control(False)->TCOOFF",
+      "window": "GAP"
+    },
+    "resume_race": "TCOON 只清本机锁存；对端 XOFF 锁存由 XON(且 xonxoff=True 时被截获)清除"
+  },
+  "settings_change": {
+    "receipt_id": "CFG-RCPT-01",
+    "tick": 138,
+    "call": "ser.xonxoff=False -> xonxoff setter -> SerialBase._reconfigure_port -> termios.tcsetattr(TCSANOW)",
+    "before": {
+      "baudrate": 9600,
+      "bytesize": 8,
+      "parity": "N",
+      "stopbits": 1,
+      "xonxoff": true,
+      "rtscts": false
+    },
+    "after": {
+      "baudrate": 9600,
+      "bytesize": 8,
+      "parity": "N",
+      "stopbits": 1,
+      "xonxoff": false,
+      "rtscts": false
+    },
+    "tcsetattr": "TCSANOW",
+    "queues_flushed": false,
+    "result": "ok",
+    "wall_ts": "2026-12-06T03:07:11.418Z"
+  },
+  "xon_xoff_duality": {
+    "xonxoff_true_segment": "0x11/0x13 由 termios IXON/IXOFF 截获，参与暂停/恢复，不上送 read()",
+    "xonxoff_false_segment": "回执 CFG-RCPT-01 后 xonxoff=False，同样字节作为普通数据"
+  },
+  "round_attribution_reference": {
+    "SEG-Q1": {
+      "rounds": [
+        {
+          "round": "R1",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51310D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "write_returned": 4
+    },
+    "RDG-1": {
+      "rounds": [
+        {
+          "round": "R1",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303031322E33342C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "write_returned": 18
+    },
+    "SEG-Q2": {
+      "rounds": [
+        {
+          "round": "R2",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51320D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "write_returned": 4
+    },
+    "RDG-2": {
+      "rounds": [
+        {
+          "round": "R2",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303031382E37322C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "write_returned": 18
+    },
+    "SEG-CFG-A": {
+      "rounds": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            7
+          ],
+          "byte_count": 8,
+          "hex": "53455420464C4F57"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 8
+      },
+      "write_returned": 8
+    },
+    "SEG-CFG-B": {
+      "rounds": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            8
+          ],
+          "byte_count": 9,
+          "hex": "20584F46463D300D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 9
+      },
+      "write_returned": 9
+    },
+    "SEG-Q3": {
+      "rounds": [
+        {
+          "round": "GAP",
+          "byte_index_range": [
+            0,
+            0
+          ],
+          "byte_count": 1,
+          "hex": "51"
+        },
+        {
+          "round": "R3",
+          "byte_index_range": [
+            1,
+            3
+          ],
+          "byte_count": 3,
+          "hex": "330D0A"
+        }
+      ],
+      "status_counts": {
+        "buffer_sunk": 3,
+        "wire_observed": 1
+      },
+      "write_returned": 4
+    },
+    "RDG-3": {
+      "rounds": [
+        {
+          "round": "R3",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303032342E30352C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "write_returned": 18
+    },
+    "SEG-Q4": {
+      "rounds": [
+        {
+          "round": "R4",
+          "byte_index_range": [
+            0,
+            3
+          ],
+          "byte_count": 4,
+          "hex": "51340D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 4
+      },
+      "write_returned": 4
+    },
+    "RDG-4": {
+      "rounds": [
+        {
+          "round": "R4",
+          "byte_index_range": [
+            0,
+            17
+          ],
+          "byte_count": 18,
+          "hex": "572C30303033312E39302C6B672C53540D0A"
+        }
+      ],
+      "status_counts": {
+        "wire_observed": 18
+      },
+      "write_returned": 18
+    }
+  },
+  "timeline_A_clear_hit": {
+    "sunk": [
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 0,
+        "hex": "51",
+        "direction": "H2D",
+        "wire_tick": 139,
+        "round": "GAP",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 1,
+        "hex": "33",
+        "direction": "H2D",
+        "wire_tick": 140,
+        "round": "R3",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      },
+      {
+        "fragment_id": "SEG-Q3",
+        "byte_index": 2,
+        "hex": "0D",
+        "direction": "H2D",
+        "wire_tick": 141,
+        "round": "R3",
+        "cleared_by": "CLR-DEV-RX-ON-CFG-APPLY",
+        "rule_effect": "WS-720 固件在应用新链路参数（设置更改生效）的同一刻复位接收 FIFO：凡已到达设备但尚未被协议任务取走的字节一律丢弃，且设备不回任何应答"
+      }
+    ],
+    "pending": {
+      "end_host_tx_pending_H2D": {},
+      "end_device_tx_pending_D2H": {}
+    },
+    "explicit_acks": [],
+    "replay_ok": true
+  },
+  "timeline_B_clear_miss": {
+    "sunk": [],
+    "pending": {
+      "end_host_tx_pending_H2D": {},
+      "end_device_tx_pending_D2H": {}
+    },
+    "explicit_acks": [],
+    "replay_ok": true
+  },
+  "ack_discipline": "两份时间线均无捕获到匹配 ACK 模式的设备明确应答；沉底(A 的 Q3 前三字节)与未知(B 的 Q3 已消费但无应答)都不得写成收到设备明确应答；暂停解除不等于整批交付。"
+}
