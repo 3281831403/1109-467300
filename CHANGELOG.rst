@@ -4,6 +4,16 @@ Unreleased
   ``UnpivotingSource`` a new class that adds support for reshaping
   wide rows into long rows. (Thanks to Huu Hung Nguyen)
 
+  ``BulkFactTable`` and the other bulkloadable classes now accept a
+  ``receipts`` callable or mapping. It is used when a bulkloader does not
+  return a result to ask the receiving system which rows landed. A batch is
+  only resumed from its first row when it is confirmed that nothing landed;
+  otherwise only the unconfirmed suffix is resent. If no receipt is available,
+  the batch is kept for a later load instead of treating the rows as rejected.
+  The object passed to the bulkloader is annotated with ``batchid``,
+  ``rownumbers``, and ``loadorder`` so both file objects and filenames expose
+  the batch and row metadata.
+
 **Fixed**
   A ``cachesize`` of 0 could lead to an ``AttributeError`` in
   ``SlowlyChangingDimension`` (GitHub issue #98).

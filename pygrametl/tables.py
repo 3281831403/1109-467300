@@ -2496,6 +2496,118 @@ class AccumulatingSnapshotFactTable(FactTable):
         self.targetconnection.execute(updatesql, newrow, namemapping)
 
 
+class _RowSlice(object):
+    """Metadata for a row delivered in a batch.
+
+    Attributes:
+
+    - rownumber: the row's original number within the batch it was inserted
+      into. The first row of a batch is number 1.
+    - loadorder: the row's position in the overall load order. This value
+      keeps increasing across batches.
+    """
+
+    __slots__ = ("rownumber", "loadorder", "payload")
+
+    def __init__(self, rownumber, loadorder, payload):
+        self.rownumber = rownumber
+        self.loadorder = loadorder
+        self.payload = payload
+
+    def __repr__(self):
+        return "_RowSlice(rownumber=%r, loadorder=%r)" % (
+            self.rownumber,
+            self.loadorder,
+        )
+
+
+class _SealedBatch(object):
+    """A batch whose rows and bytes are frozen at the time it was sealed."""
+
+    __slots__ = (
+        "batchid",
+        "rows",
+        "landed",
+        "deliveryid",
+        "zerodeliveries",
+        "awaiting",
+    )
+
+    def __init__(self, batchid, rows):
+        self.batchid = batchid
+        self.rows = rows
+        # The number of rows confirmed as landed at the start of the batch.
+        self.landed = 0
+        # The id of the most recent delivery. It differs from batchid because
+        # each physical submission gets its own id at the receiving system.
+        self.deliveryid = None
+        # How many consecutive submissions were confirmed as landing nothing.
+        self.zerodeliveries = 0
+        # True when a submission was made but its receipt has not been read.
+        self.awaiting = False
+
+
+class _BatchFilename(str):
+    """A filename string carrying the metadata of the batch it represents."""
+
+    batchid = None
+    rownumbers = ()
+    loadorder = ()
+
+    def __new__(cls, filename):
+        return str.__new__(cls, filename)
+
+    def withmeta(self, batchid, rownumbers, loadorder):
+        """Return a new string instance with the given batch metadata."""
+        obj = str.__new__(_BatchFilename, str(self))
+        obj.batchid = batchid
+        obj.rownumbers = rownumbers
+        obj.loadorder = loadorder
+        return obj
+
+
+def _callreceipts(receipts, batchid):
+    """Query a receipts callable or mapping for the rows landed of a batch."""
+    if hasattr(receipts, "get"):
+        # A mapping. A missing batch means no receipt is available yet.
+        return receipts.get(batchid)
+    return receipts(batchid)
+
+
+def _landedprefix(value, expected=None):
+    """Return the length of the confirmed landed prefix of a submission.
+
+    ``None`` means nothing could be confirmed. Anything else is interpreted
+    as either the number of landed rows or a collection of landed row numbers.
+    Only a contiguous prefix counts, as the receiving system only guarantees
+    such a prefix. When ``expected`` is given, the original row numbers of the
+    submission are tried first; otherwise the numbers are assumed to start at
+    1.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return 1 if value else 0
+    if isinstance(value, int):
+        return max(0, value)
+    if not hasattr(value, "__iter__") or isinstance(value, (str, bytes)):
+        return None
+    try:
+        numbers = set(int(number) for number in value)
+    except (TypeError, ValueError):
+        return None
+    if expected is not None:
+        landed = 0
+        while landed < len(expected) and expected[landed] in numbers:
+            landed += 1
+        if landed:
+            return landed
+    landed = 0
+    while landed + 1 in numbers:
+        landed += 1
+    return landed
+
+
 class _BaseBulkloadable(object):
     """Common functionality for bulkloadable tables"""
 
@@ -2513,6 +2625,7 @@ class _BaseBulkloadable(object):
         strconverter=pygrametl.getdbfriendlystr,
         encoding=None,
         dependson=(),
+        receipts=None,
     ):
         r"""Arguments:
 
@@ -2552,6 +2665,23 @@ class _BaseBulkloadable(object):
           be loaded before this instance does bulkloading (e.g., if
           a fact table has foreign keys to some bulkloaded dimension
           tables). Default: ()
+        - receipts: an optional callable m(batchid) or mapping used to ask
+          the receiving system which rows of a batch have landed. For each
+          batch, the bulkloader is called with a batch id available as the
+          attribute batchid on the file object or filename it is passed. The
+          same object also has the attributes rownumbers (the original row
+          number of each delivered row within its batch, starting at 1) and
+          loadorder (the position of each delivered row in the overall load
+          order). If the bulkloader returns a value, all rows are considered
+          landed. If it returns None, receipts is used. It can return None
+          when no receipt is available yet, in which case the batch is kept
+          and processing stops. It can return an int with the number of
+          landed rows or a collection of landed original row numbers. Only
+          the contiguous prefix of landed rows is used, as the receiving
+          system only guarantees such a prefix. If nothing landed, the batch
+          is resent from its first row; otherwise only the unconfirmed rows
+          are resent. Default: None, which keeps the old behavior where a
+          bulkloader returning no value means success.
         """
 
         self.name = name
@@ -2568,7 +2698,7 @@ class _BaseBulkloadable(object):
                     "Usefilename cannot be used with invalid "
                     "tempdest path '%s'" % tempdest.name
                 )
-            self.__filename = tempdest.name
+            self.__filename = _BatchFilename(tempdest.name)
         self.fieldsep = fieldsep
         self.rowsep = rowsep
         self.nullsubst = nullsubst
@@ -2595,19 +2725,46 @@ class _BaseBulkloadable(object):
             # Python 3: We make _tobytes use the specified encoding:
             self._tobytes = lambda data, encoding: bytes(data, encoding)
 
-        self.__count = 0
+        #: A callable (or a mapping) used to ask the receiving system which
+        #: rows of a batch have landed. See the class documentation.
+        self.receipts = receipts
+
         self.__ready = True
+        # Rows in the currently open (not yet sealed) batch, as _RowSlice
+        # instances, in the order they were inserted.
+        self.__openrows = []
+        # Rows inserted while a bulkloader is running. They belong to the next
+        # batch, so their bytes cannot be part of the batch being read.
+        self.__reentrantrows = []
+        # Sealed batches ready to be delivered, in order. A sealed batch owns
+        # an immutable copy of its bytes and therefore is unaffected by later
+        # inserts.
+        self.__pending = []
+        # Batches sealed while a bulkloader was running. They are promoted to
+        # self.__pending once the current delivery round is complete so they
+        # are delivered after batches that were already waiting.
+        self.__deferred = []
+        self.__nextbatchid = 1
+        self.__nextloadorder = 1
+        # True while a bulkloader is running.
+        self.__loading = False
+        # True when the work for this call had to stop, e.g., because the
+        # receiving system could not confirm which rows landed.
+        self.__suspended = False
 
     def __preparetempfile(self):
         self.__namedtempfile = tempfile.NamedTemporaryFile()
         self.tempdest = self.__namedtempfile.file
-        self.__filename = self.__namedtempfile.name
+        self.__filename = _BatchFilename(self.__namedtempfile.name)
         self.__ready = True
 
     @property
     def awaitingrows(self):
         """Return the amount of rows awaiting to be loaded into the table"""
-        return self.__count
+        awaiting = len(self.__openrows) + len(self.__reentrantrows)
+        for batch in self.__pending + self.__deferred:
+            awaiting += len(batch.rows) - batch.landed
+        return awaiting
 
     def insert(self, row, namemapping={}):
         """Insert (eventually) a row into the table.
@@ -2630,35 +2787,257 @@ class _BaseBulkloadable(object):
             if self.nullsubst is None and None in rawdata:
                 expl += ". A nullsubst must be defined."
             raise TypeError(expl, e)
-        self.__count += 1
-        self.tempdest.write(self._tobytes("%s%s" % (line, self.rowsep), self.encoding))
-        if self.__count == self.bulksize:
+        payload = self._tobytes("%s%s" % (line, self.rowsep), self.encoding)
+
+        if self.__loading:
+            # Rows inserted from a callback belong to the next batch and must
+            # not change the bytes of the batch being read. Buffer their
+            # payloads and seal them as a new batch when they fill one.
+            self.__reentrantrows.append(
+                _RowSlice(len(self.__reentrantrows) + 1, self.__nextloadorder, payload)
+            )
+            self.__nextloadorder += 1
+            if len(self.__reentrantrows) == self.bulksize:
+                rows = self.__reentrantrows
+                self.__reentrantrows = []
+                self.__sealbatch(rows)
+            return
+
+        rows = self.__openrows
+        dest = self.tempdest
+        dest.seek(0, 2)
+        written = dest.write(payload)
+        if written is not None and written != len(payload):
+            # A partial row means the batch was not received. Discard the
+            # whole incomplete batch so all its rows can be resubmitted.
+            self.__nextloadorder -= len(rows)
+            dest.seek(0)
+            dest.truncate(0)
+            rows[:] = []
+            raise IOError("Could not write the complete row to the temp file")
+
+        rows.append(_RowSlice(len(rows) + 1, self.__nextloadorder, payload))
+        self.__nextloadorder += 1
+        if len(rows) == self.bulksize:
             self._bulkloadnow()
 
+    def __sealbatch(self, rows):
+        """Freeze a set of rows and enqueue them for delivery."""
+        batch = _SealedBatch(self.__nextbatchid, rows)
+        self.__nextbatchid += 1
+        # Row numbers are relative to the batch they were inserted into. Keep
+        # them stable when only a suffix of the batch is delivered again.
+        for offset, row in enumerate(rows):
+            row.rownumber = offset + 1
+        if self.__loading:
+            self.__deferred.append(batch)
+        else:
+            self.__pending.append(batch)
+
     def _bulkloadnow(self):
-        if self.__count == 0:
+        if self.__loading:
+            # Called reentrantly while a batch is being read. Only freeze the
+            # new batch; it gets delivered after the current callback returns.
+            if self.__reentrantrows:
+                rows = self.__reentrantrows
+                self.__reentrantrows = []
+                self.__sealbatch(rows)
+            return
+
+        if self.__openrows:
+            rows = self.__openrows
+            self.__openrows = []
+            self.__sealbatch(rows)
+        if self.__reentrantrows:
+            rows = self.__reentrantrows
+            self.__reentrantrows = []
+            self.__sealbatch(rows)
+
+        if not (self.__pending or self.__deferred):
             return
 
         for b in self.dependson:
             b._bulkloadnow()
 
-        self.tempdest.flush()
-        self.tempdest.seek(0)
-        self.bulkloader(
-            self.name,
-            self.atts,
-            self.fieldsep,
-            self.rowsep,
-            self.nullsubst,
-            self.usefilename and self.__filename or self.tempdest,
-        )
+        self.__loading = True
+        try:
+            while True:
+                while self.__pending:
+                    batch = self.__pending[0]
+                    if not self.__loadbatch(batch):
+                        return
+                    self.__pending.pop(0)
+                if not self.__deferred:
+                    break
+                self.__pending.extend(self.__deferred)
+                self.__deferred = []
+        finally:
+            self.__loading = False
+            self.__mergeReentrant()
+
+    def __mergeReentrant(self):
+        """Make unsealed rows from a callback part of the next batch."""
+        if not self.__reentrantrows:
+            return
+        # Row numbers are relative to a batch, so the rows continue the
+        # numbering of the batch they are moved into.
+        base = len(self.__openrows)
+        for offset, row in enumerate(self.__reentrantrows):
+            row.rownumber = base + offset + 1
+        self.__openrows.extend(self.__reentrantrows)
+        self.__reentrantrows = []
+        # Rebuild the open batch's bytes so the configured temp file contains
+        # the callback's rows as well.
         self.tempdest.seek(0)
         self.tempdest.truncate(0)
-        self.__count = 0
+        self.tempdest.write(b"".join(row.payload for row in self.__openrows))
+        self.tempdest.flush()
+        self.tempdest.seek(0)
+        if len(self.__openrows) >= self.bulksize:
+            self._bulkloadnow()
+
+    def __loadbatch(self, batch):
+        """Try to deliver the unconfirmed rows of a sealed batch."""
+        while True:
+            remaining = batch.rows[batch.landed:]
+            if not remaining:
+                return True
+
+            if batch.awaiting:
+                # The previous submission did not give a result. Query the
+                # receiving system; unconfirmed rows must not be resent.
+                landed, certain = self.__queryreceipts(batch, remaining)
+                if not certain:
+                    # Nothing could be confirmed. Unconfirmed rows are not
+                    # rejected; keep them and stop this round.
+                    self.__suspended = True
+                    return False
+                batch.awaiting = False
+                if landed >= len(remaining):
+                    batch.landed = len(batch.rows)
+                    return True
+                if landed:
+                    batch.landed += landed
+                    batch.zerodeliveries = 0
+                    continue
+                # A confirmed empty result: nothing of this submission landed.
+                if batch.zerodeliveries >= 1:
+                    # Resending did not help. Keep the batch for a later load.
+                    self.__suspended = True
+                    return False
+                batch.zerodeliveries += 1
+                # Only resend from the first row when nothing landed at all.
+
+            # Each physical submission gets a fresh delivery id at the
+            # receiving system, even when the same bytes are sent again.
+            batch.deliveryid = self.__nextbatchid
+            self.__nextbatchid += 1
+
+            # Deliver from the configured tempdest so a user-supplied file
+            # (and a filename when usefilename is used) keeps being used.
+            data = b"".join(row.payload for row in remaining)
+            self.tempdest.seek(0)
+            self.tempdest.truncate(0)
+            written = self.tempdest.write(data)
+            self.tempdest.flush()
+            if written is not None and written != len(data):
+                # A locally half-written batch has not been received at all,
+                # so keep it and let it be resubmitted later.
+                self.tempdest.seek(0)
+                self.tempdest.truncate(0)
+                self.__suspended = True
+                return False
+            self.tempdest.seek(0)
+
+            self.__setdeliverymeta(
+                batch.deliveryid,
+                [row.rownumber for row in remaining],
+                [row.loadorder for row in remaining],
+            )
+
+            try:
+                result = self.bulkloader(
+                    self.name,
+                    self.atts,
+                    self.fieldsep,
+                    self.rowsep,
+                    self.nullsubst,
+                    self.usefilename and self.__filename or self.tempdest,
+                )
+            finally:
+                self.tempdest.seek(0)
+                self.tempdest.truncate(0)
+
+            if result is not None:
+                # The bulkloader reported a result, so the batch is landed.
+                batch.landed = len(batch.rows)
+                return True
+
+            if self.receipts is None:
+                # Backwards compatible behavior: without a way to query the
+                # receiving system, an absent result means success.
+                batch.landed = len(batch.rows)
+                return True
+
+            # The result is missing. Look at the receipt now if possible. If
+            # the receiving system cannot answer yet, stop and try again on
+            # the next load instead of resending unconfirmed rows.
+            landed, certain = self.__queryreceipts(batch, remaining)
+            if not certain:
+                batch.awaiting = True
+                self.__suspended = True
+                return False
+            if landed >= len(remaining):
+                batch.landed = len(batch.rows)
+                return True
+            if landed:
+                batch.landed += landed
+                batch.zerodeliveries = 0
+                continue
+            # A confirmed empty result: nothing of this submission landed.
+            if batch.zerodeliveries >= 1:
+                self.__suspended = True
+                return False
+            batch.zerodeliveries += 1
+            # Only resend from the first row when nothing landed at all.
+
+    def __queryreceipts(self, batch, remaining):
+        """Return (landed prefix length, whether a receipt was obtained)."""
+        value = _callreceipts(self.receipts, batch.deliveryid)
+        if value is None:
+            return 0, False
+        landed = _landedprefix(value, [row.rownumber for row in remaining])
+        if landed is None:
+            return 0, False
+        return min(landed, len(remaining)), True
+
+    def __setdeliverymeta(self, batchid, rownumbers, loadorder):
+        for target in (self.tempdest, self.__filename):
+            try:
+                target.batchid = batchid
+                target.rownumbers = rownumbers
+                target.loadorder = loadorder
+            except AttributeError:
+                # Names and other string-like objects may not accept
+                # attributes. See _BatchFilename for the filename case.
+                pass
+        if self.usefilename:
+            # Keep the metadata on the filename passed to the bulkloader even
+            # when it is inspected as a plain string.
+            self.__filename = self.__filename.withmeta(
+                batchid, rownumbers, loadorder
+            )
 
     def endload(self):
         """Finalize the load."""
+        self.__suspended = False
         self._bulkloadnow()
+        if self.__pending or self.__deferred or self.__openrows or self.__reentrantrows:
+            # Some rows could not be confirmed as landed. Keep the instance
+            # usable so the load can be resumed instead of losing data, and
+            # make the configured temp file reflect what is still awaiting.
+            self.__materializepending()
+            return
         if self.__close:
             try:
                 self.__namedtempfile.close()
@@ -2666,12 +3045,34 @@ class _BaseBulkloadable(object):
                 pass  # may happen if the instance was decoupled
             self.__ready = False
 
+    def __materializepending(self):
+        """Write the not-yet-delivered rows to the configured temp file."""
+        remaining = []
+        for batch in self.__pending + self.__deferred:
+            remaining.extend(batch.rows[batch.landed:])
+        remaining.extend(self.__openrows)
+        remaining.extend(self.__reentrantrows)
+        self.tempdest.seek(0)
+        self.tempdest.truncate(0)
+        data = b"".join(row.payload for row in remaining)
+        self.tempdest.write(data)
+        self.tempdest.flush()
+        self.tempdest.seek(0)
+        if remaining:
+            self.__setdeliverymeta(
+                self.__pending[0].batchid
+                if self.__pending
+                else (self.__deferred[0].batchid if self.__deferred else None),
+                [row.rownumber for row in remaining],
+                [row.loadorder for row in remaining],
+            )
+
     def _decoupled(self):
         if self.__close:
             # We need to make a private tempfile
             self.__namedtempfile = tempfile.NamedTemporaryFile()
             self.tempdest = self.__namedtempfile.file
-            self.__filename = self.__namedtempfile.name
+            self.__filename = _BatchFilename(self.__namedtempfile.name)
 
 
 class BulkFactTable(_BaseBulkloadable):
@@ -2692,6 +3093,7 @@ class BulkFactTable(_BaseBulkloadable):
         strconverter=pygrametl.getdbfriendlystr,
         encoding=None,
         dependson=(),
+        receipts=None,
     ):
         r"""Arguments:
 
@@ -2739,6 +3141,10 @@ class BulkFactTable(_BaseBulkloadable):
           be bulkloaded before this instance does bulkloading (e.g., if
           the fact table has foreign keys to some bulk-loaded dimension
           table). Default: ()
+        - receipts: an optional callable m(batchid) or mapping used to ask
+          the receiving system which rows of a batch have landed. It is
+          only used when the bulkloader does not return a result. See the
+          class documentation for the expected return values. Default: None
         """
         self.keyrefs = keyrefs
         self.measures = measures
@@ -2760,6 +3166,7 @@ class BulkFactTable(_BaseBulkloadable):
             strconverter=strconverter,
             encoding=encoding,
             dependson=dependson,
+            receipts=receipts,
         )
 
         pygrametl._alltables.append(self)

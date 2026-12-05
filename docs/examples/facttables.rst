@@ -174,6 +174,19 @@ to perform bulk loading differs from RDBMS to RDBMS.
       (instead of directly via a method on the PEP249 driver). It is also
       necessary if the bulkloader runs in another process.
 
+    If the bulkloader cannot report whether the load succeeded, the optional
+    ``receipts`` argument can be used to let :class:`.BulkFactTable` ask the
+    receiving system which rows landed. The ``filehandle`` is then annotated
+    with ``batchid``, ``rownumbers`` (the original row number of each delivered
+    row within its batch, starting at 1), and ``loadorder`` (the position of
+    each row in the overall load order). A callable or mapping given as
+    ``receipts`` is asked for each ``batchid``. If no receipt is available yet,
+    the batch is kept and processing stops; unconfirmed rows are never treated
+    as rejected. Only rows in a contiguous prefix are considered landed. If
+    nothing landed, the batch is resent from its first row; otherwise only the
+    unconfirmed rows are resent. This makes it possible to resume after a lost
+    result without loading a row twice.
+
 
 In the following example, a :class:`.BulkFactTable` is used to bulk load facts
 into a data warehouse using function :func:`pgbulkloader`. For information about
