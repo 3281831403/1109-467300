@@ -1,0 +1,2270 @@
+{
+  "task": "GSB1109-PERSONAL-62770",
+  "python_louvain_module": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62770/workspace/community/__init__.py",
+  "networkx_version": "3.7",
+  "nodes": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6"
+  ],
+  "partitions": {
+    "V1-yesterday": {
+      "D1": "A",
+      "D2": "A",
+      "D3": "A",
+      "D4": "B",
+      "D5": "B",
+      "D6": "B"
+    },
+    "V2-later": {
+      "D1": "H1",
+      "D2": "H1",
+      "D3": "H2",
+      "D4": "H2",
+      "D5": "H3",
+      "D6": "H3"
+    }
+  },
+  "late_totals": {
+    "U_jia_first": 12,
+    "U_yi_last": 28,
+    "admissible_range": [
+      12,
+      28
+    ]
+  },
+  "scenarios": [
+    {
+      "sid": "S0",
+      "title": "归档基线（只有已有件）",
+      "timing": "T0 归档冻结",
+      "meaning": "归档清单全部实边与自环；工单候选一律未入图。",
+      "wx": null,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        }
+      ],
+      "edge_count_lines": 8,
+      "loop_weight_total": 11,
+      "m_total_weight": 55,
+      "Q_V1_native": 0.35041322314049594,
+      "Q_V2_native": 0.005289256198347081,
+      "Q_V1_exact": "212/605",
+      "Q_V2_exact": "16/3025",
+      "Q_V1_decimal": "0.350413223",
+      "Q_V2_decimal": "0.005289256",
+      "delta_Q2_minus_Q1_native": -0.34512396694214886,
+      "delta_Q2_minus_Q1_exact": "-1044/3025",
+      "winner": "V1-yesterday",
+      "accounts_V1": {
+        "m": 55,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 21,
+            "D": 50,
+            "L_over_m": "21/55",
+            "D_over_2m_sq": "25/121",
+            "term": "106/605"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 26,
+            "D": 60,
+            "L_over_m": "26/55",
+            "D_over_2m_sq": "36/121",
+            "term": "106/605"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 55,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 6,
+            "D": 32,
+            "L_over_m": "6/55",
+            "D_over_2m_sq": "256/3025",
+            "term": "74/3025"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 0,
+            "D": 34,
+            "L_over_m": "0",
+            "D_over_2m_sq": "289/3025",
+            "term": "-289/3025"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 44,
+            "L_over_m": "13/55",
+            "D_over_2m_sq": "4/25",
+            "term": "21/275"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S1",
+      "title": "首猜账：昨天V1推荐所依据的合法图",
+      "timing": "报告初稿 / 第一猜",
+      "meaning": "站ST-3按同组只认一张确认计数较大的W-31；W-32不确认；W-X属已批准待核，按工单许可整笔暂不入图。",
+      "wx": null,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        }
+      ],
+      "edge_count_lines": 10,
+      "loop_weight_total": 11,
+      "m_total_weight": 63,
+      "Q_V1_native": 0.3728898966994205,
+      "Q_V2_native": 0.05996472663139331,
+      "Q_V1_exact": "1480/3969",
+      "Q_V2_exact": "34/567",
+      "Q_V1_decimal": "0.372889897",
+      "Q_V2_decimal": "0.059964727",
+      "delta_Q2_minus_Q1_native": -0.3129251700680272,
+      "delta_Q2_minus_Q1_exact": "-46/147",
+      "winner": "V1-yesterday",
+      "accounts_V1": {
+        "m": 63,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 62,
+            "L_over_m": "3/7",
+            "D_over_2m_sq": "961/3969",
+            "term": "740/3969"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 64,
+            "L_over_m": "4/9",
+            "D_over_2m_sq": "1024/3969",
+            "term": "740/3969"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 63,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "4/21",
+            "D_over_2m_sq": "484/3969",
+            "term": "272/3969"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 0,
+            "D": 36,
+            "L_over_m": "0",
+            "D_over_2m_sq": "4/49",
+            "term": "-4/49"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/63",
+            "D_over_2m_sq": "529/3969",
+            "term": "290/3969"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S2",
+      "title": "站规备选确认账（ST-3改认W-32）",
+      "timing": "治理备选",
+      "meaning": "同一站规的另一种合法确认：同组两笔中确认W-32（计数3）而非W-31（计数6）；W-X仍暂缓。",
+      "wx": null,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-32",
+          "u": "D2",
+          "v": "D3",
+          "kind": "实边",
+          "count": 3,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W32",
+          "basis": "站ST-3未认领共收候选乙；同组两笔只认一张，主账不确认本张，备选账S2/S6由它替代W-31"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        }
+      ],
+      "edge_count_lines": 10,
+      "loop_weight_total": 11,
+      "m_total_weight": 60,
+      "Q_V1_native": 0.36444444444444446,
+      "Q_V2_native": -0.020972222222222253,
+      "Q_V1_exact": "82/225",
+      "Q_V2_exact": "-151/7200",
+      "Q_V1_decimal": "0.364444444",
+      "Q_V2_decimal": "-0.020972222",
+      "delta_Q2_minus_Q1_native": -0.38541666666666674,
+      "delta_Q2_minus_Q1_exact": "-37/96",
+      "winner": "V1-yesterday",
+      "accounts_V1": {
+        "m": 60,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 24,
+            "D": 56,
+            "L_over_m": "2/5",
+            "D_over_2m_sq": "49/225",
+            "term": "41/225"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 64,
+            "L_over_m": "7/15",
+            "D_over_2m_sq": "64/225",
+            "term": "41/225"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 60,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 6,
+            "D": 35,
+            "L_over_m": "1/10",
+            "D_over_2m_sq": "49/576",
+            "term": "43/2880"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 0,
+            "D": 39,
+            "L_over_m": "0",
+            "D_over_2m_sq": "169/1600",
+            "term": "-169/1600"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/60",
+            "D_over_2m_sq": "529/3600",
+            "term": "251/3600"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S3",
+      "title": "第一份晚到合计按下限入图 x=12",
+      "timing": "U-甲合计到达",
+      "meaning": "单位甲合计12给出W-X计数区间下限；按下限把D3-D4候选边以权重12入图（整份合计按计数处理）。",
+      "wx": 12,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 12,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 75,
+      "Q_V1_native": 0.23324444444444437,
+      "Q_V2_native": 0.15324444444444443,
+      "Q_V1_exact": "1312/5625",
+      "Q_V2_exact": "862/5625",
+      "Q_V1_decimal": "0.233244444",
+      "Q_V2_decimal": "0.153244444",
+      "delta_Q2_minus_Q1_native": -0.07999999999999993,
+      "delta_Q2_minus_Q1_exact": "-2/25",
+      "winner": "V1-yesterday",
+      "accounts_V1": {
+        "m": 75,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 74,
+            "L_over_m": "9/25",
+            "D_over_2m_sq": "1369/5625",
+            "term": "656/5625"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 76,
+            "L_over_m": "28/75",
+            "D_over_2m_sq": "1444/5625",
+            "term": "656/5625"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 75,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "4/25",
+            "D_over_2m_sq": "484/5625",
+            "term": "416/5625"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 12,
+            "D": 60,
+            "L_over_m": "4/25",
+            "D_over_2m_sq": "4/25",
+            "term": "0"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/75",
+            "D_over_2m_sq": "529/5625",
+            "term": "446/5625"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S7",
+      "title": "翻转邻界整数账 x=17（临界前一张）",
+      "timing": "区间扫描",
+      "meaning": "精确临界点x*=18之前的最大整数计数：边账上V1仍胜。",
+      "wx": 17,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 17,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 80,
+      "Q_V1_native": 0.187421875,
+      "Q_V2_native": 0.17531249999999998,
+      "Q_V1_exact": "2399/12800",
+      "Q_V2_exact": "561/3200",
+      "Q_V1_decimal": "0.187421875",
+      "Q_V2_decimal": "0.175312500",
+      "delta_Q2_minus_Q1_native": -0.012109375000000006,
+      "delta_Q2_minus_Q1_exact": "-31/2560",
+      "winner": "V1-yesterday",
+      "accounts_V1": {
+        "m": 80,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 79,
+            "L_over_m": "27/80",
+            "D_over_2m_sq": "6241/25600",
+            "term": "2399/25600"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 81,
+            "L_over_m": "7/20",
+            "D_over_2m_sq": "6561/25600",
+            "term": "2399/25600"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 80,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "3/20",
+            "D_over_2m_sq": "121/1600",
+            "term": "119/1600"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 17,
+            "D": 70,
+            "L_over_m": "17/80",
+            "D_over_2m_sq": "49/256",
+            "term": "27/1280"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/80",
+            "D_over_2m_sq": "529/6400",
+            "term": "511/6400"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S4",
+      "title": "临界极值账 x=18（两版精确平局）",
+      "timing": "临界点",
+      "meaning": "用整数边账复算出的精确翻转点：Q(V1)=Q(V2)=1174/6561；排名在此取等号极值。",
+      "wx": 18,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 18,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 81,
+      "Q_V1_native": 0.17893613778387435,
+      "Q_V2_native": 0.1789361377838744,
+      "Q_V1_exact": "1174/6561",
+      "Q_V2_exact": "1174/6561",
+      "Q_V1_decimal": "0.178936138",
+      "Q_V2_decimal": "0.178936138",
+      "delta_Q2_minus_Q1_native": 5.551115123125783e-17,
+      "delta_Q2_minus_Q1_exact": "0",
+      "winner": "TIE",
+      "accounts_V1": {
+        "m": 81,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 80,
+            "L_over_m": "1/3",
+            "D_over_2m_sq": "1600/6561",
+            "term": "587/6561"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 82,
+            "L_over_m": "28/81",
+            "D_over_2m_sq": "1681/6561",
+            "term": "587/6561"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 81,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "4/27",
+            "D_over_2m_sq": "484/6561",
+            "term": "488/6561"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 18,
+            "D": 72,
+            "L_over_m": "2/9",
+            "D_over_2m_sq": "16/81",
+            "term": "2/81"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/81",
+            "D_over_2m_sq": "529/6561",
+            "term": "524/6561"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S8",
+      "title": "翻转邻界整数账 x=19（临界后一张）",
+      "timing": "区间扫描",
+      "meaning": "精确临界点之后的最小整数计数：边账上V2反超。",
+      "wx": 19,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 19,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 82,
+      "Q_V1_native": 0.17065734681737066,
+      "Q_V2_native": 0.1823319452706722,
+      "Q_V1_exact": "2295/13448",
+      "Q_V2_exact": "613/3362",
+      "Q_V1_decimal": "0.170657347",
+      "Q_V2_decimal": "0.182331945",
+      "delta_Q2_minus_Q1_native": 0.011674598453301543,
+      "delta_Q2_minus_Q1_exact": "157/13448",
+      "winner": "V2-later",
+      "accounts_V1": {
+        "m": 82,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 81,
+            "L_over_m": "27/82",
+            "D_over_2m_sq": "6561/26896",
+            "term": "2295/26896"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 83,
+            "L_over_m": "14/41",
+            "D_over_2m_sq": "6889/26896",
+            "term": "2295/26896"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 82,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "6/41",
+            "D_over_2m_sq": "121/1681",
+            "term": "125/1681"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 19,
+            "D": 74,
+            "L_over_m": "19/82",
+            "D_over_2m_sq": "1369/6724",
+            "term": "189/6724"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/82",
+            "D_over_2m_sq": "529/6724",
+            "term": "537/6724"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S5",
+      "title": "最后到合计反转账 x=28（主结论账）",
+      "timing": "U-乙合计最后到达",
+      "meaning": "最后一张单位合计28作为W-X实收计数入图；同一实件数大的票按计数(权重28)处理，不逐件摊开。排名反转。",
+      "wx": 28,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-31",
+          "u": "D1",
+          "v": "D2",
+          "kind": "实边",
+          "count": 6,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W31",
+          "basis": "站ST-3未认领共收候选甲；与W-32同属V1分组A，站规：同组两笔只确认一张，按计数大者确认本张"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 28,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 91,
+      "Q_V1_native": 0.1043352252143461,
+      "Q_V2_native": 0.20456466610312765,
+      "Q_V1_exact": "864/8281",
+      "Q_V2_exact": "242/1183",
+      "Q_V1_decimal": "0.104335225",
+      "Q_V2_decimal": "0.204564666",
+      "delta_Q2_minus_Q1_native": 0.10022944088878155,
+      "delta_Q2_minus_Q1_exact": "830/8281",
+      "winner": "V2-later",
+      "accounts_V1": {
+        "m": 91,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 27,
+            "D": 90,
+            "L_over_m": "27/91",
+            "D_over_2m_sq": "2025/8281",
+            "term": "432/8281"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 92,
+            "L_over_m": "4/13",
+            "D_over_2m_sq": "2116/8281",
+            "term": "432/8281"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 91,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 12,
+            "D": 44,
+            "L_over_m": "12/91",
+            "D_over_2m_sq": "484/8281",
+            "term": "608/8281"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 28,
+            "D": 92,
+            "L_over_m": "4/13",
+            "D_over_2m_sq": "2116/8281",
+            "term": "432/8281"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "1/7",
+            "D_over_2m_sq": "529/8281",
+            "term": "654/8281"
+          }
+        }
+      },
+      "native_matches_exact": true
+    },
+    {
+      "sid": "S6",
+      "title": "稳健性账：站规改认W-32且末合计x=28",
+      "timing": "U-乙合计 + 备选站规",
+      "meaning": "即使ST-3改确认W-32，最后合计入图后检验反转是否仍成立。",
+      "wx": 28,
+      "edge_rows": [
+        {
+          "line": "A-L01",
+          "u": "D1",
+          "v": "D1",
+          "kind": "自环",
+          "count": 6,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D1",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-L02",
+          "u": "D6",
+          "v": "D6",
+          "kind": "自环",
+          "count": 5,
+          "layer": "archive",
+          "ticket": "ARCH-LOOP-D6",
+          "basis": "归档清单自环（已有件）"
+        },
+        {
+          "line": "A-E01",
+          "u": "D1",
+          "v": "D3",
+          "kind": "实边",
+          "count": 15,
+          "layer": "archive",
+          "ticket": "ARCH-E13",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E02",
+          "u": "D5",
+          "v": "D6",
+          "kind": "实边",
+          "count": 8,
+          "layer": "archive",
+          "ticket": "ARCH-E56",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E03",
+          "u": "D4",
+          "v": "D6",
+          "kind": "实边",
+          "count": 13,
+          "layer": "archive",
+          "ticket": "ARCH-E46",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E04",
+          "u": "D1",
+          "v": "D4",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E14",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E05",
+          "u": "D2",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "archive",
+          "ticket": "ARCH-E25",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "A-E06",
+          "u": "D3",
+          "v": "D6",
+          "kind": "实边",
+          "count": 3,
+          "layer": "archive",
+          "ticket": "ARCH-E36",
+          "basis": "归档清单实边"
+        },
+        {
+          "line": "W-32",
+          "u": "D2",
+          "v": "D3",
+          "kind": "实边",
+          "count": 3,
+          "layer": "workorder",
+          "ticket": "WO-ST3-W32",
+          "basis": "站ST-3未认领共收候选乙；同组两笔只认一张，主账不确认本张，备选账S2/S6由它替代W-31"
+        },
+        {
+          "line": "W-14",
+          "u": "D4",
+          "v": "D5",
+          "kind": "实边",
+          "count": 2,
+          "layer": "workorder",
+          "ticket": "WO-W14",
+          "basis": "普通未认领共收候选，无站规冲突"
+        },
+        {
+          "line": "W-X",
+          "u": "D3",
+          "v": "D4",
+          "kind": "候选边(可变计数)",
+          "count": 28,
+          "layer": "late_total",
+          "ticket": "WO-W-X / U-甲,U-乙",
+          "basis": "工单W-X：候选边D3-D4，已批准待核；计数x由两份晚来单位合计框定，最后一张合计采用x=28"
+        }
+      ],
+      "edge_count_lines": 11,
+      "loop_weight_total": 11,
+      "m_total_weight": 88,
+      "Q_V1_native": 0.08987603305785122,
+      "Q_V2_native": 0.1348786157024793,
+      "Q_V1_exact": "87/968",
+      "Q_V2_exact": "2089/15488",
+      "Q_V1_decimal": "0.089876033",
+      "Q_V2_decimal": "0.134878616",
+      "delta_Q2_minus_Q1_native": 0.045002582644628086,
+      "delta_Q2_minus_Q1_exact": "697/15488",
+      "winner": "V2-later",
+      "accounts_V1": {
+        "m": 88,
+        "terms": {
+          "A": {
+            "members": [
+              "D1",
+              "D2",
+              "D3"
+            ],
+            "L": 24,
+            "D": 84,
+            "L_over_m": "3/11",
+            "D_over_2m_sq": "441/1936",
+            "term": "87/1936"
+          },
+          "B": {
+            "members": [
+              "D4",
+              "D5",
+              "D6"
+            ],
+            "L": 28,
+            "D": 92,
+            "L_over_m": "7/22",
+            "D_over_2m_sq": "529/1936",
+            "term": "87/1936"
+          }
+        }
+      },
+      "accounts_V2": {
+        "m": 88,
+        "terms": {
+          "H1": {
+            "members": [
+              "D1",
+              "D2"
+            ],
+            "L": 6,
+            "D": 35,
+            "L_over_m": "3/44",
+            "D_over_2m_sq": "1225/30976",
+            "term": "887/30976"
+          },
+          "H2": {
+            "members": [
+              "D3",
+              "D4"
+            ],
+            "L": 28,
+            "D": 95,
+            "L_over_m": "7/22",
+            "D_over_2m_sq": "9025/30976",
+            "term": "831/30976"
+          },
+          "H3": {
+            "members": [
+              "D5",
+              "D6"
+            ],
+            "L": 13,
+            "D": 46,
+            "L_over_m": "13/88",
+            "D_over_2m_sq": "529/7744",
+            "term": "615/7744"
+          }
+        }
+      },
+      "native_matches_exact": true
+    }
+  ],
+  "sweep_canonical": [
+    {
+      "x": 0,
+      "m": 63,
+      "Q1": 0.3728898966994205,
+      "Q2": 0.05996472663139331,
+      "Q1_exact": "1480/3969",
+      "Q2_exact": "34/567",
+      "delta": -0.3129251700680272,
+      "winner": "V1"
+    },
+    {
+      "x": 1,
+      "m": 64,
+      "Q1": 0.3592529296875,
+      "Q2": 0.07080078125,
+      "Q1_exact": "2943/8192",
+      "Q2_exact": "145/2048",
+      "delta": -0.2884521484375,
+      "winner": "V1"
+    },
+    {
+      "x": 2,
+      "m": 65,
+      "Q1": 0.34603550295857993,
+      "Q2": 0.08094674556213015,
+      "Q1_exact": "1462/4225",
+      "Q2_exact": "342/4225",
+      "delta": -0.26508875739644977,
+      "winner": "V1"
+    },
+    {
+      "x": 3,
+      "m": 66,
+      "Q1": 0.33321854912764004,
+      "Q2": 0.09044995408631772,
+      "Q1_exact": "2903/8712",
+      "Q2_exact": "197/2178",
+      "delta": -0.2427685950413223,
+      "winner": "V1"
+    },
+    {
+      "x": 4,
+      "m": 67,
+      "Q1": 0.32078413900646024,
+      "Q2": 0.09935397638672311,
+      "Q1_exact": "1440/4489",
+      "Q2_exact": "446/4489",
+      "delta": -0.22143016261973714,
+      "winner": "V1"
+    },
+    {
+      "x": 5,
+      "m": 68,
+      "Q1": 0.30871539792387537,
+      "Q2": 0.10769896193771622,
+      "Q1_exact": "2855/9248",
+      "Q2_exact": "249/2312",
+      "delta": -0.20101643598615915,
+      "winner": "V1"
+    },
+    {
+      "x": 6,
+      "m": 69,
+      "Q1": 0.2969964293215711,
+      "Q2": 0.11552194917034239,
+      "Q1_exact": "1414/4761",
+      "Q2_exact": "550/4761",
+      "delta": -0.18147448015122872,
+      "winner": "V1"
+    },
+    {
+      "x": 7,
+      "m": 70,
+      "Q1": 0.2856122448979592,
+      "Q2": 0.12285714285714287,
+      "Q1_exact": "2799/9800",
+      "Q2_exact": "43/350",
+      "delta": -0.16275510204081634,
+      "winner": "V1"
+    },
+    {
+      "x": 8,
+      "m": 71,
+      "Q1": 0.274548700654632,
+      "Q2": 0.12973616345963102,
+      "Q1_exact": "1384/5041",
+      "Q2_exact": "654/5041",
+      "delta": -0.14481253719500098,
+      "winner": "V1"
+    },
+    {
+      "x": 9,
+      "m": 72,
+      "Q1": 0.2637924382716049,
+      "Q2": 0.13618827160493827,
+      "Q1_exact": "2735/10368",
+      "Q2_exact": "353/2592",
+      "delta": -0.12760416666666666,
+      "winner": "V1"
+    },
+    {
+      "x": 10,
+      "m": 73,
+      "Q1": 0.25333083130043155,
+      "Q2": 0.1422405704635016,
+      "Q1_exact": "1350/5329",
+      "Q2_exact": "758/5329",
+      "delta": -0.11109026083692994,
+      "winner": "V1"
+    },
+    {
+      "x": 11,
+      "m": 74,
+      "Q1": 0.24315193571950322,
+      "Q2": 0.147918188458729,
+      "Q1_exact": "2663/10952",
+      "Q2_exact": "405/2738",
+      "delta": -0.09523374726077422,
+      "winner": "V1"
+    },
+    {
+      "x": 12,
+      "m": 75,
+      "Q1": 0.23324444444444437,
+      "Q2": 0.15324444444444443,
+      "Q1_exact": "1312/5625",
+      "Q2_exact": "862/5625",
+      "delta": -0.07999999999999993,
+      "winner": "V1"
+    },
+    {
+      "x": 13,
+      "m": 76,
+      "Q1": 0.2235976454293629,
+      "Q2": 0.1582409972299169,
+      "Q1_exact": "2583/11552",
+      "Q2_exact": "457/2888",
+      "delta": -0.06535664819944598,
+      "winner": "V1"
+    },
+    {
+      "x": 14,
+      "m": 77,
+      "Q1": 0.21420138303255193,
+      "Q2": 0.16292798110979928,
+      "Q1_exact": "1270/5929",
+      "Q2_exact": "138/847",
+      "delta": -0.05127340192275265,
+      "winner": "V1"
+    },
+    {
+      "x": 15,
+      "m": 78,
+      "Q1": 0.20504602235371466,
+      "Q2": 0.1673241288625904,
+      "Q1_exact": "2495/12168",
+      "Q2_exact": "509/3042",
+      "delta": -0.03772189349112426,
+      "winner": "V1"
+    },
+    {
+      "x": 16,
+      "m": 79,
+      "Q1": 0.19612241627944235,
+      "Q2": 0.17144688351225765,
+      "Q1_exact": "1224/6241",
+      "Q2_exact": "1070/6241",
+      "delta": -0.024675532767184705,
+      "winner": "V1"
+    },
+    {
+      "x": 17,
+      "m": 80,
+      "Q1": 0.187421875,
+      "Q2": 0.17531249999999998,
+      "Q1_exact": "2399/12800",
+      "Q2_exact": "561/3200",
+      "delta": -0.012109375000000006,
+      "winner": "V1"
+    },
+    {
+      "x": 18,
+      "m": 81,
+      "Q1": 0.17893613778387435,
+      "Q2": 0.1789361377838744,
+      "Q1_exact": "1174/6561",
+      "Q2_exact": "1174/6561",
+      "delta": 5.551115123125783e-17,
+      "winner": "TIE"
+    },
+    {
+      "x": 19,
+      "m": 82,
+      "Q1": 0.17065734681737066,
+      "Q2": 0.1823319452706722,
+      "Q1_exact": "2295/13448",
+      "Q2_exact": "613/3362",
+      "delta": 0.011674598453301543,
+      "winner": "V2"
+    },
+    {
+      "x": 20,
+      "m": 83,
+      "Q1": 0.16257802293511395,
+      "Q2": 0.18551313688488896,
+      "Q1_exact": "1120/6889",
+      "Q2_exact": "1278/6889",
+      "delta": 0.022935113949775016,
+      "winner": "V2"
+    },
+    {
+      "x": 21,
+      "m": 84,
+      "Q1": 0.15469104308390025,
+      "Q2": 0.1884920634920635,
+      "Q1_exact": "2183/14112",
+      "Q2_exact": "95/504",
+      "delta": 0.03380102040816324,
+      "winner": "V2"
+    },
+    {
+      "x": 22,
+      "m": 85,
+      "Q1": 0.14698961937716262,
+      "Q2": 0.19128027681660903,
+      "Q1_exact": "1062/7225",
+      "Q2_exact": "1382/7225",
+      "delta": 0.04429065743944641,
+      "winner": "V2"
+    },
+    {
+      "x": 23,
+      "m": 86,
+      "Q1": 0.13946727961060035,
+      "Q2": 0.1938885884261763,
+      "Q1_exact": "2063/14792",
+      "Q2_exact": "717/3698",
+      "delta": 0.05442130881557594,
+      "winner": "V2"
+    },
+    {
+      "x": 24,
+      "m": 87,
+      "Q1": 0.13211784912141628,
+      "Q2": 0.19632712379442457,
+      "Q1_exact": "1000/7569",
+      "Q2_exact": "1486/7569",
+      "delta": 0.0642092746730083,
+      "winner": "V2"
+    },
+    {
+      "x": 25,
+      "m": 88,
+      "Q1": 0.12493543388429745,
+      "Q2": 0.19860537190082647,
+      "Q1_exact": "1935/15488",
+      "Q2_exact": "769/3872",
+      "delta": 0.07366993801652902,
+      "winner": "V2"
+    },
+    {
+      "x": 26,
+      "m": 89,
+      "Q1": 0.1179144047468754,
+      "Q2": 0.20073223077894206,
+      "Q1_exact": "934/7921",
+      "Q2_exact": "1590/7921",
+      "delta": 0.08281782603206667,
+      "winner": "V2"
+    },
+    {
+      "x": 27,
+      "m": 90,
+      "Q1": 0.11104938271604939,
+      "Q2": 0.20271604938271606,
+      "Q1_exact": "1799/16200",
+      "Q2_exact": "821/4050",
+      "delta": 0.09166666666666667,
+      "winner": "V2"
+    },
+    {
+      "x": 28,
+      "m": 91,
+      "Q1": 0.1043352252143461,
+      "Q2": 0.20456466610312765,
+      "Q1_exact": "864/8281",
+      "Q2_exact": "242/1183",
+      "delta": 0.10022944088878155,
+      "winner": "V2"
+    }
+  ],
+  "sweep_alt_step2": [
+    {
+      "x": 0,
+      "m": 60,
+      "Q1": 0.36444444444444446,
+      "Q2": -0.020972222222222253,
+      "Q1_exact": "82/225",
+      "Q2_exact": "-151/7200",
+      "delta": -0.38541666666666674,
+      "winner": "V1"
+    },
+    {
+      "x": 2,
+      "m": 62,
+      "Q1": 0.3366285119667014,
+      "Q2": 0.00117065556711754,
+      "Q1_exact": "647/1922",
+      "Q2_exact": "9/7688",
+      "delta": -0.33545785639958386,
+      "winner": "V1"
+    },
+    {
+      "x": 4,
+      "m": 64,
+      "Q1": 0.310546875,
+      "Q2": 0.0206298828125,
+      "Q1_exact": "159/512",
+      "Q2_exact": "169/8192",
+      "delta": -0.2899169921875,
+      "winner": "V1"
+    },
+    {
+      "x": 6,
+      "m": 66,
+      "Q1": 0.2860422405876952,
+      "Q2": 0.037764003673094584,
+      "Q1_exact": "623/2178",
+      "Q2_exact": "329/8712",
+      "delta": -0.2482782369146006,
+      "winner": "V1"
+    },
+    {
+      "x": 8,
+      "m": 68,
+      "Q1": 0.2629757785467128,
+      "Q2": 0.05287629757785464,
+      "Q1_exact": "76/289",
+      "Q2_exact": "489/9248",
+      "delta": -0.21009948096885814,
+      "winner": "V1"
+    },
+    {
+      "x": 10,
+      "m": 70,
+      "Q1": 0.24122448979591837,
+      "Q2": 0.06622448979591837,
+      "Q1_exact": "591/2450",
+      "Q2_exact": "649/9800",
+      "delta": -0.175,
+      "winner": "V1"
+    },
+    {
+      "x": 12,
+      "m": 72,
+      "Q1": 0.220679012345679,
+      "Q2": 0.07802854938271606,
+      "Q1_exact": "143/648",
+      "Q2_exact": "809/10368",
+      "delta": -0.14265046296296294,
+      "winner": "V1"
+    },
+    {
+      "x": 14,
+      "m": 74,
+      "Q1": 0.20124178232286352,
+      "Q2": 0.08847699050401758,
+      "Q1_exact": "551/2738",
+      "Q2_exact": "969/10952",
+      "delta": -0.11276479181884594,
+      "winner": "V1"
+    },
+    {
+      "x": 16,
+      "m": 76,
+      "Q1": 0.18282548476454297,
+      "Q2": 0.09773199445983377,
+      "Q1_exact": "66/361",
+      "Q2_exact": "1129/11552",
+      "delta": -0.0850934903047092,
+      "winner": "V1"
+    },
+    {
+      "x": 18,
+      "m": 78,
+      "Q1": 0.16535174227481922,
+      "Q2": 0.1059335963182117,
+      "Q1_exact": "503/3042",
+      "Q2_exact": "1289/12168",
+      "delta": -0.05941814595660752,
+      "winner": "V1"
+    },
+    {
+      "x": 20,
+      "m": 80,
+      "Q1": 0.14874999999999997,
+      "Q2": 0.113203125,
+      "Q1_exact": "119/800",
+      "Q2_exact": "1449/12800",
+      "delta": -0.035546874999999964,
+      "winner": "V1"
+    },
+    {
+      "x": 22,
+      "m": 82,
+      "Q1": 0.1329565734681737,
+      "Q2": 0.11964604402141582,
+      "Q1_exact": "447/3362",
+      "Q2_exact": "1609/13448",
+      "delta": -0.013310529446757868,
+      "winner": "V1"
+    },
+    {
+      "x": 24,
+      "m": 84,
+      "Q1": 0.11791383219954646,
+      "Q2": 0.12535430839002262,
+      "Q1_exact": "52/441",
+      "Q2_exact": "1769/14112",
+      "delta": 0.007440476190476164,
+      "winner": "V2"
+    },
+    {
+      "x": 26,
+      "m": 86,
+      "Q1": 0.1035694970254191,
+      "Q2": 0.13040832882639258,
+      "Q1_exact": "383/3698",
+      "Q2_exact": "1929/14792",
+      "delta": 0.02683883180097349,
+      "winner": "V2"
+    },
+    {
+      "x": 28,
+      "m": 88,
+      "Q1": 0.08987603305785122,
+      "Q2": 0.1348786157024793,
+      "Q1_exact": "87/968",
+      "Q2_exact": "2089/15488",
+      "delta": 0.045002582644628086,
+      "winner": "V2"
+    },
+    {
+      "x": 30,
+      "m": 90,
+      "Q1": 0.07679012345679007,
+      "Q2": 0.1388271604938271,
+      "Q1_exact": "311/4050",
+      "Q2_exact": "2249/16200",
+      "delta": 0.06203703703703703,
+      "winner": "V2"
+    }
+  ],
+  "root": {
+    "canonical_quadratic": {
+      "A": 2,
+      "B": 240,
+      "C": -4968,
+      "discriminant": 97344,
+      "roots_exact": [
+        "-138",
+        "18"
+      ]
+    },
+    "canonical_exact_root": "18",
+    "canonical_bisect": 17.999999999999993,
+    "alt_bisect": 23.267103210387333
+  },
+  "first_guess_S1": {
+    "Q1_exact": "1480/3969",
+    "Q2_exact": "34/567",
+    "winner": "V1-yesterday"
+  },
+  "naive_contrast": {
+    "m0": 63,
+    "naive_Q1_28": -0.17031997984378935,
+    "naive_Q2_28": 0.05291005291005291,
+    "naive_Q1_28_exact": "-676/3969",
+    "naive_Q2_28_exact": "10/189",
+    "naive_winner_28": "V2",
+    "true_Q1_28": 0.1043352252143461,
+    "true_Q2_28": 0.20456466610312765,
+    "true_winner_28": "V2-later",
+    "err_Q1": -0.27465520505813545,
+    "err_Q2": -0.15165461319307474,
+    "naive_root": 15.06002401921922
+  }
+}
