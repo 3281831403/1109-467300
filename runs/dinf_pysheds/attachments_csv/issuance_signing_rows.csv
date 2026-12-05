@@ -1,0 +1,7 @@
+issuance_label,issuance,source_id,duty_rank,receiving_port,sign_minute,signed_amount,sign_id,lineage
+D-infinity首版,V1,G,2,Q2,2,4.0,V1-SIGN-0001,e_GQ2
+D-infinity首版,V1,D,1,R0,3,4.99778731,V1-SIGN-0002,e_DJ>e_JR0
+D-infinity首版,V1,D,1,R1,4,5.00221269,V1-SIGN-0003,e_DJ>e_JR1
+D更正10to4,V2,G,2,Q2,2,4.0,V2-SIGN-0001,e_GQ2
+D更正10to4,V2,D,1,R0,3,1.999114924,V2-SIGN-0002,e_DJ>e_JR0
+D更正10to4,V2,D,1,R1,4,2.000885076,V2-SIGN-0003,e_DJ>e_JR1

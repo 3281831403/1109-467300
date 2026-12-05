@@ -1,0 +1,7 @@
+issuance_label,issuance,edge_id,from_node,to_node,source_id,handover_volume,dinf_proportion,diversion_minute,edge_minutes,arrival_minute,lineage
+首版原签发,V1,e_AO,A,O,A,1.0,1.0,0,2,2,e_AO
+首版原签发,V1,e_BO,B,O,B,1.0,1.0,0,2,2,e_BO
+首版原签发,V1,e_CQ,C,Q,C,1.0,1.0,0,3,3,e_CQ
+首版原签发,V1,e_OP,O,P,B,1.0,1.0,2,1,3,e_BO>e_OP
+更正签发-A无入雨,V2,e_BO,B,O,B,1.0,1.0,0,2,2,e_BO
+更正签发-A无入雨,V2,e_CQ,C,Q,C,1.0,1.0,0,3,3,e_CQ

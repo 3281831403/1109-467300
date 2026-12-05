@@ -1,0 +1,606 @@
+{
+  "conservation": {
+    "first_received": 8.0,
+    "injected": 8.0,
+    "outlet_plotted": 0.0,
+    "tolerance": 1e-07,
+    "unaccounted": 0.0
+  },
+  "events": [
+    {
+      "amount": 4.0,
+      "duty_rank": 1,
+      "issuance": "V2",
+      "minute": 0,
+      "page_id": "RAIN-PAGE-D-001",
+      "page_sha256": "51402101a00ea48495ff9e6afcb21215080027712d7b0bf7eef40d66e7f6d094",
+      "rain_minute": 0,
+      "seq": 1,
+      "source_id": "D",
+      "type": "source_inject"
+    },
+    {
+      "amount": 4.0,
+      "duty_rank": 2,
+      "issuance": "V2",
+      "minute": 0,
+      "page_id": "RAIN-PAGE-G-001",
+      "page_sha256": "8533d2cdc7ba8c57273de5de10cdceb6564829e276e6331270c290152f474037",
+      "rain_minute": 0,
+      "seq": 2,
+      "source_id": "G",
+      "type": "source_inject"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 4.0,
+          "lineage": [],
+          "parcel_id": "P-D-0",
+          "source_id": "D"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "source",
+      "minute": 0,
+      "node_id": "D",
+      "seq": 3,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 4.0,
+      "arrive_minute": 1,
+      "depart_minute": 0,
+      "edge_id": "e_DJ",
+      "from_node": "D",
+      "handover_id": "V2-HAND-0001",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ"
+      ],
+      "minute": 0,
+      "parcel_id": "P-D-0>e_DJ",
+      "parent_parcel_id": "P-D-0",
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "源到分流节点原边，耗时 1 分钟"
+      },
+      "seq": 4,
+      "source_id": "D",
+      "to_node": "J_D",
+      "travel_minutes": 1,
+      "type": "handover"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 4.0,
+          "lineage": [],
+          "parcel_id": "P-G-0",
+          "source_id": "G"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "source",
+      "minute": 0,
+      "node_id": "G",
+      "seq": 5,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 4.0,
+      "arrive_minute": 2,
+      "depart_minute": 0,
+      "edge_id": "e_GQ2",
+      "from_node": "G",
+      "handover_id": "V2-HAND-0002",
+      "issuance": "V2",
+      "lineage": [
+        "e_GQ2"
+      ],
+      "minute": 0,
+      "parcel_id": "P-G-0>e_GQ2",
+      "parent_parcel_id": "P-G-0",
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "G 的独立原边，耗时 2 分钟"
+      },
+      "seq": 6,
+      "source_id": "G",
+      "to_node": "Q2",
+      "travel_minutes": 2,
+      "type": "handover"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 4.0,
+          "lineage": [
+            "e_DJ"
+          ],
+          "parcel_id": "P-D-0>e_DJ",
+          "source_id": "D"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "junction",
+      "minute": 1,
+      "node_id": "J_D",
+      "seq": 7,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 1.999114924,
+      "arrive_minute": 3,
+      "depart_minute": 1,
+      "edge_id": "e_JR0",
+      "from_node": "J_D",
+      "handover_id": "V2-HAND-0003",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR0"
+      ],
+      "minute": 1,
+      "parcel_id": "P-D-0>e_DJ>e_JR0",
+      "parent_parcel_id": "P-D-0>e_DJ",
+      "proportion": 0.499778731,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "N",
+        "direction_code": 64,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.499778731,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 38,
+          "row": 199
+        }
+      },
+      "seq": 8,
+      "source_id": "D",
+      "to_node": "R0",
+      "travel_minutes": 2,
+      "type": "handover"
+    },
+    {
+      "amount": 2.000885076,
+      "arrive_minute": 4,
+      "depart_minute": 1,
+      "edge_id": "e_JR1",
+      "from_node": "J_D",
+      "handover_id": "V2-HAND-0004",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR1"
+      ],
+      "minute": 1,
+      "parcel_id": "P-D-0>e_DJ>e_JR1",
+      "parent_parcel_id": "P-D-0>e_DJ",
+      "proportion": 0.500221269,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "NW",
+        "direction_code": 32,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.500221269,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 37,
+          "row": 199
+        }
+      },
+      "seq": 9,
+      "source_id": "D",
+      "to_node": "R1",
+      "travel_minutes": 3,
+      "type": "handover"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 4.0,
+          "lineage": [
+            "e_GQ2"
+          ],
+          "parcel_id": "P-G-0>e_GQ2",
+          "source_id": "G"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "port",
+      "minute": 2,
+      "node_id": "Q2",
+      "seq": 10,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 4.0,
+      "cap_used_after": 4.0,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 2,
+      "issuance": "V2",
+      "lineage": [
+        "e_GQ2"
+      ],
+      "minute": 2,
+      "parcel_id": "P-G-0>e_GQ2",
+      "port_id": "Q2",
+      "seq": 11,
+      "sign_id": "V2-SIGN-0001",
+      "source_id": "G",
+      "type": "port_sign"
+    },
+    {
+      "accepted": [
+        {
+          "amount": 4.0,
+          "parcel_id": "P-G-0>e_GQ2",
+          "sign_id": "V2-SIGN-0001",
+          "source_id": "G"
+        }
+      ],
+      "arriving": [
+        {
+          "amount": 4.0,
+          "lineage": [
+            "e_GQ2"
+          ],
+          "parcel_id": "P-G-0>e_GQ2",
+          "source_id": "G"
+        }
+      ],
+      "cap_used": 4.0,
+      "capacity": 100.0,
+      "forwarded": [],
+      "issuance": "V2",
+      "minute": 2,
+      "port_id": "Q2",
+      "seq": 12,
+      "type": "port_batch"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 1.999114924,
+          "lineage": [
+            "e_DJ",
+            "e_JR0"
+          ],
+          "parcel_id": "P-D-0>e_DJ>e_JR0",
+          "source_id": "D"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "port",
+      "minute": 3,
+      "node_id": "R0",
+      "seq": 13,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 1.999114924,
+      "cap_used_after": 1.999114924,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 1,
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR0"
+      ],
+      "minute": 3,
+      "parcel_id": "P-D-0>e_DJ>e_JR0",
+      "port_id": "R0",
+      "seq": 14,
+      "sign_id": "V2-SIGN-0002",
+      "source_id": "D",
+      "type": "port_sign"
+    },
+    {
+      "accepted": [
+        {
+          "amount": 1.999114924,
+          "parcel_id": "P-D-0>e_DJ>e_JR0",
+          "sign_id": "V2-SIGN-0002",
+          "source_id": "D"
+        }
+      ],
+      "arriving": [
+        {
+          "amount": 1.999114924,
+          "lineage": [
+            "e_DJ",
+            "e_JR0"
+          ],
+          "parcel_id": "P-D-0>e_DJ>e_JR0",
+          "source_id": "D"
+        }
+      ],
+      "cap_used": 1.999114924,
+      "capacity": 100.0,
+      "forwarded": [],
+      "issuance": "V2",
+      "minute": 3,
+      "port_id": "R0",
+      "seq": 15,
+      "type": "port_batch"
+    },
+    {
+      "arrivals": [
+        {
+          "amount": 2.000885076,
+          "lineage": [
+            "e_DJ",
+            "e_JR1"
+          ],
+          "parcel_id": "P-D-0>e_DJ>e_JR1",
+          "source_id": "D"
+        }
+      ],
+      "issuance": "V2",
+      "kind": "port",
+      "minute": 4,
+      "node_id": "R1",
+      "seq": 16,
+      "type": "node_arrival"
+    },
+    {
+      "amount": 2.000885076,
+      "cap_used_after": 2.000885076,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 1,
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR1"
+      ],
+      "minute": 4,
+      "parcel_id": "P-D-0>e_DJ>e_JR1",
+      "port_id": "R1",
+      "seq": 17,
+      "sign_id": "V2-SIGN-0003",
+      "source_id": "D",
+      "type": "port_sign"
+    },
+    {
+      "accepted": [
+        {
+          "amount": 2.000885076,
+          "parcel_id": "P-D-0>e_DJ>e_JR1",
+          "sign_id": "V2-SIGN-0003",
+          "source_id": "D"
+        }
+      ],
+      "arriving": [
+        {
+          "amount": 2.000885076,
+          "lineage": [
+            "e_DJ",
+            "e_JR1"
+          ],
+          "parcel_id": "P-D-0>e_DJ>e_JR1",
+          "source_id": "D"
+        }
+      ],
+      "cap_used": 2.000885076,
+      "capacity": 100.0,
+      "forwarded": [],
+      "issuance": "V2",
+      "minute": 4,
+      "port_id": "R1",
+      "seq": 18,
+      "type": "port_batch"
+    },
+    {
+      "conservation": {
+        "first_received": 8.0,
+        "injected": 8.0,
+        "outlet_plotted": 0.0,
+        "tolerance": 1e-07,
+        "unaccounted": 0.0
+      },
+      "issuance": "V2",
+      "minute": 4,
+      "seq": 19,
+      "type": "simulation_end"
+    }
+  ],
+  "graph_sha256": "d87a3065fa1ec01faa78fd4c9eec7fa27c06b9aaa2ea7c5413ca6dbf13994e4a",
+  "handovers": [
+    {
+      "arrive_minute": 1,
+      "depart_minute": 0,
+      "edge_id": "e_DJ",
+      "from_node": "D",
+      "handover_id": "V2-HAND-0001",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ"
+      ],
+      "order": 1,
+      "parcel_id": "P-D-0>e_DJ",
+      "parent_parcel_id": "P-D-0",
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "源到分流节点原边，耗时 1 分钟"
+      },
+      "source_id": "D",
+      "to_node": "J_D",
+      "travel_minutes": 1,
+      "volume": 4.0
+    },
+    {
+      "arrive_minute": 2,
+      "depart_minute": 0,
+      "edge_id": "e_GQ2",
+      "from_node": "G",
+      "handover_id": "V2-HAND-0002",
+      "issuance": "V2",
+      "lineage": [
+        "e_GQ2"
+      ],
+      "order": 2,
+      "parcel_id": "P-G-0>e_GQ2",
+      "parent_parcel_id": "P-G-0",
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "G 的独立原边，耗时 2 分钟"
+      },
+      "source_id": "G",
+      "to_node": "Q2",
+      "travel_minutes": 2,
+      "volume": 4.0
+    },
+    {
+      "arrive_minute": 3,
+      "depart_minute": 1,
+      "edge_id": "e_JR0",
+      "from_node": "J_D",
+      "handover_id": "V2-HAND-0003",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR0"
+      ],
+      "order": 3,
+      "parcel_id": "P-D-0>e_DJ>e_JR0",
+      "parent_parcel_id": "P-D-0>e_DJ",
+      "proportion": 0.499778731,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "N",
+        "direction_code": 64,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.499778731,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 38,
+          "row": 199
+        }
+      },
+      "source_id": "D",
+      "to_node": "R0",
+      "travel_minutes": 2,
+      "volume": 1.999114924
+    },
+    {
+      "arrive_minute": 4,
+      "depart_minute": 1,
+      "edge_id": "e_JR1",
+      "from_node": "J_D",
+      "handover_id": "V2-HAND-0004",
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR1"
+      ],
+      "order": 4,
+      "parcel_id": "P-D-0>e_DJ>e_JR1",
+      "parent_parcel_id": "P-D-0>e_DJ",
+      "proportion": 0.500221269,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "NW",
+        "direction_code": 32,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.500221269,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 37,
+          "row": 199
+        }
+      },
+      "source_id": "D",
+      "to_node": "R1",
+      "travel_minutes": 3,
+      "volume": 2.000885076
+    }
+  ],
+  "horizon_minute": 4,
+  "issuance": "V2",
+  "label": "D更正10to4",
+  "outlets": [],
+  "signings": [
+    {
+      "amount": 4.0,
+      "cap_used_after": 4.0,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 2,
+      "issuance": "V2",
+      "lineage": [
+        "e_GQ2"
+      ],
+      "minute": 2,
+      "order": 1,
+      "parcel_id": "P-G-0>e_GQ2",
+      "port_id": "Q2",
+      "sign_id": "V2-SIGN-0001",
+      "source_id": "G"
+    },
+    {
+      "amount": 1.999114924,
+      "cap_used_after": 1.999114924,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 1,
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR0"
+      ],
+      "minute": 3,
+      "order": 2,
+      "parcel_id": "P-D-0>e_DJ>e_JR0",
+      "port_id": "R0",
+      "sign_id": "V2-SIGN-0002",
+      "source_id": "D"
+    },
+    {
+      "amount": 2.000885076,
+      "cap_used_after": 2.000885076,
+      "cap_used_before": 0.0,
+      "capacity": 100.0,
+      "duty_rank": 1,
+      "issuance": "V2",
+      "lineage": [
+        "e_DJ",
+        "e_JR1"
+      ],
+      "minute": 4,
+      "order": 3,
+      "parcel_id": "P-D-0>e_DJ>e_JR1",
+      "port_id": "R1",
+      "sign_id": "V2-SIGN-0003",
+      "source_id": "D"
+    }
+  ],
+  "source_amounts": {
+    "D": 4.0,
+    "G": 4.0
+  }
+}

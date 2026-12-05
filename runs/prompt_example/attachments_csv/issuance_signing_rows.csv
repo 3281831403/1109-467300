@@ -1,0 +1,6 @@
+issuance_label,issuance,source_id,duty_rank,receiving_port,sign_minute,signed_amount,sign_id,lineage
+首版原签发,V1,A,1,O,2,1.0,V1-SIGN-0001,e_AO
+首版原签发,V1,B,2,P,3,1.0,V1-SIGN-0002,e_BO>e_OP
+首版原签发,V1,C,3,Q,3,1.0,V1-SIGN-0003,e_CQ
+更正签发-A无入雨,V2,B,2,O,2,1.0,V2-SIGN-0001,e_BO
+更正签发-A无入雨,V2,C,3,Q,3,1.0,V2-SIGN-0002,e_CQ

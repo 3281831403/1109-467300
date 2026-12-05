@@ -1,0 +1,4 @@
+source_id,old_amount,new_amount,status,corrected,propagated,old_allocation,new_allocation,detail
+A,1.0,0.0,removed,1,0,"[{""port_id"": ""O"", ""minute"": 2, ""amount"": 1.0}]",[],更正后新量为 0.0，该源不再入雨，原签发记录在 V1 回条中封存；更正页 CORR-A-01：旧量 1.0 → 新量 0.0
+B,1.0,1.0,changed,0,1,"[{""port_id"": ""P"", ""minute"": 3, ""amount"": 1.0}]","[{""port_id"": ""O"", ""minute"": 2, ""amount"": 1.0}]",真实首收口/分钟或分配量发生变化；该源不在更正页中，变化由容量/值班顺序重分配沿原边传导
+C,1.0,1.0,unchanged,0,0,"[{""port_id"": ""Q"", ""minute"": 3, ""amount"": 1.0}]","[{""port_id"": ""Q"", ""minute"": 3, ""amount"": 1.0}]",签发口与分钟与上一版回条完全一致

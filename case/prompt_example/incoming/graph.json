@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "case_id": "prompt_example",
+  "description": "题面示例原案：A、B 各一单位第 2 分钟到 O，A 值班优先；O 每分钟限定总量 1，余水沿 O→P（1 分钟）到 P。原报 O 收 A、P 收 B；更正页 CORR-A-01 称 A 无入雨。C 在不相交分支 C→Q。",
+  "nodes": [
+    {"id": "A", "kind": "source", "label": "原入雨源 A（源号序 1）"},
+    {"id": "B", "kind": "source", "label": "原入雨源 B（源号序 2）"},
+    {"id": "C", "kind": "source", "label": "原入雨源 C（源号序 3，不接触 A/B/O/P 分支）"},
+    {"id": "O", "kind": "port", "label": "监测口 O（每分钟限定总量 1）", "capacity_per_minute": 1.0},
+    {"id": "P", "kind": "port", "label": "监测口 P", "capacity_per_minute": 1.0},
+    {"id": "Q", "kind": "port", "label": "监测口 Q（C 分支）", "capacity_per_minute": 1.0}
+  ],
+  "edges": [
+    {"id": "e_AO", "src": "A", "dst": "O", "minutes": 2, "proportion": 1.0,
+     "proportion_source": {"method": "scenario_original_edge", "note": "原边唯一出边，D-infinity 比例为 1"}},
+    {"id": "e_BO", "src": "B", "dst": "O", "minutes": 2, "proportion": 1.0,
+     "proportion_source": {"method": "scenario_original_edge", "note": "原边唯一出边，D-infinity 比例为 1"}},
+    {"id": "e_OP", "src": "O", "dst": "P", "minutes": 1, "proportion": 1.0,
+     "proportion_source": {"method": "scenario_original_edge", "note": "题面指定余水到 P 需要一分钟"}},
+    {"id": "e_CQ", "src": "C", "dst": "Q", "minutes": 3, "proportion": 1.0,
+     "proportion_source": {"method": "scenario_original_edge", "note": "C 的独立原边"}}
+  ],
+  "duty_order": {"A": 1, "B": 2, "C": 3}
+}

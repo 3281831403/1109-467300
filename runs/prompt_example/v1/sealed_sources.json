@@ -1,0 +1,30 @@
+{
+  "issuance": "V1",
+  "note": "封档回条所载原入雨源；后续更正轮只读取本文件与 receipts.jsonl，不再打开原雨量页",
+  "sources": [
+    {
+      "amount": 1.0,
+      "duty_rank": null,
+      "page_id": "RAIN-PAGE-A-001",
+      "page_sha256": "ca1c063db13acba8f0d9194311128edd647e177ee290831d2e2b91a7086a809f",
+      "rain_minute": 0,
+      "source_id": "A"
+    },
+    {
+      "amount": 1.0,
+      "duty_rank": null,
+      "page_id": "RAIN-PAGE-B-001",
+      "page_sha256": "f1cd0190e3b12699c6c3f35cf2705dc4a521692fdc42bbc099d7452f0f13ce55",
+      "rain_minute": 0,
+      "source_id": "B"
+    },
+    {
+      "amount": 1.0,
+      "duty_rank": null,
+      "page_id": "RAIN-PAGE-C-001",
+      "page_sha256": "e7e46b70d608fc03d8ca821a43bfc4e3b8af7b4d7aeae9b1416a0d2e5ba3854b",
+      "rain_minute": 0,
+      "source_id": "C"
+    }
+  ]
+}

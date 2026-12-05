@@ -1,0 +1,9 @@
+{
+  "correction_id": "CORR-A-01",
+  "page_id": "CORR-PAGE-A-01",
+  "source_id": "A",
+  "old_amount": 1,
+  "new_amount": 0,
+  "unit": "单位雨量",
+  "note": "更正页：A 没有入雨。即使只收到 A 的更正页，也必须凭上一版回条查出 B 改由 O 签（旧报中 B 确在第 3 分钟到 P）。"
+}

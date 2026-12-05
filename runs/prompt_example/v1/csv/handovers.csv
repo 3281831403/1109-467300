@@ -1,0 +1,5 @@
+issuance,handover_id,edge_id,from_node,to_node,source_id,parcel_id,parent_parcel_id,lineage,volume,proportion,depart_minute,travel_minutes,arrive_minute
+V1,V1-HAND-0001,e_AO,A,O,A,P-A-0>e_AO,P-A-0,e_AO,1.0,1.0,0,2,2
+V1,V1-HAND-0002,e_BO,B,O,B,P-B-0>e_BO,P-B-0,e_BO,1.0,1.0,0,2,2
+V1,V1-HAND-0003,e_CQ,C,Q,C,P-C-0>e_CQ,P-C-0,e_CQ,1.0,1.0,0,3,3
+V1,V1-HAND-0004,e_OP,O,P,B,P-B-0>e_BO>e_OP,P-B-0>e_BO,e_BO>e_OP,1.0,1.0,2,1,3

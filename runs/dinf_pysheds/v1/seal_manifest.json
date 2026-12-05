@@ -1,0 +1,36 @@
+{
+  "artifact_files": {
+    "graph_snapshot.json": "ef7e29d1f1bc3c4d2f31ec93391311967c08f969a72a506c65a82349dafe415a",
+    "ledger_snapshot.json": "2f475f932d415bf77f9c5b87ff52407902972c9dfc93360beb4e71c23ba6f788",
+    "receipts.jsonl": "afbd75830a4e921266cd9dcfe48acdd27e7bec335cfa9bef8ad973eca173ff3b",
+    "sealed_sources.json": "1a221fb3f91f46115ed99f1314a1192740b56e00db7abcd8ba45dae1cd511b66"
+  },
+  "base_issuance": null,
+  "conservation": {
+    "first_received": 14.0,
+    "injected": 14.0,
+    "outlet_plotted": 0.0,
+    "tolerance": 1e-07,
+    "unaccounted": 0.0
+  },
+  "corrections": [],
+  "engine": "rainreplay",
+  "engine_schema": "1.0",
+  "event_count": 19,
+  "graph_file_sha256": "ef7e29d1f1bc3c4d2f31ec93391311967c08f969a72a506c65a82349dafe415a",
+  "graph_sha256": "d87a3065fa1ec01faa78fd4c9eec7fa27c06b9aaa2ea7c5413ca6dbf13994e4a",
+  "handover_count": 4,
+  "input_files": {
+    "rain_pages/D.json": "51402101a00ea48495ff9e6afcb21215080027712d7b0bf7eef40d66e7f6d094",
+    "rain_pages/G.json": "8533d2cdc7ba8c57273de5de10cdceb6564829e276e6331270c290152f474037"
+  },
+  "issuance": "V1",
+  "issuance_kind": "first",
+  "label": "D-infinity首版",
+  "receipts_sha256": "afbd75830a4e921266cd9dcfe48acdd27e7bec335cfa9bef8ad973eca173ff3b",
+  "sealed_at": "2026-12-05T20:11:37.542146Z",
+  "sealed_sources_sha256": "1a221fb3f91f46115ed99f1314a1192740b56e00db7abcd8ba45dae1cd511b66",
+  "signing_count": 3,
+  "snapshot_sha256": "2f475f932d415bf77f9c5b87ff52407902972c9dfc93360beb4e71c23ba6f788",
+  "task_id": "GSB1109-PERSONAL-62766"
+}

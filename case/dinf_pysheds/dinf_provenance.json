@@ -1,0 +1,40 @@
+{
+  "selected": {
+    "angle_rad": 1.963669193,
+    "dem": "data/dem.tif",
+    "dirmap": [
+      64,
+      128,
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "edge0": {
+      "direction": "N",
+      "direction_code": 64,
+      "proportion": 0.499778731,
+      "target_cell": {
+        "col": 38,
+        "row": 199
+      }
+    },
+    "edge1": {
+      "direction": "NW",
+      "direction_code": 32,
+      "proportion": 0.500221269,
+      "target_cell": {
+        "col": 37,
+        "row": 199
+      }
+    },
+    "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+    "source_cell": {
+      "col": 38,
+      "row": 200
+    }
+  },
+  "total_split_cells": 39077
+}

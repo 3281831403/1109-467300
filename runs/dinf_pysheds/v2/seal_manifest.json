@@ -1,0 +1,45 @@
+{
+  "artifact_files": {
+    "graph_snapshot.json": "ef7e29d1f1bc3c4d2f31ec93391311967c08f969a72a506c65a82349dafe415a",
+    "ledger_snapshot.json": "c372e0e386ab1caf0475631af6c3add76963295b69a0b0acb4e9ff4461311251",
+    "receipts.jsonl": "5069962518d86ce8fcef7c2e9489d7ad69a97fe38ceb00d2f3be949a85d09838",
+    "sealed_sources.json": "04c1fd695d7dbba564bc624cbe6f12bcb6fe177c4adb557e5db11bd02f4a2503"
+  },
+  "base_issuance": "V1",
+  "conservation": {
+    "first_received": 8.0,
+    "injected": 8.0,
+    "outlet_plotted": 0.0,
+    "tolerance": 1e-07,
+    "unaccounted": 0.0
+  },
+  "corrections": [
+    {
+      "correction_id": "CORR-D-02",
+      "file_sha256": "b8521379f0ff57bec5334199ab0c88f2c28c31f43827cfdf60eb28cc0b1d5918",
+      "new_amount": 4.0,
+      "note": "更正页：D 的雨量由 10 改为 4；D-infinity 两条原边交接量应按同一实流比例缩放，G 分支不变。",
+      "old_amount": 10.0,
+      "page_id": "CORR-PAGE-D-02",
+      "source_id": "D"
+    }
+  ],
+  "engine": "rainreplay",
+  "engine_schema": "1.0",
+  "event_count": 19,
+  "graph_file_sha256": "ef7e29d1f1bc3c4d2f31ec93391311967c08f969a72a506c65a82349dafe415a",
+  "graph_sha256": "d87a3065fa1ec01faa78fd4c9eec7fa27c06b9aaa2ea7c5413ca6dbf13994e4a",
+  "handover_count": 4,
+  "input_files": {
+    "case/dinf_pysheds/corrections/corr_D_10_to_4.json": "b8521379f0ff57bec5334199ab0c88f2c28c31f43827cfdf60eb28cc0b1d5918"
+  },
+  "issuance": "V2",
+  "issuance_kind": "correction",
+  "label": "D更正10to4",
+  "receipts_sha256": "5069962518d86ce8fcef7c2e9489d7ad69a97fe38ceb00d2f3be949a85d09838",
+  "sealed_at": "2026-12-05T20:11:37.585697Z",
+  "sealed_sources_sha256": "04c1fd695d7dbba564bc624cbe6f12bcb6fe177c4adb557e5db11bd02f4a2503",
+  "signing_count": 3,
+  "snapshot_sha256": "c372e0e386ab1caf0475631af6c3add76963295b69a0b0acb4e9ff4461311251",
+  "task_id": "GSB1109-PERSONAL-62766"
+}

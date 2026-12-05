@@ -1,0 +1,45 @@
+{
+  "artifact_files": {
+    "graph_snapshot.json": "8785a6951f6ea1f6c01916122f82999b4522aad706701c0316891f71b973d8db",
+    "ledger_snapshot.json": "db2969c06df15f02d29368046e6b6ce2ef5c2193707312c5700b779df3290cb5",
+    "receipts.jsonl": "41b60d76e93649807a4d2fdf49aba5d8a9445e6f8cee996dcbbdfe859ea92c6a",
+    "sealed_sources.json": "8a2836d71dbb9c6f462dd92e2eb8904a0ac949a91dee3e3bff743e077f9192c8"
+  },
+  "base_issuance": "V1",
+  "conservation": {
+    "first_received": 2.0,
+    "injected": 2.0,
+    "outlet_plotted": 0.0,
+    "tolerance": 1e-07,
+    "unaccounted": 0.0
+  },
+  "corrections": [
+    {
+      "correction_id": "CORR-A-01",
+      "file_sha256": "fb6adc79eedc68168fa0f8a5cd6997610405cc3f3d87e397d87beac980b04474",
+      "new_amount": 0.0,
+      "note": "更正页：A 没有入雨。即使只收到 A 的更正页，也必须凭上一版回条查出 B 改由 O 签（旧报中 B 确在第 3 分钟到 P）。",
+      "old_amount": 1.0,
+      "page_id": "CORR-PAGE-A-01",
+      "source_id": "A"
+    }
+  ],
+  "engine": "rainreplay",
+  "engine_schema": "1.0",
+  "event_count": 14,
+  "graph_file_sha256": "8785a6951f6ea1f6c01916122f82999b4522aad706701c0316891f71b973d8db",
+  "graph_sha256": "3bbe6cc403ccae853da0742bbed1b03020bbd155642d852e286212b8f498dd43",
+  "handover_count": 2,
+  "input_files": {
+    "case/prompt_example/corrections/corr_A_no_rain.json": "fb6adc79eedc68168fa0f8a5cd6997610405cc3f3d87e397d87beac980b04474"
+  },
+  "issuance": "V2",
+  "issuance_kind": "correction",
+  "label": "更正签发-A无入雨",
+  "receipts_sha256": "41b60d76e93649807a4d2fdf49aba5d8a9445e6f8cee996dcbbdfe859ea92c6a",
+  "sealed_at": "2026-12-05T20:11:37.467314Z",
+  "sealed_sources_sha256": "8a2836d71dbb9c6f462dd92e2eb8904a0ac949a91dee3e3bff743e077f9192c8",
+  "signing_count": 2,
+  "snapshot_sha256": "db2969c06df15f02d29368046e6b6ce2ef5c2193707312c5700b779df3290cb5",
+  "task_id": "GSB1109-PERSONAL-62766"
+}

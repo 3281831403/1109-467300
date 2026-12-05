@@ -1,0 +1,4 @@
+issuance,sign_id,minute,port_id,source_id,duty_rank,amount,parcel_id,lineage,capacity,cap_used_before,cap_used_after
+V1,V1-SIGN-0001,2,O,A,1,1.0,P-A-0>e_AO,e_AO,1.0,0.0,1.0
+V1,V1-SIGN-0002,3,P,B,2,1.0,P-B-0>e_BO>e_OP,e_BO>e_OP,1.0,0.0,1.0
+V1,V1-SIGN-0003,3,Q,C,3,1.0,P-C-0>e_CQ,e_CQ,1.0,0.0,1.0

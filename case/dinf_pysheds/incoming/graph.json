@@ -1,0 +1,114 @@
+{
+  "case_id": "dinf_pysheds",
+  "description": "pysheds D-infinity 实流比例分流案：源 D 的 10 单位在分流节点 J_D（DEM 单元格 r200 c38，角 1.9637 rad）按 pysheds 比例 0.499779/0.500221 分到 R0/R1 两个监测口；G 在不相交分支 G→Q2。更正 D 10→4。",
+  "duty_order": {
+    "D": 1,
+    "G": 2
+  },
+  "edges": [
+    {
+      "dst": "J_D",
+      "id": "e_DJ",
+      "minutes": 1,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "源到分流节点原边，耗时 1 分钟"
+      },
+      "src": "D"
+    },
+    {
+      "dst": "R0",
+      "id": "e_JR0",
+      "minutes": 2,
+      "proportion": 0.499778731,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "N",
+        "direction_code": 64,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.499778731,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 38,
+          "row": 199
+        }
+      },
+      "src": "J_D"
+    },
+    {
+      "dst": "R1",
+      "id": "e_JR1",
+      "minutes": 3,
+      "proportion": 0.500221269,
+      "proportion_source": {
+        "angle_rad": 1.963669193,
+        "dem": "data/dem.tif",
+        "direction": "NW",
+        "direction_code": 32,
+        "method": "pysheds Grid.flowdir(routing='dinf') + Grid.angle_to_d8",
+        "proportion": 0.500221269,
+        "source_cell": {
+          "col": 38,
+          "row": 200
+        },
+        "target_cell": {
+          "col": 37,
+          "row": 199
+        }
+      },
+      "src": "J_D"
+    },
+    {
+      "dst": "Q2",
+      "id": "e_GQ2",
+      "minutes": 2,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "G 的独立原边，耗时 2 分钟"
+      },
+      "src": "G"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "D",
+      "kind": "source",
+      "label": "原入雨源 D（值班序 1，D-infinity 分流主源）"
+    },
+    {
+      "id": "G",
+      "kind": "source",
+      "label": "原入雨源 G（值班序 2，不相交分支）"
+    },
+    {
+      "id": "J_D",
+      "kind": "junction",
+      "label": "D-infinity 分流节点（pysheds 单元格 row=200, col=38）"
+    },
+    {
+      "capacity_per_minute": 100.0,
+      "id": "R0",
+      "kind": "port",
+      "label": "监测口 R0（D-inf 边0 方向 N）"
+    },
+    {
+      "capacity_per_minute": 100.0,
+      "id": "R1",
+      "kind": "port",
+      "label": "监测口 R1（D-inf 边1 方向 NW）"
+    },
+    {
+      "capacity_per_minute": 100.0,
+      "id": "Q2",
+      "kind": "port",
+      "label": "监测口 Q2（G 分支）"
+    }
+  ],
+  "schema_version": "1.0"
+}

@@ -1,0 +1,9 @@
+issuance_label,issuance,edge_id,from_node,to_node,source_id,handover_volume,dinf_proportion,diversion_minute,edge_minutes,arrival_minute,lineage
+D-infinity首版,V1,e_DJ,D,J_D,D,10.0,1.0,0,1,1,e_DJ
+D-infinity首版,V1,e_GQ2,G,Q2,G,4.0,1.0,0,2,2,e_GQ2
+D-infinity首版,V1,e_JR0,J_D,R0,D,4.99778731,0.499778731,1,2,3,e_DJ>e_JR0
+D-infinity首版,V1,e_JR1,J_D,R1,D,5.00221269,0.500221269,1,3,4,e_DJ>e_JR1
+D更正10to4,V2,e_DJ,D,J_D,D,4.0,1.0,0,1,1,e_DJ
+D更正10to4,V2,e_GQ2,G,Q2,G,4.0,1.0,0,2,2,e_GQ2
+D更正10to4,V2,e_JR0,J_D,R0,D,1.999114924,0.499778731,1,2,3,e_DJ>e_JR0
+D更正10to4,V2,e_JR1,J_D,R1,D,2.000885076,0.500221269,1,3,4,e_DJ>e_JR1

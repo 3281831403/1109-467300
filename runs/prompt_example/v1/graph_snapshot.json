@@ -1,0 +1,93 @@
+{
+  "case_id": "prompt_example",
+  "duty_order": {
+    "A": 1,
+    "B": 2,
+    "C": 3
+  },
+  "edges": [
+    {
+      "dst": "O",
+      "id": "e_AO",
+      "minutes": 2,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "原边唯一出边，D-infinity 比例为 1"
+      },
+      "src": "A"
+    },
+    {
+      "dst": "O",
+      "id": "e_BO",
+      "minutes": 2,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "原边唯一出边，D-infinity 比例为 1"
+      },
+      "src": "B"
+    },
+    {
+      "dst": "P",
+      "id": "e_OP",
+      "minutes": 1,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "题面指定余水到 P 需要一分钟"
+      },
+      "src": "O"
+    },
+    {
+      "dst": "Q",
+      "id": "e_CQ",
+      "minutes": 3,
+      "proportion": 1.0,
+      "proportion_source": {
+        "method": "scenario_original_edge",
+        "note": "C 的独立原边"
+      },
+      "src": "C"
+    }
+  ],
+  "nodes": [
+    {
+      "capacity_per_minute": null,
+      "id": "A",
+      "kind": "source",
+      "label": "原入雨源 A（源号序 1）"
+    },
+    {
+      "capacity_per_minute": null,
+      "id": "B",
+      "kind": "source",
+      "label": "原入雨源 B（源号序 2）"
+    },
+    {
+      "capacity_per_minute": null,
+      "id": "C",
+      "kind": "source",
+      "label": "原入雨源 C（源号序 3，不接触 A/B/O/P 分支）"
+    },
+    {
+      "capacity_per_minute": 1.0,
+      "id": "O",
+      "kind": "port",
+      "label": "监测口 O（每分钟限定总量 1）"
+    },
+    {
+      "capacity_per_minute": 1.0,
+      "id": "P",
+      "kind": "port",
+      "label": "监测口 P"
+    },
+    {
+      "capacity_per_minute": 1.0,
+      "id": "Q",
+      "kind": "port",
+      "label": "监测口 Q（C 分支）"
+    }
+  ],
+  "schema_version": "1.0"
+}

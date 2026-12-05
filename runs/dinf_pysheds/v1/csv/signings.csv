@@ -1,0 +1,4 @@
+issuance,sign_id,minute,port_id,source_id,duty_rank,amount,parcel_id,lineage,capacity,cap_used_before,cap_used_after
+V1,V1-SIGN-0001,2,Q2,G,2,4.0,P-G-0>e_GQ2,e_GQ2,100.0,0.0,4.0
+V1,V1-SIGN-0002,3,R0,D,1,4.99778731,P-D-0>e_DJ>e_JR0,e_DJ>e_JR0,100.0,0.0,4.99778731
+V1,V1-SIGN-0003,4,R1,D,1,5.00221269,P-D-0>e_DJ>e_JR1,e_DJ>e_JR1,100.0,0.0,5.00221269

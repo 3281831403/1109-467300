@@ -1,0 +1,4 @@
+source_id,v1_issuance,v1_allocation,v1_port,v1_sign_minute,v1_amount,v2_issuance,v2_allocation,v2_port,v2_sign_minute,v2_amount
+A,V1,O@2min x1.000000,O,2,1.0,,,,,
+B,V1,P@3min x1.000000,P,3,1.0,V2,O@2min x1.000000,O,2,1.0
+C,V1,Q@3min x1.000000,Q,3,1.0,V2,Q@3min x1.000000,Q,3,1.0

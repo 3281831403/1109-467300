@@ -1,0 +1,9 @@
+{
+  "correction_id": "CORR-D-02",
+  "new_amount": 4,
+  "note": "更正页：D 的雨量由 10 改为 4；D-infinity 两条原边交接量应按同一实流比例缩放，G 分支不变。",
+  "old_amount": 10,
+  "page_id": "CORR-PAGE-D-02",
+  "source_id": "D",
+  "unit": "单位雨量"
+}

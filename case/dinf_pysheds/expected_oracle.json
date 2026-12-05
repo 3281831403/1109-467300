@@ -1,0 +1,18 @@
+{
+  "p0": 0.4997787310548709,
+  "p1": 0.5002212689451291,
+  "selected_cell": {
+    "col": 38,
+    "row": 200
+  },
+  "v1": {
+    "D_R0_at_minute_3_amount": 4.997787310548709,
+    "D_R1_at_minute_4_amount": 5.002212689451291,
+    "G_Q2_at_minute_2_amount": 4
+  },
+  "v2": {
+    "D_R0_at_minute_3_amount": 1.9991149242194837,
+    "D_R1_at_minute_4_amount": 2.0008850757805163,
+    "G_Q2_at_minute_2_amount": 4
+  }
+}

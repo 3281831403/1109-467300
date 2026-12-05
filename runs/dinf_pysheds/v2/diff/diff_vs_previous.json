@@ -1,0 +1,159 @@
+{
+  "blast_radius_sources": [
+    "D"
+  ],
+  "carry_forward": [
+    {
+      "detail": "位于更正影响闭包内（与更正源共享过某口某分钟限量批次或其下游），变化为预期传导",
+      "identical": false,
+      "in_blast_radius": true,
+      "source_id": "D",
+      "v1_signing_refs": [
+        "R0@3:4.997787",
+        "R1@4:5.002213"
+      ],
+      "v2_signing_refs": [
+        "R0@3:1.999115",
+        "R1@4:2.000885"
+      ]
+    },
+    {
+      "detail": "签发与原边交接与上一版回条逐字段一致，按旧回条交",
+      "identical": true,
+      "in_blast_radius": false,
+      "source_id": "G",
+      "v1_signing_refs": [
+        "Q2@2:4.0"
+      ],
+      "v2_signing_refs": [
+        "Q2@2:4.0"
+      ]
+    }
+  ],
+  "conservation_ok": true,
+  "corrections": [
+    {
+      "correction_id": "CORR-D-02",
+      "file_sha256": "b8521379f0ff57bec5334199ab0c88f2c28c31f43827cfdf60eb28cc0b1d5918",
+      "new_amount": 4.0,
+      "note": "更正页：D 的雨量由 10 改为 4；D-infinity 两条原边交接量应按同一实流比例缩放，G 分支不变。",
+      "old_amount": 10.0,
+      "page_id": "CORR-PAGE-D-02",
+      "source_id": "D"
+    }
+  ],
+  "destination_changes": [
+    {
+      "corrected": true,
+      "detail": "真实首收口/分钟或分配量发生变化；更正页 CORR-D-02：旧量 10.0 → 新量 4.0",
+      "new_allocation": [
+        {
+          "amount": 1.999114924,
+          "minute": 3,
+          "port_id": "R0"
+        },
+        {
+          "amount": 2.000885076,
+          "minute": 4,
+          "port_id": "R1"
+        }
+      ],
+      "new_amount": 4.0,
+      "old_allocation": [
+        {
+          "amount": 4.99778731,
+          "minute": 3,
+          "port_id": "R0"
+        },
+        {
+          "amount": 5.00221269,
+          "minute": 4,
+          "port_id": "R1"
+        }
+      ],
+      "old_amount": 10.0,
+      "propagated": false,
+      "source_id": "D",
+      "status": "changed"
+    },
+    {
+      "corrected": false,
+      "detail": "签发口与分钟与上一版回条完全一致",
+      "new_allocation": [
+        {
+          "amount": 4.0,
+          "minute": 2,
+          "port_id": "Q2"
+        }
+      ],
+      "new_amount": 4.0,
+      "old_allocation": [
+        {
+          "amount": 4.0,
+          "minute": 2,
+          "port_id": "Q2"
+        }
+      ],
+      "old_amount": 4.0,
+      "propagated": false,
+      "source_id": "G",
+      "status": "unchanged"
+    }
+  ],
+  "edge_handover_deltas": [
+    {
+      "arrive_minute": 1,
+      "changed": true,
+      "delta": -6.0,
+      "depart_minute": 0,
+      "edge_id": "e_DJ",
+      "proportion": 1.0,
+      "source_id": "D",
+      "travel_minutes": 1,
+      "v1_volume": 10.0,
+      "v2_volume": 4.0
+    },
+    {
+      "arrive_minute": 2,
+      "changed": false,
+      "delta": 0.0,
+      "depart_minute": 0,
+      "edge_id": "e_GQ2",
+      "proportion": 1.0,
+      "source_id": "G",
+      "travel_minutes": 2,
+      "v1_volume": 4.0,
+      "v2_volume": 4.0
+    },
+    {
+      "arrive_minute": 3,
+      "changed": true,
+      "delta": -2.998672386,
+      "depart_minute": 1,
+      "edge_id": "e_JR0",
+      "proportion": 0.499778731,
+      "source_id": "D",
+      "travel_minutes": 2,
+      "v1_volume": 4.99778731,
+      "v2_volume": 1.999114924
+    },
+    {
+      "arrive_minute": 4,
+      "changed": true,
+      "delta": -3.001327614,
+      "depart_minute": 1,
+      "edge_id": "e_JR1",
+      "proportion": 0.500221269,
+      "source_id": "D",
+      "travel_minutes": 3,
+      "v1_volume": 5.00221269,
+      "v2_volume": 2.000885076
+    }
+  ],
+  "new_issuance": "V2",
+  "previous_issuance": "V1",
+  "receipt_carry_guarantee": true,
+  "unaffected_sources": [
+    "G"
+  ]
+}

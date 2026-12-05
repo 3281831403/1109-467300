@@ -1,0 +1,175 @@
+{
+  "blast_radius_sources": [
+    "A",
+    "B"
+  ],
+  "carry_forward": [
+    {
+      "detail": "位于更正影响闭包内（与更正源共享过某口某分钟限量批次或其下游），变化为预期传导",
+      "identical": false,
+      "in_blast_radius": true,
+      "source_id": "A",
+      "v1_signing_refs": [
+        "O@2:1.0"
+      ],
+      "v2_signing_refs": []
+    },
+    {
+      "detail": "位于更正影响闭包内（与更正源共享过某口某分钟限量批次或其下游），变化为预期传导",
+      "identical": false,
+      "in_blast_radius": true,
+      "source_id": "B",
+      "v1_signing_refs": [
+        "P@3:1.0"
+      ],
+      "v2_signing_refs": [
+        "O@2:1.0"
+      ]
+    },
+    {
+      "detail": "签发与原边交接与上一版回条逐字段一致，按旧回条交",
+      "identical": true,
+      "in_blast_radius": false,
+      "source_id": "C",
+      "v1_signing_refs": [
+        "Q@3:1.0"
+      ],
+      "v2_signing_refs": [
+        "Q@3:1.0"
+      ]
+    }
+  ],
+  "conservation_ok": true,
+  "corrections": [
+    {
+      "correction_id": "CORR-A-01",
+      "file_sha256": "fb6adc79eedc68168fa0f8a5cd6997610405cc3f3d87e397d87beac980b04474",
+      "new_amount": 0.0,
+      "note": "更正页：A 没有入雨。即使只收到 A 的更正页，也必须凭上一版回条查出 B 改由 O 签（旧报中 B 确在第 3 分钟到 P）。",
+      "old_amount": 1.0,
+      "page_id": "CORR-PAGE-A-01",
+      "source_id": "A"
+    }
+  ],
+  "destination_changes": [
+    {
+      "corrected": true,
+      "detail": "更正后新量为 0.0，该源不再入雨，原签发记录在 V1 回条中封存；更正页 CORR-A-01：旧量 1.0 → 新量 0.0",
+      "new_allocation": [],
+      "new_amount": 0.0,
+      "old_allocation": [
+        {
+          "amount": 1.0,
+          "minute": 2,
+          "port_id": "O"
+        }
+      ],
+      "old_amount": 1.0,
+      "propagated": false,
+      "source_id": "A",
+      "status": "removed"
+    },
+    {
+      "corrected": false,
+      "detail": "真实首收口/分钟或分配量发生变化；该源不在更正页中，变化由容量/值班顺序重分配沿原边传导",
+      "new_allocation": [
+        {
+          "amount": 1.0,
+          "minute": 2,
+          "port_id": "O"
+        }
+      ],
+      "new_amount": 1.0,
+      "old_allocation": [
+        {
+          "amount": 1.0,
+          "minute": 3,
+          "port_id": "P"
+        }
+      ],
+      "old_amount": 1.0,
+      "propagated": true,
+      "source_id": "B",
+      "status": "changed"
+    },
+    {
+      "corrected": false,
+      "detail": "签发口与分钟与上一版回条完全一致",
+      "new_allocation": [
+        {
+          "amount": 1.0,
+          "minute": 3,
+          "port_id": "Q"
+        }
+      ],
+      "new_amount": 1.0,
+      "old_allocation": [
+        {
+          "amount": 1.0,
+          "minute": 3,
+          "port_id": "Q"
+        }
+      ],
+      "old_amount": 1.0,
+      "propagated": false,
+      "source_id": "C",
+      "status": "unchanged"
+    }
+  ],
+  "edge_handover_deltas": [
+    {
+      "arrive_minute": 2,
+      "changed": true,
+      "delta": -1.0,
+      "depart_minute": 0,
+      "edge_id": "e_AO",
+      "proportion": 1.0,
+      "source_id": "A",
+      "travel_minutes": 2,
+      "v1_volume": 1.0,
+      "v2_volume": 0.0
+    },
+    {
+      "arrive_minute": 2,
+      "changed": false,
+      "delta": 0.0,
+      "depart_minute": 0,
+      "edge_id": "e_BO",
+      "proportion": 1.0,
+      "source_id": "B",
+      "travel_minutes": 2,
+      "v1_volume": 1.0,
+      "v2_volume": 1.0
+    },
+    {
+      "arrive_minute": 3,
+      "changed": false,
+      "delta": 0.0,
+      "depart_minute": 0,
+      "edge_id": "e_CQ",
+      "proportion": 1.0,
+      "source_id": "C",
+      "travel_minutes": 3,
+      "v1_volume": 1.0,
+      "v2_volume": 1.0
+    },
+    {
+      "arrive_minute": 3,
+      "changed": true,
+      "delta": -1.0,
+      "depart_minute": 2,
+      "edge_id": "e_OP",
+      "proportion": 1.0,
+      "source_id": "B",
+      "travel_minutes": 1,
+      "v1_volume": 1.0,
+      "v2_volume": 0.0
+    }
+  ],
+  "new_issuance": "V2",
+  "previous_issuance": "V1",
+  "receipt_carry_guarantee": true,
+  "unaffected_sources": [
+    "C"
+  ]
+}
