@@ -18,3 +18,10 @@ from .core import Core
 from .stations import Stations
 from .hourly import Hourly
 from .daily import Daily
+from .windreport import (
+    Sector,
+    Instrument,
+    daily_report,
+    enumerate_reports,
+    UNDETERMINED
+)
