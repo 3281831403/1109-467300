@@ -1,0 +1,58 @@
+{
+  "@context": {
+    "@vocab": "https://example.test/museum#",
+    "ex": "https://example.test/museum#",
+    "root": {"@id": "https://example.test/museum#root", "@type": "@vocab"},
+    "entity": {"@id": "https://example.test/museum#entity", "@type": "@vocab"},
+    "path": {"@id": "https://example.test/museum#path", "@type": "@vocab"},
+    "graph": {"@id": "https://example.test/museum#graph", "@type": "@id"}
+  },
+  "@graph": [
+    {
+      "@id": "https://example.test/graph/approval",
+      "@graph": [
+        {
+          "@id": "ex:permit/q-r-catalogues",
+          "@type": "ExpansionPermit",
+          "root": "ex:root/Q",
+          "entity": "ex:entity/R",
+          "path": {"@list": ["ex:catalogues", "ex:item"]},
+          "graph": "https://example.test/graph/card-q"
+        }
+      ]
+    },
+    {
+      "@id": "https://example.test/graph/card-p",
+      "@graph": [
+        {
+          "@id": "ex:root/P",
+          "@type": "ArtifactCard",
+          "title": "Card P",
+          "depicts": {
+            "@id": "ex:entity/R",
+            "collectionNote": "Full collection note, only licensed under card P."
+          }
+        }
+      ]
+    },
+    {
+      "@id": "https://example.test/graph/card-q",
+      "@graph": [
+        {
+          "@id": "ex:root/Q",
+          "@type": "ArtifactCard",
+          "title": "Card Q",
+          "depicts": {"@id": "ex:entity/R"},
+          "catalogues": {
+            "@id": "ex:catalogue/C",
+            "item": {"@id": "ex:entity/R"}
+          }
+        },
+        {
+          "@id": "ex:entity/R",
+          "refersTo": {"@id": "ex:root/P"}
+        }
+      ]
+    }
+  ]
+}

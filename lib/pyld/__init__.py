@@ -10,6 +10,7 @@ from .documentloader.requests import RequestsDocumentLoader
 from .documentloader.requests_sqlite_cache import SqliteCacheRequestsDocumentLoader
 from .documentloader.scheme_directed import SchemeDirectedDocumentLoader
 from .documentloader.type_directed import TypeDirectedDocumentLoader
+from .dossier import DossierError, compile_dossier
 
 __all__ = [
     'AioHttpDocumentLoader',
@@ -18,10 +19,12 @@ __all__ = [
     'TypeDirectedDocumentLoader',
     'ContextResolver',
     'DocumentLoader',
+    'DossierError',
     'FileDocumentLoader',
     'FrozenDocumentLoader',
     'RequestsDocumentLoader',
     'RemoteDocument',
     'SqliteCacheRequestsDocumentLoader',
+    'compile_dossier',
     'jsonld',
 ]
