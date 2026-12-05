@@ -16,6 +16,7 @@ import unittest
 
 from io import BytesIO
 
+from geomet import wkb
 from geomet import geopackage
 
 
@@ -695,3 +696,443 @@ class TestBuildGeoPackageHeader(unittest.TestCase):
                              "Bounding box must be of length 2*n where "
                              "n is the number of dimensions represented "
                              "in the contained geometries.")
+
+
+class TestDecodeProvenance(unittest.TestCase):
+    def _blob(self, geometry, header_srid=4326, bbox=None,
+              envelope_indicator=None, wkb_srid=None):
+        wkb_bytes = wkb.dumps(
+            dict(geometry, meta={'srid': wkb_srid}) if wkb_srid else geometry,
+            big_endian=False)
+        flags = 0x01
+        if bbox is not None:
+            flags |= (envelope_indicator << 1)
+        header = struct.pack('<BBBBI', 0x47, 0x50, 0, flags, header_srid)
+        if bbox is not None:
+            header += b''.join(struct.pack('<d', value) for value in bbox)
+        return header + wkb_bytes
+
+    def test_reports_both_srid_declarations(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            header_srid=4326, wkb_srid=3857,
+            bbox=(-130.0, -120.0, 30.0, 40.0),
+            envelope_indicator=1)
+        decoded = geopackage.decode(blob)
+
+        self.assertEqual(decoded['gpkg_srid'], 4326)
+        self.assertEqual(decoded['wkb_srid'], 3857)
+        self.assertEqual(decoded['srid_source'], 'geopackage')
+        self.assertEqual(decoded['observations']['wkb_srid'], 3857)
+        self.assertTrue(decoded['observations']['wkb_srid_differs'])
+
+    def test_legacy_loads_still_uses_header_srid(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            header_srid=4326, wkb_srid=3857)
+        loaded = geopackage.loads(blob)
+
+        self.assertEqual(loaded['meta'], {'srid': 4326})
+        self.assertEqual(
+            geopackage.decode(blob)['wkb_srid'], 3857)
+
+    def test_wkb_only_declaration_when_header_is_zero(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            header_srid=0, wkb_srid=3857)
+        decoded = geopackage.decode(blob)
+
+        self.assertEqual(decoded['gpkg_srid'], 0)
+        self.assertEqual(decoded['wkb_srid'], 3857)
+        self.assertEqual(decoded['srid_source'], 'wkb')
+
+    def test_envelope_type_is_reported(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            bbox=(1.0, 1.0, 2.0, 2.0), envelope_indicator=1)
+        self.assertEqual(geopackage.decode(blob)['envelope_type'], '2D')
+
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0, 3.0]},
+            bbox=(1.0, 1.0, 2.0, 2.0, 3.0, 3.0),
+            envelope_indicator=2)
+        self.assertEqual(geopackage.decode(blob)['envelope_type'], '3D')
+
+
+class TestCorrectionDetection(unittest.TestCase):
+    def _blob(self, geometry, bbox=None, envelope_indicator=None,
+              header_srid=4326, wkb_srid=None):
+        wkb_bytes = wkb.dumps(
+            dict(geometry, meta={'srid': wkb_srid}) if wkb_srid else geometry,
+            big_endian=False)
+        flags = 0x01
+        if bbox is not None:
+            flags |= (envelope_indicator << 1)
+        header = struct.pack('<BBBBI', 0x47, 0x50, 0, flags, header_srid)
+        if bbox is not None:
+            header += b''.join(struct.pack('<d', value) for value in bbox)
+        return header + wkb_bytes
+
+    def test_flags_envelope_wider_than_vertices(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            bbox=(-130.0, -120.0, 30.0, 40.0), envelope_indicator=1)
+        decoded = geopackage.decode(blob)
+
+        corrections = [
+            c for c in decoded['corrections']
+            if c['component'] == 'envelope']
+        self.assertEqual(len(corrections), 1)
+        self.assertIn('wider', corrections[0]['reason'])
+        self.assertEqual(
+            corrections[0]['corrected'], (-122.0, -122.0, 37.0, 37.0))
+
+    def test_no_correction_when_envelope_matches(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            bbox=(1.0, 1.0, 2.0, 2.0), envelope_indicator=1)
+        decoded = geopackage.decode(blob)
+
+        envelope_corrections = [
+            c for c in decoded['corrections']
+            if c['component'] == 'envelope']
+        self.assertEqual(envelope_corrections, [])
+
+    def test_flags_2d_envelope_for_3d_geometry(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0, 3.0]},
+            bbox=(1.0, 1.0, 2.0, 2.0), envelope_indicator=1)
+        decoded = geopackage.decode(blob)
+
+        corrections = decoded['corrections']
+        self.assertEqual(len(corrections), 1)
+        self.assertIn('does not report measured Z', corrections[0]['reason'])
+        self.assertEqual(corrections[0]['corrected'],
+                         (1.0, 1.0, 2.0, 2.0, 3.0, 3.0))
+
+    def test_flags_conflicting_wkb_srid_as_crs_component(self):
+        blob = self._blob(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            header_srid=4326, wkb_srid=3857)
+        decoded = geopackage.decode(blob)
+
+        corrections = [
+            c for c in decoded['corrections']
+            if c['component'] == 'crs']
+        self.assertEqual(len(corrections), 1)
+        self.assertEqual(corrections[0]['declared_wkb_srid'], 3857)
+
+    def test_mixed_vertex_dimensions_raise(self):
+        geometry = {
+            'type': 'LineString',
+            'coordinates': [[1.0, 2.0], [3.0, 4.0, 5.0]],
+        }
+        with self.assertRaises(ValueError):
+            geopackage._vertex_dims(geometry)
+
+    def test_unobserved_z_never_becomes_zero(self):
+        geometry = {'type': 'Point', 'coordinates': [1.0, 2.0]}
+        self.assertIsNone(geopackage._measured_bounds_3d(geometry))
+        self.assertIsNone(geopackage._measured_bounds_4d(geometry))
+
+
+class TestApplyCorrection(unittest.TestCase):
+    def _decode(self, geometry, bbox=None, envelope_indicator=None,
+                header_srid=4326, wkb_srid=None):
+        flags = 0x01
+        if bbox is not None:
+            flags |= (envelope_indicator << 1)
+        header = struct.pack('<BBBBI', 0x47, 0x50, 0, flags, header_srid)
+        if bbox is not None:
+            header += b''.join(struct.pack('<d', value) for value in bbox)
+        wkb_bytes = wkb.dumps(
+            dict(geometry, meta={'srid': wkb_srid}) if wkb_srid else geometry,
+            big_endian=False)
+        return geopackage.decode(header + wkb_bytes)
+
+    def test_envelope_only_leaves_crs_and_vertices(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            bbox=(-130.0, -120.0, 30.0, 40.0),
+            envelope_indicator=1, wkb_srid=3857)
+        geometry, readback = geopackage.apply_correction(
+            decoded, [{'component': 'envelope'}])
+
+        self.assertEqual(geometry['bbox'], (-122.0, -122.0, 37.0, 37.0))
+        self.assertEqual(geometry['meta'], {'srid': 4326})
+        self.assertEqual(geometry['coordinates'], [-122.0, 37.0])
+        self.assertEqual(readback['origin']['wkb_srid'], 3857)
+
+    def test_crs_only_leaves_vertices_and_envelope(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            bbox=(-130.0, -120.0, 30.0, 40.0), envelope_indicator=1)
+        geometry, readback = geopackage.apply_correction(
+            decoded, [{'component': 'crs', 'to': 3857}])
+
+        self.assertEqual(geometry['meta'], {'srid': 3857})
+        self.assertEqual(geometry['coordinates'], [-122.0, 37.0])
+        self.assertEqual(geometry['bbox'], (-130.0, -120.0, 30.0, 40.0))
+        self.assertIn('prior CRS', readback['warnings'][0])
+
+    def test_geometry_only_does_not_touch_bbox(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [-122.0, 37.0]},
+            bbox=(-130.0, -120.0, 30.0, 40.0), envelope_indicator=1)
+        geometry, readback = geopackage.apply_correction(
+            decoded, [{'component': 'geometry'}],
+            conversion='EPSG:4326->EPSG:3857')
+
+        self.assertEqual(geometry['coords'] if 'coords' in geometry
+                         else geometry['coordinates'],
+                         [-13580977.876779376, 4439106.787250583])
+        self.assertEqual(geometry['bbox'], (-130.0, -120.0, 30.0, 40.0))
+        self.assertIn('no longer matches', readback['warnings'][0])
+
+    def test_rejected_correction_is_not_applied(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            bbox=(1.0, 1.0, 2.0, 2.0), envelope_indicator=1)
+        geometry, readback = geopackage.apply_correction(
+            decoded, [{'component': 'crs', 'to': 3857, 'applied': False}])
+        self.assertEqual(geometry['meta'], {'srid': 4326})
+        self.assertEqual(readback['applied'], [])
+
+    def test_unknown_component_rejected(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]})
+        with self.assertRaises(ValueError):
+            geopackage.build_correction(
+                decoded, [{'component': 'meta'}])
+
+    def test_component_permissions_are_field_scoped(self):
+        plan = geopackage.build_correction(None, [
+            {'component': 'geometry'},
+            {'component': 'crs'},
+            {'component': 'envelope'},
+        ])
+        self.assertEqual(plan[0]['fields'], ['coordinates', 'geometries'])
+        self.assertEqual(plan[1]['fields'], ['crs', 'meta'])
+        self.assertEqual(plan[2]['fields'], ['bbox'])
+        self.assertNotIn('bbox', plan[0]['fields'])
+        self.assertNotIn('crs', plan[0]['fields'])
+
+
+class TestCorrectedRoundTrip(unittest.TestCase):
+    def test_rebuilt_blob_reads_back_both_srids(self):
+        geometry = {
+            'type': 'Point',
+            'coordinates': [-122.0, 37.0],
+            'meta': {'srid': 3857},
+            'crs': {'type': 'name', 'properties': {'name': 'EPSG3857'}},
+            'bbox': (-122.0, -122.0, 37.0, 37.0),
+            'correction': {
+                'origin': {
+                    'gpkg_srid': 4326, 'wkb_srid': 3857,
+                    'bbox': (-130.0, -120.0, 30.0, 40.0),
+                },
+                'header_srid': 3857, 'applied': [], 'warnings': [],
+            },
+        }
+        blob = geopackage.dumps_corrected(geometry, big_endian=False)
+        decoded = geopackage.decode(blob)
+
+        self.assertEqual(decoded['gpkg_srid'], 3857)
+        self.assertEqual(decoded['wkb_srid'], 3857)
+        self.assertEqual(decoded['bbox'], (-122.0, -122.0, 37.0, 37.0))
+        self.assertEqual(
+            geopackage.loads(blob)['coordinates'], [-122.0, 37.0])
+
+    def test_rebuilt_blob_does_not_serialize_correction(self):
+        geometry = {
+            'type': 'Point', 'coordinates': [1.0, 2.0],
+            'meta': {'srid': 4326},
+            'correction': {'origin': {}, 'applied': [], 'warnings': []},
+        }
+        blob = geopackage.dumps_corrected(geometry, big_endian=False)
+        self.assertEqual(geopackage.loads(blob)['meta'], {'srid': 4326})
+
+
+class TestReindexPlanning(unittest.TestCase):
+    def test_unchanged_crs_keeps_window_signed_off(self):
+        plan = geopackage.plan_reindex(
+            [{'label': 'a', 'bbox': [0, 0, 1, 1]}],
+            source_crs='EPSG:4326', target_crs='EPSG:4326')
+
+        self.assertEqual(plan['reindex'], [])
+        self.assertEqual(len(plan['deferred']), 1)
+        self.assertFalse(plan['crs_changed'])
+
+    def test_crs_change_reindexes_every_window(self):
+        plan = geopackage.plan_reindex(
+            [{'label': 'a', 'bbox': [0, 0, 1, 1]},
+             {'label': 'b', 'bbox': [5, 5, 6, 6]}],
+            source_crs='EPSG:4326', target_crs='EPSG:3857')
+
+        self.assertEqual(len(plan['reindex']), 2)
+        self.assertEqual(plan['deferred'], [])
+        self.assertTrue(plan['crs_changed'])
+
+    def test_conversion_reindexes_even_same_crs(self):
+        plan = geopackage.plan_reindex(
+            [{'label': 'a', 'bbox': [0, 0, 1, 1]}],
+            source_crs='EPSG:4326', target_crs='EPSG:4326',
+            conversion='EPSG:4326->EPSG:3857')
+
+        self.assertEqual(len(plan['reindex']), 1)
+        self.assertIn('conversion', plan['reindex'][0]['reason'])
+
+    def test_window_registered_in_other_crs_is_reindexed(self):
+        plan = geopackage.plan_reindex(
+            [{'label': 'a', 'bbox': [0, 0, 1, 1], 'crs': 'EPSG3857'},
+             {'label': 'b', 'bbox': [0, 0, 1, 1]}],
+            source_crs='EPSG:4326', target_crs='EPSG:4326')
+
+        self.assertEqual([w['label'] for w in plan['reindex']], ['a'])
+        self.assertEqual([w['label'] for w in plan['deferred']], ['b'])
+
+
+class TestQuerySelection(unittest.TestCase):
+    def _blob(self, coordinates, bbox, header_srid=4326):
+        header = struct.pack(
+            '<BBBBI', 0x47, 0x50, 0, 0b00000011, header_srid)
+        header += b''.join(struct.pack('<d', value) for value in bbox)
+        return header + wkb.dumps(
+            {'type': 'Point', 'coordinates': coordinates},
+            big_endian=False)
+
+    def test_wide_envelope_candidate_is_rejected_by_vertices(self):
+        # Envelope overlaps the window, but the actual vertex does not.
+        wide = self._blob([50.0, 50.0], [-1.0, 1.0, -1.0, 1.0])
+        inside = self._blob([0.2, 0.2], [0.1, 0.3, 0.1, 0.3])
+        result = geopackage.select_and_query(
+            [wide, inside], [-0.5, -0.5, 0.5, 0.5], 'EPSG:4326')
+
+        self.assertEqual(result['candidates'], [0, 1])
+        self.assertEqual(result['selected'], [1])
+        self.assertEqual(result['delivered'], [1])
+        self.assertEqual(result['mismatched'], [])
+
+    def test_query_window_refuses_mixed_crs(self):
+        geometry = {'type': 'Point', 'coordinates': [1.0, 2.0]}
+        with self.assertRaises(ValueError):
+            geopackage.query_window(
+                geometry, [-1, -1, 3, 3],
+                window_crs='EPSG:4326', geometry_crs='EPSG:3857')
+
+    def test_accepted_and_delivered_are_the_same_set(self):
+        blobs = [
+            self._blob([0.2, 0.2], [0.1, 0.3, 0.1, 0.3]),
+            self._blob([5.0, 5.0], [4.9, 5.1, 4.9, 5.1]),
+        ]
+        result = geopackage.select_and_query(
+            blobs, [-1, -1, 1, 1], 'EPSG:4326')
+
+        self.assertEqual(result['selected'], result['delivered'])
+        for label in result['delivered']:
+            reread = geopackage.decode(result['readbacks'][label])
+            self.assertEqual(reread['gpkg_srid'], 4326)
+
+    def test_blob_in_unapproved_crs_is_not_delivered(self):
+        good = self._blob([0.2, 0.2], [0.1, 0.3, 0.1, 0.3], header_srid=4326)
+        foreign = self._blob([0.2, 0.2], [0.1, 0.3, 0.1, 0.3],
+                             header_srid=3857)
+        result = geopackage.select_and_query(
+            [good, foreign], [-1, -1, 1, 1], 'EPSG:4326',
+            approved_srid=4326)
+
+        self.assertEqual(result['selected'], [0])
+        self.assertEqual(result['delivered'], [0])
+        self.assertEqual(result['mismatched'], [1])
+
+
+class TestApprovedCoordinates(unittest.TestCase):
+    def _decode(self, geometry, header_srid=4326, wkb_srid=None,
+                bbox=None, envelope_indicator=None):
+        flags = 0x01
+        if bbox is not None:
+            flags |= (envelope_indicator << 1)
+        header = struct.pack(
+            '<BBBBI', 0x47, 0x50, 0, flags, header_srid)
+        if bbox is not None:
+            header += b''.join(
+                struct.pack('<d', value) for value in bbox)
+        wkb_bytes = wkb.dumps(
+            dict(geometry, meta={'srid': wkb_srid})
+            if wkb_srid else geometry, big_endian=False)
+        return geopackage.decode(header + wkb_bytes)
+
+    def test_approved_coordinates_replace_vertices_only(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [1.0, 2.0]},
+            wkb_srid=3857,
+            bbox=(-1.0, 1.0, 1.0, 3.0), envelope_indicator=1)
+        geometry, readback = geopackage.apply_correction(
+            decoded, [{'component': 'geometry',
+                       'coordinates': [3.0, 4.0, 5.0]}])
+
+        self.assertEqual(geometry['coordinates'], [3.0, 4.0, 5.0])
+        self.assertEqual(geometry['meta'], {'srid': 4326})
+        self.assertEqual(geometry['bbox'], (-1.0, 1.0, 1.0, 3.0))
+        self.assertEqual(
+            readback['applied'][0]['fields'], ['coordinates'])
+
+    def test_conversion_preserves_observed_z(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [10.0, 20.0, 7.0]})
+        geometry, _readback = geopackage.apply_correction(
+            decoded, [{'component': 'geometry'}],
+            conversion='EPSG:4326->EPSG:3857')
+
+        self.assertEqual(len(geometry['coordinates']), 3)
+        self.assertEqual(geometry['coordinates'][2], 7.0)
+
+    def test_2d_conversion_does_not_invent_z(self):
+        decoded = self._decode(
+            {'type': 'Point', 'coordinates': [10.0, 20.0]})
+        geometry, _readback = geopackage.apply_correction(
+            decoded, [{'component': 'geometry'}],
+            conversion='EPSG:4326->EPSG:3857')
+
+        self.assertEqual(len(geometry['coordinates']), 2)
+
+
+class TestApprovedConversionFetch(unittest.TestCase):
+    def _blob(self, coordinates, bbox, header_srid=4326):
+        header = struct.pack(
+            '<BBBBI', 0x47, 0x50, 0, 0b00000011, header_srid)
+        header += b''.join(struct.pack('<d', value) for value in bbox)
+        return header + wkb.dumps(
+            {'type': 'Point', 'coordinates': coordinates},
+            big_endian=False)
+
+    def test_converted_readback_is_consistent_3857(self):
+        import math
+        radius = 6378137.0
+        mx = math.radians(-122.0) * radius
+        my = radius * math.log(
+            math.tan(math.pi / 4 + math.radians(37.0) / 2))
+        window = [mx - 50000, my - 50000, mx + 50000, my + 50000]
+        blob = self._blob(
+            [-122.0, 37.0], [-130.0, -120.0, 30.0, 40.0])
+
+        result = geopackage.select_and_query(
+            [blob], window, window_crs='EPSG:3857',
+            approved_srid=4326, conversion='EPSG:4326->EPSG:3857')
+
+        self.assertEqual(result['selected'], result['delivered'])
+        rebuilt = geopackage.decode(result['readbacks'][0])
+        self.assertEqual(rebuilt['gpkg_srid'], 3857)
+        self.assertEqual(
+            rebuilt['bbox'],
+            geopackage._converted_envelope(
+                (-130.0, -120.0, 30.0, 40.0),
+                'EPSG:4326->EPSG:3857'))
+
+    def test_source_crs_window_is_not_compared_to_3857_values(self):
+        # Window registered in 4326 must not silently match 3857 vertices.
+        blob = self._blob([-122.0, 37.0], [-130.0, -120.0, 30.0, 40.0])
+        result = geopackage.select_and_query(
+            [blob], [-1.0, 1.0, -1.0, 1.0], 'EPSG:4326',
+            approved_srid=4326)
+        self.assertEqual(result['selected'], [])

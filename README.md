@@ -126,6 +126,50 @@ header of the GeoPackage geometry:
 If an integer SRID identifier is present in a `'meta'` key (like `'meta': {'srid': 4326}`), then the SRID will be included in the
 GeoPackage header.
 
+### Auditing and correcting GeoPackage blobs
+
+The GeoPackage header and the embedded WKB geometry can each declare an SRID.
+`geopackage.loads` keeps the historical behaviour of letting the header win,
+so a survey that needs to see the other declaration uses `geopackage.decode`:
+
+    >>> from geomet import geopackage
+    >>> decoded = geopackage.decode(blob)
+    >>> decoded['gpkg_srid'], decoded['wkb_srid'], decoded['srid_source']
+    (4326, 3857, 'geopackage')
+
+`decode` also measures the envelope against the actual vertices and lists the
+corrections it finds. A correction names exactly one component (`envelope`,
+`crs` or `geometry`); its permission never reaches a nested field that shares
+a name. For a blob whose header SRID and WKB SRID agree, only the envelope
+correction appears:
+
+    >>> decoded['corrections']
+    [{'component': 'envelope',
+      'reason': 'declared envelope is wider than the geometry',
+      'current': (-130.0, -120.0, 30.0, 40.0),
+      'corrected': (-122.0, -122.0, 37.0, 37.0)}]
+
+When the WKB declares another SRID, a separate `crs` correction records it
+under `declared_wkb_srid`; the two declarations remain distinct.
+
+Apply only the components that were approved, then rebuild and read back:
+
+    >>> geometry, readback = geopackage.apply_correction(
+    ...     decoded, [{'component': 'envelope'}])
+    >>> blob = geopackage.dumps_corrected(geometry, big_endian=False)
+    >>> geopackage.loads(blob)['bbox']
+    (-122.0, -122.0, 37.0, 37.0)
+
+A missing observation is never filled in. A 2D geometry cannot be promoted to
+XYZ: requesting a 3D envelope for unobserved coordinates raises `ValueError`
+instead of writing zeros. An envelope that was not approved for change is
+flagged in `readback['warnings']` rather than recomputed.
+
+`geopackage.plan_reindex` separates the query windows that remain covered by
+their prior sign-off from those that must be rebuilt. A change of outer CRS
+relocates the whole geometry, so windows registered under the old CRS are
+never reused or numerically subtracted from windows in the new CRS.
+
 ## History
 
 This library was originally created as the result of a bug report related
