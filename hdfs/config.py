@@ -12,7 +12,13 @@ In particular it exposes the ability to instantiate clients from aliases (see
 from .client import Client
 from .util import HdfsError
 from functools import wraps
-from imp import load_source
+try:
+    from imp import load_source
+except ModuleNotFoundError:  # Python 3.12+ removed the imp module.
+    from importlib.machinery import SourceFileLoader
+
+    def load_source(name, path):
+        return SourceFileLoader(name, path).load_module()
 from logging.handlers import TimedRotatingFileHandler
 from six.moves.configparser import ParsingError, RawConfigParser
 from tempfile import gettempdir

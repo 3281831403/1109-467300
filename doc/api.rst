@@ -15,6 +15,14 @@ Client
     :show-inheritance:
 
 
+Range verification
+------------------
+
+.. automodule:: hdfs.read_plan
+    :members:
+    :show-inheritance:
+
+
 Extensions
 ----------
 
