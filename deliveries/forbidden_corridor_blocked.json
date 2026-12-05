@@ -1,0 +1,8 @@
+{
+  "work_order": "forbidden_corridor_blocked",
+  "feasible": false,
+  "diagnostics": [
+    "forbidden cell 4 (row 1, col 1) is the forced next cell of signed arrows from [3]; the fine edge entering it is banned, so the signed route cannot reach its exit.",
+    "route [(1, 0), (1, 2)]: required cell 5 (row 1, col 2) is not reachable from the inlet using fine-grid edges without entering a forbidden cell; no elevation assignment can complete this walk."
+  ]
+}

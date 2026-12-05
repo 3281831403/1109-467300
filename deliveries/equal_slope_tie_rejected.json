@@ -1,0 +1,7 @@
+{
+  "work_order": "equal_slope_tie_rejected",
+  "feasible": false,
+  "diagnostics": [
+    "cell 4 (row 1, col 1) range (4, 4): signed arrow cannot be produced; neighbor cell 1 (row 0, col 1, slot 0, range (3, 3)) can draw flow away from target cell 5"
+  ]
+}
