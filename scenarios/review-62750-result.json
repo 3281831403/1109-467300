@@ -1,0 +1,541 @@
+{
+  "archive": {
+    "source": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62750/workspace/scenarios/gsb1109-62750-device.dtb",
+    "header_memreserve": [
+      {
+        "address": "0x1000",
+        "size": "0x3000",
+        "interval": "[0x1000, 0x4000)"
+      }
+    ],
+    "tree_regions": [
+      {
+        "path": "/header-reservations/reservation@1000",
+        "node": "reservation@1000",
+        "interval": "[0x1000, 0x4000)",
+        "board_id": "",
+        "role": "header-reservation",
+        "cert_id": "M",
+        "signature": "",
+        "recognition": "",
+        "note": "header /memreserve/ reservation M [0x1000,0x4000)"
+      },
+      {
+        "path": "/verified-regions/board-mr@1000",
+        "node": "board-mr@1000",
+        "interval": "[0x1000, 0x4000)",
+        "board_id": "MR",
+        "role": "board",
+        "cert_id": "",
+        "signature": "",
+        "recognition": "",
+        "note": "M/R release accounting board window [0x1000,0x4000)"
+      },
+      {
+        "path": "/verified-regions/permit-r@2000",
+        "node": "permit-r@2000",
+        "interval": "[0x2000, 0x3000)",
+        "board_id": "MR",
+        "role": "permit",
+        "cert_id": "R",
+        "signature": "independent",
+        "recognition": "",
+        "note": "independent signed permit R [0x2000,0x3000), distinct cert from M"
+      },
+      {
+        "path": "/verified-regions/board-clear@1000",
+        "node": "board-clear@1000",
+        "interval": "[0x1000, 0x3000)",
+        "board_id": "CLEAR",
+        "role": "verified-free-board",
+        "cert_id": "",
+        "signature": "",
+        "recognition": "",
+        "note": "verified clear [0x1000,0x3000): two 0x1000 requests aligned 0x1000"
+      },
+      {
+        "path": "/verified-regions/old-free-left@1000",
+        "node": "old-free-left@1000",
+        "interval": "[0x1000, 0x2000)",
+        "board_id": "UNCERTAIN",
+        "role": "old-free-region",
+        "cert_id": "OLD",
+        "signature": "",
+        "recognition": "only-left-free",
+        "note": "old cert OLD attribution: only left half [0x1000,0x2000) free"
+      },
+      {
+        "path": "/verified-regions/old-free-right@2000",
+        "node": "old-free-right@2000",
+        "interval": "[0x2000, 0x3000)",
+        "board_id": "UNCERTAIN",
+        "role": "old-free-region",
+        "cert_id": "OLD",
+        "signature": "",
+        "recognition": "only-right-free",
+        "note": "old cert OLD attribution: only right half [0x2000,0x3000) free"
+      }
+    ]
+  },
+  "release_stages": [
+    {
+      "board_id": "MR",
+      "step": 0,
+      "release": null,
+      "occupied": [
+        "[0x1000, 0x4000)"
+      ],
+      "free": [],
+      "newly_freed": []
+    },
+    {
+      "board_id": "MR",
+      "step": 1,
+      "release": {
+        "cert_id": "M",
+        "segment": "[0x2000, 0x3000)"
+      },
+      "occupied": [
+        "[0x1000, 0x4000)"
+      ],
+      "free": [],
+      "newly_freed": []
+    },
+    {
+      "board_id": "MR",
+      "step": 2,
+      "release": {
+        "cert_id": "R",
+        "segment": "[0x2000, 0x3000)"
+      },
+      "occupied": [
+        "[0x1000, 0x2000)",
+        "[0x3000, 0x4000)"
+      ],
+      "free": [
+        "[0x2000, 0x3000)"
+      ],
+      "newly_freed": [
+        "[0x2000, 0x3000)"
+      ]
+    },
+    {
+      "board_id": "COPY",
+      "step": 0,
+      "release": null,
+      "occupied": [
+        "[0x1000, 0x4000)"
+      ],
+      "free": [],
+      "newly_freed": []
+    },
+    {
+      "board_id": "COPY",
+      "step": 1,
+      "release": {
+        "cert_id": "P",
+        "segment": "[0x2000, 0x3000)"
+      },
+      "occupied": [
+        "[0x1000, 0x4000)"
+      ],
+      "free": [],
+      "newly_freed": []
+    },
+    {
+      "board_id": "COPY",
+      "step": 2,
+      "release": {
+        "cert_id": "Q",
+        "segment": "[0x2000, 0x3000)"
+      },
+      "occupied": [
+        "[0x1000, 0x2000)",
+        "[0x3000, 0x4000)"
+      ],
+      "free": [
+        "[0x2000, 0x3000)"
+      ],
+      "newly_freed": [
+        "[0x2000, 0x3000)"
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "case_id": "kl-clear",
+      "title": "已核清空板：K 只许左半 + L 允许两半（要求同批 K 左、L 右）",
+      "board_id": "CLEAR",
+      "domain": "[0x1000, 0x3000)",
+      "requests": [
+        {
+          "name": "K",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x2000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，只许左半"
+        },
+        {
+          "name": "L",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x3000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，左右两半均可"
+        }
+      ],
+      "states": [
+        {
+          "name": "verified-clear",
+          "note": "本次已核清整板 [0x1000,0x3000) 都空",
+          "free": [
+            "[0x1000, 0x3000)"
+          ],
+          "batch_feasible": true,
+          "batch_plans": [
+            [
+              {
+                "request": "K",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              },
+              {
+                "request": "L",
+                "start": 8192,
+                "length": 4096,
+                "start_hex": "0x2000",
+                "length_hex": "0x1000",
+                "interval": "[0x2000, 0x3000)"
+              }
+            ]
+          ],
+          "first_batch_plan": [
+            {
+              "request": "K",
+              "start": 4096,
+              "length": 4096,
+              "start_hex": "0x1000",
+              "length_hex": "0x1000",
+              "interval": "[0x1000, 0x2000)"
+            },
+            {
+              "request": "L",
+              "start": 8192,
+              "length": 4096,
+              "start_hex": "0x2000",
+              "length_hex": "0x1000",
+              "interval": "[0x2000, 0x3000)"
+            }
+          ],
+          "single_plans": {
+            "K": [
+              {
+                "request": "K",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ],
+            "L": [
+              {
+                "request": "L",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ]
+          }
+        }
+      ],
+      "common_free": [
+        "[0x1000, 0x3000)"
+      ],
+      "robust_plan": [
+        {
+          "request": "K",
+          "start": 4096,
+          "length": 4096,
+          "start_hex": "0x1000",
+          "length_hex": "0x1000",
+          "interval": "[0x1000, 0x2000)"
+        },
+        {
+          "request": "L",
+          "start": 8192,
+          "length": 4096,
+          "start_hex": "0x2000",
+          "length_hex": "0x1000",
+          "interval": "[0x2000, 0x3000)"
+        }
+      ],
+      "robust_verified": true
+    },
+    {
+      "case_id": "kk-left",
+      "title": "对照：两张请求都只许左半（单张可、整批不可发）",
+      "board_id": "CLEAR",
+      "domain": "[0x1000, 0x3000)",
+      "requests": [
+        {
+          "name": "K",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x2000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，只许左半"
+        },
+        {
+          "name": "K2",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x2000)"
+          ],
+          "note": "对照请求：第二张也只许左半"
+        }
+      ],
+      "states": [
+        {
+          "name": "verified-clear",
+          "note": "本次已核清整板 [0x1000,0x3000) 都空",
+          "free": [
+            "[0x1000, 0x3000)"
+          ],
+          "batch_feasible": false,
+          "batch_plans": [],
+          "first_batch_plan": null,
+          "single_plans": {
+            "K": [
+              {
+                "request": "K",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ],
+            "K2": [
+              {
+                "request": "K2",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ]
+          }
+        }
+      ],
+      "common_free": [
+        "[0x1000, 0x3000)"
+      ],
+      "robust_plan": null,
+      "robust_verified": false
+    },
+    {
+      "case_id": "old-single-L",
+      "title": "旧证两态复核：单张可适用两半的请求 L",
+      "board_id": "UNCERTAIN",
+      "domain": "[0x1000, 0x3000)",
+      "requests": [
+        {
+          "name": "L",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x3000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，左右两半均可"
+        }
+      ],
+      "states": [
+        {
+          "name": "only-left-free",
+          "note": "old cert OLD attribution: only left half [0x1000,0x2000) free",
+          "free": [
+            "[0x1000, 0x2000)"
+          ],
+          "batch_feasible": true,
+          "batch_plans": [
+            [
+              {
+                "request": "L",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ]
+          ],
+          "first_batch_plan": [
+            {
+              "request": "L",
+              "start": 4096,
+              "length": 4096,
+              "start_hex": "0x1000",
+              "length_hex": "0x1000",
+              "interval": "[0x1000, 0x2000)"
+            }
+          ],
+          "single_plans": {
+            "L": [
+              {
+                "request": "L",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ]
+          }
+        },
+        {
+          "name": "only-right-free",
+          "note": "old cert OLD attribution: only right half [0x2000,0x3000) free",
+          "free": [
+            "[0x2000, 0x3000)"
+          ],
+          "batch_feasible": true,
+          "batch_plans": [
+            [
+              {
+                "request": "L",
+                "start": 8192,
+                "length": 4096,
+                "start_hex": "0x2000",
+                "length_hex": "0x1000",
+                "interval": "[0x2000, 0x3000)"
+              }
+            ]
+          ],
+          "first_batch_plan": [
+            {
+              "request": "L",
+              "start": 8192,
+              "length": 4096,
+              "start_hex": "0x2000",
+              "length_hex": "0x1000",
+              "interval": "[0x2000, 0x3000)"
+            }
+          ],
+          "single_plans": {
+            "L": [
+              {
+                "request": "L",
+                "start": 8192,
+                "length": 4096,
+                "start_hex": "0x2000",
+                "length_hex": "0x1000",
+                "interval": "[0x2000, 0x3000)"
+              }
+            ]
+          }
+        }
+      ],
+      "common_free": [],
+      "robust_plan": null,
+      "robust_verified": false
+    },
+    {
+      "case_id": "old-batch-KL",
+      "title": "旧证两态复核：K(只许左) + L(两半) 整批",
+      "board_id": "UNCERTAIN",
+      "domain": "[0x1000, 0x3000)",
+      "requests": [
+        {
+          "name": "K",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x2000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，只许左半"
+        },
+        {
+          "name": "L",
+          "size": 4096,
+          "align": 4096,
+          "allowed": [
+            "[0x1000, 0x3000)"
+          ],
+          "note": "两张下一工序请求之一：0x1000 字节、0x1000 对齐，左右两半均可"
+        }
+      ],
+      "states": [
+        {
+          "name": "only-left-free",
+          "note": "old cert OLD attribution: only left half [0x1000,0x2000) free",
+          "free": [
+            "[0x1000, 0x2000)"
+          ],
+          "batch_feasible": false,
+          "batch_plans": [],
+          "first_batch_plan": null,
+          "single_plans": {
+            "K": [
+              {
+                "request": "K",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ],
+            "L": [
+              {
+                "request": "L",
+                "start": 4096,
+                "length": 4096,
+                "start_hex": "0x1000",
+                "length_hex": "0x1000",
+                "interval": "[0x1000, 0x2000)"
+              }
+            ]
+          }
+        },
+        {
+          "name": "only-right-free",
+          "note": "old cert OLD attribution: only right half [0x2000,0x3000) free",
+          "free": [
+            "[0x2000, 0x3000)"
+          ],
+          "batch_feasible": false,
+          "batch_plans": [],
+          "first_batch_plan": null,
+          "single_plans": {
+            "K": null,
+            "L": [
+              {
+                "request": "L",
+                "start": 8192,
+                "length": 4096,
+                "start_hex": "0x2000",
+                "length_hex": "0x1000",
+                "interval": "[0x2000, 0x3000)"
+              }
+            ]
+          }
+        }
+      ],
+      "common_free": [],
+      "robust_plan": null,
+      "robust_verified": false
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+==============================================================================
+GSB1109-PERSONAL-62750 相邻工序同批占位复核（64 位区间，区间运算）
+==============================================================================
+[设备档 · pyfdt 读取] /Users/guo/Documents/GSB/1109/batches/personal-116-20261206/control/questions/GSB1109-PERSONAL-62750/workspace/scenarios/gsb1109-62750-device.dtb
+  头表 /memreserve/ 预留（1 条）:
+    [0x1000, 0x4000)  len=0x3000
+  树内 reg 物理区 / 占用证（6 个节点）:
+    reservation@1000       [0x1000, 0x4000)       role=header-reservation cert=M
+        header /memreserve/ reservation M [0x1000,0x4000)
+    board-mr@1000          [0x1000, 0x4000)       board=MR role=board
+        M/R release accounting board window [0x1000,0x4000)
+    permit-r@2000          [0x2000, 0x3000)       board=MR role=permit cert=R sig=independent
+        independent signed permit R [0x2000,0x3000), distinct cert from M
+    board-clear@1000       [0x1000, 0x3000)       board=CLEAR role=verified-free-board
+        verified clear [0x1000,0x3000): two 0x1000 requests aligned 0x1000
+    old-free-left@1000     [0x1000, 0x2000)       board=UNCERTAIN role=old-free-region cert=OLD recognition=only-left-free
+        old cert OLD attribution: only left half [0x1000,0x2000) free
+    old-free-right@2000    [0x2000, 0x3000)       board=UNCERTAIN role=old-free-region cert=OLD recognition=only-right-free
+        old cert OLD attribution: only right half [0x2000,0x3000) free
+
+[解除记账] 板 MR 域 [0x1000, 0x4000) —— M 为头表预留（pyfdt /memreserve/），R 为树内独立签字占用证
+  初始: 占用并集 [0x1000, 0x4000)
+        域内空档 （无）
+  步骤1 解除 M 的一段 [0x2000, 0x3000)（先撤 M 的中段 [0x2000,0x3000)（正对 R））
+        本证 M 剩余段: [0x1000, 0x2000) ∪ [0x3000, 0x4000)
+        全部证占用并集: [0x1000, 0x4000)
+        域内实际空档: （无）
+        本步新腾空: 无（独立签字仍占同处）
+  步骤2 解除 R 的一段 [0x2000, 0x3000)（再撤独立证 R 的 [0x2000,0x3000)）
+        本证 R 剩余段: （无）
+        全部证占用并集: [0x1000, 0x2000) ∪ [0x3000, 0x4000)
+        域内实际空档: [0x2000, 0x3000)
+        本步新腾空: [0x2000, 0x3000)
+
+[解除记账] 板 COPY 域 [0x1000, 0x4000) —— 抄件按核成的同一张证并；解除只减本证段，独立占同处仍挡空
+  初始: 占用并集 [0x1000, 0x4000)
+        域内空档 （无）
+  步骤1 解除 P 的一段 [0x2000, 0x3000)（只解除原证 P 的中段一段）
+        本证 P 剩余段: [0x1000, 0x2000) ∪ [0x3000, 0x4000)
+        全部证占用并集: [0x1000, 0x4000)
+        域内实际空档: （无）
+        本步新腾空: 无（独立签字仍占同处）
+  步骤2 解除 Q 的一段 [0x2000, 0x3000)（Q 为独立签字，也解除后中段才空）
+        本证 Q 剩余段: （无）
+        全部证占用并集: [0x1000, 0x2000) ∪ [0x3000, 0x4000)
+        域内实际空档: [0x2000, 0x3000)
+        本步新腾空: [0x2000, 0x3000)
+
+[复核] 已核清空板：K 只许左半 + L 允许两半（要求同批 K 左、L 右）
+  case=kl-clear board=CLEAR 域=[0x1000, 0x3000)
+  · 许可状态 verified-clear：空闲 [0x1000, 0x3000)
+    （本次已核清整板 [0x1000,0x3000) 都空）
+    整批可安排，可一起采用的工序表（解 #1，共找到 1 组，上限内）:
+        request  start        length   interval
+        K        0x1000       0x1000   [0x1000, 0x2000)
+        L        0x2000       0x1000   [0x2000, 0x3000)
+    单张 K   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+    单张 L   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+  · 跨状态固定地址（先定一组、旧证最后怎么认都用得上）:
+    所有状态空闲的公共交集: [0x1000, 0x3000)
+    存在稳健固定组（同一组地址在每个许可状态下都不撞占用），工序表:
+        request  start        length   interval
+        K        0x1000       0x1000   [0x1000, 0x2000)
+        L        0x2000       0x1000   [0x2000, 0x3000)
+
+[复核] 对照：两张请求都只许左半（单张可、整批不可发）
+  case=kk-left board=CLEAR 域=[0x1000, 0x3000)
+  · 许可状态 verified-clear：空闲 [0x1000, 0x3000)
+    （本次已核清整板 [0x1000,0x3000) 都空）
+    整批不可安排。
+    单张 K   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+    单张 K2  条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+  · 跨状态固定地址（先定一组、旧证最后怎么认都用得上）:
+    所有状态空闲的公共交集: [0x1000, 0x3000)
+    不存在稳健固定组：公共空闲虽非空，但这批请求在公共空闲内
+    仍无法互不重叠地一起放下（约束与单状态整批失败相同）。
+
+[复核] 旧证两态复核：单张可适用两半的请求 L
+  case=old-single-L board=UNCERTAIN 域=[0x1000, 0x3000)
+  · 许可状态 only-left-free：空闲 [0x1000, 0x2000)
+    （old cert OLD attribution: only left half [0x1000,0x2000) free）
+    整批可安排，可一起采用的工序表（解 #1，共找到 1 组，上限内）:
+        request  start        length   interval
+        L        0x1000       0x1000   [0x1000, 0x2000)
+    单张 L   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+  · 许可状态 only-right-free：空闲 [0x2000, 0x3000)
+    （old cert OLD attribution: only right half [0x2000,0x3000) free）
+    整批可安排，可一起采用的工序表（解 #1，共找到 1 组，上限内）:
+        request  start        length   interval
+        L        0x2000       0x1000   [0x2000, 0x3000)
+    单张 L   条件解: start=0x2000 length=0x1000 [0x2000, 0x3000)
+  · 跨状态固定地址（先定一组、旧证最后怎么认都用得上）:
+    所有状态空闲的公共交集: （无）
+    不存在稳健固定组：各状态空闲的公共交集为空，
+    任何固定起点都会在至少一种旧证认法下撞上占用。
+
+[复核] 旧证两态复核：K(只许左) + L(两半) 整批
+  case=old-batch-KL board=UNCERTAIN 域=[0x1000, 0x3000)
+  · 许可状态 only-left-free：空闲 [0x1000, 0x2000)
+    （old cert OLD attribution: only left half [0x1000,0x2000) free）
+    整批不可安排。
+    单张 K   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+    单张 L   条件解: start=0x1000 length=0x1000 [0x1000, 0x2000)
+  · 许可状态 only-right-free：空闲 [0x2000, 0x3000)
+    （old cert OLD attribution: only right half [0x2000,0x3000) free）
+    整批不可安排。
+    单张 K   在本状态也无槽位
+    单张 L   条件解: start=0x2000 length=0x1000 [0x2000, 0x3000)
+  · 跨状态固定地址（先定一组、旧证最后怎么认都用得上）:
+    所有状态空闲的公共交集: （无）
+    不存在稳健固定组：各状态空闲的公共交集为空，
+    任何固定起点都会在至少一种旧证认法下撞上占用。
+
+==============================================================================
+结论要点：K@0x1000/0x1000 + L@0x2000/0x1000 为 CLEAR 板同批可行组；
+两左半请求整批不可发；旧证两态下 L 分别条件落在 0x1000 / 0x2000，
+无跨状态固定起点；M 中段解除被独立 R 抵消，R 解除后才空出 [0x2000,0x3000)。
+==============================================================================
