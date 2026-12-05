@@ -41,6 +41,7 @@ DataFlows comes with a few built-in processors which do most of the heavy liftin
 - [**set_primary_key**](#set_primary_keypy) - Updates the primary key of one or more resources
 - [**concatenate**](#concatenatepy) - Concatenate multiple streams of data to a single one, resolving differently named columns along the way
 - [**duplicate**](#duplicatepy) - Duplicate a single stream of data to make two streams
+- [**box_cleaning**](#box_cleaning) - Station/box quantity check, threshold repricing, volume-scoped closing orders, audit table and immutable receipts
 - [**delete_resource**](#delete_resourcepy) - Delete one or more resources from the package
 
 ### API Reference
@@ -1085,3 +1086,54 @@ Output:
 |----|-------|--------|
 | 01 | name1 | value1 |
 | 02 | name2 | value2 |
+
+#### box_cleaning
+Settlement cleaning for resources split into volumes (temporary / resident) that may share one physical resource.
+
+`box_cleaning` consumes every upstream resource a single time as the shared actual input and produces four resources:
+
+- `box_delivery` - warehouse intake lines in original order with `quantity`, original `unit_price`/`original_price` and the adjusted `settled_price`;
+- `box_audit` - the independent audit table of canonical original rows with their untouched original price;
+- `pending_boxes` - original (station, box) boxes whose contributing volumes have not all issued their volume-scoped closing order;
+- `box_receipts` - append-only receipts, each snapshotting the exact original rows/versions used (`used_row_refs`, `raw_event_seqs`) and clawback lines when a signed correction reopens a settled box.
+
+Rules: a row counts only when its qualification column equals `approved` and its quantity is a non-negative integer; within one (station, box), re-reports sharing the stable original row number are collapsed before summing; when the box total reaches `threshold` (default 5), every eligible row is repriced to `original_unit_price - discount_step` (default 2) with a floor of `price_floor` (default 0); all other rows keep their original price. A closing order (缺件结束单) only closes the resource/volume it travels in for its named (station, box), so a `south` closing order can never complete a `north` box. A signed correction (已签的原行更正) updates the stable row and reopens the box, issuing a new corrective receipt while earlier receipts stay immutable.
+
+Field names are accepted under the canonical English names (`station`, `box`, `row_id`, `quantity`, `unit_price`, `qualification`, `record_type`, ...) and the Chinese names from the source feed (`原站`, `箱号`, `原行号`, `数量`, `单价`, `资格栏`, `单据类型`, `更正数量`, `已签`, ...).
+
+```python
+from dataflows import Flow, box_cleaning
+
+results, dp, stats = Flow(
+    [
+        {'station': 'north', 'box': 'K', 'row_id': 'n1',
+         'qualification': 'approved', 'quantity': 2, 'unit_price': 6},
+        {'station': 'north', 'box': 'K', 'row_id': 'n2',
+         'qualification': 'approved', 'quantity': 3, 'unit_price': 1},
+        {'record_type': 'closing', 'station': 'north', 'box': 'K'},
+    ],
+    box_cleaning(),
+).results()
+
+delivery, audit, pending, receipts = results
+# delivery -> n1: settled_price 4 (6-2), n2: settled_price 0 (max(0, 1-2))
+# audit    -> original prices 6 and 1
+# pending  -> []
+# receipts -> one receipt whose used_row_refs trace n1/n2
+```
+
+For staged feeds (initial volumes, then a late signed correction) use the stateful pipeline, which builds a real `Flow` per feed over named one-shot resources and keeps the append-only receipt ledger across runs:
+
+```python
+from dataflows import BoxCleaningPipeline, raw_resource_loader
+
+pipeline = BoxCleaningPipeline()
+pipeline.feed([('north_temp', temp_volume_rows()),
+               ('north_resident_south', merged_volume_rows())])
+pipeline.feed([('corrections', correction_rows())])
+pipeline.delivery   # current settled lines
+pipeline.receipts   # R1 (qty 5, prices 4/0) + R2 reopen correction
+pipeline.pending    # unresolved boxes
+```
+
+`raw_resource_loader(resources)` is a schema-free package loader that preserves heterogeneous row keys (original rows and closing orders with different columns) while feeding one-shot iterables through the real Flow entry. `SharedOneShotInput` materializes one-shot resources once and hands out independent replayable readers, so an early partial read by one downstream auditor cannot starve the cleaning or audit path. The self-contained acceptance narrative lives in `tests/test_gsb1109_personal_62714.py` and `demo_gsb1109.py`.
