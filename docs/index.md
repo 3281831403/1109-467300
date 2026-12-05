@@ -134,6 +134,7 @@ soil_raster = grid.rasterize(soil_polygons, fill=np.nan)
   - `accumulation`: Flow direction to flow accumulation.
   - `flow_distance`: Compute flow distance to outlet.
   - `extract_river_network`: Extract river network at a given accumulation threshold.
+  - `first_hit_transfer`: Joint first-hit amounts between two probe configurations.
   - `fill_pits`: Fill simple pits in a DEM (single cells lower than their surrounding neighbors).
   - `fill_depressions`: Fill depressions in a DEM (regions of cells lower than their surrounding neighbors).
   - `resolve_flats`: Resolve drainable flats in a DEM.

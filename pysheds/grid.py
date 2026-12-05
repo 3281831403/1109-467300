@@ -77,6 +77,7 @@ class Grid(object):
         flow_distance : Compute the distance (in cells) from each cell to the
                         outlet.
         extract_river_network : Extract river segments from a catchment.
+        first_hit_transfer : Joint first-hit amounts between two probe sets.
         fraction : Generate the fractional contributing area for a coarse
                    scale flow direction grid based on a fine-scale flow
                    direction grid.
@@ -3538,3 +3539,114 @@ class Grid(object):
             return tree_xy[ix], dist
         else:
             return tree_xy[ix]
+
+    def first_hit_transfer(self, data, old_probes, new_probes, weights=None,
+                           dirmap=None, routing='d8', nodata_in=None,
+                           xytype='index', snap='center', inplace=False,
+                           out_name='transfer', ignore_metadata=False, **kwargs):
+        """
+        Transfer amounts between two probe configurations on one flow grid.
+ 
+        A realization of flow is followed downstream until it meets the first
+        accepted probe of ``old_probes``.  The amount signed for by that old
+        probe keeps travelling downstream and is then attributed to the first
+        accepted probe of ``new_probes``.  The result is a joint table, so two
+        independent marginals with equal edges are not mistaken for the same
+        transfer (for example, 2 + 2 + 2 + 2 is kept distinct from two 4/4
+        edge totals).  A side that never meets a probe is reported under
+        ``None``.
+ 
+        Parameters
+        ----------
+        data : str or Raster
+               Flow direction data.  If str, the name of the dataset to
+               view.  D8 data uses direction codes from ``dirmap``;
+               D-infinity data uses angles in radians (``routing='dinf'``).
+        old_probes, new_probes : mapping, sequence, mask, or label raster
+               Accepted probes.  A mapping is ``{label: (row, column)}`` or
+               ``{label: flat_index}``.  A sequence may contain cells or
+               ``(label, cell)`` pairs; labels then default to ``(row,
+               column)``.  A boolean mask uses cell coordinates as labels,
+               and an integer label raster uses its nonzero values as labels.
+               A probe's own cell weight belongs to that probe.
+        weights : numpy ndarray, optional
+               Per-cell source weights, for example the per-cell rainfall
+               amount already reported for each first-hit probe.  Must have
+               the grid shape or size.  Defaults to one per cell.  Weights
+               must be non-negative.
+        dirmap : list or tuple (length 8)
+                 Direction codes in the order N, NE, E, SE, S, SW, W, NW.
+        routing : str
+                  'd8' or 'dinf'.
+        nodata_in : int or float
+                    Value indicating cells with no flow direction.
+        xytype : str
+                 'index' or 'label'.  With 'label', probe cells are ``(x, y)``
+                 coordinates instead of indices and are snapped to the grid.
+        snap : str
+               'center' returns the cell containing the point; 'corner'
+               rounds to the nearest cell corner.
+        inplace : bool
+                  If True, store the report in ``self.<out_name>``.
+        out_name : string
+                   Attribute name used when ``inplace`` is True.
+ 
+        Returns
+        -------
+        report : TransferReport
+                 ``report.transfer[(old, new)]`` holds the amount, and
+                 ``report.at(cell)`` returns the first-hit shares for a
+                 specified cell under both decisions.
+        """
+        from pysheds.transfer import first_hit_transfer as _first_hit_transfer
+        from pysheds.transfer import _normalize_probes
+        dirmap = self._set_dirmap(dirmap, data)
+        nodata_in = self._check_nodata_in(data, nodata_in)
+        properties = {'nodata' : nodata_in}
+        fdir = self._input_handler(data, apply_mask=False,
+                                   nodata_view=nodata_in,
+                                   properties=properties,
+                                   ignore_metadata=ignore_metadata, **kwargs)
+        shape = fdir.shape
+        if xytype in ('label', 'coordinate'):
+            def snap_probes(probes, side):
+                # Probe cells are (x, y) geographic labels here, not indices.
+                if isinstance(probes, dict):
+                    items = list(probes.items())
+                elif isinstance(probes, np.ndarray) and probes.shape == shape:
+                    # A grid of coordinates in label mode is ambiguous.
+                    raise ValueError("Probe rasters must be used with "
+                                     "xytype='index'")
+                else:
+                    seq = list(probes) if probes is not None else []
+                    if seq and np.isscalar(seq[0]):
+                        raise ValueError("Label-mode probes for '{0}' need "
+                                         "(label, (x, y)) pairs"
+                                         .format(side))
+                    if seq and np.isscalar(seq[0][0]):
+                        # A bare sequence of (x, y) points; label by point.
+                        items = [(tuple(point), tuple(point)) for point in seq]
+                    else:
+                        items = seq
+                snapped = {}
+                for label, point in items:
+                    x, y = point
+                    # Use the flow raster's transform (nearest_cell would
+                    # otherwise fall back to the grid's current view).
+                    if snap == 'center':
+                        col, row = np.floor(~fdir.affine * (x, y)).astype(int)
+                    elif snap == 'corner':
+                        col, row = np.around(~fdir.affine * (x, y)).astype(int)
+                    else:
+                        raise ValueError("snap must be 'center' or 'corner'")
+                    snapped[label] = (int(row), int(col))
+                return snapped
+            old_probes = snap_probes(old_probes, 'old_probes')
+            new_probes = snap_probes(new_probes, 'new_probes')
+        report = _first_hit_transfer(fdir, shape, old_probes, new_probes,
+                                     weights=weights, routing=routing,
+                                     dirmap=dirmap, nodata_in=nodata_in)
+        if inplace:
+            setattr(self, out_name, report)
+            return None
+        return report
