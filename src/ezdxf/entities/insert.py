@@ -399,6 +399,81 @@ class Insert(LinkedEntities):
         """
         return self.get_attrib(tag, search_const) is not None
 
+    def effective_layer(self) -> str:
+        """Returns the effective layer of the INSERT entity.
+
+        An INSERT on layer ``"0"`` inherits the layer of the nearest ancestor
+        INSERT with a non-``"0"`` layer. Ancestor INSERT entities are found by
+        the source block reference chain of virtual INSERT entities.
+        """
+        from ezdxf.instances import effective_layer
+
+        return effective_layer(self)
+
+    def insertion_point(
+        self, ancestors: Optional[Iterable["Insert"]] = None
+    ) -> Vec3:
+        """Returns the actual station point of the INSERT entity in WCS.
+
+        Args:
+            ancestors: ancestor INSERT entities, root first; ``None`` uses
+                the source block reference chain of a virtual INSERT
+        """
+        from ezdxf.instances import insertion_point
+
+        return insertion_point(self, ancestors)
+
+    def instance_path(self):
+        """Returns the instance path of this INSERT entity.
+
+        The path contains all INSERT entities from the root layout to this
+        INSERT entity. Virtual INSERT entities use their source block reference
+        chain.
+        """
+        from ezdxf.instances import instance_path
+
+        return instance_path(self)
+
+    def resolve_unit(
+        self, tag: str = "UNIT", ancestors: Optional[Iterable["Insert"]] = None
+    ):
+        """Resolves the installation number of this INSERT entity.
+
+        The number is the ``UNIT`` attribute of this INSERT, the ``UNIT``
+        attribute of the nearest ancestor INSERT, or the description of the
+        effective layer. An existing but empty ``UNIT`` attribute clears the
+        number.
+
+        Args:
+            tag: attribute tag of the installation number
+            ancestors: ancestor INSERT entities, root first; ``None`` uses
+                the source block reference chain of a virtual INSERT
+
+        Returns:
+            :class:`~ezdxf.instances.UnitResolution`
+        """
+        from ezdxf.instances import resolve_unit
+
+        return resolve_unit(self, ancestors=ancestors, tag=tag)
+
+    def installation_number(
+        self, tag: str = "UNIT", ancestors: Optional[Iterable["Insert"]] = None
+    ) -> str:
+        """Returns the installation number as string, see :meth:`resolve_unit`."""
+        return self.resolve_unit(tag=tag, ancestors=ancestors).value
+
+    def unit_number(
+        self, tag: str = "UNIT", ancestors: Optional[Iterable["Insert"]] = None
+    ) -> str:
+        """Alias of :meth:`installation_number`."""
+        return self.installation_number(tag=tag, ancestors=ancestors)
+
+    def unit_resolution(
+        self, tag: str = "UNIT", ancestors: Optional[Iterable["Insert"]] = None
+    ):
+        """Alias of :meth:`resolve_unit`."""
+        return self.resolve_unit(tag=tag, ancestors=ancestors)
+
     def add_attrib(
         self, tag: str, text: str, insert: UVec = (0, 0), dxfattribs=None
     ) -> Attrib:
@@ -793,6 +868,7 @@ class Insert(LinkedEntities):
                     insert = self.copy()
                     adjust_dxf_attribs(insert, offset)
                     transform_attached_attrib_entities(insert, offset)
+                    insert.set_source_block_reference(self)
                     yield insert
 
     def add_auto_attribs(self, values: dict[str, str]) -> Insert:

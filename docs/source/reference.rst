@@ -45,6 +45,7 @@ DXF Structures
     xdict
     reactors
     blkrefs
+    instances
     const
 
 Colors

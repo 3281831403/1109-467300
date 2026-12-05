@@ -455,6 +455,47 @@ class DXFEntity:
         if hasattr(self, DYN_SOURCE_BLOCK_REFERENCE_ATTRIBUTE):
             delattr(self, DYN_SOURCE_BLOCK_REFERENCE_ATTRIBUTE)
 
+    def instance_path(self):
+        """Returns the instance path of this virtual entity.
+
+        The path contains the INSERT entity which created this entity and all
+        ancestor INSERT entities, ordered from the root layout to the direct
+        parent. Returns an empty path for entities without a block reference
+        source.
+
+        (Internal API)
+        """
+        from ezdxf.instances import InstancePath, instance_path
+        from ezdxf.entities import Insert
+
+        blockref = self.source_block_reference
+        if not isinstance(blockref, Insert):
+            return InstancePath(tuple())
+        return instance_path(blockref)
+
+    def effective_layer(self) -> str:
+        """Returns the effective layer of this virtual entity.
+
+        An entity on layer ``"0"`` inherits the layer of the nearest ancestor
+        INSERT with a non-``"0"`` layer. Returns the own layer for entities
+        without a block reference source.
+        """
+        from ezdxf.instances import effective_layer
+
+        return effective_layer(self)
+
+    def unit_number(self, tag: str = "UNIT") -> str:
+        """Returns the installation number of the source block reference.
+
+        Returns an empty string for entities without a block reference source.
+        """
+        from ezdxf.instances import resolve_unit
+
+        blockref = self.source_block_reference
+        if blockref is None:
+            return ""
+        return resolve_unit(blockref).value
+
     def get_dxf_attrib(self, key: str, default: Any = None) -> Any:
         """Get DXF attribute `key`, returns `default` if key doesn't exist, or
         raise :class:`DXFValueError` if `default` is :class:`DXFValueError`
