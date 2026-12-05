@@ -1,0 +1,9 @@
+﻿timeline,t,slip_id,refresh_id,machine,query,active_patches_in_install_order,pypinyin_segmentation,pypinyin_output_normal,observed_normal,pass,explanation,evidence_quote
+main,2,S1,R-G1,group,重行,A,重行,zhong xing,zhong xing,True,由补丁A当时生效的词条解释,第一张分组签条只看到 A
+main,4,S2,R-G2,group,重行,A|B,重行,chong hang,chong hang,True,由补丁B当时生效的词条解释,第二张读 B
+main,6,S3,R-W1,whole,重行库,A|B|C,重行库,zhong hang ku,zhong hang ku,True,由补丁C当时生效的词条解释,另有 C 给整词‘重行库’写 zhong、hang、ku；整条端若已采用 C 仍用长词
+main,8,S4,R-G3,group,重行,A|C,重行,zhong xing,zhong xing,True,由补丁A当时生效的词条解释,撤 B 后，没撤的 A 应回到分组端（撤后复盘核验点）
+main,9,S5,R-W2,whole,重行库,A|C,重行库,zhong hang ku,zhong hang ku,True,由补丁C当时生效的词条解释,整条端若已采用 C 仍用长词（撤 B 不影响 C）
+branch_RA_first,5,B1,R-B1,group,重行,B|C,重行,chong hang,chong hang,True,由补丁B当时生效的词条解释,如果此前已经撤 A，尚有效的 B 不立即变
+branch_RA_first,7,B2,R-B2,group,重行,C,重行,chong xing,chong xing,True,由底本当时生效的词条解释,等 B 也撤才露底本
+branch_RA_first,8,B3,R-B3,whole,重行库,C,重行库,zhong hang ku,zhong hang ku,True,由补丁C当时生效的词条解释,C 仍在，整名端继续用长词

@@ -1,0 +1,129 @@
+{
+  "question_id": "GSB1109-PERSONAL-62760",
+  "task": "同一个热词‘重行’被 A、B 两份补丁先后写入；用仓库自带 pypinyin 0.55.0 复盘两台索引在各自刷新时点读到的生效字典，求能解释全部旧签条的最少实际装入/下架单及其有据次序。",
+  "language": "zh-CN",
+  "pypinyin": {
+    "version": "0.55.0",
+    "base_lexicon_file": "pypinyin/phrases_dict.json",
+    "char_dict_file": "pypinyin/pinyin_dict.json",
+    "query_style": "Style.NORMAL",
+    "note": "补丁词读按 phrases_dict.json 的声调符号格式录入（如 chóng），查询用 NORMAL 风格得到题面所用无声调音节（chong）。"
+  },
+  "base_lexicon_entries": {
+    "重行": [["chóng"], ["xíng"]]
+  },
+  "base_lexicon_facts": {
+    "重行_normal": ["chong", "xing"],
+    "重行库_in_base_phrases": false,
+    "重行库_base_composition_normal": ["chong", "xing", "ku"]
+  },
+  "machines": {
+    "group": {
+      "name": "分组端（按原合同拆词）",
+      "mode": "split_by_contract",
+      "contract_segments": {"重行库": ["重行", "库"]},
+      "slip_query_word": "重行",
+      "rule": "只读取本次分组索引刷新时点已生效的字典；签条查询的词组是热词‘重行’本身，命中该时点快照中的‘重行’词条。"
+    },
+    "whole": {
+      "name": "整名端（整名交给库）",
+      "mode": "full_name_to_library",
+      "query": "重行库",
+      "rule": "把完整仓名‘重行库’整串交给 pypinyin，由该次整名索引刷新快照的词库做最大匹配整词命中；不按合同拆词。"
+    }
+  },
+  "patches": {
+    "A": {
+      "id": "A",
+      "key_word": "重行",
+      "entries_tone": {"重行": [["zhòng"], ["xíng"]]},
+      "readings_normal": {"重行": ["zhong", "xing"]},
+      "relation": "先装的补丁（先装），与 B 同键"
+    },
+    "B": {
+      "id": "B",
+      "key_word": "重行",
+      "entries_tone": {"重行": [["chóng"], ["háng"]]},
+      "readings_normal": {"重行": ["chong", "hang"]},
+      "relation": "后装的补丁（后装），同键覆盖 A"
+    },
+    "C": {
+      "id": "C",
+      "key_word": "重行库",
+      "entries_tone": {"重行库": [["zhòng"], ["háng"], ["kù"]]},
+      "readings_normal": {"重行库": ["zhong", "hang", "ku"]},
+      "relation": "给整词‘重行库’的长词补丁，键独立，不写‘重行’"
+    }
+  },
+  "tickets": [
+    {"id": "T-IA", "action": "install", "patch": "A", "asserted_in_main_case": true, "signed_order": 1, "note": "获准装入单：A 写入‘重行’=zhong xing。"},
+    {"id": "T-IB", "action": "install", "patch": "B", "asserted_in_main_case": true, "signed_order": 2, "note": "获准装入单：B 后装，同键‘重行’覆盖 A，写 chong hang。"},
+    {"id": "T-IC", "action": "install", "patch": "C", "asserted_in_main_case": true, "signed_order": 3, "note": "获准装入单：C 写入整词‘重行库’=zhong hang ku。"},
+    {"id": "T-RB", "action": "remove", "patch": "B", "asserted_in_main_case": true, "signed_order": 4, "note": "获准下架单：撤的是指定补丁 B；不得按键连坐 A 或其他补丁。"},
+    {"id": "T-RA", "action": "remove", "patch": "A", "asserted_in_main_case": false, "signed_order": 5, "branch": "conditional_only", "note": "题面条件分支‘如果此前已经撤 A’才出现；主线证据是‘没撤的 A’，故 T-RA 不属于主线最少链。"}
+  ],
+  "main_timeline": [
+    {"t": 1, "kind": "ticket", "ticket": "T-IA"},
+    {"t": 2, "kind": "refresh", "refresh_id": "R-G1", "machine": "group", "query": "重行", "slip_id": "S1", "observed_normal": ["zhong", "xing"], "evidence_quote": "第一张分组签条只看到 A"},
+    {"t": 3, "kind": "ticket", "ticket": "T-IB"},
+    {"t": 4, "kind": "refresh", "refresh_id": "R-G2", "machine": "group", "query": "重行", "slip_id": "S2", "observed_normal": ["chong", "hang"], "evidence_quote": "第二张读 B"},
+    {"t": 5, "kind": "ticket", "ticket": "T-IC"},
+    {"t": 6, "kind": "refresh", "refresh_id": "R-W1", "machine": "whole", "query": "重行库", "slip_id": "S3", "observed_normal": ["zhong", "hang", "ku"], "evidence_quote": "另有 C 给整词‘重行库’写 zhong、hang、ku；整条端若已采用 C 仍用长词"},
+    {"t": 7, "kind": "ticket", "ticket": "T-RB"},
+    {"t": 8, "kind": "refresh", "refresh_id": "R-G3", "machine": "group", "query": "重行", "slip_id": "S4", "observed_normal": ["zhong", "xing"], "evidence_quote": "撤 B 后，没撤的 A 应回到分组端（撤后复盘核验点）"},
+    {"t": 9, "kind": "refresh", "refresh_id": "R-W2", "machine": "whole", "query": "重行库", "slip_id": "S5", "observed_normal": ["zhong", "hang", "ku"], "evidence_quote": "整条端若已采用 C 仍用长词（撤 B 不影响 C）"}
+  ],
+  "extended_search_timeline": [
+    {"t": 1, "kind": "ticket", "ticket": "T-IA"},
+    {"t": 2, "kind": "refresh", "refresh_id": "R-G1", "machine": "group", "query": "重行", "slip_id": "S1", "observed_normal": ["zhong", "xing"], "evidence_quote": "第一张分组签条只看到 A"},
+    {"t": 3, "kind": "ticket", "ticket": "T-IB"},
+    {"t": 4, "kind": "refresh", "refresh_id": "R-G2", "machine": "group", "query": "重行", "slip_id": "S2", "observed_normal": ["chong", "hang"], "evidence_quote": "第二张读 B"},
+    {"t": 5, "kind": "ticket", "ticket": "T-IC"},
+    {"t": 6, "kind": "refresh", "refresh_id": "R-W1", "machine": "whole", "query": "重行库", "slip_id": "S3", "observed_normal": ["zhong", "hang", "ku"], "evidence_quote": "整名端采用 C"},
+    {"t": 7, "kind": "ticket", "ticket": "T-RA", "slot_note": "若获准目录中存在撤 A 单，其有据位置在撤 B 之前（题面‘此前已经撤 A’）"},
+    {"t": 8, "kind": "ticket", "ticket": "T-RB"},
+    {"t": 9, "kind": "refresh", "refresh_id": "R-G3", "machine": "group", "query": "重行", "slip_id": "S4", "observed_normal": ["zhong", "xing"], "evidence_quote": "主线要求撤 B 后 A 回归；若 T-RA 也在则此期望不成立"},
+    {"t": 10, "kind": "refresh", "refresh_id": "R-W2", "machine": "whole", "query": "重行库", "slip_id": "S5", "observed_normal": ["zhong", "hang", "ku"], "evidence_quote": "C 长词不受 A/B 下架影响"}
+  ],
+  "branch_ra_first_timeline": [
+    {"t": 1, "kind": "ticket", "ticket": "T-IA"},
+    {"t": 2, "kind": "ticket", "ticket": "T-IB"},
+    {"t": 3, "kind": "ticket", "ticket": "T-IC"},
+    {"t": 4, "kind": "ticket", "ticket": "T-RA"},
+    {"t": 5, "kind": "refresh", "refresh_id": "R-B1", "machine": "group", "query": "重行", "slip_id": "B1", "observed_normal": ["chong", "hang"], "evidence_quote": "如果此前已经撤 A，尚有效的 B 不立即变"},
+    {"t": 6, "kind": "ticket", "ticket": "T-RB"},
+    {"t": 7, "kind": "refresh", "refresh_id": "R-B2", "machine": "group", "query": "重行", "slip_id": "B2", "observed_normal": ["chong", "xing"], "evidence_quote": "等 B 也撤才露底本"},
+    {"t": 8, "kind": "refresh", "refresh_id": "R-B3", "machine": "whole", "query": "重行库", "slip_id": "B3", "observed_normal": ["zhong", "hang", "ku"], "evidence_quote": "C 仍在，整名端继续用长词"}
+  ],
+  "semantic_contrast_checks": [
+    {
+      "id": "C1-correct-rebuild-main",
+      "description": "正确语义：下架只撤指定补丁，有效字典=底本+仍有效补丁按签入次序重建；主线撤 B 后 A 回归。",
+      "timeline": "main_timeline_tail",
+      "expect": {"R-G3": ["zhong", "xing"], "R-W2": ["zhong", "hang", "ku"]}
+    },
+    {
+      "id": "C2-naive-key-revert-base",
+      "description": "错误做法对照：撤 B 时把键‘重行’直接回滚成底本值（忽略仍有效的 A），会得到底本 chong xing，无法解释‘没撤的 A 回到分组端’。",
+      "wrong_strategy": "on_remove_revert_key_to_base"
+    },
+    {
+      "id": "C3-branch-ra-first-correct",
+      "description": "条件分支正确回放：先撤 A 时 B 为同键后装者仍生效；再撤 B 才露底本。",
+      "timeline": "branch_ra_first_timeline",
+      "expect": {"R-B1": ["chong", "hang"], "R-B2": ["chong", "xing"], "R-B3": ["zhong", "hang", "ku"]}
+    },
+    {
+      "id": "C4-cascade-removal-wrong",
+      "description": "错误做法对照：撤 A 时按同键连坐把后装覆盖者 B 一起拿掉，R-B1 会错误露出底本，违反‘尚有效的 B 不立即变’。",
+      "wrong_strategy": "on_remove_cascade_same_key"
+    }
+  ],
+  "minimality": {
+    "objective_main": "解释 main_timeline 全部 S1-S5（含撤 B 后的两个复盘核验点）的最少票据子集",
+    "objective_slips_only": "仅解释三张历史签条 S1-S3 的最少票据子集",
+    "search_space_main": ["T-IA", "T-IB", "T-IC", "T-RB"],
+    "search_space_extended": ["T-IA", "T-IB", "T-IC", "T-RB", "T-RA"],
+    "tie_break": "子集大小相同时，采用题面‘当时签过的先后’与刷新锚点共同支持的次序：T-IA < R-G1 < T-IB < R-G2 < T-IC < R-W1 < T-RB < R-G3/R-W2；主线不含 T-RA。"
+  }
+}

@@ -1,0 +1,1172 @@
+{
+  "question_id": "GSB1109-PERSONAL-62760",
+  "pypinyin_version": "0.55.0",
+  "python_version": "3.12.13",
+  "base_lexicon_file": "pypinyin/phrases_dict.json",
+  "base_lexicon_size": 47111,
+  "answer": {
+    "minimal_actual_tickets_full_case": [
+      "T-IA",
+      "T-IB",
+      "T-IC",
+      "T-RB"
+    ],
+    "minimal_tickets_for_historical_slips_only": [
+      "T-IA",
+      "T-IB",
+      "T-IC"
+    ],
+    "evidence_order_chain": [
+      "T-IA 装入 A（重行=zhong xing）",
+      "R-G1 分组索引刷新① → S1 只见 A：zhong xing",
+      "T-IB 装入 B（重行=chong hang，同键覆盖 A）",
+      "R-G2 分组索引刷新② → S2 读 B：chong hang",
+      "T-IC 装入 C（重行库=zhong hang ku，独立整词键）",
+      "R-W1 整名索引刷新 → S3 整名交库命中 C：zhong hang ku",
+      "T-RB 下架 B（只撤 B 这张单）",
+      "R-G3 分组端复盘 → 仍有效的 A 回归：zhong xing（S4）",
+      "R-W2 整名端复盘 → C 长词仍在：zhong hang ku（S5）"
+    ],
+    "conditional_branch_if_RA_first": [
+      "T-IA → T-IB → T-IC → T-RA（先撤 A）",
+      "R-B1：B 仍为同键后装生效者，重行仍 chong hang（不立即变）",
+      "T-RB（再撤 B）",
+      "R-B2：活跃补丁清空，露底本 chong xing",
+      "R-B3：C 不受影响，重行库仍 zhong hang ku",
+      "S1 曾见 A 只是 R-G1 历史快照，不构成重新装入 A 的理由"
+    ]
+  },
+  "canonical_replay_rows": [
+    {
+      "t": 2,
+      "slip_id": "S1",
+      "refresh_id": "R-G1",
+      "machine": "group",
+      "query": "重行",
+      "evidence_quote": "第一张分组签条只看到 A",
+      "active_patches_in_install_order": [
+        "A"
+      ],
+      "pypinyin_segmentation": [
+        "重行"
+      ],
+      "pypinyin_output_normal": [
+        "zhong",
+        "xing"
+      ],
+      "observed_normal": [
+        "zhong",
+        "xing"
+      ],
+      "pass": true,
+      "explanation": "由补丁A当时生效的词条解释"
+    },
+    {
+      "t": 4,
+      "slip_id": "S2",
+      "refresh_id": "R-G2",
+      "machine": "group",
+      "query": "重行",
+      "evidence_quote": "第二张读 B",
+      "active_patches_in_install_order": [
+        "A",
+        "B"
+      ],
+      "pypinyin_segmentation": [
+        "重行"
+      ],
+      "pypinyin_output_normal": [
+        "chong",
+        "hang"
+      ],
+      "observed_normal": [
+        "chong",
+        "hang"
+      ],
+      "pass": true,
+      "explanation": "由补丁B当时生效的词条解释"
+    },
+    {
+      "t": 6,
+      "slip_id": "S3",
+      "refresh_id": "R-W1",
+      "machine": "whole",
+      "query": "重行库",
+      "evidence_quote": "另有 C 给整词‘重行库’写 zhong、hang、ku；整条端若已采用 C 仍用长词",
+      "active_patches_in_install_order": [
+        "A",
+        "B",
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行库"
+      ],
+      "pypinyin_output_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "observed_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "pass": true,
+      "explanation": "由补丁C当时生效的词条解释"
+    },
+    {
+      "t": 8,
+      "slip_id": "S4",
+      "refresh_id": "R-G3",
+      "machine": "group",
+      "query": "重行",
+      "evidence_quote": "撤 B 后，没撤的 A 应回到分组端（撤后复盘核验点）",
+      "active_patches_in_install_order": [
+        "A",
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行"
+      ],
+      "pypinyin_output_normal": [
+        "zhong",
+        "xing"
+      ],
+      "observed_normal": [
+        "zhong",
+        "xing"
+      ],
+      "pass": true,
+      "explanation": "由补丁A当时生效的词条解释"
+    },
+    {
+      "t": 9,
+      "slip_id": "S5",
+      "refresh_id": "R-W2",
+      "machine": "whole",
+      "query": "重行库",
+      "evidence_quote": "整条端若已采用 C 仍用长词（撤 B 不影响 C）",
+      "active_patches_in_install_order": [
+        "A",
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行库"
+      ],
+      "pypinyin_output_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "observed_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "pass": true,
+      "explanation": "由补丁C当时生效的词条解释"
+    }
+  ],
+  "branch_replay_rows": [
+    {
+      "t": 5,
+      "slip_id": "B1",
+      "refresh_id": "R-B1",
+      "machine": "group",
+      "query": "重行",
+      "evidence_quote": "如果此前已经撤 A，尚有效的 B 不立即变",
+      "active_patches_in_install_order": [
+        "B",
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行"
+      ],
+      "pypinyin_output_normal": [
+        "chong",
+        "hang"
+      ],
+      "observed_normal": [
+        "chong",
+        "hang"
+      ],
+      "pass": true,
+      "explanation": "由补丁B当时生效的词条解释"
+    },
+    {
+      "t": 7,
+      "slip_id": "B2",
+      "refresh_id": "R-B2",
+      "machine": "group",
+      "query": "重行",
+      "evidence_quote": "等 B 也撤才露底本",
+      "active_patches_in_install_order": [
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行"
+      ],
+      "pypinyin_output_normal": [
+        "chong",
+        "xing"
+      ],
+      "observed_normal": [
+        "chong",
+        "xing"
+      ],
+      "pass": true,
+      "explanation": "由底本当时生效的词条解释"
+    },
+    {
+      "t": 8,
+      "slip_id": "B3",
+      "refresh_id": "R-B3",
+      "machine": "whole",
+      "query": "重行库",
+      "evidence_quote": "C 仍在，整名端继续用长词",
+      "active_patches_in_install_order": [
+        "C"
+      ],
+      "pypinyin_segmentation": [
+        "重行库"
+      ],
+      "pypinyin_output_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "observed_normal": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "pass": true,
+      "explanation": "由补丁C当时生效的词条解释"
+    }
+  ],
+  "minimality": {
+    "full_case_main_search": {
+      "timeline_key": "main_timeline",
+      "candidate_ids": [
+        "T-IA",
+        "T-IB",
+        "T-IC",
+        "T-RB"
+      ],
+      "required_slip_ids": "ALL",
+      "searched_subsets": 16,
+      "min_ticket_count": 4,
+      "winner_subsets": [
+        [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ]
+      ]
+    },
+    "historical_slips_only_search": {
+      "timeline_key": "main_timeline",
+      "candidate_ids": [
+        "T-IA",
+        "T-IB",
+        "T-IC",
+        "T-RB"
+      ],
+      "required_slip_ids": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "searched_subsets": 16,
+      "min_ticket_count": 3,
+      "winner_subsets": [
+        [
+          "T-IA",
+          "T-IB",
+          "T-IC"
+        ]
+      ]
+    },
+    "extended_catalog_with_RA_search": {
+      "timeline_key": "extended_search_timeline",
+      "candidate_ids": [
+        "T-IA",
+        "T-IB",
+        "T-IC",
+        "T-RB",
+        "T-RA"
+      ],
+      "required_slip_ids": "ALL",
+      "searched_subsets": 32,
+      "min_ticket_count": 4,
+      "winner_subsets": [
+        [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ]
+      ]
+    }
+  },
+  "minimality_audit": {
+    "full_case_main_search": [
+      {
+        "subset": [],
+        "size": 0,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-RB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 4,
+        "feasible": true,
+        "failed_slip_ids": []
+      }
+    ],
+    "historical_slips_only_search": [
+      {
+        "subset": [],
+        "size": 0,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-RB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 3,
+        "feasible": true,
+        "failed_slip_ids": []
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 4,
+        "feasible": true,
+        "failed_slip_ids": []
+      }
+    ],
+    "extended_catalog_with_RA_search": [
+      {
+        "subset": [],
+        "size": 0,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-RB"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-RA"
+        ],
+        "size": 1,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-RA"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-RA"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC",
+          "T-RA"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 2,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IC",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 3,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB"
+        ],
+        "size": 4,
+        "feasible": true,
+        "failed_slip_ids": []
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RA"
+        ],
+        "size": 4,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 4,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S3",
+          "S4",
+          "S5"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IC",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 4,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IB",
+          "T-IC",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 4,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S1",
+          "S4"
+        ]
+      },
+      {
+        "subset": [
+          "T-IA",
+          "T-IB",
+          "T-IC",
+          "T-RB",
+          "T-RA"
+        ],
+        "size": 5,
+        "feasible": false,
+        "failed_slip_ids": [
+          "S4"
+        ]
+      }
+    ]
+  },
+  "semantic_contrasts": [
+    {
+      "id": "C2-naive-key-revert-base",
+      "description": "撤 B 后把‘重行’键直接回滚为底本（错误：A 仍有效）",
+      "group_query": "重行",
+      "group_output": [
+        "chong",
+        "xing"
+      ],
+      "group_segmentation": [
+        "重行"
+      ],
+      "correct_group_output": [
+        "zhong",
+        "xing"
+      ],
+      "bug_demonstrated": true,
+      "whole_query": "重行库",
+      "whole_output": [
+        "zhong",
+        "hang",
+        "ku"
+      ],
+      "whole_segmentation": [
+        "重行库"
+      ]
+    },
+    {
+      "id": "C4-cascade-removal-same-key",
+      "description": "撤 A 时连坐移除同键后装补丁 B（错误：B 应继续生效）",
+      "group_query": "重行",
+      "group_output_after_RA": [
+        "chong",
+        "xing"
+      ],
+      "group_segmentation": [
+        "重行"
+      ],
+      "correct_output_while_B_active": [
+        "chong",
+        "hang"
+      ],
+      "bug_demonstrated": true
+    }
+  ],
+  "checks_passed": true
+}
