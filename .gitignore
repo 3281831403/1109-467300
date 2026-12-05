@@ -55,3 +55,6 @@ uv.lock
 _skbuild/
 h3c/
 h3/out/
+
+# Generated handoff artifacts
+handoff_out/
