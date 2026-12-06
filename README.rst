@@ -171,6 +171,45 @@ cron tasks (described below). The value passed will be how long the result is
 stored in Redis, in seconds. All results must be json-encodable.
 
 
+Offline completion accounting
+=============================
+
+``rpqueue.offline`` is a small, Redis-free accounting layer for handover and
+daily sheets.  It consumes a JSON ledger of the observations that were made
+while the queue was live and returns lower and upper bounds on how many
+claimed ``done`` entries can actually be confirmed::
+
+    python -m rpqueue.offline --text ledger.json
+
+The ledger records ``daily`` claims, ``batches`` (each with the task ids that
+were enqueued, the publish time, and the configured result retention),
+``status_checks``, ``result_checks``, and ``receipts``.  Every observation may
+carry a ``batch_id`` and ``snapshot_id``; both are important when the same task
+id is reused by two batches.
+
+Only an explicit completion receipt or a non-empty result-key read confirms a
+completion.  An empty value is the ``started`` sentinel, and a missing key is
+unknown: the legacy ``status`` implementation reports ``done`` for a missing
+key, but the offline report never upgrades that to a confirmed completion.  A
+``started`` observation can prove that a claim had not completed at the time of
+the final snapshot; it cannot support a confirmed-completion lower bound.
+
+The ``retention_windows`` section recomputes the expected lifetime from the
+last status check that saw the result key, not from the publish time alone,
+because a status check refreshes the existing key.  ``absence_checks`` flags a
+missing read that happened before that refreshed lifetime elapsed, and
+``expired_after_completion`` records a real receipt whose original key later
+expired normally.  That keeps a genuinely completed task separate from a key
+that merely aged out.
+
+The report's ``completed_lower_bound`` is supported one-to-one by the matched
+completion episodes in ``lower_bound_support``.  The ``completed_upper_bound``
+starts from the daily claim count and subtracts only claims with a final
+snapshot status proving they were not done.  ``earliest_receipt_position``
+names the earliest-enqueued claim that still needs its original receipt; it is
+deliberately not labelled successful.
+
+
 Additional features
 ===================
 

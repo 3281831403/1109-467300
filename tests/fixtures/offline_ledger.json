@@ -1,0 +1,40 @@
+{
+  "as_of": 1000,
+  "final_snapshot": "later",
+  "daily": {
+    "done": [
+      {"task_id": "ship-a", "batch_id": "first", "position": 1},
+      {"task_id": "ship-b", "batch_id": "first", "position": 2},
+      {"task_id": "audit-c", "batch_id": "first", "position": 3},
+      {"task_id": "audit-d", "batch_id": "second", "position": 4},
+      {"task_id": "ship-a", "batch_id": "second", "position": 5}
+    ]
+  },
+  "batches": [
+    {"batch_id": "first", "enqueued_at": 900, "retention_seconds": 30,
+     "tasks": ["ship-a", "ship-b", "audit-c"]},
+    {"batch_id": "second", "enqueued_at": 950, "retention_seconds": 30,
+     "tasks": ["audit-d", "ship-a"]}
+  ],
+  "status_checks": [
+    {"task_id": "audit-c", "batch_id": "first", "at": 930,
+     "status": "started", "snapshot_id": "earlier"},
+    {"task_id": "audit-d", "batch_id": "second", "at": 970,
+     "status": "done", "snapshot_id": "earlier"},
+    {"task_id": "ship-b", "batch_id": "first", "at": 1000,
+     "status": "started", "snapshot_id": "later"}
+  ],
+  "result_checks": [
+    {"task_id": "ship-a", "batch_id": "first", "at": 940,
+     "state": "value", "snapshot_id": "earlier"},
+    {"task_id": "ship-a", "batch_id": "second", "at": 980,
+     "state": "value", "snapshot_id": "later"},
+    {"task_id": "ship-b", "batch_id": "first", "at": 950,
+     "state": "empty", "snapshot_id": "later"},
+    {"task_id": "audit-c", "batch_id": "first", "at": 1000,
+     "state": "absent", "snapshot_id": "later"}
+  ],
+  "receipts": [
+    {"task_id": "audit-c", "batch_id": "first", "at": 940}
+  ]
+}
