@@ -1,0 +1,49 @@
+{
+  "description": "Example work order for unlzw3.verify against the clear10 test volume (a real 9->10 code-width change and two dictionary clears). The volume path is relative to this JSON file.",
+  "volume": "../src/unlzw3/tests/fixtures/clear10.Z",
+  "original_compressed_length": 54924,
+  "tickets": [
+    {
+      "id": "T-HEAD",
+      "start": 0,
+      "end": 4000,
+      "expected_length": 4000,
+      "expected_crc32": "0xb326b91a"
+    },
+    {
+      "id": "T-OVERLAP",
+      "start": 3000,
+      "end": 9000,
+      "expected_length": 6000,
+      "expected_crc32": "0xc6fb952c"
+    },
+    {
+      "id": "T-CLEAR-LEFT",
+      "start": 39900,
+      "end": 40037,
+      "expected_length": 137,
+      "expected_crc32": "0x91e9ca31"
+    },
+    {
+      "id": "T-CLEAR-RIGHT",
+      "start": 40037,
+      "end": 52000,
+      "expected_length": 11963,
+      "expected_crc32": "0xccdad8a9"
+    },
+    {
+      "id": "T-SHARED-CUT",
+      "start": 40030,
+      "end": 40045,
+      "expected_length": 15,
+      "expected_crc32": "0xb183d656"
+    },
+    {
+      "id": "T-TAIL",
+      "start": 70000,
+      "end": 74986,
+      "expected_length": 4986,
+      "expected_crc32": "0xda4e9000"
+    }
+  ]
+}

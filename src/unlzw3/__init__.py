@@ -20,9 +20,56 @@ Mark Adler
 madler@alumni.caltech.edu
 """
 
+import importlib
+
 from .unlzw import unlzw
 
 
-__all__ = ["unlzw"]
+__all__ = [
+    "unlzw",
+    "verify",
+    "verify_intervals",
+    "review_workorder",
+    "verify_workorder",
+    "analyze_bytes",
+    "crc32_combine",
+    "parse_interval",
+    "Interval",
+    "CodeCoordinate",
+    "BoundaryCode",
+    "TicketReport",
+    "VolumeReport",
+    "VerifyError",
+    "InvalidZHeader",
+    "main",
+]
+
 
 __version__ = "0.2.3"
+
+
+_VERIFY_EXPORTS = {
+    "verify_intervals": "verify_intervals",
+    "review_workorder": "review_workorder",
+    "verify_workorder": "verify_workorder",
+    "analyze_bytes": "analyze_bytes",
+    "crc32_combine": "crc32_combine",
+    "parse_interval": "parse_interval",
+    "Interval": "Interval",
+    "CodeCoordinate": "CodeCoordinate",
+    "BoundaryCode": "BoundaryCode",
+    "TicketReport": "TicketReport",
+    "VolumeReport": "VolumeReport",
+    "VerifyError": "VerifyError",
+    "InvalidZHeader": "InvalidZHeader",
+    "main": "main",
+}
+
+
+def __getattr__(name: str):
+    if name == "verify":
+        return importlib.import_module(".verify", __name__)
+    if name in _VERIFY_EXPORTS:
+        verify_module = importlib.import_module(".verify", __name__)
+        return getattr(verify_module, _VERIFY_EXPORTS[name])
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
