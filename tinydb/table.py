@@ -4,6 +4,7 @@ data in TinyDB.
 """
 
 from typing import (
+    Any,
     Callable,
     Dict,
     Iterable,
@@ -214,13 +215,29 @@ class Table:
 
         return list(iter(self))
 
-    def search(self, cond: Query) -> List[Document]:
+    def search(
+        self,
+        cond: Query,
+        trace: bool = False,
+        **trace_kwargs: Any,
+    ) -> Union[List[Document], 'Any']:
         """
         Search for all documents matching a 'where' cond.
 
         :param cond: the condition to check against
-        :returns: list of matching documents
+        :param trace: when ``True``, return a
+                      :class:`~tinydb.trace.SelectionTrace` recording the
+                      selection and the traversed field conditions instead of
+                      the matching documents
+        :param trace_kwargs: forwarded to :meth:`trace_search` (for example
+                             ``writing_id``, ``receipt_id``, ``ledger`` or
+                             ``store``)
+        :returns: list of matching documents, or a selection trace when
+                  ``trace`` is enabled
         """
+
+        if trace:
+            return self.trace_search(cond, **trace_kwargs)
 
         # First, we check the query cache to see if it has results for this
         # query
@@ -236,6 +253,50 @@ class Table:
         self._query_cache[cond] = docs[:]
 
         return docs
+
+    def trace_search(
+        self,
+        cond: Union['Query', 'Any'],
+        *,
+        writing_id: Optional[str] = None,
+        receipt_id: Optional[str] = None,
+        ledger: Optional[Any] = None,
+        store: Optional[Any] = None,
+        contract: Optional[Any] = None,
+    ) -> 'Any':
+        """
+        Search while recording the selection trace (选集留痕).
+
+        Unlike :meth:`search`, this evaluates the condition against every
+        document in true table order without using the order-insensitive query
+        cache and returns a
+        :class:`~tinydb.trace.SelectionTrace` describing the selected row ids,
+        the field conditions actually traversed in writing order, short-circuit
+        skips and the first error that stopped the scan.
+
+        :param cond: an ordered ``tinydb.trace.Writing`` plan or a stock
+                     TinyDB query
+        :param writing_id: optional stable id of the query writing
+        :param receipt_id: optional correction receipt id this run belongs to
+        :param ledger: optional :class:`~tinydb.trace.SelectionLedger` for
+                       contract-based selection sharing
+        :param store: optional :class:`~tinydb.trace.TraceStore` archive
+        :param contract: optional precomputed
+                         :class:`~tinydb.trace.TableContract`
+        :returns: the :class:`~tinydb.trace.SelectionTrace`
+        """
+
+        from .trace import trace_search
+
+        return trace_search(
+            self,
+            cond,
+            writing_id=writing_id,
+            receipt_id=receipt_id,
+            ledger=ledger,
+            store=store,
+            contract=contract,
+        )
 
     def get(
         self,

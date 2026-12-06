@@ -1,0 +1,14 @@
+=== GSB1109-PERSONAL-62802 选集留痕场景回放 ===
+原表真实顺序: [8, 2, 5] | 行: 8=(批准真,数量0) 2=(批准假,数量3) 5=(批准假,数量0)
+基线两种写法选集: [8, 2] [8, 2] | 共用选集: selection-R-BASE:approval_first
+R-Q1 单改 8.quantity=1 后选集: [8, 2] | 数量优先在 8 实读字段: [('quantity',)]
+旧空值回单(纸上先写2):
+  批准优先 -> 状态 error | 命中前缀 [8] | 首错: 原行 2 ['quantity'] TypeError
+  数量优先 -> 状态 error | 命中前缀 [] | 首错: 原行 8 ['quantity'] TypeError
+  两种首错不同 -> 不共用选集；均按真正停下位置交，无中间回执
+重开存档 R-BASE 旧选集: {'approval_first': [8, 2], 'quantity_first': [8, 2]}
+重开存档 R-OLD-NULL 首错位置: {'approval_first': 2, 'plain_approval_first': 2, 'plain_quantity_first': 8, 'quantity_first': 8}
+本次实时取用原行: R-Q1 改 [8]；R-OLD-NULL 按原行整单改 [8,2]（纸序 [2,8]）；基线遍历 [8,2,5]，空值趟分别止于 [8,2] 与 [8]
+沿旧材料重开: 存档 R-BASE 旧选集 [8,2] 及逐字段核对经过；R-OLD-NULL 当时两条错误轨迹（首错 2 / 8）
+报告已写入: artifacts/gsb62802/report.json
+档案已写入: artifacts/gsb62802/trace_archive.json

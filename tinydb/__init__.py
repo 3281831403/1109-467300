@@ -27,6 +27,30 @@ Usage example:
 from .queries import Query, where
 from .storages import Storage, JSONStorage
 from .database import TinyDB
+from .trace import (
+    AuditWarehouse,
+    CorrectionReceipt,
+    OrderedAnd,
+    OrderedOr,
+    Predicate,
+    SelectionLedger,
+    SelectionTrace,
+    SelectionTracer,
+    TableContract,
+    TinyDBTraceStore,
+    Writing,
+    AND,
+    OR,
+    apply_receipt,
+    trace_search,
+    traced_search,
+)
 from .version import __version__
 
-__all__ = ('TinyDB', 'Storage', 'JSONStorage', 'Query', 'where')
+__all__ = (
+    'TinyDB', 'Storage', 'JSONStorage', 'Query', 'where', '__version__',
+    'AuditWarehouse', 'CorrectionReceipt', 'OrderedAnd', 'OrderedOr',
+    'Predicate', 'SelectionLedger', 'SelectionTrace', 'SelectionTracer',
+    'TableContract', 'TinyDBTraceStore', 'Writing', 'AND', 'OR',
+    'apply_receipt', 'trace_search', 'traced_search',
+)

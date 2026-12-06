@@ -1,0 +1,20 @@
+{
+  "receipt_id": "R-OLD-NULL",
+  "title": "旧版回单：允许明确空值，同时把 8、2 的数量改成 null（纸上先写 2）",
+  "allow_explicit_null": true,
+  "version": "old-v1",
+  "changes": [
+    {
+      "row": 2,
+      "field": "quantity",
+      "value": null,
+      "paper_order": 0
+    },
+    {
+      "row": 8,
+      "field": "quantity",
+      "value": null,
+      "paper_order": 1
+    }
+  ]
+}

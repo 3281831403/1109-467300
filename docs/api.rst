@@ -47,6 +47,15 @@ API Documentation
     :exclude-members: __weakref__
     :member-order: bysource
 
+``tinydb.trace``
+----------------
+
+.. automodule:: tinydb.trace
+    :members:
+    :special-members:
+    :exclude-members: __weakref__
+    :member-order: bysource
+
 ``tinydb.operations``
 ---------------------
 

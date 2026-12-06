@@ -16,12 +16,26 @@ True
 False
 """
 
+import contextvars
 import re
 from typing import Mapping, Tuple, Callable, Any, Union, List
 
 from .utils import freeze
 
 __all__ = ('Query', 'where')
+
+#: Active selection-trace recorder.  When set, every ``QueryInstance`` call is
+#: handed to the recorder so the fields actually read (and the order in which
+#: short-circuiting visited them) can be recorded without changing normal
+#: query evaluation.  See :mod:`tinydb.trace`.
+_trace_recorder: 'contextvars.ContextVar[Any]' = contextvars.ContextVar(
+    'tinydb_trace_recorder', default=None
+)
+
+
+def get_trace_recorder() -> Any:
+    """Return the active trace recorder, or ``None`` when tracing is off."""
+    return _trace_recorder.get()
 
 
 def is_sequence(obj):
@@ -56,7 +70,10 @@ class QueryInstance:
         :param value: The value to check.
         :return: Wether the value matchs this query.
         """
-        return self._test(value)
+        recorder = _trace_recorder.get()
+        if recorder is None:
+            return self._test(value)
+        return recorder.record_query(self, value)
 
     def __hash__(self):
         # We calculate the query hash by using the ``hashval`` object which

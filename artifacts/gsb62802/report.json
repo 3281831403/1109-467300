@@ -1,0 +1,1081 @@
+{
+  "scenario": "GSB1109-PERSONAL-62802",
+  "stages": {
+    "baseline_original": {
+      "true_table_order": [
+        8,
+        2,
+        5
+      ],
+      "contract": {
+        "table": "核仓",
+        "fingerprint": "adf43856bb81827f4a661a5b74380204253b2700abeeacb72fb13c027275374d",
+        "row_order": [
+          8,
+          2,
+          5
+        ],
+        "null_policy": "explicit",
+        "key": [
+          "核仓",
+          "adf43856bb81827f4a661a5b74380204253b2700abeeacb72fb13c027275374d",
+          "explicit"
+        ]
+      },
+      "traces": [
+        {
+          "trace_id": "R-BASE:approval_first",
+          "writing_id": "approval_first",
+          "kind": "plan",
+          "status": "completed",
+          "selection": [
+            8,
+            2
+          ],
+          "first_error": null,
+          "selection_id": "selection-R-BASE:approval_first",
+          "share": {
+            "shared": false,
+            "selection_id": "selection-R-BASE:approval_first",
+            "canonical_trace_id": "R-BASE:approval_first",
+            "reason": "canonical_selection_for_contract_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "approved"
+                ]
+              ],
+              "operator_order": [
+                "truthy"
+              ],
+              "actuals": [
+                true
+              ],
+              "results": [
+                true
+              ],
+              "errors": [
+                null
+              ],
+              "skipped": [
+                {
+                  "field": [
+                    "quantity"
+                  ],
+                  "operator": ">",
+                  "rhs": 0,
+                  "label": "数量大于零",
+                  "reason": "or_short_circuit"
+                }
+              ],
+              "document_error": null
+            },
+            {
+              "doc_id": 2,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "approved"
+                ],
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                "truthy",
+                ">"
+              ],
+              "actuals": [
+                false,
+                3
+              ],
+              "results": [
+                false,
+                true
+              ],
+              "errors": [
+                null,
+                null
+              ],
+              "skipped": [],
+              "document_error": null
+            },
+            {
+              "doc_id": 5,
+              "matched": false,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "approved"
+                ],
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                "truthy",
+                ">"
+              ],
+              "actuals": [
+                false,
+                0
+              ],
+              "results": [
+                false,
+                false
+              ],
+              "errors": [
+                null,
+                null
+              ],
+              "skipped": [],
+              "document_error": null
+            }
+          ]
+        },
+        {
+          "trace_id": "R-BASE:quantity_first",
+          "writing_id": "quantity_first",
+          "kind": "plan",
+          "status": "completed",
+          "selection": [
+            8,
+            2
+          ],
+          "first_error": null,
+          "selection_id": "selection-R-BASE:approval_first",
+          "share": {
+            "shared": true,
+            "selection_id": "selection-R-BASE:approval_first",
+            "canonical_trace_id": "R-BASE:approval_first",
+            "reason": "same_table_contract_proves_equal_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "quantity"
+                ],
+                [
+                  "approved"
+                ]
+              ],
+              "operator_order": [
+                ">",
+                "truthy"
+              ],
+              "actuals": [
+                0,
+                true
+              ],
+              "results": [
+                false,
+                true
+              ],
+              "errors": [
+                null,
+                null
+              ],
+              "skipped": [],
+              "document_error": null
+            },
+            {
+              "doc_id": 2,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                ">"
+              ],
+              "actuals": [
+                3
+              ],
+              "results": [
+                true
+              ],
+              "errors": [
+                null
+              ],
+              "skipped": [
+                {
+                  "field": [
+                    "approved"
+                  ],
+                  "operator": "truthy",
+                  "rhs": null,
+                  "label": "批准",
+                  "reason": "or_short_circuit"
+                }
+              ],
+              "document_error": null
+            },
+            {
+              "doc_id": 5,
+              "matched": false,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "quantity"
+                ],
+                [
+                  "approved"
+                ]
+              ],
+              "operator_order": [
+                ">",
+                "truthy"
+              ],
+              "actuals": [
+                0,
+                false
+              ],
+              "results": [
+                false,
+                false
+              ],
+              "errors": [
+                null,
+                null
+              ],
+              "skipped": [],
+              "document_error": null
+            }
+          ]
+        }
+      ],
+      "sharing": {
+        "shared_selection_id": "selection-R-BASE:approval_first",
+        "canonical_trace_id": "R-BASE:approval_first",
+        "second_writing_shares": true,
+        "rule": "same table contract with equal hits and first error"
+      }
+    },
+    "single_row_change_8_quantity_1": {
+      "application": {
+        "receipt_id": "R-Q1",
+        "paper_rows": [
+          8
+        ],
+        "rows_in_table_order": [
+          8
+        ],
+        "applied": [
+          {
+            "row": 8,
+            "field": "quantity",
+            "old_value": 0,
+            "new_value": 1,
+            "paper_order": 0,
+            "table_order": 0
+          }
+        ],
+        "contract": {
+          "table": "核仓",
+          "fingerprint": "f97655b63d04805f76f1cee1367d9f2f61308f9cbfa4c7d227bc75c67f113276",
+          "row_order": [
+            8,
+            2,
+            5
+          ],
+          "null_policy": "explicit",
+          "key": [
+            "核仓",
+            "f97655b63d04805f76f1cee1367d9f2f61308f9cbfa4c7d227bc75c67f113276",
+            "explicit"
+          ]
+        }
+      },
+      "trace": {
+        "trace_id": "R-Q1:quantity_first",
+        "writing_id": "quantity_first",
+        "kind": "plan",
+        "status": "completed",
+        "selection": [
+          8,
+          2
+        ],
+        "first_error": null,
+        "selection_id": "selection-R-Q1:quantity_first",
+        "share": {
+          "shared": false,
+          "selection_id": "selection-R-Q1:quantity_first",
+          "canonical_trace_id": "R-Q1:quantity_first",
+          "reason": "canonical_selection_for_contract_hits_and_first_error"
+        },
+        "documents": [
+          {
+            "doc_id": 8,
+            "matched": true,
+            "stopped": false,
+            "fields_read": [
+              [
+                "quantity"
+              ]
+            ],
+            "operator_order": [
+              ">"
+            ],
+            "actuals": [
+              1
+            ],
+            "results": [
+              true
+            ],
+            "errors": [
+              null
+            ],
+            "skipped": [
+              {
+                "field": [
+                  "approved"
+                ],
+                "operator": "truthy",
+                "rhs": null,
+                "label": "批准",
+                "reason": "or_short_circuit"
+              }
+            ],
+            "document_error": null
+          },
+          {
+            "doc_id": 2,
+            "matched": true,
+            "stopped": false,
+            "fields_read": [
+              [
+                "quantity"
+              ]
+            ],
+            "operator_order": [
+              ">"
+            ],
+            "actuals": [
+              3
+            ],
+            "results": [
+              true
+            ],
+            "errors": [
+              null
+            ],
+            "skipped": [
+              {
+                "field": [
+                  "approved"
+                ],
+                "operator": "truthy",
+                "rhs": null,
+                "label": "批准",
+                "reason": "or_short_circuit"
+              }
+            ],
+            "document_error": null
+          },
+          {
+            "doc_id": 5,
+            "matched": false,
+            "stopped": false,
+            "fields_read": [
+              [
+                "quantity"
+              ],
+              [
+                "approved"
+              ]
+            ],
+            "operator_order": [
+              ">",
+              "truthy"
+            ],
+            "actuals": [
+              0,
+              false
+            ],
+            "results": [
+              false,
+              false
+            ],
+            "errors": [
+              null,
+              null
+            ],
+            "skipped": [],
+            "document_error": null
+          }
+        ]
+      },
+      "note": "选择不变 [8,2]；数量优先在原行 8 已因 quantity=1 短路，只查数量"
+    },
+    "old_null_receipt_whole_sheet": {
+      "receipt_source_file": "artifacts/gsb62802/receipt-old-null.json",
+      "paper_row_order": [
+        2,
+        8
+      ],
+      "application": {
+        "receipt_id": "R-OLD-NULL",
+        "paper_rows": [
+          2,
+          8
+        ],
+        "rows_in_table_order": [
+          8,
+          2
+        ],
+        "applied": [
+          {
+            "row": 8,
+            "field": "quantity",
+            "old_value": 1,
+            "new_value": null,
+            "paper_order": 1,
+            "table_order": 0
+          },
+          {
+            "row": 2,
+            "field": "quantity",
+            "old_value": 3,
+            "new_value": null,
+            "paper_order": 0,
+            "table_order": 1
+          }
+        ],
+        "contract": {
+          "table": "核仓",
+          "fingerprint": "61020c34215223630e8c3b7a08c625216af8b1ad7654b94c9e7b7991357e0a6b",
+          "row_order": [
+            8,
+            2,
+            5
+          ],
+          "null_policy": "explicit",
+          "key": [
+            "核仓",
+            "61020c34215223630e8c3b7a08c625216af8b1ad7654b94c9e7b7991357e0a6b",
+            "explicit"
+          ]
+        }
+      },
+      "final_material_version": {
+        "8": {
+          "approved": true,
+          "quantity": null
+        },
+        "2": {
+          "approved": false,
+          "quantity": null
+        },
+        "5": {
+          "approved": false,
+          "quantity": 0
+        }
+      },
+      "plan_traces": [
+        {
+          "trace_id": "R-OLD-NULL:approval_first",
+          "writing_id": "approval_first",
+          "kind": "plan",
+          "status": "error",
+          "selection": [
+            8
+          ],
+          "first_error": {
+            "doc_id": 2,
+            "seq": 1,
+            "field": [
+              "quantity"
+            ],
+            "operator": ">",
+            "error": {
+              "type": "TypeError",
+              "message": "'>' not supported between instances of 'NoneType' and 'int'"
+            }
+          },
+          "selection_id": "selection-R-OLD-NULL:approval_first",
+          "share": {
+            "shared": false,
+            "selection_id": "selection-R-OLD-NULL:approval_first",
+            "canonical_trace_id": "R-OLD-NULL:approval_first",
+            "reason": "canonical_selection_for_contract_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "approved"
+                ]
+              ],
+              "operator_order": [
+                "truthy"
+              ],
+              "actuals": [
+                true
+              ],
+              "results": [
+                true
+              ],
+              "errors": [
+                null
+              ],
+              "skipped": [
+                {
+                  "field": [
+                    "quantity"
+                  ],
+                  "operator": ">",
+                  "rhs": 0,
+                  "label": "数量大于零",
+                  "reason": "or_short_circuit"
+                }
+              ],
+              "document_error": null
+            },
+            {
+              "doc_id": 2,
+              "matched": null,
+              "stopped": true,
+              "fields_read": [
+                [
+                  "approved"
+                ],
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                "truthy",
+                ">"
+              ],
+              "actuals": [
+                false,
+                null
+              ],
+              "results": [
+                false,
+                null
+              ],
+              "errors": [
+                null,
+                {
+                  "type": "TypeError",
+                  "message": "'>' not supported between instances of 'NoneType' and 'int'"
+                }
+              ],
+              "skipped": [],
+              "document_error": {
+                "type": "TypeError",
+                "message": "'>' not supported between instances of 'NoneType' and 'int'"
+              }
+            }
+          ]
+        },
+        {
+          "trace_id": "R-OLD-NULL:quantity_first",
+          "writing_id": "quantity_first",
+          "kind": "plan",
+          "status": "error",
+          "selection": [],
+          "first_error": {
+            "doc_id": 8,
+            "seq": 0,
+            "field": [
+              "quantity"
+            ],
+            "operator": ">",
+            "error": {
+              "type": "TypeError",
+              "message": "'>' not supported between instances of 'NoneType' and 'int'"
+            }
+          },
+          "selection_id": "selection-R-OLD-NULL:quantity_first",
+          "share": {
+            "shared": false,
+            "selection_id": "selection-R-OLD-NULL:quantity_first",
+            "canonical_trace_id": "R-OLD-NULL:quantity_first",
+            "reason": "canonical_selection_for_contract_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": null,
+              "stopped": true,
+              "fields_read": [
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                ">"
+              ],
+              "actuals": [
+                null
+              ],
+              "results": [
+                null
+              ],
+              "errors": [
+                {
+                  "type": "TypeError",
+                  "message": "'>' not supported between instances of 'NoneType' and 'int'"
+                }
+              ],
+              "skipped": [],
+              "document_error": {
+                "type": "TypeError",
+                "message": "'>' not supported between instances of 'NoneType' and 'int'"
+              }
+            }
+          ]
+        }
+      ],
+      "plain_query_traces": [
+        {
+          "trace_id": "R-OLD-NULL:plain_approval_first",
+          "writing_id": "plain_approval_first",
+          "kind": "query",
+          "status": "error",
+          "selection": [
+            8
+          ],
+          "first_error": {
+            "doc_id": 2,
+            "seq": 1,
+            "field": [
+              "quantity"
+            ],
+            "operator": ">",
+            "error": {
+              "type": "TypeError",
+              "message": "'>' not supported between instances of 'NoneType' and 'int'"
+            }
+          },
+          "selection_id": "selection-R-OLD-NULL:approval_first",
+          "share": {
+            "shared": true,
+            "selection_id": "selection-R-OLD-NULL:approval_first",
+            "canonical_trace_id": "R-OLD-NULL:approval_first",
+            "reason": "same_table_contract_proves_equal_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": true,
+              "stopped": false,
+              "fields_read": [
+                [
+                  "approved"
+                ]
+              ],
+              "operator_order": [
+                "=="
+              ],
+              "actuals": [
+                true
+              ],
+              "results": [
+                true
+              ],
+              "errors": [
+                null
+              ],
+              "skipped": [],
+              "document_error": null
+            },
+            {
+              "doc_id": 2,
+              "matched": null,
+              "stopped": true,
+              "fields_read": [
+                [
+                  "approved"
+                ],
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                "==",
+                ">"
+              ],
+              "actuals": [
+                false,
+                null
+              ],
+              "results": [
+                false,
+                null
+              ],
+              "errors": [
+                null,
+                {
+                  "type": "TypeError",
+                  "message": "'>' not supported between instances of 'NoneType' and 'int'"
+                }
+              ],
+              "skipped": [],
+              "document_error": {
+                "type": "TypeError",
+                "message": "'>' not supported between instances of 'NoneType' and 'int'"
+              }
+            }
+          ]
+        },
+        {
+          "trace_id": "R-OLD-NULL:plain_quantity_first",
+          "writing_id": "plain_quantity_first",
+          "kind": "query",
+          "status": "error",
+          "selection": [],
+          "first_error": {
+            "doc_id": 8,
+            "seq": 0,
+            "field": [
+              "quantity"
+            ],
+            "operator": ">",
+            "error": {
+              "type": "TypeError",
+              "message": "'>' not supported between instances of 'NoneType' and 'int'"
+            }
+          },
+          "selection_id": "selection-R-OLD-NULL:quantity_first",
+          "share": {
+            "shared": true,
+            "selection_id": "selection-R-OLD-NULL:quantity_first",
+            "canonical_trace_id": "R-OLD-NULL:quantity_first",
+            "reason": "same_table_contract_proves_equal_hits_and_first_error"
+          },
+          "documents": [
+            {
+              "doc_id": 8,
+              "matched": null,
+              "stopped": true,
+              "fields_read": [
+                [
+                  "quantity"
+                ]
+              ],
+              "operator_order": [
+                ">"
+              ],
+              "actuals": [
+                null
+              ],
+              "results": [
+                null
+              ],
+              "errors": [
+                {
+                  "type": "TypeError",
+                  "message": "'>' not supported between instances of 'NoneType' and 'int'"
+                }
+              ],
+              "skipped": [],
+              "document_error": {
+                "type": "TypeError",
+                "message": "'>' not supported between instances of 'NoneType' and 'int'"
+              }
+            }
+          ]
+        }
+      ],
+      "delivery": "两种写法都按真正停下的位置交；未产生只改一条的中间回执"
+    }
+  },
+  "reopened_from_archive": {
+    "archive_file": "artifacts/gsb62802/trace_archive.json",
+    "receipts_reopened": [
+      "R-BASE",
+      "R-Q1",
+      "R-OLD-NULL"
+    ],
+    "old_receipt_paper_rows": [
+      2,
+      8
+    ],
+    "R-BASE_old_selection": {
+      "approval_first": [
+        8,
+        2
+      ],
+      "quantity_first": [
+        8,
+        2
+      ]
+    },
+    "R-BASE_traversed_conditions": {
+      "approval_first": [
+        {
+          "doc_id": 8,
+          "fields_read": [
+            [
+              "approved"
+            ]
+          ],
+          "results": [
+            true
+          ],
+          "skipped": [
+            [
+              "quantity"
+            ]
+          ]
+        },
+        {
+          "doc_id": 2,
+          "fields_read": [
+            [
+              "approved"
+            ],
+            [
+              "quantity"
+            ]
+          ],
+          "results": [
+            false,
+            true
+          ],
+          "skipped": []
+        },
+        {
+          "doc_id": 5,
+          "fields_read": [
+            [
+              "approved"
+            ],
+            [
+              "quantity"
+            ]
+          ],
+          "results": [
+            false,
+            false
+          ],
+          "skipped": []
+        }
+      ],
+      "quantity_first": [
+        {
+          "doc_id": 8,
+          "fields_read": [
+            [
+              "quantity"
+            ],
+            [
+              "approved"
+            ]
+          ],
+          "results": [
+            false,
+            true
+          ],
+          "skipped": []
+        },
+        {
+          "doc_id": 2,
+          "fields_read": [
+            [
+              "quantity"
+            ]
+          ],
+          "results": [
+            true
+          ],
+          "skipped": [
+            [
+              "approved"
+            ]
+          ]
+        },
+        {
+          "doc_id": 5,
+          "fields_read": [
+            [
+              "quantity"
+            ],
+            [
+              "approved"
+            ]
+          ],
+          "results": [
+            false,
+            false
+          ],
+          "skipped": []
+        }
+      ]
+    },
+    "R-OLD-NULL_true_stops": {
+      "approval_first": {
+        "status": "error",
+        "selection_prefix": [
+          8
+        ],
+        "first_error": {
+          "doc_id": 2,
+          "seq": 1,
+          "field": [
+            "quantity"
+          ],
+          "operator": ">",
+          "error": {
+            "type": "TypeError",
+            "message": "'>' not supported between instances of 'NoneType' and 'int'"
+          }
+        }
+      },
+      "plain_approval_first": {
+        "status": "error",
+        "selection_prefix": [
+          8
+        ],
+        "first_error": {
+          "doc_id": 2,
+          "seq": 1,
+          "field": [
+            "quantity"
+          ],
+          "operator": ">",
+          "error": {
+            "type": "TypeError",
+            "message": "'>' not supported between instances of 'NoneType' and 'int'"
+          }
+        }
+      },
+      "plain_quantity_first": {
+        "status": "error",
+        "selection_prefix": [],
+        "first_error": {
+          "doc_id": 8,
+          "seq": 0,
+          "field": [
+            "quantity"
+          ],
+          "operator": ">",
+          "error": {
+            "type": "TypeError",
+            "message": "'>' not supported between instances of 'NoneType' and 'int'"
+          }
+        }
+      },
+      "quantity_first": {
+        "status": "error",
+        "selection_prefix": [],
+        "first_error": {
+          "doc_id": 8,
+          "seq": 0,
+          "field": [
+            "quantity"
+          ],
+          "operator": ">",
+          "error": {
+            "type": "TypeError",
+            "message": "'>' not supported between instances of 'NoneType' and 'int'"
+          }
+        }
+      }
+    }
+  },
+  "row_provenance": {
+    "this_run_live_from_material": {
+      "true_table_order_walked": [
+        8,
+        2,
+        5
+      ],
+      "receipt_target_rows": {
+        "R-Q1": {
+          "paper_rows": [
+            8
+          ],
+          "applied_table_order": [
+            8
+          ],
+          "columns": {
+            "quantity": 1
+          }
+        },
+        "R-OLD-NULL": {
+          "paper_rows": [
+            2,
+            8
+          ],
+          "applied_table_order": [
+            8,
+            2
+          ],
+          "columns": {
+            "quantity": null
+          },
+          "allow_explicit_null": true,
+          "source": "旧版回单 receipt-old-null.json"
+        }
+      },
+      "rows_visited_per_live_trace": {
+        "R-BASE:approval_first": [
+          8,
+          2,
+          5
+        ],
+        "R-BASE:quantity_first": [
+          8,
+          2,
+          5
+        ],
+        "R-Q1:quantity_first": [
+          8,
+          2,
+          5
+        ],
+        "R-OLD-NULL:plain_approval_first": [
+          8,
+          2
+        ],
+        "R-OLD-NULL:plain_quantity_first": [
+          8
+        ]
+      },
+      "note": "回单按原行/原栏/新值整单一次更新；未列名的原行不重取、不改动"
+    },
+    "reopened_along_old_materials": {
+      "archive_file": "artifacts/gsb62802/trace_archive.json",
+      "rows_referenced_by_reopened_R-BASE": [
+        8,
+        2,
+        5
+      ],
+      "rows_referenced_by_reopened_R-OLD-NULL": [
+        8,
+        2
+      ],
+      "old_selection_R-BASE": {
+        "approval_first": [
+          8,
+          2
+        ],
+        "quantity_first": [
+          8,
+          2
+        ]
+      },
+      "old_traversal_preserved": true,
+      "note": "重开旧回单只读取存档选集与当时真实走过的条件，不重新查询当前材料"
+    }
+  }
+}
