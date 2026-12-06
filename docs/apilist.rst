@@ -18,6 +18,24 @@ one line of code.
    rdata.write_rds
    rdata.write_rda
 
+Deferred-string row checks
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+Reads a compact integer column without expanding its deferred-string labels
+and answers literal-prefix queries over original row ranges.
+
+.. autosummary::
+   :toctree: modules
+
+   rdata.check_row_numbers
+   rdata.read_number_column
+   rdata.number_column
+   rdata.NumberSeries
+   rdata.NumberColumn
+   rdata.RowQuery
+   rdata.RowCheckResult
+   rdata.RowSample
+   rdata.label_text
+
 Parsing files
 ^^^^^^^^^^^^^
 Functions for parsing data in the :code:`.rds` / :code:`.rda` format.

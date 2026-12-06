@@ -65,6 +65,35 @@ This consists of two steps:
    objects as exemplified in :ref:`converting`.
 
 
+Check labels from two R machines
+--------------------------------
+
+Deferred strings store only the original values and a ``scipen``; the visible
+labels are generated later.  The same file can therefore produce different
+prefixes on two machines.  :func:`rdata.check_row_numbers` reads the compact
+sequence and the deferred string without expanding either, then counts and
+samples matches over half-open original row ranges:
+
+.. code:: python
+
+    import rdata
+
+    result = rdata.check_row_numbers(
+        "labels.rds",
+        a_scipen=0,
+        b_scipen=-2,
+        rows=(0, 3),
+        a_prefix="100",
+        b_prefix="1e",
+    )
+    print(result.a_only, result.b_only, result.common)
+
+Prefixes are matched literally against the label actually selected under the
+given ``scipen``; they are never interpreted as numbers.  Counting is
+arithmetic, so a range may contain more than a billion rows.  A non-zero
+pair of per-machine counts does not by itself imply a common row; use
+``result.common`` for that.
+
 Write an R dataset
 ------------------
 
