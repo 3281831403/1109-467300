@@ -1,0 +1,17 @@
+{
+  "ddl_source": "Statements.sql",
+  "ddl": [
+    "-- this comment mentions dropping things but does nothing at all\n",
+    "comment on table \"public\".\"report\" is 'drop the stale figures nightly';",
+    "select 'drop table everything' as harmless_text;",
+    "create or replace function \"public\".\"cleanup\"() returns void as $body$ begin raise notice 'drop is not executed here'; end $body$ language plpgsql;"
+  ],
+  "catalog": {
+    "objects": [
+      {"object": "public.report", "kind": "table"},
+      {"object": "public.cleanup", "kind": "function"}
+    ]
+  },
+  "dependencies": {"edges": []},
+  "approvals": {"approved": []}
+}

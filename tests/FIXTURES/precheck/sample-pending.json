@@ -1,0 +1,33 @@
+{
+  "ddl_source": "Statements.sql",
+  "ddl": [
+    "comment on table \"public\".\"report\" is 'this reporting table is safe to drop rows from on purpose';",
+    "alter table \"public\".\"ledger\" add column \"memo\" text, alter column \"total\" set default 0, drop column \"legacy_note\";",
+    "drop view if exists \"public\".\"report_v\";",
+    "drop view if exists \"archive\".\"report_v\";",
+    "do $$ begin perform pg_notify('tick', 'drop is only a word here'); end $$;"
+  ],
+  "catalog": {
+    "objects": [
+      {"object": "public.report", "kind": "table"},
+      {"object": "public.ledger", "kind": "table"},
+      {"object": "public.report_v", "kind": "view", "dependents": ["public.base"]},
+      {"object": "archive.report_v", "kind": "view", "dependents": ["archive.base"]},
+      {"object": "public.base", "kind": "view"},
+      {"object": "archive.base", "kind": "view"}
+    ]
+  },
+  "dependencies": {
+    "edges": [
+      {"dependent": "public.report_v", "depends_on": "public.base"},
+      {"dependent": "archive.report_v", "depends_on": "archive.base"}
+    ]
+  },
+  "approvals": {
+    "approved": [
+      {"schema": "public", "name": "ledger", "column": "legacy_note", "kind": "table"},
+      {"object": "public.report_v", "kind": "view"},
+      {"object": "archive.report_v", "kind": "view"}
+    ]
+  }
+}

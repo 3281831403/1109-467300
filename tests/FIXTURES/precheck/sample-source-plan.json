@@ -1,0 +1,24 @@
+{
+  "ddl_file": "tests/FIXTURES/precheck/sample-source.sql",
+  "catalog": {
+    "objects": [
+      {"object": "public.sample_a", "kind": "view", "dependents": ["public.sample_a_child"]},
+      {"object": "archive.sample_a", "kind": "view", "dependents": ["archive.sample_a_child"]},
+      {"object": "public.sample_a_child", "kind": "view"},
+      {"object": "archive.sample_a_child", "kind": "view"},
+      {"object": "public.sample_data", "kind": "table"}
+    ]
+  },
+  "dependencies": {
+    "edges": [
+      {"dependent": "public.sample_a_child", "depends_on": "public.sample_a"},
+      {"dependent": "archive.sample_a_child", "depends_on": "archive.sample_a"}
+    ]
+  },
+  "approvals": {
+    "approved": [
+      {"object": "public.sample_a", "kind": "view"},
+      {"object": "public.sample_a_child", "kind": "view"}
+    ]
+  }
+}

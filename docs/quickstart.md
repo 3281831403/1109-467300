@@ -45,7 +45,7 @@ If the two database schemas match exactly, you'll get empty output, because no c
 
 Don't blindly copy-and-paste the output of the `migra` command.
 
-`migra` features a safeguard against generation of dangerous statements. If the command generates a drop statement, `migra` will exit with an error. If you're sure you want the drop statement(s), you can turn off this safeguard behaviour with the `--unsafe` flag:
+`migra` features a safeguard against generation of dangerous statements. If the command generates a statement that really drops an object or column, or clears rows, `migra` will exit with an error. The check reads SQL syntax, so a comment, a quoted name or a string that merely contains the word "drop" is not treated as destructive. If you're sure you want the drop statement(s), you can turn off this safeguard behaviour with the `--unsafe` flag:
 
     :::shell
     migra --unsafe postgresql:///alpha postgresql:///beta

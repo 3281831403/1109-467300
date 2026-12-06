@@ -1,15 +1,21 @@
 from __future__ import unicode_literals
 
-import re
+from .precheck import statement_is_destructive
 
 
 def check_for_drop(s):
-    return bool(re.search(r"(drop\s+)", s, re.IGNORECASE))
+    """True only when the statement really drops or clears data.
+
+    A comment, an object name, quoted text or a string inside a function body
+    that merely contains the word "drop" is not a destructive statement.
+    """
+    return statement_is_destructive(s)
 
 
 class Statements(list):
     def __init__(self, *args, **kwargs):
         self.safe = True
+        self.source = None
         super(Statements, self).__init__(*args, **kwargs)
 
     @property

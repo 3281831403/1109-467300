@@ -30,6 +30,7 @@ toml = "*"
 
 [tool.poetry.scripts]
 migra = 'migra:do_command'
+migra-precheck = 'migra.precheck:main'
 
 [tool.poetry.extras]
 pg = ["psycopg2-binary"]

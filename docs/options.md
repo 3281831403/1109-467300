@@ -4,7 +4,49 @@ The command line version of migra includes a number of options for getting the d
 
 ## `--unsafe`
 
-Migra will throw an exception if `drop...` statements are generated, as a precaution. Adding this flag will disable the safety feature and happily generate the drop statements. Remember, always review generated statements before running them!
+Migra refuses to emit statements that really drop objects, drop columns, truncate or delete rows. The check reads SQL syntax, not raw wording: a `COMMENT ON` whose text says "drop", a quoted object name, a string literal or a function body is not a destructive statement. Adding `--unsafe` disables this check. Remember, always review generated statements before running them!
+
+## `migra-precheck` (archive/migration precheck)
+
+`migra-precheck` checks already-generated DDL against a trusted target catalog
+summary, the source dependency table and an explicit approval list. It never
+connects to a database.
+
+    migra-precheck plan.json --output-dir out/
+
+`plan.json` carries:
+
+- `ddl` (a string or list of statements) or `ddl_file` (the real `Statements.sql`);
+- `catalog` — the target catalog summary; each object has a `schema`, `name`,
+  `kind` and optional `column`/`arguments`, plus optional `dependents`;
+- `dependencies` — source-side `{"dependent": ..., "depends_on": ...}` edges;
+- `approvals` — the explicitly approved objects, using the same fields.
+
+Object identity is always the schema-qualified name plus kind (and column or
+function arguments where relevant). A view named `report_v` in `archive` is not
+the same object as `public.report_v`; an approval for one does not cover the
+other. Approvals match exactly: a table approval does not cover a column drop,
+and a column approval does not cover a whole-table drop.
+
+The check judges what each statement actually does:
+
+- `drop`/`truncate`/`delete` and `alter table ... drop column` need an approval
+  for the exact object (and column, for a column).
+- `alter table ... alter column ... type` is reported as `pending`: whether it
+  rewrites or truncates stored values cannot be judged from DDL text alone.
+- `DROP ... CASCADE` additionally needs approval for every dependent reached
+  through the dependency table and the catalog's `dependents`, followed
+  transitively.
+- Function/procedure bodies, `DO` blocks, `CALL`, and `DROP OWNED BY` are
+  reported as `pending` (`opaque_body`); they are never guessed at.
+- If no approval table is supplied at all, destructive statements are `pending`,
+  not silently allowed.
+
+Exit status is `0` when the plan is allowed, `4` when it is blocked, and `3`
+when it has pending items. When allowed, the real input DDL is written to
+`Statements.sql`. When blocked, `Statements.sql` is not produced and
+`precheck.json` names each original object, the statement text and its
+`Statements.sql` line/column.
 
 ## `--schema [SCHEMA_NAME]`
 
