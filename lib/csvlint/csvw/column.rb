@@ -291,8 +291,16 @@ module Csvlint
           "http://www.w3.org/2001/XMLSchema#dateTimeStamp" =>
             create_date_parser("http://www.w3.org/2001/XMLSchema#dateTimeStamp", :invalid_date_time_stamp),
           "http://www.w3.org/2001/XMLSchema#decimal" => lambda { |value, format|
+            if value.is_a?(Numeric)
+              decimal = value.is_a?(BigDecimal) ? value : BigDecimal(value.to_s)
+              return decimal, nil
+            end
+            return nil, :invalid_decimal unless value.is_a?(String)
             return nil, :invalid_decimal if value =~ /(E|e|^(NaN|INF|-INF)$)/
-            return NUMERIC_PARSER.call(value, format)
+            format = Csvlint::Csvw::NumberFormat.new(nil, nil, ".") if format.nil?
+            v = format.parse_decimal(value)
+            return nil, :invalid_decimal if v.nil?
+            return v, nil
           },
           "http://www.w3.org/2001/XMLSchema#integer" => lambda { |value, format|
             v, w = NUMERIC_PARSER.call(value, format, true)

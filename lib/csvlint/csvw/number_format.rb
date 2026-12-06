@@ -172,50 +172,79 @@ module Csvlint
       end
 
       def parse(value)
-        if @pattern.nil?
-          return nil if !@grouping_separator.nil? && value =~ Regexp.new("((^#{Regexp.escape(@grouping_separator)})|#{Regexp.escape(@grouping_separator)}{2})")
-          value.gsub!(@grouping_separator, "") unless @grouping_separator.nil?
-          value.gsub!(@decimal_separator, ".") unless @decimal_separator.nil?
-          if value =~ @regexp
-            case value
-            when "NaN"
-              return Float::NAN
-            when "INF"
-              return Float::INFINITY
-            when "-INF"
-              return -Float::INFINITY
-            else
-              case value[-1]
-              when "%"
-                return value.to_f / 100
-              when "‰"
-                return value.to_f / 1000
-              else
-                if @integer.nil?
-                  return value.include?(".") ? value.to_f : value.to_i
-                else
-                  return @integer ? value.to_i : value.to_f
-                end
-              end
-            end
-          else
-            return nil
-          end
+        return value if value.is_a?(Numeric)
+        number_string, prefix, suffix = numeric_string_and_parts(value)
+        return nil if number_string.nil?
+        case number_string
+        when "NaN"
+          return Float::NAN
+        when "INF"
+          return Float::INFINITY
+        when "-INF"
+          return -Float::INFINITY
         else
-          match = @regexp.match(value)
-          return nil if match.nil?
-          number = match["numeric_part"]
-          number.gsub!(@grouping_separator, "") unless @grouping_separator.nil?
-          number.gsub!(@decimal_separator, ".") unless @decimal_separator.nil?
-          number = @integer ? number.to_i : number.to_f
-          number = number.to_f / 100 if match["prefix"].include?("%") || match["suffix"].include?("%")
-          number = number.to_f / 1000 if match["prefix"].include?("‰") || match["suffix"].include?("‰")
+          number = if @integer.nil?
+            number_string.include?(".") ? number_string.to_f : number_string.to_i
+          else
+            @integer ? number_string.to_i : number_string.to_f
+          end
+          number = scale_number(number, number_string, prefix, suffix)
           return number
         end
       end
 
+      def parse_decimal(value)
+        return value if value.is_a?(BigDecimal)
+        return BigDecimal(value.to_s) if value.is_a?(Numeric)
+        number_string, prefix, suffix = numeric_string_and_parts(value)
+        return nil if number_string.nil?
+        return nil if number_string =~ /[Ee]/ || ["NaN", "INF", "-INF"].include?(number_string)
+        number = BigDecimal(number_string)
+        return scale_number(number, number_string, prefix, suffix)
+      end
+
       private
         INTEGER_REGEXP = /^[-+]?[0-9]+[%‰]?$/
+
+        def numeric_string_and_parts(value)
+          if @pattern.nil?
+            if !@grouping_separator.nil? && value =~ Regexp.new("((^#{Regexp.escape(@grouping_separator)})|#{Regexp.escape(@grouping_separator)}{2})")
+              return [nil, nil, nil]
+            end
+            number_string = value.dup
+            number_string = number_string.gsub(@grouping_separator, "") unless @grouping_separator.nil?
+            number_string = number_string.gsub(@decimal_separator, ".") unless @decimal_separator.nil?
+            return [nil, nil, nil] unless number_string =~ @regexp
+            return [number_string, "", ""]
+          else
+            match = @regexp.match(value)
+            return [nil, nil, nil] if match.nil?
+            number_string = match["numeric_part"].dup
+            number_string = number_string.gsub(@grouping_separator, "") unless @grouping_separator.nil?
+            number_string = number_string.gsub(@decimal_separator, ".") unless @decimal_separator.nil?
+            return [number_string, match["prefix"].to_s, match["suffix"].to_s]
+          end
+        end
+
+        def scale_number(number, number_string, prefix, suffix)
+          exact = number.is_a?(BigDecimal)
+          if @pattern.nil?
+            case number_string[-1]
+            when "%"
+              return exact ? number / 100 : number.to_f / 100
+            when "‰"
+              return exact ? number / 1000 : number.to_f / 1000
+            end
+          else
+            if prefix.include?("%") || suffix.include?("%")
+              number = exact ? number / 100 : number.to_f / 100
+            end
+            if prefix.include?("‰") || suffix.include?("‰")
+              number = exact ? number / 1000 : number.to_f / 1000
+            end
+          end
+          return number
+        end
 
     end
 

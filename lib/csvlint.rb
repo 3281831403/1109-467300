@@ -1,5 +1,6 @@
 require 'csv'
 require 'date'
+require 'bigdecimal'
 require 'open-uri'
 require 'set'
 require 'tempfile'

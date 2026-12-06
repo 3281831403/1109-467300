@@ -4,7 +4,7 @@ module Csvlint
 
       include Csvlint::ErrorCollector
 
-      attr_reader :columns, :dialect, :table_direction, :foreign_keys, :foreign_key_references, :id, :notes, :primary_key, :row_title_columns, :schema, :suppress_output, :transformations, :url, :annotations
+      attr_reader :columns, :dialect, :table_direction, :foreign_keys, :foreign_key_references, :foreign_key_reference_values, :foreign_key_values, :primary_key, :primary_key_values, :id, :notes, :row_title_columns, :schema, :suppress_output, :transformations, :url, :annotations
 
       def initialize(url, columns: [], dialect: {}, table_direction: :auto, foreign_keys: [], id: nil, notes: [], primary_key: nil, row_title_columns: [], schema: nil, suppress_output: false, transformations: [], annotations: [], warnings: [])
         @url = url
@@ -81,8 +81,9 @@ module Csvlint
           @foreign_keys.each do |foreign_key|
             referencing_columns = foreign_key["referencing_columns"]
             key = referencing_columns.map{ |column| column.validate(values[column.number - 1], row) }
-            known_values = @foreign_key_values[foreign_key] = @foreign_key_values[foreign_key] || []
-            known_values << key unless known_values.include?(key)
+            known_values = @foreign_key_values[foreign_key] = @foreign_key_values[foreign_key] || {}
+            known_values[key] = known_values[key] || []
+            known_values[key] << row
           end
         end
         return valid?
@@ -105,11 +106,13 @@ module Csvlint
         local = @foreign_key_reference_values[foreign_key]
         context = { "from" => { "url" => remote_url.to_s.split("/")[-1], "columns" => foreign_key["columnReference"] }, "to" => { "url" => @url.to_s.split("/")[-1], "columns" => foreign_key["reference"]["columnReference"] }}
         colnum = if foreign_key["referencing_columns"].length == 1 then foreign_key["referencing_columns"][0].number else nil end
-        remote.each_with_index do |r,i|
-          if local[r]
-            build_errors(:multiple_matched_rows, :schema, i+1, colnum, r, context) if local[r].length > 1
+        remote.each do |key, rows|
+          if local && local[key]
+            build_errors(:multiple_matched_rows, :schema, rows.first, colnum, key, context) if local[key].length > 1
           else
-            build_errors(:unmatched_foreign_key_reference, :schema, i+1, colnum, r, context)
+            rows.each do |row|
+              build_errors(:unmatched_foreign_key_reference, :schema, row, colnum, key, context)
+            end
           end
         end
         return valid?
