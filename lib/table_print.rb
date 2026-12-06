@@ -7,6 +7,9 @@ require 'table_print/hash_extensions'
 require 'table_print/printable'
 require 'table_print/row_group'
 require 'table_print/returnable'
+require 'table_print/ledger'
+require 'table_print/endorsement'
+require 'table_print/reprint_planner'
 
 module TablePrint
   class Printer

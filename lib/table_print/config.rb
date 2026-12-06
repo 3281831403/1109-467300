@@ -15,6 +15,7 @@ module TablePrint
     @@separator = DEFAULT_SEPARATOR
 
     @@klasses = {}
+    @@parent_label_marker = nil
 
     def self.set(klass, val)
       if klass.is_a? Class
@@ -84,6 +85,14 @@ module TablePrint
     def self.io=(io)
       raise StandardError.new("IO object must respond to :puts") unless io.respond_to? :puts
       @@io = io
+    end
+
+    def self.parent_label_marker
+      @@parent_label_marker
+    end
+
+    def self.parent_label_marker=(marker)
+      @@parent_label_marker = marker
     end
   end
 end

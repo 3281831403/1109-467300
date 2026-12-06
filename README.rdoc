@@ -208,6 +208,56 @@ width calculation:
 
   > tp.set :multibyte, true
 
+=== Endorsements and reprint planning
+
+When a printed ledger is re-laid-out (a line inserted, a shared column widened), two receivers keep using the same
+TablePrint paper. The grid operator signs display positions and cell values; a legacy receiver signs the 1-based
+UTF-8 byte at which a column starts inside a line. +TablePrint::Ledger+, +TablePrint::Endorsement+ and
++TablePrint::ReprintPlanner+ keep every signature resolvable at its original position while minimizing reprints and
+added pages.
+
+A +Ledger+ renders through the real +Column+ and +FixedWidthFormatter+ pipeline, paginates at approved break points,
+and reports byte spans:
+
+  columns = [{:name => "code", :fixed_width => 4}, {:name => "tail", :fixed_width => 4}]
+  ledger = TablePrint::Ledger.from_descriptors([
+    {:item_id => "R1", :cells => {"code" => "汉  ", "tail" => "X1"}},
+    {:item_id => "R2", :cells => {"code" => "AB",   "tail" => "X2"}}
+  ], columns)
+  layout = ledger.paginate([], :capacity => 10)
+  layout.byte_start_of("R1", "tail") # 9: the multibyte cell is 4 display cells but 5 raw bytes
+  layout.byte_start_of("R2", "tail") # 8
+
+Signatures are explicit locks. Parent labels may repeat across pages; non-master repetitions point back at the
+original sheet (the default annotation is +P->p2+, configurable with
++TablePrint::Config.parent_label_marker+):
+
+  endorsements = [
+    TablePrint::Endorsement.label_position("P", :page => 2, :line => 1),
+    TablePrint::Endorsement.position("B", :page => 2, :line => 2),
+    TablePrint::Endorsement.byte_start("R2", "tail", 8)
+  ]
+
+The planner enumerates the approved break-point subsets crossed with the candidate shared widths (and start-page
+options), keeps only arrangements that honour every signature, and orders the survivors by fewest reprinted pages
+and then fewest added pages. Each plan's preview is frozen from the actual paper, so the selected reprint can be
+proven identical to its first showing:
+
+  planner = TablePrint::ReprintPlanner.new(updated_ledger,
+    :endorsements => endorsements,
+    :approved_breaks => [1, 2],
+    :width_options => [{"code" => 4}, {"code" => 5}],
+    :capacity => 2,
+    :start_page_options => [{:start_page => 1, :initial_fill => 1},
+                            {:start_page => 2, :initial_fill => 0}],
+    :master_pages => {"P" => 2},
+    :baseline_layout => original_layout)
+  plan = planner.selected_plan
+  plan.matches_preview? # true
+
+When no arrangement works, +blockers+ records, for each stuck signature, the original line, current page and line,
+the locked and actual UTF-8 byte starts and the full set of column widths — the report the receiving desk needs.
+
 == Contributing to table_print
 
 * Check out the latest master to make sure the feature hasn't been implemented or the bug hasn't been fixed yet
