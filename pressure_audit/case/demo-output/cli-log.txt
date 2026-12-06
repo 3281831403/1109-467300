@@ -1,0 +1,58 @@
+Pressure audit package: pressure_audit/case/pressure_case
+
+=== 01_旧签单_值班抄表.xlsx ===
+  sheet: 值班抄表 (58 cells)
+    『实际』表头 @ D1; 相邻编号格: {"D2" => "JC-01", "D0" => nil}
+    『实际』表头 @ E1; 相邻编号格: {"E2" => "JC-02", "E0" => nil}
+  sheet: 两月签收锚点 (20 cells)
+  sheet: 旧签单规则 (14 cells)
+    停用标记 @ A4 (=停用行约定)
+    停用标记 @ B4 (=入仓前状态=停用 的行不计入任何合计)
+
+=== 02_今年_真正工作簿.xlsx ===
+  sheet: 压力盘点 (106 cells)
+    『实际』表头 @ D2; 相邻编号格: {"D3" => "新编号 P-7", "D1" => nil}
+    『实际』表头 @ F2; 相邻编号格: {"F3" => "新编号 P-9", "F1" => nil}
+    停用标记 @ G8 (=停用)
+    停用标记 @ H8 (=入仓前明确停用，不计合计)
+    停用标记 @ C14 (=原始SUM合计（含停用行）)
+    D14 = SUM(D4:D13) | cached=1242 recomputed=1242.0 OK
+    F14 = SUM(F4:F13) | cached=1485 recomputed=1485.0 OK
+    J14 = SUM(J4:J13) | cached=45 recomputed=45.0 OK
+  sheet: 一月视图 (16 cells)
+    B3 = SUM(压力盘点!D4:D7) | cached=120 recomputed=120.0 OK
+    B4 = SUM(压力盘点!F4:F7) | cached=240 recomputed=240.0 OK
+    B6 = SUM(压力实际区) | cached=1485 recomputed=1485.0 OK
+    B7 = SUM(压力盘点!$D$4:$D$13) | cached=1242 recomputed=1242.0 OK
+  sheet: 二月视图 (14 cells)
+    B3 = SUM(压力盘点!D9:D13) | cached=123 recomputed=123.0 OK
+    B4 = SUM(压力盘点!F9:F13) | cached=246 recomputed=246.0 OK
+    B6 = SUM(压力实际区) | cached=1485 recomputed=1485.0 OK
+  defined name 压力实际区 (local:压力盘点) -> 压力盘点!$D$4:$D$13
+  defined name 压力实际区 (global) -> 压力盘点!$F$4:$F$13
+
+=== 03_后来抄的公式册.xlsx ===
+  sheet: 公式册盘点 (88 cells)
+    『实际』表头 @ D2; 相邻编号格: {"D3" => "抄录编号 P-7", "D1" => nil}
+    『实际』表头 @ F2; 相邻编号格: {"F3" => "抄录编号 P-9", "F1" => nil}
+    停用标记 @ G8 (=停用)
+    停用标记 @ C14 (=原始SUM合计（含停用行）)
+    D14 = SUM(D4:D13) | cached=1242 recomputed=1242.0 OK
+    F14 = SUM(F4:F13) | cached=1485 recomputed=1485.0 OK
+  sheet: 抄录视图 (12 cells)
+    B6 = SUM(压力实际区) | cached=1242 recomputed=1242.0 OK
+  defined name 压力实际区 (global) -> 公式册盘点!$D$4:$D$13
+
+# Pressure audit summary
+
+- package: `pressure_audit/case/pressure_case`
+- workbooks: 3
+- formula cells checked: 13
+- formula/cached mismatches: 0
+- unsupported formulas (outside SUM/names): 0
+- defined names: 3 (local 1, global 2)
+- 『实际』 header occurrences: 6
+
+Full JSON: `/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62782/workspace/pressure_audit/output/audit-report.json`
+
+Wrote /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62782/workspace/pressure_audit/output/audit-report.json and /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62782/workspace/pressure_audit/output/audit-report.md

@@ -1,0 +1,246 @@
+{
+  "package_dir": "pressure_audit/case/pressure_case",
+  "rules": "pressure_audit/examples/rules.demo.json",
+  "source_book": "02_今年_真正工作簿.xlsx",
+  "legal_edits": {
+    "压力盘点!D11": 57,
+    "压力盘点!F11": 114
+  },
+  "before_ledger": {
+    "1月": {
+      "P-7/D": 120,
+      "P-9/F": 240
+    },
+    "2月": {
+      "P-7/D": 123,
+      "P-9/F": 246
+    }
+  },
+  "after_ledger": {
+    "1月": {
+      "P-7/D": 120,
+      "P-9/F": 240
+    },
+    "2月": {
+      "P-7/D": 130,
+      "P-9/F": 260
+    }
+  },
+  "candidates": [
+    {
+      "name": "α: JC-01→D(P-7) 且 JC-02→F(P-9)",
+      "binding": {
+        "JC-01": "P-7/D",
+        "JC-02": "P-9/F"
+      },
+      "before": [
+        {
+          "month": "1月",
+          "code": "JC-01",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 120,
+          "signed": 120,
+          "holds": true
+        },
+        {
+          "month": "1月",
+          "code": "JC-02",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 240,
+          "signed": 240,
+          "holds": true
+        },
+        {
+          "month": "2月",
+          "code": "JC-01",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 123,
+          "signed": 130,
+          "holds": false
+        },
+        {
+          "month": "2月",
+          "code": "JC-02",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 246,
+          "signed": 260,
+          "holds": false
+        }
+      ],
+      "after": [
+        {
+          "month": "1月",
+          "code": "JC-01",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 120,
+          "signed": 120,
+          "holds": true
+        },
+        {
+          "month": "1月",
+          "code": "JC-02",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 240,
+          "signed": 240,
+          "holds": true
+        },
+        {
+          "month": "2月",
+          "code": "JC-01",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 130,
+          "signed": 130,
+          "holds": true
+        },
+        {
+          "month": "2月",
+          "code": "JC-02",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 260,
+          "signed": 260,
+          "holds": true
+        }
+      ],
+      "before_all_hold": false,
+      "after_all_hold": true
+    },
+    {
+      "name": "β: JC-01→F(P-9) 且 JC-02→D(P-7)",
+      "binding": {
+        "JC-01": "P-9/F",
+        "JC-02": "P-7/D"
+      },
+      "before": [
+        {
+          "month": "1月",
+          "code": "JC-01",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 240,
+          "signed": 120,
+          "holds": false
+        },
+        {
+          "month": "1月",
+          "code": "JC-02",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 120,
+          "signed": 240,
+          "holds": false
+        },
+        {
+          "month": "2月",
+          "code": "JC-01",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 246,
+          "signed": 130,
+          "holds": false
+        },
+        {
+          "month": "2月",
+          "code": "JC-02",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 123,
+          "signed": 260,
+          "holds": false
+        }
+      ],
+      "after": [
+        {
+          "month": "1月",
+          "code": "JC-01",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 240,
+          "signed": 120,
+          "holds": false
+        },
+        {
+          "month": "1月",
+          "code": "JC-02",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 120,
+          "signed": 240,
+          "holds": false
+        },
+        {
+          "month": "2月",
+          "code": "JC-01",
+          "bound_column": "P-9/F",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!F",
+          "computed": 260,
+          "signed": 130,
+          "holds": false
+        },
+        {
+          "month": "2月",
+          "code": "JC-02",
+          "bound_column": "P-7/D",
+          "source": "02_今年_真正工作簿.xlsx[压力盘点]!D",
+          "computed": 130,
+          "signed": 260,
+          "holds": false
+        }
+      ],
+      "before_all_hold": false,
+      "after_all_hold": false
+    }
+  ],
+  "survivors_after_edits": [
+    "α: JC-01→D(P-7) 且 JC-02→F(P-9)"
+  ],
+  "name_audit": [
+    {
+      "name": "压力实际区",
+      "local": true,
+      "local_sheet": "压力盘点",
+      "target": "压力盘点!$D$4:$D$13",
+      "original_target_allowed": "压力盘点!$D$4:$D$13"
+    },
+    {
+      "name": "压力实际区",
+      "local": false,
+      "local_sheet": null,
+      "target": "压力盘点!$F$4:$F$13",
+      "original_target_allowed": "压力盘点!$D$4:$D$13"
+    }
+  ],
+  "unused_column_proof": [
+    {
+      "column": {
+        "book": "02_今年_真正工作簿.xlsx",
+        "sheet": "压力盘点",
+        "column": "J",
+        "code": "JC-OLD-9"
+      },
+      "references": [
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "压力盘点",
+          "coord": "J14",
+          "formula": "SUM(J4:J13)"
+        }
+      ],
+      "non_report_references": [
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "压力盘点",
+          "coord": "J14",
+          "formula": "SUM(J4:J13)"
+        }
+      ]
+    }
+  ]
+}

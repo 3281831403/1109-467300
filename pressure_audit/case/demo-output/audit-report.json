@@ -1,0 +1,610 @@
+{
+  "generated_at": "2026-12-06T17:13:47Z",
+  "case_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62782/workspace/pressure_audit/case/pressure_case",
+  "books": [
+    {
+      "file": "01_旧签单_值班抄表.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "值班抄表",
+          "cells": 58,
+          "formulas": []
+        },
+        {
+          "name": "两月签收锚点",
+          "cells": 20,
+          "formulas": []
+        },
+        {
+          "name": "旧签单规则",
+          "cells": 14,
+          "formulas": []
+        }
+      ]
+    },
+    {
+      "file": "02_今年_真正工作簿.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "压力盘点",
+          "cells": 106,
+          "formulas": [
+            {
+              "coord": "D14",
+              "formula": "SUM(D4:D13)",
+              "cached": 1242
+            },
+            {
+              "coord": "F14",
+              "formula": "SUM(F4:F13)",
+              "cached": 1485
+            },
+            {
+              "coord": "J14",
+              "formula": "SUM(J4:J13)",
+              "cached": 45
+            }
+          ]
+        },
+        {
+          "name": "一月视图",
+          "cells": 16,
+          "formulas": [
+            {
+              "coord": "B3",
+              "formula": "SUM(压力盘点!D4:D7)",
+              "cached": 120
+            },
+            {
+              "coord": "B4",
+              "formula": "SUM(压力盘点!F4:F7)",
+              "cached": 240
+            },
+            {
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1485
+            },
+            {
+              "coord": "B7",
+              "formula": "SUM(压力盘点!$D$4:$D$13)",
+              "cached": 1242
+            }
+          ]
+        },
+        {
+          "name": "二月视图",
+          "cells": 14,
+          "formulas": [
+            {
+              "coord": "B3",
+              "formula": "SUM(压力盘点!D9:D13)",
+              "cached": 123
+            },
+            {
+              "coord": "B4",
+              "formula": "SUM(压力盘点!F9:F13)",
+              "cached": 246
+            },
+            {
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1485
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "03_后来抄的公式册.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "公式册盘点",
+          "cells": 88,
+          "formulas": [
+            {
+              "coord": "D14",
+              "formula": "SUM(D4:D13)",
+              "cached": 1242
+            },
+            {
+              "coord": "F14",
+              "formula": "SUM(F4:F13)",
+              "cached": 1485
+            }
+          ]
+        },
+        {
+          "name": "抄录视图",
+          "cells": 12,
+          "formulas": [
+            {
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1242
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "type": "deactivated_rows",
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "rows": [
+        8
+      ]
+    },
+    {
+      "type": "deactivated_rows",
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "rows": [
+        8
+      ]
+    }
+  ],
+  "dispatch_search": {
+    "signed_anchors": {
+      "1月": {
+        "JC-01": 120,
+        "JC-02": 240
+      },
+      "2月": {
+        "JC-01": 130,
+        "JC-02": 260
+      }
+    },
+    "legal_edits": {
+      "压力盘点!D11": 57,
+      "压力盘点!F11": 114
+    },
+    "current_ledger": {
+      "1月": {
+        "P-7/D": 120,
+        "P-9/F": 240
+      },
+      "2月": {
+        "P-7/D": 123,
+        "P-9/F": 246
+      }
+    },
+    "corrected_ledger": {
+      "1月": {
+        "P-7/D": 120,
+        "P-9/F": 240
+      },
+      "2月": {
+        "P-7/D": 130,
+        "P-9/F": 260
+      }
+    },
+    "candidates": [
+      {
+        "dispatch": "α: JC-01→D(P-7), JC-02→F(P-9)",
+        "before": [
+          {
+            "month": "1月",
+            "code": "JC-01",
+            "bound_column": "P-7/D",
+            "computed": 120,
+            "signed": 120,
+            "holds": true
+          },
+          {
+            "month": "1月",
+            "code": "JC-02",
+            "bound_column": "P-9/F",
+            "computed": 240,
+            "signed": 240,
+            "holds": true
+          },
+          {
+            "month": "2月",
+            "code": "JC-01",
+            "bound_column": "P-7/D",
+            "computed": 123,
+            "signed": 130,
+            "holds": false
+          },
+          {
+            "month": "2月",
+            "code": "JC-02",
+            "bound_column": "P-9/F",
+            "computed": 246,
+            "signed": 260,
+            "holds": false
+          }
+        ],
+        "after": [
+          {
+            "month": "1月",
+            "code": "JC-01",
+            "bound_column": "P-7/D",
+            "computed": 120,
+            "signed": 120,
+            "holds": true
+          },
+          {
+            "month": "1月",
+            "code": "JC-02",
+            "bound_column": "P-9/F",
+            "computed": 240,
+            "signed": 240,
+            "holds": true
+          },
+          {
+            "month": "2月",
+            "code": "JC-01",
+            "bound_column": "P-7/D",
+            "computed": 130,
+            "signed": 130,
+            "holds": true
+          },
+          {
+            "month": "2月",
+            "code": "JC-02",
+            "bound_column": "P-9/F",
+            "computed": 260,
+            "signed": 260,
+            "holds": true
+          }
+        ],
+        "before_all_hold": false,
+        "after_all_hold": true
+      },
+      {
+        "dispatch": "β: JC-01→F(P-9), JC-02→D(P-7)",
+        "before": [
+          {
+            "month": "1月",
+            "code": "JC-01",
+            "bound_column": "P-9/F",
+            "computed": 240,
+            "signed": 120,
+            "holds": false
+          },
+          {
+            "month": "1月",
+            "code": "JC-02",
+            "bound_column": "P-7/D",
+            "computed": 120,
+            "signed": 240,
+            "holds": false
+          },
+          {
+            "month": "2月",
+            "code": "JC-01",
+            "bound_column": "P-9/F",
+            "computed": 246,
+            "signed": 130,
+            "holds": false
+          },
+          {
+            "month": "2月",
+            "code": "JC-02",
+            "bound_column": "P-7/D",
+            "computed": 123,
+            "signed": 260,
+            "holds": false
+          }
+        ],
+        "after": [
+          {
+            "month": "1月",
+            "code": "JC-01",
+            "bound_column": "P-9/F",
+            "computed": 240,
+            "signed": 120,
+            "holds": false
+          },
+          {
+            "month": "1月",
+            "code": "JC-02",
+            "bound_column": "P-7/D",
+            "computed": 120,
+            "signed": 240,
+            "holds": false
+          },
+          {
+            "month": "2月",
+            "code": "JC-01",
+            "bound_column": "P-9/F",
+            "computed": 260,
+            "signed": 130,
+            "holds": false
+          },
+          {
+            "month": "2月",
+            "code": "JC-02",
+            "bound_column": "P-7/D",
+            "computed": 130,
+            "signed": 260,
+            "holds": false
+          }
+        ],
+        "before_all_hold": false,
+        "after_all_hold": false
+      }
+    ]
+  },
+  "name_audit": [
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "name": "压力实际区",
+      "local": true,
+      "sheet": "压力盘点",
+      "target": "压力盘点!$D$4:$D$13",
+      "recompute_current_global_jan": 1485.0,
+      "recompute_original_range": 1242.0
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "name": "压力实际区",
+      "local": false,
+      "sheet": null,
+      "target": "压力盘点!$F$4:$F$13"
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "name": "压力实际区",
+      "local": false,
+      "sheet": null,
+      "target": "公式册盘点!$D$4:$D$13"
+    }
+  ],
+  "unused_column_proof": {
+    "references": [
+      {
+        "book": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62782/workspace/pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+        "sheet": "压力盘点",
+        "coord": "J14",
+        "formula": "SUM(J4:J13)"
+      }
+    ],
+    "report_outputs": {
+      "02_今年_真正工作簿.xlsx[一月视图]!B3": {
+        "before": 120.0,
+        "after_j_filled": 120.0
+      },
+      "02_今年_真正工作簿.xlsx[一月视图]!B4": {
+        "before": 240.0,
+        "after_j_filled": 240.0
+      },
+      "02_今年_真正工作簿.xlsx[一月视图]!B6": {
+        "before": 1485.0,
+        "after_j_filled": 1485.0
+      },
+      "02_今年_真正工作簿.xlsx[一月视图]!B7": {
+        "before": 1242.0,
+        "after_j_filled": 1242.0
+      },
+      "02_今年_真正工作簿.xlsx[二月视图]!B3": {
+        "before": 123.0,
+        "after_j_filled": 123.0
+      },
+      "02_今年_真正工作簿.xlsx[二月视图]!B4": {
+        "before": 246.0,
+        "after_j_filled": 246.0
+      },
+      "02_今年_真正工作簿.xlsx[二月视图]!B6": {
+        "before": 1485.0,
+        "after_j_filled": 1485.0
+      },
+      "03_后来抄的公式册.xlsx[抄录视图]!B6": {
+        "before": 1242.0,
+        "after_j_filled": 1242.0
+      }
+    },
+    "report_cells_changed_by_filling_J": 0
+  },
+  "formula_checks": [
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "coord": "D14",
+      "formula": "SUM(D4:D13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "coord": "F14",
+      "formula": "SUM(F4:F13)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "coord": "J14",
+      "formula": "SUM(J4:J13)",
+      "cached": 45,
+      "recomputed": 45.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "一月视图",
+      "coord": "B3",
+      "formula": "SUM(压力盘点!D4:D7)",
+      "cached": 120,
+      "recomputed": 120.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "一月视图",
+      "coord": "B4",
+      "formula": "SUM(压力盘点!F4:F7)",
+      "cached": 240,
+      "recomputed": 240.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "一月视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "一月视图",
+      "coord": "B7",
+      "formula": "SUM(压力盘点!$D$4:$D$13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "二月视图",
+      "coord": "B3",
+      "formula": "SUM(压力盘点!D9:D13)",
+      "cached": 123,
+      "recomputed": 123.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "二月视图",
+      "coord": "B4",
+      "formula": "SUM(压力盘点!F9:F13)",
+      "cached": 246,
+      "recomputed": 246.0,
+      "match": true
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "二月视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "coord": "D14",
+      "formula": "SUM(D4:D13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "coord": "F14",
+      "formula": "SUM(F4:F13)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "抄录视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    }
+  ],
+  "policy_violations": [],
+  "old_code_lineage": {
+    "code_row": {
+      "D": "JC-01",
+      "E": "JC-02"
+    },
+    "anchors": [
+      {
+        "month": "1月",
+        "code": "JC-01",
+        "signed_total": 60,
+        "sign": "值班长签字：周"
+      },
+      {
+        "month": "1月",
+        "code": "JC-02",
+        "signed_total": 1000,
+        "sign": "值班长签字：周"
+      },
+      {
+        "month": "2月",
+        "code": "JC-01",
+        "signed_total": 110,
+        "sign": "值班长签字：吴"
+      },
+      {
+        "month": "2月",
+        "code": "JC-02",
+        "signed_total": 1100,
+        "sign": "值班长签字：吴"
+      }
+    ]
+  },
+  "verdict": {
+    "unique_dispatch": "α: JC-01→D(P-7), JC-02→F(P-9)",
+    "survivors": [
+      "α: JC-01→D(P-7), JC-02→F(P-9)"
+    ]
+  },
+  "change_list": [
+    {
+      "priority": 1,
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "coord": "D11",
+      "kind": "hand_copied_wrong_value",
+      "current": 50,
+      "correct": 57,
+      "reason": "手抄结果与真正公式/旧签单更正栏不符；α 分派下二月 JC-01 签收 130 的必要更正格之一"
+    },
+    {
+      "priority": 1,
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "coord": "F11",
+      "kind": "hand_copied_wrong_value",
+      "current": 100,
+      "correct": 114,
+      "reason": "手抄结果与真正公式/旧签单更正栏不符；α 分派下二月 JC-02 签收 260 的必要更正格之二"
+    },
+    {
+      "priority": 2,
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "(workbook.xml 定义名)",
+      "coord": "<definedName:压力实际区/global>",
+      "kind": "relocated_named_range",
+      "current_target": "压力盘点!$F$4:$F$13",
+      "allowed_original_target": "压力盘点!$D$4:$D$13",
+      "reason": "全局命名区在新册移位到 F 列；月报按规则可沿用原 D 区，若要统一到新布局须同步更正命名注册与报表引用"
+    },
+    {
+      "priority": 3,
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "coord": "D16/F16",
+      "kind": "stale_hand_copied_totals",
+      "current": "D16=123,F16=246",
+      "reason": "手抄月度合计未随 D11/F11 更正更新；应按真正工作簿公式复算刷新为 130/260（二月）"
+    }
+  ],
+  "recovery_recommendation": {
+    "first_table_to_recover": "最早一张把“原列编号↔物理列/读数”与两月签收绑在一起的原表签收（本小案对应 01_旧签单_值班抄表.xlsx 的『两月签收锚点』+『旧签单规则』代码行）",
+    "discriminator": "其中二月签收行在 D11/F11 两格更正后的 JC-01=130、JC-02=260 绑定，是 α/β 两套解释的唯一区分点",
+    "real_world_action": "若真实包中该原表签收缺失，先找回 GSB1109-PERSONAL-62782 题目录内的旧签单/已签二月月报原件（含编号行与签字），再落定列分派；在此之前保留 α/β 两套可复算解释，不得猜测未提供的真实原值"
+  }
+}

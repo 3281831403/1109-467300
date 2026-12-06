@@ -1,0 +1,33 @@
+{
+  "_comment": "Rules transcribed from the old signed form (01_旧签单_值班抄表.xlsx) for the built-in recomputable case. For the real GSB1109-PERSONAL-62782 package, replace the file names, row blocks, anchors and correction cells with the values read from the actual old signed workbook and signed monthly reports via bin/audit.rb.",
+  "source_book": "02_今年_真正工作簿.xlsx",
+  "contested": [
+    { "id": "P-7/D", "book": "02_今年_真正工作簿.xlsx", "sheet": "压力盘点", "column": "D", "header_coord": "D2", "code_tag_coord": "D3", "display_name": "实际" },
+    { "id": "P-9/F", "book": "02_今年_真正工作簿.xlsx", "sheet": "压力盘点", "column": "F", "header_coord": "F2", "code_tag_coord": "F3", "display_name": "实际" }
+  ],
+  "codes": ["JC-01", "JC-02"],
+  "months": [
+    {
+      "id": "1月",
+      "active_rows": [4, 5, 6, 7],
+      "anchors": { "JC-01": 120, "JC-02": 240 },
+      "anchor_source": { "book": "02_今年_真正工作簿.xlsx", "sheet": "一月视图", "cells": { "JC-01": "C3", "JC-02": "C4" } }
+    },
+    {
+      "id": "2月",
+      "active_rows": [9, 10, 11, 12, 13],
+      "anchors": { "JC-01": 130, "JC-02": 260 },
+      "anchor_source": { "book": "02_今年_真正工作簿.xlsx", "sheet": "二月视图", "cells": { "JC-01": "C3", "JC-02": "C4" } }
+    }
+  ],
+  "legal_edits": { "压力盘点!D11": 57, "压力盘点!F11": 114 },
+  "dispatches": [
+    { "name": "α: JC-01→D(P-7) 且 JC-02→F(P-9)", "binding": { "JC-01": "P-7/D", "JC-02": "P-9/F" } },
+    { "name": "β: JC-01→F(P-9) 且 JC-02→D(P-7)", "binding": { "JC-01": "P-9/F", "JC-02": "P-7/D" } }
+  ],
+  "name_original_targets": { "压力实际区": "压力盘点!$D$4:$D$13" },
+  "unused_columns": [
+    { "book": "02_今年_真正工作簿.xlsx", "sheet": "压力盘点", "column": "J", "code": "JC-OLD-9" }
+  ],
+  "report_sheets": ["一月视图", "二月视图", "抄录视图"]
+}

@@ -1,0 +1,618 @@
+{
+  "package_dir": "pressure_audit/case/pressure_case",
+  "generated_at": "2026-12-06T17:13:47Z",
+  "books": [
+    {
+      "file": "01_旧签单_值班抄表.xlsx",
+      "path": "pressure_audit/case/pressure_case/01_旧签单_值班抄表.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "值班抄表",
+          "cell_count": 58,
+          "formulas": [],
+          "actual_headers": [
+            {
+              "coord": "D1",
+              "row": 1,
+              "column": "D",
+              "code_neighbors": {
+                "D2": "JC-01",
+                "D0": null
+              }
+            },
+            {
+              "coord": "E1",
+              "row": 1,
+              "column": "E",
+              "code_neighbors": {
+                "E2": "JC-02",
+                "E0": null
+              }
+            }
+          ],
+          "deactivation_markers": [],
+          "used_max_row": 10,
+          "used_max_col": 6
+        },
+        {
+          "name": "两月签收锚点",
+          "cell_count": 20,
+          "formulas": [],
+          "actual_headers": [],
+          "deactivation_markers": [],
+          "used_max_row": 5,
+          "used_max_col": 4
+        },
+        {
+          "name": "旧签单规则",
+          "cell_count": 14,
+          "formulas": [],
+          "actual_headers": [],
+          "deactivation_markers": [
+            {
+              "coord": "A4",
+              "row": 4,
+              "column": "A",
+              "value": "停用行约定"
+            },
+            {
+              "coord": "B4",
+              "row": 4,
+              "column": "B",
+              "value": "入仓前状态=停用 的行不计入任何合计"
+            }
+          ],
+          "used_max_row": 7,
+          "used_max_col": 2
+        }
+      ]
+    },
+    {
+      "file": "02_今年_真正工作簿.xlsx",
+      "path": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "压力盘点",
+          "cell_count": 106,
+          "formulas": [
+            {
+              "sheet": "压力盘点",
+              "coord": "D14",
+              "formula": "SUM(D4:D13)",
+              "cached": 1242,
+              "recomputed": 1242.0,
+              "match": true
+            },
+            {
+              "sheet": "压力盘点",
+              "coord": "F14",
+              "formula": "SUM(F4:F13)",
+              "cached": 1485,
+              "recomputed": 1485.0,
+              "match": true
+            },
+            {
+              "sheet": "压力盘点",
+              "coord": "J14",
+              "formula": "SUM(J4:J13)",
+              "cached": 45,
+              "recomputed": 45.0,
+              "match": true
+            }
+          ],
+          "actual_headers": [
+            {
+              "coord": "D2",
+              "row": 2,
+              "column": "D",
+              "code_neighbors": {
+                "D3": "新编号 P-7",
+                "D1": null
+              }
+            },
+            {
+              "coord": "F2",
+              "row": 2,
+              "column": "F",
+              "code_neighbors": {
+                "F3": "新编号 P-9",
+                "F1": null
+              }
+            }
+          ],
+          "deactivation_markers": [
+            {
+              "coord": "G8",
+              "row": 8,
+              "column": "G",
+              "value": "停用"
+            },
+            {
+              "coord": "H8",
+              "row": 8,
+              "column": "H",
+              "value": "入仓前明确停用，不计合计"
+            },
+            {
+              "coord": "C14",
+              "row": 14,
+              "column": "C",
+              "value": "原始SUM合计（含停用行）"
+            }
+          ],
+          "used_max_row": 14,
+          "used_max_col": 10
+        },
+        {
+          "name": "一月视图",
+          "cell_count": 16,
+          "formulas": [
+            {
+              "sheet": "一月视图",
+              "coord": "B3",
+              "formula": "SUM(压力盘点!D4:D7)",
+              "cached": 120,
+              "recomputed": 120.0,
+              "match": true
+            },
+            {
+              "sheet": "一月视图",
+              "coord": "B4",
+              "formula": "SUM(压力盘点!F4:F7)",
+              "cached": 240,
+              "recomputed": 240.0,
+              "match": true
+            },
+            {
+              "sheet": "一月视图",
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1485,
+              "recomputed": 1485.0,
+              "match": true
+            },
+            {
+              "sheet": "一月视图",
+              "coord": "B7",
+              "formula": "SUM(压力盘点!$D$4:$D$13)",
+              "cached": 1242,
+              "recomputed": 1242.0,
+              "match": true
+            }
+          ],
+          "actual_headers": [],
+          "deactivation_markers": [],
+          "used_max_row": 9,
+          "used_max_col": 3
+        },
+        {
+          "name": "二月视图",
+          "cell_count": 14,
+          "formulas": [
+            {
+              "sheet": "二月视图",
+              "coord": "B3",
+              "formula": "SUM(压力盘点!D9:D13)",
+              "cached": 123,
+              "recomputed": 123.0,
+              "match": true
+            },
+            {
+              "sheet": "二月视图",
+              "coord": "B4",
+              "formula": "SUM(压力盘点!F9:F13)",
+              "cached": 246,
+              "recomputed": 246.0,
+              "match": true
+            },
+            {
+              "sheet": "二月视图",
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1485,
+              "recomputed": 1485.0,
+              "match": true
+            }
+          ],
+          "actual_headers": [],
+          "deactivation_markers": [],
+          "used_max_row": 8,
+          "used_max_col": 3
+        }
+      ]
+    },
+    {
+      "file": "03_后来抄的公式册.xlsx",
+      "path": "pressure_audit/case/pressure_case/03_后来抄的公式册.xlsx",
+      "creek_errors": [],
+      "sheets": [
+        {
+          "name": "公式册盘点",
+          "cell_count": 88,
+          "formulas": [
+            {
+              "sheet": "公式册盘点",
+              "coord": "D14",
+              "formula": "SUM(D4:D13)",
+              "cached": 1242,
+              "recomputed": 1242.0,
+              "match": true
+            },
+            {
+              "sheet": "公式册盘点",
+              "coord": "F14",
+              "formula": "SUM(F4:F13)",
+              "cached": 1485,
+              "recomputed": 1485.0,
+              "match": true
+            }
+          ],
+          "actual_headers": [
+            {
+              "coord": "D2",
+              "row": 2,
+              "column": "D",
+              "code_neighbors": {
+                "D3": "抄录编号 P-7",
+                "D1": null
+              }
+            },
+            {
+              "coord": "F2",
+              "row": 2,
+              "column": "F",
+              "code_neighbors": {
+                "F3": "抄录编号 P-9",
+                "F1": null
+              }
+            }
+          ],
+          "deactivation_markers": [
+            {
+              "coord": "G8",
+              "row": 8,
+              "column": "G",
+              "value": "停用"
+            },
+            {
+              "coord": "C14",
+              "row": 14,
+              "column": "C",
+              "value": "原始SUM合计（含停用行）"
+            }
+          ],
+          "used_max_row": 19,
+          "used_max_col": 7
+        },
+        {
+          "name": "抄录视图",
+          "cell_count": 12,
+          "formulas": [
+            {
+              "sheet": "抄录视图",
+              "coord": "B6",
+              "formula": "SUM(压力实际区)",
+              "cached": 1242,
+              "recomputed": 1242.0,
+              "match": true
+            }
+          ],
+          "actual_headers": [],
+          "deactivation_markers": [],
+          "used_max_row": 6,
+          "used_max_col": 3
+        }
+      ]
+    }
+  ],
+  "signatures": {
+    "01_旧签单_值班抄表.xlsx": {
+      "值班抄表": {
+        "actual_headers": [
+          {
+            "coord": "D1",
+            "row": 1,
+            "column": "D",
+            "code_neighbors": {
+              "D2": "JC-01",
+              "D0": null
+            }
+          },
+          {
+            "coord": "E1",
+            "row": 1,
+            "column": "E",
+            "code_neighbors": {
+              "E2": "JC-02",
+              "E0": null
+            }
+          }
+        ]
+      },
+      "两月签收锚点": {
+        "actual_headers": []
+      },
+      "旧签单规则": {
+        "actual_headers": []
+      }
+    },
+    "02_今年_真正工作簿.xlsx": {
+      "压力盘点": {
+        "actual_headers": [
+          {
+            "coord": "D2",
+            "row": 2,
+            "column": "D",
+            "code_neighbors": {
+              "D3": "新编号 P-7",
+              "D1": null
+            }
+          },
+          {
+            "coord": "F2",
+            "row": 2,
+            "column": "F",
+            "code_neighbors": {
+              "F3": "新编号 P-9",
+              "F1": null
+            }
+          }
+        ]
+      },
+      "一月视图": {
+        "actual_headers": []
+      },
+      "二月视图": {
+        "actual_headers": []
+      }
+    },
+    "03_后来抄的公式册.xlsx": {
+      "公式册盘点": {
+        "actual_headers": [
+          {
+            "coord": "D2",
+            "row": 2,
+            "column": "D",
+            "code_neighbors": {
+              "D3": "抄录编号 P-7",
+              "D1": null
+            }
+          },
+          {
+            "coord": "F2",
+            "row": 2,
+            "column": "F",
+            "code_neighbors": {
+              "F3": "抄录编号 P-9",
+              "F1": null
+            }
+          }
+        ]
+      },
+      "抄录视图": {
+        "actual_headers": []
+      }
+    }
+  },
+  "formula_checks": [
+    {
+      "sheet": "压力盘点",
+      "coord": "D14",
+      "formula": "SUM(D4:D13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "sheet": "压力盘点",
+      "coord": "F14",
+      "formula": "SUM(F4:F13)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "sheet": "压力盘点",
+      "coord": "J14",
+      "formula": "SUM(J4:J13)",
+      "cached": 45,
+      "recomputed": 45.0,
+      "match": true
+    },
+    {
+      "sheet": "一月视图",
+      "coord": "B3",
+      "formula": "SUM(压力盘点!D4:D7)",
+      "cached": 120,
+      "recomputed": 120.0,
+      "match": true
+    },
+    {
+      "sheet": "一月视图",
+      "coord": "B4",
+      "formula": "SUM(压力盘点!F4:F7)",
+      "cached": 240,
+      "recomputed": 240.0,
+      "match": true
+    },
+    {
+      "sheet": "一月视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "sheet": "一月视图",
+      "coord": "B7",
+      "formula": "SUM(压力盘点!$D$4:$D$13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "sheet": "二月视图",
+      "coord": "B3",
+      "formula": "SUM(压力盘点!D9:D13)",
+      "cached": 123,
+      "recomputed": 123.0,
+      "match": true
+    },
+    {
+      "sheet": "二月视图",
+      "coord": "B4",
+      "formula": "SUM(压力盘点!F9:F13)",
+      "cached": 246,
+      "recomputed": 246.0,
+      "match": true
+    },
+    {
+      "sheet": "二月视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "sheet": "公式册盘点",
+      "coord": "D14",
+      "formula": "SUM(D4:D13)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    },
+    {
+      "sheet": "公式册盘点",
+      "coord": "F14",
+      "formula": "SUM(F4:F13)",
+      "cached": 1485,
+      "recomputed": 1485.0,
+      "match": true
+    },
+    {
+      "sheet": "抄录视图",
+      "coord": "B6",
+      "formula": "SUM(压力实际区)",
+      "cached": 1242,
+      "recomputed": 1242.0,
+      "match": true
+    }
+  ],
+  "names": [
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "name": "压力实际区",
+      "local": true,
+      "local_sheet": "压力盘点",
+      "target": "压力盘点!$D$4:$D$13"
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "name": "压力实际区",
+      "local": false,
+      "local_sheet": null,
+      "target": "压力盘点!$F$4:$F$13"
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "name": "压力实际区",
+      "local": false,
+      "local_sheet": null,
+      "target": "公式册盘点!$D$4:$D$13"
+    }
+  ],
+  "column_reference_hints": [
+    {
+      "book": "01_旧签单_值班抄表.xlsx",
+      "sheet": "值班抄表",
+      "column": "D",
+      "header_coord": "D1",
+      "references": []
+    },
+    {
+      "book": "01_旧签单_值班抄表.xlsx",
+      "sheet": "值班抄表",
+      "column": "E",
+      "header_coord": "E1",
+      "references": []
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "column": "D",
+      "header_coord": "D2",
+      "references": [
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "压力盘点",
+          "coord": "D14",
+          "formula": "SUM(D4:D13)"
+        },
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "压力盘点",
+          "coord": "<definedName:压力实际区>",
+          "formula": "压力盘点!$D$4:$D$13"
+        }
+      ]
+    },
+    {
+      "book": "02_今年_真正工作簿.xlsx",
+      "sheet": "压力盘点",
+      "column": "F",
+      "header_coord": "F2",
+      "references": [
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "压力盘点",
+          "coord": "F14",
+          "formula": "SUM(F4:F13)"
+        },
+        {
+          "book": "pressure_audit/case/pressure_case/02_今年_真正工作簿.xlsx",
+          "sheet": "(global)",
+          "coord": "<definedName:压力实际区>",
+          "formula": "压力盘点!$F$4:$F$13"
+        }
+      ]
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "column": "D",
+      "header_coord": "D2",
+      "references": [
+        {
+          "book": "pressure_audit/case/pressure_case/03_后来抄的公式册.xlsx",
+          "sheet": "公式册盘点",
+          "coord": "D14",
+          "formula": "SUM(D4:D13)"
+        },
+        {
+          "book": "pressure_audit/case/pressure_case/03_后来抄的公式册.xlsx",
+          "sheet": "(global)",
+          "coord": "<definedName:压力实际区>",
+          "formula": "公式册盘点!$D$4:$D$13"
+        }
+      ]
+    },
+    {
+      "book": "03_后来抄的公式册.xlsx",
+      "sheet": "公式册盘点",
+      "column": "F",
+      "header_coord": "F2",
+      "references": [
+        {
+          "book": "pressure_audit/case/pressure_case/03_后来抄的公式册.xlsx",
+          "sheet": "公式册盘点",
+          "coord": "F14",
+          "formula": "SUM(F4:F13)"
+        }
+      ]
+    }
+  ]
+}
