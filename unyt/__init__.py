@@ -95,6 +95,16 @@ from unyt.unit_object import Unit, define_unit  # NOQA: F401
 from unyt.unit_registry import UnitRegistry  # NOQA: F401
 from unyt.unit_systems import UnitSystem  # NOQA: F401
 from unyt.testing import assert_allclose_units  # NOQA: F401
+from unyt.transactions import (  # NOQA: F401
+    AddStep,
+    ModfStep,
+    TrialWriteTransaction,
+    TransactionConflictError,
+    array_storage,
+    byte_storage,
+    cell_view,
+    offset_view,
+)
 from unyt.dimensions import accepts, returns  # NOQA: F401
 
 try:
