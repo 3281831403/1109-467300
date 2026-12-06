@@ -1,0 +1,3361 @@
+{
+  "task": "GSB1109-PERSONAL-62791",
+  "policy": {
+    "task": "GSB1109-PERSONAL-62791 Rollup 退租后出件隐私复核与选组",
+    "local_time_zone": "Asia/Shanghai",
+    "day_boundary_rule": "read_at 先转到本地时区再取日期；UTC 日期不作为归格依据",
+    "cell_key": [
+      "原用电管区 area",
+      "本地日界 local_day"
+    ],
+    "counting_rules": {
+      "rows_in_cell": "仅统计本地时间真落进该 (area, local_day) 格的抄表行",
+      "empty": "格内无抄表行 -> 空，发布留空/—，不补 0，不参与笔数",
+      "true_zero": "格内有行且实读数合计为 0（各行皆 0）-> 真零，发 0，正读数笔数为 0",
+      "positive_count": "仅 actual reading > 0 的行计入正读数笔数；读数等于 0 不计"
+    },
+    "bounded_integer_domains": {
+      "X": [
+        0,
+        2
+      ],
+      "Y": [
+        0,
+        2
+      ],
+      "Z": [
+        0,
+        2
+      ]
+    },
+    "permitted_release_formats": {
+      "standard_bucket": {
+        "label": "lo至hi",
+        "buckets": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            8,
+            9
+          ]
+        ],
+        "alignment": "low = 2 * floor(true_sum / 2)",
+        "weight": 100,
+        "description": "Rollup 出件实际使用的整数档带格式（真和 2 落 2至3）"
+      },
+      "integer_interval": {
+        "label": "lo至hi",
+        "rule": "包含真实整数合计的真实闭区间，端点为整数；复核选组可用的放宽/移位档带",
+        "candidate_weights": {
+          "Y+Z 1至3": 72,
+          "Y+Z 1至2": 68,
+          "Y+Z 0至2": 64,
+          "X+Y+Z 3至5": 72,
+          "X+Y+Z 2至5": 64
+        },
+        "weight_note": "权重只在全部满足歧义硬约束的候选组之间排序：原生固定档带格式权重最高（100），但被合并证据判定不安全时出局；修复区间按 audit/lib/privacy_audit.rb 中 ReleaseAction 逐条声明的权重计"
+      },
+      "exact_integer_count": {
+        "applies_to": [
+          "positive_count",
+          "row_count"
+        ],
+        "weight": 80,
+        "rule": "笔数为精确非负整数；正读数笔数只数 >0 的实读行"
+      },
+      "withhold": {
+        "weight": 0,
+        "description": "细格档带不发，并入上级/合并组核对"
+      }
+    },
+    "selection_rule": "在与收件方全部旧表合并后的证据集上，对每个保护项（有界整数实读数、有符号两笔差、被档带覆盖的格和）要求至少 2 个可取整数值（即两份发出材料上无法区分、但保护项取值不同的整数账）；在所有满足硬约束的发布组中取权重和最大者，并列时少用自定义放宽档。",
+    "blocking_rule": "若合并后某保护项（尤其 X−Y 这类签定两笔差）或某已发档带的格和只剩唯一整数值，即使单笔 X/Y/Z 仍各有两个候选账，也判定该组合不合格并拦截。"
+  },
+  "stage_two_sources": {
+    "name": "GSB1109-PERSONAL-62791 XYZ 退租后出件组合",
+    "account_count": 5,
+    "accounts": [
+      {
+        "X": 0,
+        "Y": 0,
+        "Z": 2
+      },
+      {
+        "X": 0,
+        "Y": 1,
+        "Z": 2
+      },
+      {
+        "X": 1,
+        "Y": 1,
+        "Z": 1
+      },
+      {
+        "X": 1,
+        "Y": 2,
+        "Z": 1
+      },
+      {
+        "X": 2,
+        "Y": 2,
+        "Z": 0
+      }
+    ],
+    "safe": true,
+    "truth_consistent": true,
+    "items": [
+      {
+        "name": "reading_X",
+        "description": "实读数 X",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_X",
+          "item_description": "实读数 X",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Y",
+        "description": "实读数 Y",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Y",
+          "item_description": "实读数 Y",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 1,
+            "Y": 2,
+            "Z": 1
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Z",
+        "description": "实读数 Z",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Z",
+          "item_description": "实读数 Z",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "diff_X_minus_Y",
+        "description": "两笔差 X−Y（有符号）",
+        "kind": "signed_diff",
+        "feasible_values": [
+          -1,
+          0
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "diff_X_minus_Y",
+          "item_description": "两笔差 X−Y（有符号）",
+          "values": [
+            -1,
+            0
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 1,
+            "Z": 2
+          },
+          "value_a": -1,
+          "account_b": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_b": 0,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "sum_Y_plus_Z",
+        "description": "格和 Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          2,
+          3
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "sum_Y_plus_Z",
+          "item_description": "格和 Y+Z",
+          "values": [
+            2,
+            3
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 2,
+          "account_b": {
+            "X": 0,
+            "Y": 1,
+            "Z": 2
+          },
+          "value_b": 3,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "sum_X_plus_Y_plus_Z",
+        "description": "格和 X+Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          2,
+          3,
+          4
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "sum_X_plus_Y_plus_Z",
+          "item_description": "格和 X+Y+Z",
+          "values": [
+            2,
+            3,
+            4
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 2,
+          "account_b": {
+            "X": 1,
+            "Y": 2,
+            "Z": 1
+          },
+          "value_b": 4,
+          "indistinguishable": true
+        }
+      }
+    ]
+  },
+  "stage_old_combined": {
+    "name": "GSB1109-PERSONAL-62791 XYZ 退租后出件组合",
+    "account_count": 4,
+    "accounts": [
+      {
+        "X": 0,
+        "Y": 0,
+        "Z": 2
+      },
+      {
+        "X": 1,
+        "Y": 0,
+        "Z": 1
+      },
+      {
+        "X": 2,
+        "Y": 1,
+        "Z": 0
+      },
+      {
+        "X": 2,
+        "Y": 2,
+        "Z": 0
+      }
+    ],
+    "safe": true,
+    "truth_consistent": true,
+    "items": [
+      {
+        "name": "reading_X",
+        "description": "实读数 X",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_X",
+          "item_description": "实读数 X",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 2,
+            "Y": 1,
+            "Z": 0
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Y",
+        "description": "实读数 Y",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Y",
+          "item_description": "实读数 Y",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Z",
+        "description": "实读数 Z",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Z",
+          "item_description": "实读数 Z",
+          "values": [
+            0,
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 2,
+            "Y": 1,
+            "Z": 0
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "diff_X_minus_Y",
+        "description": "两笔差 X−Y（有符号）",
+        "kind": "signed_diff",
+        "feasible_values": [
+          0,
+          1
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "diff_X_minus_Y",
+          "item_description": "两笔差 X−Y（有符号）",
+          "values": [
+            0,
+            1
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 1,
+            "Y": 0,
+            "Z": 1
+          },
+          "value_b": 1,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "sum_Y_plus_Z",
+        "description": "格和 Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          1,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "sum_Y_plus_Z",
+          "item_description": "格和 Y+Z",
+          "values": [
+            1,
+            2
+          ],
+          "account_a": {
+            "X": 1,
+            "Y": 0,
+            "Z": 1
+          },
+          "value_a": 1,
+          "account_b": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "sum_X_plus_Y_plus_Z",
+        "description": "格和 X+Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          2,
+          3,
+          4
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "sum_X_plus_Y_plus_Z",
+          "item_description": "格和 X+Y+Z",
+          "values": [
+            2,
+            3,
+            4
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 2,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 4,
+          "indistinguishable": true
+        }
+      }
+    ]
+  },
+  "stage_collapsed": {
+    "name": "GSB1109-PERSONAL-62791 XYZ 退租后出件组合",
+    "account_count": 2,
+    "accounts": [
+      {
+        "X": 0,
+        "Y": 0,
+        "Z": 2
+      },
+      {
+        "X": 2,
+        "Y": 2,
+        "Z": 0
+      }
+    ],
+    "safe": false,
+    "truth_consistent": true,
+    "items": [
+      {
+        "name": "reading_X",
+        "description": "实读数 X",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_X",
+          "item_description": "实读数 X",
+          "values": [
+            0,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Y",
+        "description": "实读数 Y",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Y",
+          "item_description": "实读数 Y",
+          "values": [
+            0,
+            2
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "reading_Z",
+        "description": "实读数 Z",
+        "kind": "reading",
+        "feasible_values": [
+          0,
+          2
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "reading_Z",
+          "item_description": "实读数 Z",
+          "values": [
+            0,
+            2
+          ],
+          "account_a": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_a": 0,
+          "account_b": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_b": 2,
+          "indistinguishable": true
+        }
+      },
+      {
+        "name": "diff_X_minus_Y",
+        "description": "两笔差 X−Y（有符号）",
+        "kind": "signed_diff",
+        "feasible_values": [
+          0
+        ],
+        "ambiguous": false,
+        "witness": null
+      },
+      {
+        "name": "sum_Y_plus_Z",
+        "description": "格和 Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          2
+        ],
+        "ambiguous": false,
+        "witness": null
+      },
+      {
+        "name": "sum_X_plus_Y_plus_Z",
+        "description": "格和 X+Y+Z",
+        "kind": "sum",
+        "feasible_values": [
+          2,
+          4
+        ],
+        "ambiguous": true,
+        "witness": {
+          "item": "sum_X_plus_Y_plus_Z",
+          "item_description": "格和 X+Y+Z",
+          "values": [
+            2,
+            4
+          ],
+          "account_a": {
+            "X": 0,
+            "Y": 0,
+            "Z": 2
+          },
+          "value_a": 2,
+          "account_b": {
+            "X": 2,
+            "Y": 2,
+            "Z": 0
+          },
+          "value_b": 4,
+          "indistinguishable": true
+        }
+      }
+    ]
+  },
+  "single_line_selection": {
+    "evaluated_count": 5,
+    "safe_count": 4,
+    "chosen_action_ids": [
+      "yz-interval-1-3"
+    ],
+    "chosen_labels": [
+      "Y+Z：1至3（放宽档带）"
+    ],
+    "chosen_weight": 72.0,
+    "chosen_safe": true,
+    "chosen_audit": {
+      "name": "GSB1109-PERSONAL-62791 XYZ 退租后出件组合",
+      "account_count": 4,
+      "accounts": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 2
+        },
+        {
+          "X": 1,
+          "Y": 0,
+          "Z": 1
+        },
+        {
+          "X": 2,
+          "Y": 1,
+          "Z": 0
+        },
+        {
+          "X": 2,
+          "Y": 2,
+          "Z": 0
+        }
+      ],
+      "safe": true,
+      "truth_consistent": true,
+      "items": [
+        {
+          "name": "reading_X",
+          "description": "实读数 X",
+          "kind": "reading",
+          "feasible_values": [
+            0,
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_X",
+            "item_description": "实读数 X",
+            "values": [
+              0,
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 2,
+              "Y": 1,
+              "Z": 0
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "reading_Y",
+          "description": "实读数 Y",
+          "kind": "reading",
+          "feasible_values": [
+            0,
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_Y",
+            "item_description": "实读数 Y",
+            "values": [
+              0,
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "reading_Z",
+          "description": "实读数 Z",
+          "kind": "reading",
+          "feasible_values": [
+            0,
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_Z",
+            "item_description": "实读数 Z",
+            "values": [
+              0,
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 2,
+              "Y": 1,
+              "Z": 0
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "diff_X_minus_Y",
+          "description": "两笔差 X−Y（有符号）",
+          "kind": "signed_diff",
+          "feasible_values": [
+            0,
+            1
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "diff_X_minus_Y",
+            "item_description": "两笔差 X−Y（有符号）",
+            "values": [
+              0,
+              1
+            ],
+            "account_a": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_b": 1,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "sum_Y_plus_Z",
+          "description": "格和 Y+Z",
+          "kind": "sum",
+          "feasible_values": [
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "sum_Y_plus_Z",
+            "item_description": "格和 Y+Z",
+            "values": [
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_a": 1,
+            "account_b": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "sum_X_plus_Y_plus_Z",
+          "description": "格和 X+Y+Z",
+          "kind": "sum",
+          "feasible_values": [
+            2,
+            3,
+            4
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "sum_X_plus_Y_plus_Z",
+            "item_description": "格和 X+Y+Z",
+            "values": [
+              2,
+              3,
+              4
+            ],
+            "account_a": {
+              "X": 0,
+              "Y": 0,
+              "Z": 2
+            },
+            "value_a": 2,
+            "account_b": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_b": 4,
+            "indistinguishable": true
+          }
+        }
+      ]
+    },
+    "chosen_diagnostics": [
+      {
+        "name": "diag_sum_Y_plus_Z",
+        "description": "格和 Y+Z",
+        "feasible_values": [
+          1,
+          2
+        ],
+        "banding_intact": true
+      }
+    ],
+    "candidates": [
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）"
+        ],
+        "ids": [
+          "yz-bucket-2-3"
+        ],
+        "weight": 100.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            0,
+            2
+          ],
+          "reading_Y": [
+            0,
+            2
+          ],
+          "reading_Z": [
+            0,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）"
+        ],
+        "ids": [
+          "yz-interval-1-3"
+        ],
+        "weight": 72.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）"
+        ],
+        "ids": [
+          "yz-interval-1-2"
+        ],
+        "weight": 68.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）"
+        ],
+        "ids": [
+          "yz-interval-0-2"
+        ],
+        "weight": 64.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）"
+        ],
+        "ids": [
+          "yz-withhold"
+        ],
+        "weight": 0.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ]
+        }
+      }
+    ]
+  },
+  "full_group_selection": {
+    "evaluated_count": 40,
+    "safe_count": 16,
+    "chosen_action_ids": [
+      "yz-interval-1-3",
+      "xyz-interval-2-5",
+      "xyz-positive-exact-2"
+    ],
+    "chosen_labels": [
+      "Y+Z：1至3（放宽档带）",
+      "X+Y+Z：2至5（复核选定宽档）",
+      "正读数笔数：2（仅 X、Y 读数>0）"
+    ],
+    "chosen_weight": 216.0,
+    "chosen_safe": true,
+    "chosen_audit": {
+      "name": "GSB1109-PERSONAL-62791 XYZ 退租后出件组合",
+      "account_count": 3,
+      "accounts": [
+        {
+          "X": 1,
+          "Y": 0,
+          "Z": 1
+        },
+        {
+          "X": 2,
+          "Y": 1,
+          "Z": 0
+        },
+        {
+          "X": 2,
+          "Y": 2,
+          "Z": 0
+        }
+      ],
+      "safe": true,
+      "truth_consistent": true,
+      "items": [
+        {
+          "name": "reading_X",
+          "description": "实读数 X",
+          "kind": "reading",
+          "feasible_values": [
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_X",
+            "item_description": "实读数 X",
+            "values": [
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_a": 1,
+            "account_b": {
+              "X": 2,
+              "Y": 1,
+              "Z": 0
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "reading_Y",
+          "description": "实读数 Y",
+          "kind": "reading",
+          "feasible_values": [
+            0,
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_Y",
+            "item_description": "实读数 Y",
+            "values": [
+              0,
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "reading_Z",
+          "description": "实读数 Z",
+          "kind": "reading",
+          "feasible_values": [
+            0,
+            1
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "reading_Z",
+            "item_description": "实读数 Z",
+            "values": [
+              0,
+              1
+            ],
+            "account_a": {
+              "X": 2,
+              "Y": 1,
+              "Z": 0
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_b": 1,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "diff_X_minus_Y",
+          "description": "两笔差 X−Y（有符号）",
+          "kind": "signed_diff",
+          "feasible_values": [
+            0,
+            1
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "diff_X_minus_Y",
+            "item_description": "两笔差 X−Y（有符号）",
+            "values": [
+              0,
+              1
+            ],
+            "account_a": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_a": 0,
+            "account_b": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_b": 1,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "sum_Y_plus_Z",
+          "description": "格和 Y+Z",
+          "kind": "sum",
+          "feasible_values": [
+            1,
+            2
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "sum_Y_plus_Z",
+            "item_description": "格和 Y+Z",
+            "values": [
+              1,
+              2
+            ],
+            "account_a": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_a": 1,
+            "account_b": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_b": 2,
+            "indistinguishable": true
+          }
+        },
+        {
+          "name": "sum_X_plus_Y_plus_Z",
+          "description": "格和 X+Y+Z",
+          "kind": "sum",
+          "feasible_values": [
+            2,
+            3,
+            4
+          ],
+          "ambiguous": true,
+          "witness": {
+            "item": "sum_X_plus_Y_plus_Z",
+            "item_description": "格和 X+Y+Z",
+            "values": [
+              2,
+              3,
+              4
+            ],
+            "account_a": {
+              "X": 1,
+              "Y": 0,
+              "Z": 1
+            },
+            "value_a": 2,
+            "account_b": {
+              "X": 2,
+              "Y": 2,
+              "Z": 0
+            },
+            "value_b": 4,
+            "indistinguishable": true
+          }
+        }
+      ]
+    },
+    "chosen_diagnostics": [
+      {
+        "name": "diag_sum_Y_plus_Z",
+        "description": "格和 Y+Z",
+        "feasible_values": [
+          1,
+          2
+        ],
+        "banding_intact": true
+      },
+      {
+        "name": "diag_sum_X_plus_Y_plus_Z",
+        "description": "格和 X+Y+Z",
+        "feasible_values": [
+          2,
+          3,
+          4
+        ],
+        "banding_intact": true
+      }
+    ],
+    "candidates": [
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-bucket-4-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 280.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-bucket-4-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 200.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：3至5（放宽档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-interval-3-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 252.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：3至5（放宽档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-interval-3-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 172.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-interval-2-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 244.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-interval-2-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 164.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            0,
+            2
+          ],
+          "reading_Y": [
+            0,
+            2
+          ],
+          "reading_Z": [
+            0,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：整格档带不发",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-band-withhold",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 180.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：2至3（原草稿固定档带）",
+          "X+Y+Z：整格档带不发",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-bucket-2-3",
+          "xyz-band-withhold",
+          "xyz-positive-withhold"
+        ],
+        "weight": 100.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            0,
+            2
+          ],
+          "reading_Y": [
+            0,
+            2
+          ],
+          "reading_Z": [
+            0,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-bucket-4-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 252.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-bucket-4-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 172.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：3至5（放宽档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-interval-3-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 224.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：3至5（放宽档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-interval-3-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 144.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-interval-2-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 216.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-interval-2-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 136.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：整格档带不发",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-band-withhold",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 152.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至3（放宽档带）",
+          "X+Y+Z：整格档带不发",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-3",
+          "xyz-band-withhold",
+          "xyz-positive-withhold"
+        ],
+        "weight": 72.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-bucket-4-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 248.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-bucket-4-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 168.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：3至5（放宽档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-interval-3-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 220.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：3至5（放宽档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-interval-3-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 140.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-interval-2-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 212.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-interval-2-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 132.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：整格档带不发",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-band-withhold",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 148.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：1至2（收窄宽档）",
+          "X+Y+Z：整格档带不发",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-1-2",
+          "xyz-band-withhold",
+          "xyz-positive-withhold"
+        ],
+        "weight": 68.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-bucket-4-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 244.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-bucket-4-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 164.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：3至5（放宽档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-interval-3-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 216.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：3至5（放宽档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-interval-3-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 136.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-interval-2-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 208.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-interval-2-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 128.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：整格档带不发",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-band-withhold",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 144.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：0至2（下放宽档）",
+          "X+Y+Z：整格档带不发",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-interval-0-2",
+          "xyz-band-withhold",
+          "xyz-positive-withhold"
+        ],
+        "weight": 64.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-bucket-4-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 180.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：4至5（原 Rollup 固定档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-bucket-4-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 100.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0
+          ],
+          "sum_Y_plus_Z": [
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：3至5（放宽档带）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-interval-3-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 152.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：3至5（放宽档带）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-interval-3-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 72.0,
+        "safe": false,
+        "protected_values": {
+          "reading_X": [
+            2
+          ],
+          "reading_Y": [
+            1,
+            2
+          ],
+          "reading_Z": [
+            0
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-interval-2-5",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 144.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：2至5（复核选定宽档）",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-interval-2-5",
+          "xyz-positive-withhold"
+        ],
+        "weight": 64.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：整格档带不发",
+          "正读数笔数：2（仅 X、Y 读数>0）"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-band-withhold",
+          "xyz-positive-exact-2"
+        ],
+        "weight": 80.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      {
+        "labels": [
+          "Y+Z：该细格档带不发（并入退租结算总表核对）",
+          "X+Y+Z：整格档带不发",
+          "整格正读数笔数不发"
+        ],
+        "ids": [
+          "yz-withhold",
+          "xyz-band-withhold",
+          "xyz-positive-withhold"
+        ],
+        "weight": 0.0,
+        "safe": true,
+        "protected_values": {
+          "reading_X": [
+            0,
+            1,
+            2
+          ],
+          "reading_Y": [
+            0,
+            1,
+            2
+          ],
+          "reading_Z": [
+            0,
+            1,
+            2
+          ],
+          "diff_X_minus_Y": [
+            0,
+            1
+          ],
+          "sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        },
+        "diagnostics": {
+          "diag_sum_Y_plus_Z": [
+            1,
+            2
+          ],
+          "diag_sum_X_plus_Y_plus_Z": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    ]
+  }
+}

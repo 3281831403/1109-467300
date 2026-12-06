@@ -1,0 +1,4 @@
+old_table,area,local_day,scope_vars,fact_kind,constraint,source_note
+旧能耗报表·合计列（收件方已持有）,GD-07,2026-09-01,"X;Z",sum_exact,X+Z=2,三笔 X/Y/Z 均为 0..2 的有界整数实读数；旧账确签 X+Z=2
+旧能耗报表·每格正读数笔数列（收件方已持有）,GD-07,2026-09-01,"Y;Z",positive_count,count(Y>0)+count(Z>0)=1,另一列确签 Y、Z 中只有一笔为正；只有读数严格大于零才入笔数
+本次 Rollup 退租后出件草稿·整数档带（待核）,GD-07,2026-09-01,"Y;Z",band,Y+Z 真和 2 发成 2至3,固定偶数对齐档带 [2k,2k+1]；题面原拟发布

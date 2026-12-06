@@ -1,0 +1,42 @@
+{
+  "task": "GSB1109-PERSONAL-62791 Rollup 退租后出件隐私复核与选组",
+  "local_time_zone": "Asia/Shanghai",
+  "day_boundary_rule": "read_at 先转到本地时区再取日期；UTC 日期不作为归格依据",
+  "cell_key": ["原用电管区 area", "本地日界 local_day"],
+  "counting_rules": {
+    "rows_in_cell": "仅统计本地时间真落进该 (area, local_day) 格的抄表行",
+    "empty": "格内无抄表行 -> 空，发布留空/—，不补 0，不参与笔数",
+    "true_zero": "格内有行且实读数合计为 0（各行皆 0）-> 真零，发 0，正读数笔数为 0",
+    "positive_count": "仅 actual reading > 0 的行计入正读数笔数；读数等于 0 不计"
+  },
+  "bounded_integer_domains": {"X": [0, 2], "Y": [0, 2], "Z": [0, 2]},
+  "permitted_release_formats": {
+    "standard_bucket": {
+      "label": "lo至hi",
+      "buckets": [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]],
+      "alignment": "low = 2 * floor(true_sum / 2)",
+      "weight": 100,
+      "description": "Rollup 出件实际使用的整数档带格式（真和 2 落 2至3）"
+    },
+    "integer_interval": {
+      "label": "lo至hi",
+      "rule": "包含真实整数合计的真实闭区间，端点为整数；复核选组可用的放宽/移位档带",
+      "candidate_weights": {
+        "Y+Z 1至3": 72,
+        "Y+Z 1至2": 68,
+        "Y+Z 0至2": 64,
+        "X+Y+Z 3至5": 72,
+        "X+Y+Z 2至5": 64
+      },
+      "weight_note": "权重只在全部满足歧义硬约束的候选组之间排序：原生固定档带格式权重最高（100），但被合并证据判定不安全时出局；修复区间按 audit/lib/privacy_audit.rb 中 ReleaseAction 逐条声明的权重计"
+    },
+    "exact_integer_count": {
+      "applies_to": ["positive_count", "row_count"],
+      "weight": 80,
+      "rule": "笔数为精确非负整数；正读数笔数只数 >0 的实读行"
+    },
+    "withhold": {"weight": 0, "description": "细格档带不发，并入上级/合并组核对"}
+  },
+  "selection_rule": "在与收件方全部旧表合并后的证据集上，对每个保护项（有界整数实读数、有符号两笔差、被档带覆盖的格和）要求至少 2 个可取整数值（即两份发出材料上无法区分、但保护项取值不同的整数账）；在所有满足硬约束的发布组中取权重和最大者，并列时少用自定义放宽档。",
+  "blocking_rule": "若合并后某保护项（尤其 X−Y 这类签定两笔差）或某已发档带的格和只剩唯一整数值，即使单笔 X/Y/Z 仍各有两个候选账，也判定该组合不合格并拦截。"
+}
