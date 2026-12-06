@@ -7,6 +7,18 @@ from typing import TYPE_CHECKING, Final
 from . import conversion as conversion, parser as parser, testing as testing
 from ._read import read_rda as read_rda, read_rds as read_rds
 from ._write import write_rda as write_rda, write_rds as write_rds
+from .compact_intseq import (
+    CompactSequence as CompactSequence,
+    ReconciliationResult as ReconciliationResult,
+    SampleCell as SampleCell,
+    SourceTicket as SourceTicket,
+    UnsignedCatalog as UnsignedCatalog,
+    Window as Window,
+    deliver as deliver,
+    reconcile as reconcile,
+    write_compact_intseq_rds as write_compact_intseq_rds,
+    write_unsigned_catalog as write_unsigned_catalog,
+)
 
 if TYPE_CHECKING:
     from .parser._parser import Traversable

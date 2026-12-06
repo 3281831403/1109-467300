@@ -30,6 +30,7 @@ Its main advantages are:
 
    installation
    usage
+   compact_intseq
    apilist
    auto_examples/index
    Try online! <https://rdata.readthedocs.io/en/latest/lite/lab/?path=auto_examples/plot_example.ipynb>
