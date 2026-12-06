@@ -1,0 +1,65 @@
+{
+  "schema": "gsb-reindex/pipelines@1",
+  "note_zh": "两版管线共用本机 html-pipeline 3.2.4（Selma）过滤器框架与同一组本机过滤器类；区别在过滤时点、上下文版本与源集合。v1 用于复跑并核验已上架回条，v2 是换版后真正复跑入仓的管线。",
+  "runtime": {
+    "language": "ruby",
+    "ruby_executable": "/Users/guo/.local/share/mise/installs/ruby/4.0.7/bin/ruby",
+    "html_pipeline_gem": "3.2.4",
+    "html_pipeline_source": "workspace 根目录（Gemfile path: .. 指向的本机快照）",
+    "bundle_gemfile": ".gsb/Gemfile"
+  },
+  "pipelines": [
+    {
+      "pipeline_id": "index-pipeline-v1",
+      "kind": "published-original",
+      "description_zh": "上次上架时的原管线：固定原过滤时点，使用 v1 基准 URL 与 v1 标注目标，对 sources/v1 原源 HTML 复跑，产出与已上架回条一致的索引。",
+      "filter_run_at": "2026-11-30T09:30:00Z",
+      "context_version": "v1",
+      "source_set": "sources/v1",
+      "output_role": "reproduce-published-receipts",
+      "filters": [
+        {
+          "class": "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+          "require": "html_pipeline/node_filter/table_of_contents_filter",
+          "options": {}
+        },
+        {
+          "class": "Reindex::Filters::LinkBaseFilter",
+          "require_relative": "reindex/filters/link_base_filter.rb",
+          "options": {}
+        },
+        {
+          "class": "Reindex::Filters::InlineAnnotationFilter",
+          "require_relative": "reindex/filters/inline_annotation_filter.rb",
+          "options": {}
+        }
+      ]
+    },
+    {
+      "pipeline_id": "index-pipeline-v2",
+      "kind": "rerun-after-manual-reissue",
+      "description_zh": "手册换版后的本机复跑管线：过滤器链不变，上下文应用已批准变化（kappa 基准切到 2026q4、标注目标新增 fork-beta），处理 sources/v2 中真实选中的节点，产出真正会入仓的链接索引。",
+      "filter_run_at": "2026-12-07T00:40:00Z",
+      "context_version": "v2",
+      "source_set": "sources/v2",
+      "output_role": "new-repo-index",
+      "filters": [
+        {
+          "class": "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+          "require": "html_pipeline/node_filter/table_of_contents_filter",
+          "options": {}
+        },
+        {
+          "class": "Reindex::Filters::LinkBaseFilter",
+          "require_relative": "reindex/filters/link_base_filter.rb",
+          "options": {}
+        },
+        {
+          "class": "Reindex::Filters::InlineAnnotationFilter",
+          "require_relative": "reindex/filters/inline_annotation_filter.rb",
+          "options": {}
+        }
+      ]
+    }
+  ]
+}

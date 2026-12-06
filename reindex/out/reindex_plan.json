@@ -1,0 +1,945 @@
+{
+  "plan_schema": "gsb-reindex/reindex-plan@1",
+  "generated_for": {
+    "published_pipeline": "index-pipeline-v1",
+    "published_filter_run_at": "2026-11-30T09:30:00Z",
+    "rerun_pipeline": "index-pipeline-v2",
+    "rerun_filter_run_at": "2026-12-07T00:40:00Z"
+  },
+  "summary": {
+    "selected_sources": 14,
+    "reindex_count": 3,
+    "unchanged_count": 7,
+    "toc_copy_collapsed_count": 4,
+    "reindex_source_ids": [
+      "kap-body-migrate",
+      "kap-annot-fork",
+      "lam-shared-quorum"
+    ]
+  },
+  "decisions": [
+    {
+      "source_node_id": "kap-toc-install",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "status": "toc-copy-collapsed",
+      "collapsed_into": "kap-body-install",
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [],
+      "v2_links": [],
+      "v1_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v2_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "old_receipt_ids": [],
+      "new_receipt_ids": []
+    },
+    {
+      "source_node_id": "kap-body-install",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#install",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#install",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "f58aa9189030eee4b6710ce86eb3061dc850c49f0f0696a22f95671406cea431",
+      "v2_fingerprint": "f58aa9189030eee4b6710ce86eb3061dc850c49f0f0696a22f95671406cea431",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-install-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-install-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-toc-migrate",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "status": "toc-copy-collapsed",
+      "collapsed_into": "kap-body-migrate",
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [],
+      "v2_links": [],
+      "v1_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v2_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "old_receipt_ids": [],
+      "new_receipt_ids": []
+    },
+    {
+      "source_node_id": "kap-body-migrate",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "context-base-url"
+      ],
+      "change_ids": [
+        "CTX-KAP-BASE-2026-001"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#migrate-base",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/kappa/editions/2026q4/deploy.html#migrate-base",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "cdb2b56712365064b99818063907477802726fd18f16e55371973e0ed67825e2",
+      "v2_fingerprint": "a91af44f14cd0edb63f4a458ebdc62a2b088b40cec4bb948a9effad2eb8da93a",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-migrate-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-migrate-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-toc-restart",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "status": "toc-copy-collapsed",
+      "collapsed_into": "kap-body-restart",
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [],
+      "v2_links": [],
+      "v1_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v2_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "old_receipt_ids": [],
+      "new_receipt_ids": []
+    },
+    {
+      "source_node_id": "kap-body-restart",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "v2_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-restart-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-restart-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-body-overview",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#overview",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#overview",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "48a4180edafc541702505128b9b3bbc866c69bceee9455109f97ccc0db961d65",
+      "v2_fingerprint": "48a4180edafc541702505128b9b3bbc866c69bceee9455109f97ccc0db961d65",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-overview-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-overview-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-annot-fork",
+      "manual_id": "kap-deploy",
+      "role": "inline-annotation",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "context-annotation-targets",
+        "annotation-fork"
+      ],
+      "change_ids": [
+        "CTX-KAP-ANNOT-TARGETS-2026-002",
+        "EDIT-KAP-FORK-2026-12-05"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        },
+        {
+          "ordinal": 1,
+          "href": "https://annot.gsb-example.test/kappa/fork-beta.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        }
+      ],
+      "v1_fingerprint": "1463e6e1adc30472532c6255e5647be68fd9c62684ebe88ffd55ffcbb9454d69",
+      "v2_fingerprint": "fbbd8d4d26ee0183114fbe3ac05893f5837d56140b5ed4cfde4dc1ee249b53c8",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-annot-fork-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-annot-fork-0",
+        "rcpt-v2-kap-annot-fork-1"
+      ]
+    },
+    {
+      "source_node_id": "kap-shared-quorum",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "v2_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-shared-quorum-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-shared-quorum-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-body-ports",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://ports.gsb-example.test/table",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://ports.gsb-example.test/table",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "16263ddbe65ec07b36b67d040a32ca8d03f49f5c94359a6d12634e76f7f24986",
+      "v2_fingerprint": "16263ddbe65ec07b36b67d040a32ca8d03f49f5c94359a6d12634e76f7f24986",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-ports-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-ports-0"
+      ]
+    },
+    {
+      "source_node_id": "lam-toc-restart",
+      "manual_id": "lam-runbook",
+      "role": "toc-copy",
+      "status": "toc-copy-collapsed",
+      "collapsed_into": "lam-body-restart",
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [],
+      "v2_links": [],
+      "v1_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v2_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "old_receipt_ids": [],
+      "new_receipt_ids": []
+    },
+    {
+      "source_node_id": "lam-body-restart",
+      "manual_id": "lam-runbook",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "v2_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-body-restart-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-body-restart-0"
+      ]
+    },
+    {
+      "source_node_id": "lam-body-health",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/health.html#check",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/health.html#check",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "596205600e5dc1e2e0b33f9db33c40b2d06daaa8c3b917a2326cb95920ecc07b",
+      "v2_fingerprint": "596205600e5dc1e2e0b33f9db33c40b2d06daaa8c3b917a2326cb95920ecc07b",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-body-health-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-body-health-0"
+      ]
+    },
+    {
+      "source_node_id": "lam-shared-quorum",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "source-href-edit"
+      ],
+      "change_ids": [
+        "EDIT-LAM-SHARED-2026-12-05"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/runbook.html#quorum-local",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "v2_fingerprint": "cb1e2fdea47bea84a64556846ee7f98aca11af8129fabfb7179e2264397c1055",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-shared-quorum-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-shared-quorum-0"
+      ]
+    }
+  ],
+  "reindex_sources": [
+    {
+      "source_node_id": "kap-body-migrate",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "context-base-url"
+      ],
+      "change_ids": [
+        "CTX-KAP-BASE-2026-001"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#migrate-base",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/kappa/editions/2026q4/deploy.html#migrate-base",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "cdb2b56712365064b99818063907477802726fd18f16e55371973e0ed67825e2",
+      "v2_fingerprint": "a91af44f14cd0edb63f4a458ebdc62a2b088b40cec4bb948a9effad2eb8da93a",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-migrate-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-migrate-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-annot-fork",
+      "manual_id": "kap-deploy",
+      "role": "inline-annotation",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "context-annotation-targets",
+        "annotation-fork"
+      ],
+      "change_ids": [
+        "CTX-KAP-ANNOT-TARGETS-2026-002",
+        "EDIT-KAP-FORK-2026-12-05"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        },
+        {
+          "ordinal": 1,
+          "href": "https://annot.gsb-example.test/kappa/fork-beta.html",
+          "kind": "generated",
+          "generated_by": "Reindex::Filters::InlineAnnotationFilter"
+        }
+      ],
+      "v1_fingerprint": "1463e6e1adc30472532c6255e5647be68fd9c62684ebe88ffd55ffcbb9454d69",
+      "v2_fingerprint": "fbbd8d4d26ee0183114fbe3ac05893f5837d56140b5ed4cfde4dc1ee249b53c8",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-annot-fork-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-annot-fork-0",
+        "rcpt-v2-kap-annot-fork-1"
+      ]
+    },
+    {
+      "source_node_id": "lam-shared-quorum",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "status": "reindex",
+      "collapsed_into": null,
+      "reason_codes": [
+        "source-href-edit"
+      ],
+      "change_ids": [
+        "EDIT-LAM-SHARED-2026-12-05"
+      ],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/runbook.html#quorum-local",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "v2_fingerprint": "cb1e2fdea47bea84a64556846ee7f98aca11af8129fabfb7179e2264397c1055",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-shared-quorum-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-shared-quorum-0"
+      ]
+    }
+  ],
+  "unchanged_sources": [
+    {
+      "source_node_id": "kap-body-install",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#install",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#install",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "f58aa9189030eee4b6710ce86eb3061dc850c49f0f0696a22f95671406cea431",
+      "v2_fingerprint": "f58aa9189030eee4b6710ce86eb3061dc850c49f0f0696a22f95671406cea431",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-install-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-install-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-body-restart",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "v2_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-restart-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-restart-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-body-overview",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#overview",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#overview",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "48a4180edafc541702505128b9b3bbc866c69bceee9455109f97ccc0db961d65",
+      "v2_fingerprint": "48a4180edafc541702505128b9b3bbc866c69bceee9455109f97ccc0db961d65",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-overview-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-overview-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-shared-quorum",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "v2_fingerprint": "efe9a80cc9f516417b6314fe526db5ffa635d2436e50e8088dc4086e64480b8f",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-shared-quorum-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-shared-quorum-0"
+      ]
+    },
+    {
+      "source_node_id": "kap-body-ports",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://ports.gsb-example.test/table",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://ports.gsb-example.test/table",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "16263ddbe65ec07b36b67d040a32ca8d03f49f5c94359a6d12634e76f7f24986",
+      "v2_fingerprint": "16263ddbe65ec07b36b67d040a32ca8d03f49f5c94359a6d12634e76f7f24986",
+      "old_receipt_ids": [
+        "rcpt-v1-kap-body-ports-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-kap-body-ports-0"
+      ]
+    },
+    {
+      "source_node_id": "lam-body-restart",
+      "manual_id": "lam-runbook",
+      "role": "body-canonical",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "#restart",
+          "kind": "fragment",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "v2_fingerprint": "84c2f0ebb6b287ca39591581d7d35f260625286822cd9ff963518c3c9637b9a2",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-body-restart-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-body-restart-0"
+      ]
+    },
+    {
+      "source_node_id": "lam-body-health",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "status": "unchanged",
+      "collapsed_into": null,
+      "reason_codes": [],
+      "change_ids": [],
+      "v1_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/health.html#check",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v2_links": [
+        {
+          "ordinal": 0,
+          "href": "https://manual.gsb-example.test/lambda/current/health.html#check",
+          "kind": "absolute",
+          "generated_by": null
+        }
+      ],
+      "v1_fingerprint": "596205600e5dc1e2e0b33f9db33c40b2d06daaa8c3b917a2326cb95920ecc07b",
+      "v2_fingerprint": "596205600e5dc1e2e0b33f9db33c40b2d06daaa8c3b917a2326cb95920ecc07b",
+      "old_receipt_ids": [
+        "rcpt-v1-lam-body-health-0"
+      ],
+      "new_receipt_ids": [
+        "rcpt-v2-lam-body-health-0"
+      ]
+    }
+  ],
+  "href_signing_groups_v1": [
+    {
+      "href": "#restart",
+      "href_class": "document-relative-fragment",
+      "signing_count": 2,
+      "signings": [
+        {
+          "manual_id": "kap-deploy",
+          "source_node_id": "kap-body-restart",
+          "receipt_id": "rcpt-v1-kap-body-restart-0",
+          "source_signature": "sig:kap-deploy:kap-body-restart:0",
+          "target_key": {
+            "manual_id": "kap-deploy",
+            "path": "deploy.html",
+            "fragment": "restart"
+          }
+        },
+        {
+          "manual_id": "lam-runbook",
+          "source_node_id": "lam-body-restart",
+          "receipt_id": "rcpt-v1-lam-body-restart-0",
+          "source_signature": "sig:lam-runbook:lam-body-restart:0",
+          "target_key": {
+            "manual_id": "lam-runbook",
+            "path": "runbook.html",
+            "fragment": "restart"
+          }
+        }
+      ]
+    },
+    {
+      "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+      "href_class": "absolute",
+      "signing_count": 2,
+      "signings": [
+        {
+          "manual_id": "kap-deploy",
+          "source_node_id": "kap-shared-quorum",
+          "receipt_id": "rcpt-v1-kap-shared-quorum-0",
+          "source_signature": "sig:kap-deploy:kap-shared-quorum:0",
+          "target_key": {
+            "manual_id": "kap-deploy",
+            "path": "/refs/quorum.html",
+            "fragment": "status"
+          }
+        },
+        {
+          "manual_id": "lam-runbook",
+          "source_node_id": "lam-shared-quorum",
+          "receipt_id": "rcpt-v1-lam-shared-quorum-0",
+          "source_signature": "sig:lam-runbook:lam-shared-quorum:0",
+          "target_key": {
+            "manual_id": "lam-runbook",
+            "path": "/refs/quorum.html",
+            "fragment": "status"
+          }
+        }
+      ]
+    }
+  ],
+  "href_signing_groups_v2": [
+    {
+      "href": "#restart",
+      "href_class": "document-relative-fragment",
+      "signing_count": 2,
+      "signings": [
+        {
+          "manual_id": "kap-deploy",
+          "source_node_id": "kap-body-restart",
+          "receipt_id": "rcpt-v2-kap-body-restart-0",
+          "source_signature": "sig:kap-deploy:kap-body-restart:0",
+          "target_key": {
+            "manual_id": "kap-deploy",
+            "path": "deploy.html",
+            "fragment": "restart"
+          }
+        },
+        {
+          "manual_id": "lam-runbook",
+          "source_node_id": "lam-body-restart",
+          "receipt_id": "rcpt-v2-lam-body-restart-0",
+          "source_signature": "sig:lam-runbook:lam-body-restart:0",
+          "target_key": {
+            "manual_id": "lam-runbook",
+            "path": "runbook.html",
+            "fragment": "restart"
+          }
+        }
+      ]
+    }
+  ],
+  "same_source_duplicate_groups_v2": [
+    {
+      "manual_id": "kap-deploy",
+      "canonical_source_node_id": "kap-body-install",
+      "toc_source_node_id": "kap-toc-install",
+      "toc_href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#install",
+      "target_key": {
+        "manual_id": "kap-deploy",
+        "path": "deploy.html",
+        "fragment": "install"
+      }
+    },
+    {
+      "manual_id": "kap-deploy",
+      "canonical_source_node_id": "kap-body-migrate",
+      "toc_source_node_id": "kap-toc-migrate",
+      "toc_href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#migrate-base",
+      "target_key": {
+        "manual_id": "kap-deploy",
+        "path": "deploy.html",
+        "fragment": "migrate-base"
+      }
+    },
+    {
+      "manual_id": "kap-deploy",
+      "canonical_source_node_id": "kap-body-restart",
+      "toc_source_node_id": "kap-toc-restart",
+      "toc_href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#restart",
+      "target_key": {
+        "manual_id": "kap-deploy",
+        "path": "deploy.html",
+        "fragment": "restart"
+      }
+    },
+    {
+      "manual_id": "lam-runbook",
+      "canonical_source_node_id": "lam-body-restart",
+      "toc_source_node_id": "lam-toc-restart",
+      "toc_href": "https://manual.gsb-example.test/lambda/current/runbook.html#restart",
+      "target_key": {
+        "manual_id": "lam-runbook",
+        "path": "runbook.html",
+        "fragment": "restart"
+      }
+    }
+  ],
+  "cross_document_shared_fragments": [
+    {
+      "fragment": "restart",
+      "manual_count": 2,
+      "manuals": [
+        {
+          "manual_id": "kap-deploy",
+          "source_node_id": "kap-body-restart"
+        },
+        {
+          "manual_id": "lam-runbook",
+          "source_node_id": "lam-body-restart"
+        }
+      ]
+    }
+  ],
+  "ledger_cross_check": {
+    "unexplained_drifts": [],
+    "approved_without_diff": []
+  }
+}

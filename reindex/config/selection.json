@@ -1,0 +1,104 @@
+{
+  "schema": "gsb-reindex/selection@1",
+  "note_zh": "本次换版重索引只处理下列真实选中的文档节点；未列入清单的锚点（如页脚链接）即使存在也不进入搜索仓索引。目录复制件以 toc-copy 角色出现，归并到同文档正文规范节点。",
+  "selected_manuals": ["kap-deploy", "lam-runbook"],
+  "nodes": [
+    {
+      "source_node_id": "kap-toc-install",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "selector": "a[data-source-id='kap-toc-install']",
+      "canonical_for": "kap-body-install",
+      "note_zh": "目录处复制的安装节锚点，旧绝对址固化在源 HTML 中"
+    },
+    {
+      "source_node_id": "kap-body-install",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "selector": "a[data-source-id='kap-body-install']",
+      "note_zh": "安装节正文原锚（片段址）"
+    },
+    {
+      "source_node_id": "kap-toc-migrate",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "selector": "a[data-source-id='kap-toc-migrate']",
+      "canonical_for": "kap-body-migrate",
+      "note_zh": "目录处过去复制的绝对址，仍停留在 2025q4 旧基准"
+    },
+    {
+      "source_node_id": "kap-body-migrate",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "selector": "a[data-source-id='kap-body-migrate']",
+      "note_zh": "正文相对址 deploy.html#migrate-base，基准切换后由原管线重新解析"
+    },
+    {
+      "source_node_id": "kap-toc-restart",
+      "manual_id": "kap-deploy",
+      "role": "toc-copy",
+      "selector": "a[data-source-id='kap-toc-restart']",
+      "canonical_for": "kap-body-restart"
+    },
+    {
+      "source_node_id": "kap-body-restart",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "selector": "a[data-source-id='kap-body-restart']",
+      "note_zh": "显式 id=restart 与 Lambda 文档同名，但按 manual_id 命名空间隔离"
+    },
+    {
+      "source_node_id": "kap-body-overview",
+      "manual_id": "kap-deploy",
+      "role": "body-canonical",
+      "selector": "a[data-source-id='kap-body-overview']"
+    },
+    {
+      "source_node_id": "kap-annot-fork",
+      "manual_id": "kap-deploy",
+      "role": "inline-annotation",
+      "selector": "span[data-inline-annotation][data-source-id='kap-annot-fork']",
+      "note_zh": "普通文本内嵌标注，经 InlineAnnotationFilter 才生成真实链接；换版编辑后同一来源分叉为两条链接"
+    },
+    {
+      "source_node_id": "kap-shared-quorum",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "selector": "a[data-source-id='kap-shared-quorum']",
+      "note_zh": "同 href 样例的甲来源（Kappa 文档），换版中未被修改"
+    },
+    {
+      "source_node_id": "kap-body-ports",
+      "manual_id": "kap-deploy",
+      "role": "body-anchor",
+      "selector": "a[data-source-id='kap-body-ports']"
+    },
+    {
+      "source_node_id": "lam-toc-restart",
+      "manual_id": "lam-runbook",
+      "role": "toc-copy",
+      "selector": "a[data-source-id='lam-toc-restart']",
+      "canonical_for": "lam-body-restart"
+    },
+    {
+      "source_node_id": "lam-body-restart",
+      "manual_id": "lam-runbook",
+      "role": "body-canonical",
+      "selector": "a[data-source-id='lam-body-restart']",
+      "note_zh": "显式 id=restart 与 Kappa 文档同名，索引键带 manual_id"
+    },
+    {
+      "source_node_id": "lam-body-health",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "selector": "a[data-source-id='lam-body-health']"
+    },
+    {
+      "source_node_id": "lam-shared-quorum",
+      "manual_id": "lam-runbook",
+      "role": "body-anchor",
+      "selector": "a[data-source-id='lam-shared-quorum']",
+      "note_zh": "同 href 样例的乙来源（Lambda 文档）；换版编辑只改这一篇的该节点"
+    }
+  ]
+}

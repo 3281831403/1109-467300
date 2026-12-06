@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Kappa 集群部署手册（2026q4 换版源 v2）</title>
+</head>
+<body>
+  <header>
+    <div class="doc-title">Kappa 集群部署手册</div>
+    <p>档案基准（已批准 CTX-KAP-BASE-2026-001）：https://manual.gsb-example.test/kappa/editions/2026q4/</p>
+  </header>
+
+  <nav class="toc" data-toc="kap-deploy" aria-label="手册目录">
+    <ul>
+      <li><a data-source-id="kap-toc-install" data-role="toc-copy" href="https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#install">安装概览</a></li>
+      <li><a data-source-id="kap-toc-migrate" data-role="toc-copy" href="https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#migrate-base">迁移基准</a></li>
+      <li><a data-source-id="kap-toc-restart" data-role="toc-copy" href="https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#restart">重启集群</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section>
+      <h2 id="overview"><a data-source-id="kap-body-overview" class="anchor" href="#overview">§</a>概述</h2>
+      <p>本手册说明 Kappa 集群的安装、迁移与重启流程；换版时源 HTML 大半保持不动。</p>
+    </section>
+
+    <section>
+      <h2 id="install"><a data-source-id="kap-body-install" class="anchor" href="#install">§</a>安装概览</h2>
+      <p>安装步骤以正文原锚为准：<a data-source-id="kap-body-install-inline" href="#install">回到安装概览</a>。</p>
+    </section>
+
+    <section>
+      <h2 id="migrate-base"><a class="anchor" href="#migrate-base">§</a>迁移基准</h2>
+      <p>迁移时使用正文里的相对地址：<a data-source-id="kap-body-migrate" href="deploy.html#migrate-base">deploy.html#migrate-base</a>，由索引管线按档案基准解析为绝对 URL。</p>
+    </section>
+
+    <section>
+      <h2 id="restart"><a data-source-id="kap-body-restart" class="anchor" href="#restart">§</a>重启集群</h2>
+      <p>滚动重启期间逐节点检查健康状态。</p>
+    </section>
+
+    <section>
+      <h2 id="annot"><a class="anchor" href="#annot">§</a>内嵌标注</h2>
+      <p>
+        下面这句原本只是普通文本说明，链接要等 Ruby HTMLPipeline 的标注过滤跑完才会出现；
+        换版编辑 EDIT-KAP-FORK-2026-12-05 让同一来源沿标注分叉为两条实际链接：
+        <span class="inline-annotation" data-inline-annotation="fork" data-source-id="kap-annot-fork" data-targets="fork-alpha|fork-beta">〔标注：fork-alpha｜fork-beta〕</span>
+      </p>
+      <p>跨手册共享引用（与 Lambda 文档的一条来源初始 href 相同；本篇本次未改）：
+        <a data-source-id="kap-shared-quorum" href="https://shared.gsb-example.test/refs/quorum.html#status">仲裁状态 · Kappa 侧</a>
+      </p>
+      <p>外部端口表（绝对址，不随档案基准变化）：
+        <a data-source-id="kap-body-ports" href="https://ports.gsb-example.test/table">端口表</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>页脚链接不属于本次真实选中的文档节点：<a href="https://footer.gsb-example.test/kappa-immutable">Kappa 页脚</a></p>
+  </footer>
+</body>
+</html>

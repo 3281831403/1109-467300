@@ -1,0 +1,78 @@
+{
+  "schema": "gsb-reindex/archives@1",
+  "note_zh": "每个档案的实际基准 URL 按管线上下文版本给出；v1 为上次上架时原过滤时点所用基准，v2 为手册换版后经批准的新基准。",
+  "archives": [
+    {
+      "archive_id": "kappa",
+      "label_zh": "Kappa 集群部署档案",
+      "context_versions": {
+        "v1": {
+          "link_base_url": "https://manual.gsb-example.test/kappa/editions/2025q4/",
+          "link_subpage_url": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html"
+        },
+        "v2": {
+          "link_base_url": "https://manual.gsb-example.test/kappa/editions/2026q4/",
+          "link_subpage_url": "https://manual.gsb-example.test/kappa/editions/2026q4/deploy.html"
+        }
+      },
+      "annotation_targets": {
+        "v1": {
+          "fork-alpha": {
+            "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+            "label_zh": "分叉链接·甲"
+          }
+        },
+        "v2": {
+          "fork-alpha": {
+            "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+            "label_zh": "分叉链接·甲"
+          },
+          "fork-beta": {
+            "href": "https://annot.gsb-example.test/kappa/fork-beta.html",
+            "label_zh": "分叉链接·乙"
+          }
+        }
+      },
+      "manuals": [
+        {
+          "manual_id": "kap-deploy",
+          "doc_id": "doc-kap-deploy",
+          "title_zh": "Kappa 集群部署手册",
+          "source_rel_v1": "sources/v1/kappa/deploy.html",
+          "source_rel_v2": "sources/v2/kappa/deploy.html",
+          "canonical_path": "deploy.html",
+          "toc_container": "nav[data-toc='kap-deploy']"
+        }
+      ]
+    },
+    {
+      "archive_id": "lambda",
+      "label_zh": "Lambda 运维档案",
+      "context_versions": {
+        "v1": {
+          "link_base_url": "https://manual.gsb-example.test/lambda/current/",
+          "link_subpage_url": "https://manual.gsb-example.test/lambda/current/runbook.html"
+        },
+        "v2": {
+          "link_base_url": "https://manual.gsb-example.test/lambda/current/",
+          "link_subpage_url": "https://manual.gsb-example.test/lambda/current/runbook.html"
+        }
+      },
+      "annotation_targets": {
+        "v1": {},
+        "v2": {}
+      },
+      "manuals": [
+        {
+          "manual_id": "lam-runbook",
+          "doc_id": "doc-lam-runbook",
+          "title_zh": "Lambda 运维手册",
+          "source_rel_v1": "sources/v1/lambda/runbook.html",
+          "source_rel_v2": "sources/v2/lambda/runbook.html",
+          "canonical_path": "runbook.html",
+          "toc_container": "nav[data-toc='lam-runbook']"
+        }
+      ]
+    }
+  ]
+}

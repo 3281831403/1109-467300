@@ -1,0 +1,222 @@
+[
+  {
+    "receipt_id": "rcpt-v1-kap-body-overview-0",
+    "source_signature": "sig:kap-deploy:kap-body-overview:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-body-overview",
+    "link_ordinal": 0,
+    "href": "#overview",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-body-install-0",
+    "source_signature": "sig:kap-deploy:kap-body-install:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-body-install",
+    "link_ordinal": 0,
+    "href": "#install",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-body-migrate-0",
+    "source_signature": "sig:kap-deploy:kap-body-migrate:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-body-migrate",
+    "link_ordinal": 0,
+    "href": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html#migrate-base",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-body-restart-0",
+    "source_signature": "sig:kap-deploy:kap-body-restart:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-body-restart",
+    "link_ordinal": 0,
+    "href": "#restart",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-annot-fork-0",
+    "source_signature": "sig:kap-deploy:kap-annot-fork:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-annot-fork",
+    "link_ordinal": 0,
+    "href": "https://annot.gsb-example.test/kappa/fork-alpha.html",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-shared-quorum-0",
+    "source_signature": "sig:kap-deploy:kap-shared-quorum:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-shared-quorum",
+    "link_ordinal": 0,
+    "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-kap-body-ports-0",
+    "source_signature": "sig:kap-deploy:kap-body-ports:0",
+    "archive_id": "kappa",
+    "manual_id": "kap-deploy",
+    "doc_id": "doc-kap-deploy",
+    "source_node_id": "kap-body-ports",
+    "link_ordinal": 0,
+    "href": "https://ports.gsb-example.test/table",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-lam-body-restart-0",
+    "source_signature": "sig:lam-runbook:lam-body-restart:0",
+    "archive_id": "lambda",
+    "manual_id": "lam-runbook",
+    "doc_id": "doc-lam-runbook",
+    "source_node_id": "lam-body-restart",
+    "link_ordinal": 0,
+    "href": "#restart",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-lam-body-health-0",
+    "source_signature": "sig:lam-runbook:lam-body-health:0",
+    "archive_id": "lambda",
+    "manual_id": "lam-runbook",
+    "doc_id": "doc-lam-runbook",
+    "source_node_id": "lam-body-health",
+    "link_ordinal": 0,
+    "href": "https://manual.gsb-example.test/lambda/current/health.html#check",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  },
+  {
+    "receipt_id": "rcpt-v1-lam-shared-quorum-0",
+    "source_signature": "sig:lam-runbook:lam-shared-quorum:0",
+    "archive_id": "lambda",
+    "manual_id": "lam-runbook",
+    "doc_id": "doc-lam-runbook",
+    "source_node_id": "lam-shared-quorum",
+    "link_ordinal": 0,
+    "href": "https://shared.gsb-example.test/refs/quorum.html#status",
+    "issued_at": "2026-11-30T09:30:00Z",
+    "filter_pipeline": {
+      "pipeline_id": "index-pipeline-v1",
+      "pipeline_kind": "published-original",
+      "html_pipeline_gem": "html-pipeline 3.2.4",
+      "filters": [
+        "HTMLPipeline::NodeFilter::TableOfContentsFilter",
+        "Reindex::Filters::LinkBaseFilter",
+        "Reindex::Filters::InlineAnnotationFilter"
+      ],
+      "filter_run_at": "2026-11-30T09:30:00Z"
+    }
+  }
+]

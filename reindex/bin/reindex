@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/reindex/runner"
+
+command = ARGV[0] || "all"
+
+runner = Reindex::Runner.new
+
+case command
+when "all", "run"
+  result = runner.run!
+  plan = result[:plan]
+  puts "== 重索引判定 =="
+  puts "选中来源 #{plan["summary"]["selected_sources"]} 个；需要重索引 #{plan["summary"]["reindex_count"]} 条："
+  plan["reindex_sources"].each do |item|
+    puts "  - #{item["source_node_id"]} (#{item["manual_id"]}) [#{item["reason_codes"].join(", ")}]"
+  end
+  puts "产物："
+  Reindex::Runner::ARTIFACTS.each_value do |relative|
+    puts "  reindex/#{relative}"
+  end
+when "build"
+  result = runner.build_all
+  puts JSON.pretty_generate(result[:plan]["summary"])
+else
+  warn "用法: ruby reindex/bin/reindex [all|build]"
+  exit 1
+end

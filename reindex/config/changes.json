@@ -1,0 +1,67 @@
+{
+  "schema": "gsb-reindex/change-ledger@1",
+  "note_zh": "手册换版期间已批准的上下文变化与源编辑台账。重索引判定必须与本台账一致：台账命中的来源应当产生输出差异，产生差异的来源必须能在台账中找到批准依据。",
+  "approved_context_changes": [
+    {
+      "change_id": "CTX-KAP-BASE-2026-001",
+      "kind": "context-base-url",
+      "status": "approved",
+      "approved_at": "2026-12-02T10:00:00Z",
+      "approved_by": "搜索仓链接索引维护组",
+      "archive_id": "kappa",
+      "applies_to_pipeline": "index-pipeline-v2",
+      "changes": [
+        {
+          "context_key": "link_subpage_url",
+          "old": "https://manual.gsb-example.test/kappa/editions/2025q4/deploy.html",
+          "new": "https://manual.gsb-example.test/kappa/editions/2026q4/deploy.html"
+        },
+        {
+          "context_key": "link_base_url",
+          "old": "https://manual.gsb-example.test/kappa/editions/2025q4/",
+          "new": "https://manual.gsb-example.test/kappa/editions/2026q4/"
+        }
+      ],
+      "affected_sources": ["kap-body-migrate"],
+      "expected_effect_zh": "正文相对址 deploy.html#migrate-base 经原管线按新基准解析为 2026q4 绝对址；目录中过去复制的 2025q4 绝对址是源 HTML 里的固化文本，过滤器不重写 http 绝对址，故留旧。"
+    },
+    {
+      "change_id": "CTX-KAP-ANNOT-TARGETS-2026-002",
+      "kind": "context-annotation-targets",
+      "status": "approved",
+      "approved_at": "2026-12-03T14:30:00Z",
+      "approved_by": "搜索仓链接索引维护组",
+      "archive_id": "kappa",
+      "applies_to_pipeline": "index-pipeline-v2",
+      "adds_targets": ["fork-beta"],
+      "affected_sources": ["kap-annot-fork"],
+      "expected_effect_zh": "标注目标登记表新增 fork-beta，配合源编辑使同一内嵌标注来源生成第二条实际链接。"
+    }
+  ],
+  "approved_source_edits": [
+    {
+      "edit_id": "EDIT-KAP-FORK-2026-12-05",
+      "kind": "inline-annotation-fork",
+      "status": "approved",
+      "edited_at": "2026-12-05T08:15:00Z",
+      "archive_id": "kappa",
+      "manual_id": "kap-deploy",
+      "source_node_id": "kap-annot-fork",
+      "before": "data-targets=\"fork-alpha\"（单一标注，过滤后 1 条链接）",
+      "after": "data-targets=\"fork-alpha|fork-beta\"（同一来源分叉，过滤后 2 条链接）",
+      "reindex_reason": "annotation-fork"
+    },
+    {
+      "edit_id": "EDIT-LAM-SHARED-2026-12-05",
+      "kind": "href-target-correction-single-doc",
+      "status": "approved",
+      "edited_at": "2026-12-05T09:05:00Z",
+      "archive_id": "lambda",
+      "manual_id": "lam-runbook",
+      "source_node_id": "lam-shared-quorum",
+      "before": "href=\"https://shared.gsb-example.test/refs/quorum.html#status\"（与 kap-shared-quorum 初始同 href）",
+      "after": "href=\"runbook.html#quorum-local\"（仅 Lambda 这一篇改为本手册锚点，经基准解析）",
+      "reindex_reason": "source-href-edit"
+    }
+  ]
+}
