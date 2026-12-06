@@ -14,9 +14,20 @@ from pyparsing import (
 
 import numpy
 
+from .gated import (
+    Claim, Claims, Lazy, Source, View, compute, materialize, source, view)
+from .gated import where as _gated_where
 
-__all__ = ['eval']
-__version__ = "1.4.7"
+
+__all__ = [
+    'eval', 'where', 'view', 'source', 'Source', 'View', 'Lazy', 'Claims',
+    'materialize', 'compute']
+__version__ = "1.5.0"
+
+
+def where(condition, true_value=None, false_value=None):
+    """Numpy-compatible where with gated, lazy evaluation."""
+    return _gated_where(condition, true_value, false_value)
 
 # Python 2-3 compatibility
 string_types = (str,) if sys.version_info[0] >= 3 else (basestring,)  # flake8: noqa
@@ -94,7 +105,10 @@ def asarray(*args):
 func_map = {
     'asarray': asarray,
     'read': _ctx.lookup,
-    'take': lambda a, idx: numpy.take(a, idx - 1, axis=0)}
+    'take': lambda a, idx: numpy.take(a, idx - 1, axis=0),
+    'where': where,
+    'view': view,
+    'source': source}
 
 higher_func_map = {
     'map': map if sys.version_info[0] >= 3 else itertools.imap,
@@ -215,4 +229,8 @@ def eval(source, kwd_dict=None, **kwds):
     """
     kwd_dict = kwd_dict or kwds
     with ctx(kwd_dict):
-        return handleLine(source)
+        result = handleLine(source)
+    if any(isinstance(value, (Source, View, Lazy))
+           for value in kwd_dict.values()):
+        return result
+    return materialize(result)

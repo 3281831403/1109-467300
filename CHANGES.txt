@@ -1,6 +1,17 @@
 Changes
 =======
 
+1.5.0 (2026-12-07)
+------------------
+- ``where`` is now lazy and gated: true positions read the left branch,
+  false positions read the right branch, and masked positions read
+  neither.  Branch expressions may be nested comparisons or further
+  ``where`` calls.
+- Added ``Source`` and ``View`` for strided reads of an original raster
+  with a fixed start, direction and step.  Reads are coalesced into
+  strided segments, and cells selected by multiple views are fetched
+  once.  ``Source.claims`` reports the cells that were read.
+
 1.4.7 (2019-09-18)
 ------------------
 - The snuggs tests of syntax errors no longer assert a specific pyparsing

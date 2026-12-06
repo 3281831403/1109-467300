@@ -105,6 +105,31 @@ New in snuggs 1.1 are higher-order functions ``map`` and ``partial``.
     snuggs.eval('(asarray (map (partial * 2) (asarray 1 2 3)))')
     # array([2, 4, 6])
 
+Gated where
+===========
+
+``where`` is lazy: a branch is evaluated only at positions selected by
+the gate.  True positions read the left branch, false positions read the
+right branch, and masked positions read neither.  Branches may be
+broadcast arrays or strided views of an original source with a start,
+direction and step.
+
+.. code-block:: python
+
+    from snuggs import Source, View
+
+    src = Source(numpy.arange(20))
+    left = View(src, start=0, direction=1, step=2, count=10)
+    right = View(src, start=18, direction=-1, step=2, count=10)
+
+    result = snuggs.where(gate, left, right)
+    result.materialize()
+
+Original cells are fetched through the source's provider in strided
+segments.  Cells selected by more than one view are fetched once and
+mapped back to each view's own output position.  ``Source.claims``
+reports the cells that were actually read.
+
 Performance notes
 =================
 
