@@ -1,5 +1,7 @@
 ## [UNRELEASED] - YYYY-MM-DD
 ### Added
+- Add `save_xdf` and `slice_xdf` to write self-contained XDF slices by original sample number: the slices keep the per-sample times of the full recording under the same clock options, carry no clock offsets, and spend only the explicit time stamps the downstream jitter fit needs (two per regular segment), with `TimestampBudgetError`/`SliceConflictError` reporting unattainable budgets and too-short removed pieces
+- Add the `slice_xdf` CLI command
 - Add support for Python 3.15 ([#184](https://github.com/xdf-modules/pyxdf/pull/184) by [Clemens Brunner](https://github.com/cbrnr))
 
 ### Removed
