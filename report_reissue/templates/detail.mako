@@ -1,0 +1,2 @@
+<%page args="detail"/>\
+${detail}

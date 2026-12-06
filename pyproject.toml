@@ -101,7 +101,7 @@ zip-safe = false
 include-package-data = false
 
 [tool.setuptools.packages.find]
-include = ["mako*"]
+include = ["mako*", "report_reissue*"]
 exclude = [
     "test*",
     "examples*",
@@ -116,7 +116,7 @@ tag-build = "dev"
 
 [tool.pytest.ini_options]
 addopts = "--tb native -v -r fxX -p warnings"
-python_files = ["test/*test_*.py"]
+python_files = ["test/test_*.py", "test/*/test_*.py"]
 python_classes = ["*Test", "Test*"]
 filterwarnings = [
     "error::DeprecationWarning:test",
