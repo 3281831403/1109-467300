@@ -1,0 +1,71 @@
+ISA*00*          *01*          *ZZ*GSB1109DCHD0001*ZZ*RAILGSB11090001*261128*0910*U*00401*000000001*0*T*:~
+GS*SH*GSB1109DCHD0001*RAILGSB11090001*20261128*0910*000000001*X*004010~
+ST*856*000001~
+BSN*00*SHP-A-261128*20261128*0910~
+DTM*011*20261128*0910~
+HL*1**S*1~
+REF*7W*G1109*Train G1109~
+REF*BM*WB-G1109-2611*Train waybill~
+REF*SS*G1109-SPLIT-1OF2*Split batch 1 of 2~
+REF*SI*ASN-A-261128*Old batch ASN~
+REF*ZZ*HB=HB-20261128-A*Handover batch A C07~
+REF*ZZ*WH=DC-GSB-HD-01*Receiving warehouse~
+HL*2*1*P*1~
+TD1*PLT*1~
+REF*08*PAL-1109-A1*Pallet code~
+REF*ZZ*LVL=PALLET*Packaging layer~
+REF*LS*LBL-PAL-A01*Verified pallet label~
+HL*3*2*P*1~
+TD1*BOX*10~
+REF*08*BX-A204-7710*Box code~
+REF*ZZ*LVL=BOX*Packaging layer~
+REF*LS*LBL-BX-A204-7710*Verified box label 10~
+REF*ZZ*BOTTOM=10*Box bottom qty =10~
+REF*SN*SEAL-A-9002*Partial seal on box node~
+REF*ZZ*COV=PIECE/PC-A204-0203*Covers one piece only~
+REF*ZZ*SQ=1*Signed packaging qty =1~
+REF*ZZ*SIG=SIG-OLD-A*Old upper sign-off~
+REF*ZZ*CF=CF-62800-01*Conflict anchor~
+HL*4*3*P*0~
+TD1*BAG*4~
+REF*SE*BAG-A204-01*Bag instance code~
+REF*LS*LBL-BAG-A204-01*Verified original bag label~
+REF*ZZ*SUB=SUB-07*Display sub-number~
+REF*ZZ*VERIFIED=1*Label verified~
+REF*SN*SEAL-A-9003*Bag-total seal~
+REF*ZZ*COV=TOTAL*Covers whole bag~
+REF*ZZ*SQ=4*Signed qty =4~
+REF*ZZ*MOVE-AUTH=REL-XFER-01*Authorized parent move~
+HL*5*3*P*0~
+TD1*BAG*6~
+REF*SE*BAG-A204-02*Bag instance code~
+REF*LS*LBL-BAG-A204-02*Smudged bag label~
+REF*ZZ*SUB=SUB-07*Same display sub-number~
+REF*ZZ*VERIFIED=0*Label not verified~
+REF*ZZ*LOCK=ORIGINAL-PARENT*Config lock~
+REF*ZZ*CF=CF-62800-01*Conflict collision bag~
+HL*6*2*P*1~
+TD1*BOX*8~
+REF*08*BX-A205-7711*Box code~
+REF*ZZ*LVL=BOX*Packaging layer~
+REF*LS*LBL-BX-A205-7711*Verified box label 8~
+REF*ZZ*BOTTOM=8*Box bottom qty =8~
+REF*SN*SEAL-A-9001*Whole-box seal~
+REF*ZZ*COV=TOTAL*Covers whole box~
+REF*ZZ*SQ=8*Signed qty =8~
+HL*7*6*P*0~
+TD1*BAG*5~
+REF*SE*BAG-A205-01*Bag instance code~
+REF*LS*LBL-BAG-A205-01*Verified bag label~
+REF*ZZ*SUB=SUB-11*Display sub-number~
+REF*ZZ*VERIFIED=1*Label verified~
+HL*8*6*P*0~
+TD1*BAG*3~
+REF*SE*BAG-A205-02*Bag instance code~
+REF*LS*LBL-BAG-A205-02*Unverified bag label~
+REF*ZZ*SUB=SUB-12*Display sub-number~
+REF*ZZ*VERIFIED=0*Label not verified~
+CTT*4~
+SE*67*000001~
+GE*1*000000001~
+IEA*1*000000001~

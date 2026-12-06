@@ -1,0 +1,4 @@
+built edi/asn-batch-a-old.856.edi: 8 HL nodes, SE01=67, 2292 bytes
+built edi/asn-batch-b-new.856.edi: 5 HL nodes, SE01=40, 1425 bytes
+built edi/combined-month-end.856.edi: 14 HL nodes, SE01=135, 4529 bytes
+wrote edi/hl-id-map.json and logs/hl-locators.json (27 HL locators)

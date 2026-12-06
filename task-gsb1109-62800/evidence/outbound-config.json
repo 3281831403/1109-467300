@@ -1,0 +1,95 @@
+{
+  "config_id": "OUTBOUND-ACCEPT-G1109-202612",
+  "name": "G1109 月底合档出库验收包装层迁移配置",
+  "train": "G1109",
+  "issued_by": "出库配置组",
+  "issued_at": "2026-12-01T17:30:00+08:00",
+  "applies_to": "GSB1109-PERSONAL-62800 月底 856 合档",
+  "principle": "上级 HL 内部序号与父指针可按本配置重排；但封签实际覆盖的货、箱底逐件账、原标签实例不得被换到另一箱或被同码合并。",
+  "layer_rules": [
+    {
+      "layer": "BATCH_SHIPMENT",
+      "hl_level_code": "S",
+      "package_code": null,
+      "action": "KEEP_AS_BATCH_ROOT",
+      "may_change_parent": false,
+      "note": "两份源单用各自 HL 序号，合档中作为两条批分支保留，源控制号可回溯。"
+    },
+    {
+      "layer": "PALLET",
+      "hl_level_code": "P",
+      "package_code": "PLT",
+      "action": "KEEP_ORIGINAL_PARENT",
+      "may_change_parent": false,
+      "note": "托盘码与现场托盘实物绑定，不跨批改挂。"
+    },
+    {
+      "layer": "ORIGINAL_BOX",
+      "hl_level_code": "P",
+      "package_code": "BOX",
+      "action": "KEEP_ORIGINAL_PARENT",
+      "may_change_parent": false,
+      "note": "原箱箱底数字必须与逐件卸车单同算；箱节点 TD1 箱底量为到件事实，不因合档换父改写。"
+    },
+    {
+      "layer": "FORMAL_BOX_NEW_PARENT",
+      "hl_level_code": "P",
+      "package_code": "BOX",
+      "action": "ACCEPT_AS_NEW_PARENT_TARGET",
+      "may_change_parent": true,
+      "target_node": "BOX-B-310",
+      "note": "新批多出的正式上级箱 BX-B310-8820 是配置指定的新父节点；它本身保留在新批托盘 PAL-B-02 下。"
+    },
+    {
+      "layer": "BAG",
+      "hl_level_code": "P",
+      "package_code": "BAG",
+      "action": "MOVE_TO_FORMAL_BOX_ONLY_IF_ELIGIBLE",
+      "may_change_parent": true,
+      "conditions_all": [
+        "袋原标签已核验 verified=true",
+        "袋实例不在 locked_instances 名单",
+        "袋的封签覆盖范围不包含被旧批上层签认锁定的件",
+        "存在交接批明示同一关系授权该袋换父"
+      ],
+      "note": "按袋实例（袋码+标签码）判定，不按显示子号判定。"
+    }
+  ],
+  "move_allowlist": [
+    {
+      "node_code": "BAG-A204-01",
+      "display_sub_number": "SUB-07",
+      "piece_count": 4,
+      "from_parent_node": "BOX-A-204",
+      "from_source_hl": "4",
+      "to_parent_node": "BOX-B-310",
+      "to_combined_hl": "C11",
+      "authorization_rel": "REL-XFER-01",
+      "label_verified": true,
+      "seal_id_following_bag": "SEAL-A-9003",
+      "decision": "MOVE"
+    }
+  ],
+  "locked_instances": [
+    {
+      "node_code": "BAG-A204-02",
+      "display_sub_number": "SUB-07",
+      "piece_count": 6,
+      "original_parent_node": "BOX-A-204",
+      "original_source_hl": "5",
+      "combined_hl": "C05",
+      "must_remain_parent_combined_hl": "C04",
+      "override": "EXPLICIT_DENY_MOVE",
+      "reasons": [
+        "与获准换父的 BAG-A204-01 显示子号相同（SUB-07），但它是老单中第二个独立袋，不得因同码被合并或连带挪走",
+        "原标签 LBL-BAG-A204-02 未完成核验",
+        "箱节点封签 SEAL-A-9002 只签其袋内 PC-A204-0203 一件，封签覆盖锚定旧批原段",
+        "旧批上层签认 SIG-OLD-A 明确要求该袋维持原父 BOX-A-204"
+      ]
+    }
+  ],
+  "box_bottom_accounting": {
+    "method": "按 box_code 汇总 unloading-list.csv 的逐件行；与源 856 箱 HL 的 TD1 数量、原标签 printed_bottom_qty 三方同算一致",
+    "move_adjustment": "合档中获准换父的袋从原箱 HL 子树移出时，原箱到件箱底 = 合档当前子树件数 + 已授权移出件数；不得用合档子树直接覆盖到件箱底"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "record_set": "GSB1109-PERSONAL-62800 两张上层签认",
+  "note": "两张签认分别签在新旧两批的上层包装节点上；当它们对同一实物袋给出互斥父指针要求时，合档不得自行选边，必须按旧批原段定位具体冲突并随交付上报。",
+  "signoffs": [
+    {
+      "signoff_id": "SIG-OLD-A",
+      "side": "OLD_BATCH_A",
+      "signed_at": "2026-11-28T10:40:00+08:00",
+      "signer": "大仓收货主管 周岚",
+      "source_doc": "edi/asn-batch-a-old.856.edi",
+      "anchor": {
+        "node_code": "BOX-A-204",
+        "hl_id": "3",
+        "parent_hl_id": "2",
+        "segment_id": "HL",
+        "raw_segment": "HL*3*2*P*1",
+        "following_seal_ref": "REF*SN*SEAL-A-9002"
+      },
+      "assertion": "BOX-A-204（BX-A204-7710）箱底 10 件与逐件卸车单同算一致；老单中 BAG-A204-01 与 BAG-A204-02 虽同显示子号 SUB-07，却是两次独立到件，禁止按显示码登记为共用；SEAL-A-9002 仅签箱内 PC-A204-0203 一件；BAG-A204-02 必须维持原父 PAL-A-01 → BOX-A-204。",
+      "parent_demands": [
+        {"node_code": "BAG-A204-02", "display_sub_number": "SUB-07", "action": "KEEP_UNDER_ORIGINAL_PARENT", "required_parent_node": "BOX-A-204"}
+      ],
+      "quantities_signed": {"BOX-A-204_bottom": 10, "SEAL-A-9002_partial": 1}
+    },
+    {
+      "signoff_id": "SIG-NEW-B",
+      "side": "NEW_BATCH_B",
+      "signed_at": "2026-11-30T15:05:00+08:00",
+      "signer": "出库配置员 陈屿",
+      "source_doc": "edi/asn-batch-b-new.856.edi",
+      "anchor": {
+        "node_code": "BOX-B-310",
+        "hl_id": "3",
+        "parent_hl_id": "2",
+        "segment_id": "HL",
+        "raw_segment": "HL*3*2*P*1",
+        "following_seal_ref": "REF*SN*SEAL-B-9101"
+      },
+      "assertion": "按出库配置把显示子号 SUB-07 的两袋归到本批多出的正式上级箱 BOX-B-310（BX-B310-8820）同一箱下；本正式箱原生总量 5 件由 SEAL-B-9101 签认。签认依据是显示子号 SUB-07，未按袋实例码区分老单两个同码袋。",
+      "parent_demands": [
+        {"match_key": "display_sub_number", "match_value": "SUB-07", "action": "MOVE_ALL_MATCHING_TO_FORMAL_PARENT", "required_parent_node": "BOX-B-310"}
+      ],
+      "quantities_signed": {"BOX-B-310_native_bottom": 5, "SEAL-B-9101_total": 5}
+    }
+  ],
+  "expected_conflict": {
+    "conflict_id": "CF-62800-01",
+    "title": "两张上层签认对同子号第二袋的父指针互斥",
+    "collision_node": "BAG-A204-02",
+    "collision_display_sub_number": "SUB-07",
+    "old_segment_locator_primary": {
+      "file": "edi/asn-batch-a-old.856.edi",
+      "segment": "HL*3*2*P*1",
+      "node": "BOX-A-204",
+      "hl_id": "3",
+      "line_hint": "以解析位置与原文扫描为准，由 verify_with_stupidedi.rb 填实"
+    },
+    "new_segment_locator_secondary": {
+      "file": "edi/asn-batch-b-new.856.edi",
+      "segment": "HL*3*2*P*1",
+      "node": "BOX-B-310",
+      "hl_id": "3"
+    },
+    "why_unfulfillable": "SIG-NEW-B 要求把所有显示子号 SUB-07 的袋（含 BAG-A204-02）移入 BOX-B-310；SIG-OLD-A 与 outbound-config.json 的 locked_instances 要求 BAG-A204-02 留在原父 BOX-A-204，且其封签覆盖件 PC-A204-0203 锚定旧批原段。同一 HL 父指针不能同时指向两个父节点。",
+    "resolution_in_combined_856": "合档按出库配置执行：BAG-A204-01 凭 REL-XFER-01 与核验标签换父至 C11(BOX-B-310)；BAG-A204-02 锁定在 C04(BOX-A-204)；冲突 CF-62800-01 不静默消解，写入 conflict-report.md 并在合档中以 REF*ZZ*CF:CF-62800-01 标记。"
+  }
+}

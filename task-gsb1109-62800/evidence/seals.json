@@ -1,0 +1,66 @@
+{
+  "record_set": "GSB1109-PERSONAL-62800 封签签量记录",
+  "rule": "封签只绑定实际包装节点；scope=NODE_TOTAL 表示签该节点全部包装量，scope=PIECES 表示只签箱内指定的某件货。签量以逐件卸车单同算为准，不得按节点显示总量外推部分封签。",
+  "seals": [
+    {
+      "seal_id": "SEAL-A-9001",
+      "attached_node": "BOX-A-205",
+      "attached_box_code": "BX-A205-7711",
+      "handover_batch": "HB-20261128-A",
+      "source_doc": "edi/asn-batch-a-old.856.edi",
+      "source_hl": "6",
+      "scope": "NODE_TOTAL",
+      "covered_piece_ids": ["PC-A205-0101", "PC-A205-0102", "PC-A205-0103", "PC-A205-0104", "PC-A205-0105", "PC-A205-0201", "PC-A205-0202", "PC-A205-0203"],
+      "signed_qty": 8,
+      "unit": "PCS",
+      "signed_by": "封签员 高捷",
+      "signed_at": "2026-11-28T10:16:00+08:00",
+      "note": "封签签在箱节点，签的是整箱总量 8 件（两袋 5+3）。"
+    },
+    {
+      "seal_id": "SEAL-A-9002",
+      "attached_node": "BOX-A-204",
+      "attached_box_code": "BX-A204-7710",
+      "handover_batch": "HB-20261128-A",
+      "source_doc": "edi/asn-batch-a-old.856.edi",
+      "source_hl": "3",
+      "scope": "PIECES",
+      "covered_piece_ids": ["PC-A204-0203"],
+      "signed_qty": 1,
+      "unit": "PCS",
+      "signed_by": "封签员 高捷",
+      "signed_at": "2026-11-28T09:42:00+08:00",
+      "note": "封签虽挂在箱 BOX-A-204 节点，但实际只签箱内 BAG-A204-02 中的 PC-A204-0203 一件；严禁按箱底 10 件计签量。该件属于明确不准挪父的 BAG-A204-02。"
+    },
+    {
+      "seal_id": "SEAL-A-9003",
+      "attached_node": "BAG-A204-01",
+      "attached_box_code": "BX-A204-7710",
+      "handover_batch": "HB-20261128-A",
+      "source_doc": "edi/asn-batch-a-old.856.edi",
+      "source_hl": "4",
+      "scope": "NODE_TOTAL",
+      "covered_piece_ids": ["PC-A204-0101", "PC-A204-0102", "PC-A204-0103", "PC-A204-0104"],
+      "signed_qty": 4,
+      "unit": "PCS",
+      "signed_by": "封签员 高捷",
+      "signed_at": "2026-11-28T09:25:00+08:00",
+      "note": "封签签在袋节点 BAG-A204-01，签该袋 4 件。该袋是同子号 SUB-07 中唯一经配置允许换父的袋；合档后其 HL 父指针指向新正式上级 BOX-B-310，封签覆盖的 4 件随袋走、不换箱。"
+    },
+    {
+      "seal_id": "SEAL-B-9101",
+      "attached_node": "BOX-B-310",
+      "attached_box_code": "BX-B310-8820",
+      "handover_batch": "HB-20261130-B",
+      "source_doc": "edi/asn-batch-b-new.856.edi",
+      "source_hl": "3",
+      "scope": "NODE_TOTAL",
+      "covered_piece_ids": ["PC-B310-0101", "PC-B310-0102", "PC-B310-0103", "PC-B310-0201", "PC-B310-0202"],
+      "signed_qty": 5,
+      "unit": "PCS",
+      "signed_by": "封签员 林岿",
+      "signed_at": "2026-11-30T13:42:00+08:00",
+      "note": "新批多出的正式上级箱 BOX-B-310，封签签整箱原生 5 件（SUB-21 三袋? 实为两袋 3+2）。"
+    }
+  ]
+}

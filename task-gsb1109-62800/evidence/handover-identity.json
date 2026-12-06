@@ -1,0 +1,66 @@
+{
+  "record_set": "GSB1109-PERSONAL-62800 两个交接批明示同一关系",
+  "source_document": "交接批同一关系单 HR-G1109-01（现场双方签字，2026-12-01）",
+  "principle": "跨批串档只承认本单明示的同一关系；禁止仅凭相同显示码（子号/品名）推断同一。显示码相同的两个袋仍是两次独立到件。",
+  "relations": [
+    {
+      "rel_id": "REL-TRAIN-G1109",
+      "type": "SAME_TRAIN_CONSIGNMENT",
+      "description": "两次交接属同一列车 G1109、同一运单 WB-G1109-2611、同一收货大仓 DC-GSB-HD-01，仅按车厢分两次接卸。",
+      "side_a": {
+        "handover_batch": "HB-20261128-A",
+        "batch_role": "旧批/第一次接卸",
+        "car": "C07",
+        "arrived_at": "2026-11-28T09:05:00+08:00",
+        "source_856": "edi/asn-batch-a-old.856.edi",
+        "shipment_id": "SHP-A-261128",
+        "train": "G1109",
+        "waybill": "WB-G1109-2611"
+      },
+      "side_b": {
+        "handover_batch": "HB-20261130-B",
+        "batch_role": "新批/第二次接卸",
+        "car": "C09",
+        "arrived_at": "2026-11-30T13:20:00+08:00",
+        "source_856": "edi/asn-batch-b-new.856.edi",
+        "shipment_id": "SHP-B-261130",
+        "train": "G1109",
+        "waybill": "WB-G1109-2611"
+      },
+      "explicit": true
+    },
+    {
+      "rel_id": "REL-XFER-01",
+      "type": "HANDOVER_BAG_TO_NEW_FORMAL_PARENT",
+      "description": "现场明示：旧批 A 箱 BX-A204-7710 内的袋 BAG-A204-01（原标签 LBL-BAG-A204-01 已核，子号 SUB-07，4 件）在月底合档时接入新批 B 多出的正式上级箱 BOX-B-310（BX-B310-8820）。该关系只授权这一个袋换父。",
+      "side_a": {
+        "doc": "edi/asn-batch-a-old.856.edi",
+        "source_hl": "4",
+        "node_code": "BAG-A204-01",
+        "label_code": "LBL-BAG-A204-01",
+        "printed_sub_number": "SUB-07",
+        "piece_count": 4,
+        "label_verified": true
+      },
+      "side_b": {
+        "doc": "edi/asn-batch-b-new.856.edi",
+        "source_hl": "3",
+        "target_parent_node": "BOX-B-310",
+        "target_box_code": "BX-B310-8820",
+        "formal_parent_role": "EXTRA_FORMAL_PARENT"
+      },
+      "explicit": true,
+      "scope_limits": [
+        "不包含同显示子号 SUB-07 的另一袋 BAG-A204-02",
+        "不移动封签 SEAL-A-9002 覆盖的 PC-A204-0203",
+        "封签 SEAL-A-9003 随 BAG-A204-01 实物迁移，签量 4 不变"
+      ]
+    }
+  ],
+  "explicit_non_relations": [
+    {
+      "key": "SUB-07",
+      "warning": "旧单中 BAG-A204-01 与 BAG-A204-02 的显示子号相同（均为 SUB-07），但交接同一关系单从未声明二者同一；二者袋实例码、原标签码、件号集合、封签覆盖均不同，必须登记为两次独立件。"
+    }
+  ]
+}

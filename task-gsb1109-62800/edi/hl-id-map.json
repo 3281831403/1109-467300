@@ -1,0 +1,249 @@
+{
+  "plan_id": "GSB1109-PERSONAL-62800-HL-PLAN",
+  "note": "Each source document keeps its own HL numbering starting at 1; the combined file renumbers every HL to C01..C14 with HL02 pointing at the real combined parent.",
+  "documents": [
+    {
+      "file": "edi/asn-batch-a-old.856.edi",
+      "st_control": "000001",
+      "isa_control": "000000001",
+      "se_segment_count": 67,
+      "hl_count": 8,
+      "hl_locators": [
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "1",
+          "parent": null,
+          "level": "S",
+          "line": 6,
+          "raw": "HL*1**S*1~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "2",
+          "parent": "1",
+          "level": "P",
+          "line": 13,
+          "raw": "HL*2*1*P*1~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "3",
+          "parent": "2",
+          "level": "P",
+          "line": 18,
+          "raw": "HL*3*2*P*1~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "4",
+          "parent": "3",
+          "level": "P",
+          "line": 29,
+          "raw": "HL*4*3*P*0~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "5",
+          "parent": "3",
+          "level": "P",
+          "line": 39,
+          "raw": "HL*5*3*P*0~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "6",
+          "parent": "2",
+          "level": "P",
+          "line": 47,
+          "raw": "HL*6*2*P*1~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "7",
+          "parent": "6",
+          "level": "P",
+          "line": 56,
+          "raw": "HL*7*6*P*0~"
+        },
+        {
+          "file": "edi/asn-batch-a-old.856.edi",
+          "hl": "8",
+          "parent": "6",
+          "level": "P",
+          "line": 62,
+          "raw": "HL*8*6*P*0~"
+        }
+      ]
+    },
+    {
+      "file": "edi/asn-batch-b-new.856.edi",
+      "st_control": "000002",
+      "isa_control": "000000002",
+      "se_segment_count": 40,
+      "hl_count": 5,
+      "hl_locators": [
+        {
+          "file": "edi/asn-batch-b-new.856.edi",
+          "hl": "1",
+          "parent": null,
+          "level": "S",
+          "line": 6,
+          "raw": "HL*1**S*1~"
+        },
+        {
+          "file": "edi/asn-batch-b-new.856.edi",
+          "hl": "2",
+          "parent": "1",
+          "level": "P",
+          "line": 13,
+          "raw": "HL*2*1*P*1~"
+        },
+        {
+          "file": "edi/asn-batch-b-new.856.edi",
+          "hl": "3",
+          "parent": "2",
+          "level": "P",
+          "line": 18,
+          "raw": "HL*3*2*P*1~"
+        },
+        {
+          "file": "edi/asn-batch-b-new.856.edi",
+          "hl": "4",
+          "parent": "3",
+          "level": "P",
+          "line": 29,
+          "raw": "HL*4*3*P*0~"
+        },
+        {
+          "file": "edi/asn-batch-b-new.856.edi",
+          "hl": "5",
+          "parent": "3",
+          "level": "P",
+          "line": 35,
+          "raw": "HL*5*3*P*0~"
+        }
+      ]
+    },
+    {
+      "file": "edi/combined-month-end.856.edi",
+      "st_control": "000003",
+      "isa_control": "000000003",
+      "se_segment_count": 135,
+      "hl_count": 14,
+      "hl_locators": [
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C01",
+          "parent": null,
+          "level": "S",
+          "line": 6,
+          "raw": "HL*C01**S*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C02",
+          "parent": "C01",
+          "level": "O",
+          "line": 14,
+          "raw": "HL*C02*C01*O*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C03",
+          "parent": "C02",
+          "level": "P",
+          "line": 21,
+          "raw": "HL*C03*C02*P*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C04",
+          "parent": "C03",
+          "level": "P",
+          "line": 28,
+          "raw": "HL*C04*C03*P*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C05",
+          "parent": "C04",
+          "level": "P",
+          "line": 41,
+          "raw": "HL*C05*C04*P*0~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C06",
+          "parent": "C03",
+          "level": "P",
+          "line": 51,
+          "raw": "HL*C06*C03*P*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C07",
+          "parent": "C06",
+          "level": "P",
+          "line": 62,
+          "raw": "HL*C07*C06*P*0~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C08",
+          "parent": "C06",
+          "level": "P",
+          "line": 70,
+          "raw": "HL*C08*C06*P*0~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C09",
+          "parent": "C01",
+          "level": "O",
+          "line": 78,
+          "raw": "HL*C09*C01*O*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C10",
+          "parent": "C09",
+          "level": "P",
+          "line": 85,
+          "raw": "HL*C10*C09*P*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C11",
+          "parent": "C10",
+          "level": "P",
+          "line": 92,
+          "raw": "HL*C11*C10*P*1~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C12",
+          "parent": "C11",
+          "level": "P",
+          "line": 106,
+          "raw": "HL*C12*C11*P*0~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C13",
+          "parent": "C11",
+          "level": "P",
+          "line": 114,
+          "raw": "HL*C13*C11*P*0~"
+        },
+        {
+          "file": "edi/combined-month-end.856.edi",
+          "hl": "C14",
+          "parent": "C11",
+          "level": "P",
+          "line": 122,
+          "raw": "HL*C14*C11*P*0~"
+        }
+      ]
+    }
+  ]
+}

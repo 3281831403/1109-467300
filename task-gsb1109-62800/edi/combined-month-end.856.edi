@@ -1,0 +1,139 @@
+ISA*00*          *01*          *ZZ*GSB1109DCHD0001*ZZ*RAILGSB11090001*261207*1800*U*00401*000000003*0*T*:~
+GS*SH*GSB1109DCHD0001*RAILGSB11090001*20261207*1800*000000003*X*004010~
+ST*856*000003~
+BSN*00*SHP-M-2611*20261207*1800~
+DTM*011*20261207*1800~
+HL*C01**S*1~
+REF*7W*G1109*Same train~
+REF*BM*WB-G1109-2611*Same waybill~
+REF*ZZ*REL=REL-TRAIN-G1109*Explicit same-train relation~
+REF*ZZ*DOC=COMBINED-856-62800*Month-end combined~
+REF*ZZ*CONS=CONS-G1109*Consignment~
+REF*ZZ*MONTH=2026-11*Accounting month 2026-11~
+REF*ZZ*SRC=EDI-A+EDI-B*Merged from two standalone~
+HL*C02*C01*O*1~
+REF*ZZ*NODE=HB-A*Old batch branch~
+REF*ZZ*HB=HB-20261128-A*Handover batch A C07~
+REF*SI*ASN-A-261128*Source ASN A~
+REF*SS*G1109-SPLIT-1OF2*Split 1 of 2~
+REF*ZZ*SRC=A-OLD*Source file asn-batch-a-old.856.edi~
+REF*ZZ*MAP=A/1*Renumbered from source A HL 1~
+HL*C03*C02*P*1~
+TD1*PLT*1~
+REF*ZZ*NODE=PAL-A-01*Pallet node~
+REF*08*PAL-1109-A1*Pallet code~
+REF*ZZ*LVL=PALLET*Layer~
+REF*LS*LBL-PAL-A01*Verified pallet label~
+REF*ZZ*MAP=A/2*From A HL 2~
+HL*C04*C03*P*1~
+TD1*BOX*10~
+REF*ZZ*NODE=BOX-A-204*Original box node~
+REF*08*BX-A204-7710*Box code~
+REF*ZZ*LVL=BOX*Layer~
+REF*LS*LBL-BX-A204-7710*Verified box label 10~
+REF*ZZ*BOTTOM-AS-RECV=10*As-received bottom =10~
+REF*SN*SEAL-A-9002*Partial seal~
+REF*ZZ*COV=PIECE/PC-A204-0203*Covers one piece only~
+REF*ZZ*SQ=1*Signed qty =1~
+REF*ZZ*SIG=SIG-OLD-A*Old sign-off~
+REF*ZZ*CF=CF-62800-01*Conflict anchored at old segment~
+REF*ZZ*MAP=A/3*From A HL 3~
+HL*C05*C04*P*0~
+TD1*BAG*6~
+REF*ZZ*NODE=BAG-A204-02*Locked same-sub-number bag~
+REF*SE*BAG-A204-02*Bag instance~
+REF*LS*LBL-BAG-A204-02*Unverified label~
+REF*ZZ*SUB=SUB-07*Same display sub-number~
+REF*ZZ*VERIFIED=0*Not verified~
+REF*ZZ*PARENT-POLICY=LOCK-ORIGINAL*Explicit deny move =C04~
+REF*ZZ*CF=CF-62800-01*Conflict collision node~
+REF*ZZ*MAP=A/5*From A HL 5~
+HL*C06*C03*P*1~
+TD1*BOX*8~
+REF*ZZ*NODE=BOX-A-205*Box node~
+REF*08*BX-A205-7711*Box code~
+REF*ZZ*LVL=BOX*Layer~
+REF*LS*LBL-BX-A205-7711*Verified label 8~
+REF*ZZ*BOTTOM=8*Box bottom =8~
+REF*SN*SEAL-A-9001*Whole-box seal~
+REF*ZZ*COV=TOTAL*Total coverage~
+REF*ZZ*SQ=8*Signed qty =8~
+REF*ZZ*MAP=A/6*From A HL 6~
+HL*C07*C06*P*0~
+TD1*BAG*5~
+REF*ZZ*NODE=BAG-A205-01*Bag node~
+REF*SE*BAG-A205-01*Bag code~
+REF*LS*LBL-BAG-A205-01*Verified label~
+REF*ZZ*SUB=SUB-11*Sub-number~
+REF*ZZ*VERIFIED=1*Verified~
+REF*ZZ*MAP=A/7*From A HL 7~
+HL*C08*C06*P*0~
+TD1*BAG*3~
+REF*ZZ*NODE=BAG-A205-02*Bag node~
+REF*SE*BAG-A205-02*Bag code~
+REF*LS*LBL-BAG-A205-02*Unverified label~
+REF*ZZ*SUB=SUB-12*Sub-number~
+REF*ZZ*VERIFIED=0*Not verified~
+REF*ZZ*MAP=A/8*From A HL 8~
+HL*C09*C01*O*1~
+REF*ZZ*NODE=HB-B*New batch branch~
+REF*ZZ*HB=HB-20261130-B*Handover batch B C09~
+REF*SI*ASN-B-261130*Source ASN B~
+REF*SS*G1109-SPLIT-2OF2*Split 2 of 2~
+REF*ZZ*SRC=B-NEW*Source file asn-batch-b-new.856.edi~
+REF*ZZ*MAP=B/1*Renumbered from source B HL 1~
+HL*C10*C09*P*1~
+TD1*PLT*1~
+REF*ZZ*NODE=PAL-B-02*Pallet node~
+REF*08*PAL-1109-B2*Pallet code~
+REF*ZZ*LVL=PALLET*Layer~
+REF*LS*LBL-PAL-B02*Verified pallet label~
+REF*ZZ*MAP=B/2*From B HL 2~
+HL*C11*C10*P*1~
+TD1*BOX*5~
+REF*ZZ*NODE=BOX-B-310*Extra formal parent~
+REF*08*BX-B310-8820*Formal box code~
+REF*ZZ*LVL=FORMAL-BOX*New formal parent layer~
+REF*LS*LBL-BX-B310-8820*Verified label 5~
+REF*ZZ*BOTTOM-AS-RECV=5*Native bottom =5~
+REF*SN*SEAL-B-9101*Whole-box seal~
+REF*ZZ*COV=TOTAL*Total coverage~
+REF*ZZ*SQ=5*Signed qty =5~
+REF*ZZ*SIG=SIG-NEW-B*New sign-off~
+REF*ZZ*CF=CF-62800-01*Conflict new side~
+REF*ZZ*ROLE=NEW-FORMAL-PARENT*Designated move target~
+REF*ZZ*MAP=B/3*From B HL 3~
+HL*C12*C11*P*0~
+TD1*BAG*3~
+REF*ZZ*NODE=BAG-B310-01*Bag node~
+REF*SE*BAG-B310-01*Bag code~
+REF*LS*LBL-BAG-B310-01*Verified label~
+REF*ZZ*SUB=SUB-21*Sub-number~
+REF*ZZ*VERIFIED=1*Verified~
+REF*ZZ*MAP=B/4*From B HL 4~
+HL*C13*C11*P*0~
+TD1*BAG*2~
+REF*ZZ*NODE=BAG-B310-02*Bag node~
+REF*SE*BAG-B310-02*Bag code~
+REF*LS*LBL-BAG-B310-02*Verified label~
+REF*ZZ*SUB=SUB-22*Sub-number~
+REF*ZZ*VERIFIED=1*Verified~
+REF*ZZ*MAP=B/5*From B HL 5~
+HL*C14*C11*P*0~
+TD1*BAG*4~
+REF*ZZ*NODE=BAG-A204-01*Movable same-sub bag~
+REF*SE*BAG-A204-01*Bag instance~
+REF*LS*LBL-BAG-A204-01*Verified original label~
+REF*ZZ*SUB=SUB-07*Same display sub-number~
+REF*ZZ*VERIFIED=1*Verified~
+REF*SN*SEAL-A-9003*Bag-total seal follows bag~
+REF*ZZ*COV=TOTAL*Total coverage~
+REF*ZZ*SQ=4*Signed qty =4~
+REF*ZZ*PARENT-POLICY=MOVED-FORMAL*Moved per config~
+REF*ZZ*MOVE-FROM=C04*Original combined parent =C04~
+REF*ZZ*MOVE-REL=REL-XFER-01*Explicit handover identity~
+REF*ZZ*MAP=A/4*From A HL 4~
+CTT*6~
+SE*135*000003~
+GE*1*000000003~
+IEA*1*000000003~

@@ -1,0 +1,708 @@
+TransmissionVal(
+  InterchangeVal[00401](
+    SegmentVal[ISA: Interchange Control Header](
+      ID.value[  I01: Authorization Information Qualifier](00: No Authorization Information Present (No Meaningful Information in I02)),
+      AN.empty[  I02: Authorization Information],
+      ID.value[  I03: Security Information Qualifier](01: Password),
+      AN.empty[  I04: Security Information],
+      ID.value[  I05: Interchange ID Qualifier](ZZ: Mutually Defined),
+      AN.value[  I06: Interchange Sender ID](GSB1109DCHD0001),
+      ID.value[  I05: Interchange ID Qualifier](ZZ: Mutually Defined),
+      AN.value[  I07: Interchange Receiver ID](RAILGSB11090001),
+      DT.value[  I08: Interchange Date](XX26-12-07),
+      TM.value[  I09: Interchange Time](18:00:ss),
+      ID.value[  I10: Interchange Control Standards Identifier](U: U.S. EDI Community of ASC X12, TDCC, and UCS),
+      ID.value[  I11: Interchange Control Version Number](00401: Draft Standards for Trial Use Approved for Publication by ASC X12 Procedures Review Board through October 1997),
+      Nn.value[  I12: Interchange Control Number](3),
+      ID.value[  I13: Acknowledgment Requested](0: No Interchange Acknowledgment Requested),
+      ID.value[  I14: Interchange Usage Indicator](T: Test Data),
+      SeparatorVal.value[I15](:)), 
+    FunctionalGroupVal[004010](
+      SegmentVal[GS: Functional Group Header](
+        ID.value[ E479: Functional Identifier Code](SH: Ship Notice/Manifest (856)),
+        AN.value[ E142: Application's Sender Code](GSB1109DCHD0001),
+        AN.value[ E124: Application Receiver's Code](RAILGSB11090001),
+        DT.value[ E373: Date](2026-12-07),
+        TM.value[ E337: Time](18:00:ss),
+        Nn.value[  E28: Group Control Number](3),
+        ID.value[ E455: Responsible Agency Code](X: Accredited Standards Committee X12),
+        AN.value[ E480: Version / Release / Identifier Code](004010)), 
+      TransactionSetVal[SH856](
+        TableVal[1 - Header](
+          SegmentVal[ST: Transaction Set Header](
+            ID.value[ E143: Transaction Set Identifier Number](856: Ship Notice/Manifest),
+            ID.value[ E329: Transaction Set Control Number](000003)),
+          SegmentVal[BSN: Beginning Segment for Ship Notice](
+            ID.value[ E353: Transaction Set Purpose Code](00: Original),
+            AN.value[ E396: Shipment Identification](SHP-M-2611),
+            DT.value[ E373: Date](2026-12-07),
+            TM.value[ E337: Time](18:00:ss),
+            ID.empty[E1005: Hierarchical Structure Code]),
+          SegmentVal[DTM: Date/Time Reference](
+            ID.value[ E374: Date/Time Qualifier](011: Shipped),
+            DT.value[ E373: Date](2026-12-07),
+            TM.value[ E337: Time](18:00:ss),
+            ID.empty[ E623: Time Code],
+            ID.empty[E1250: Date Time Period Format Qualifier],
+            AN.empty[E1251: Date Time Period])),
+        TableVal[2 - Detail](
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C01),
+              AN.empty[ E734: Hierarchical Parent ID Number],
+              ID.value[ E735: Hierarchical Level Code](S: Shipment),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](7W: Interchange Train Identification),
+              AN.value[ E127: Reference Identification](G1109),
+              AN.value[ E352: Description](Same train),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](BM: Bill of Lading Number),
+              AN.value[ E127: Reference Identification](WB-G1109-2611),
+              AN.value[ E352: Description](Same waybill),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](REL=REL-TRAIN-G1109),
+              AN.value[ E352: Description](Explicit same-train relation),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](DOC=COMBINED-856-62800),
+              AN.value[ E352: Description](Month-end combined),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](CONS=CONS-G1109),
+              AN.value[ E352: Description](Consignment),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MONTH=2026-11),
+              AN.value[ E352: Description](Accounting month 2026-11),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SRC=EDI-A+EDI-B),
+              AN.value[ E352: Description](Merged from two standalone),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C02),
+              AN.value[ E734: Hierarchical Parent ID Number](C01),
+              ID.value[ E735: Hierarchical Level Code](O: Order),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=HB-A),
+              AN.value[ E352: Description](Old batch branch),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](HB=HB-20261128-A),
+              AN.value[ E352: Description](Handover batch A C07),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SI: Shipper's Identifying Number for Shipment (SID)),
+              AN.value[ E127: Reference Identification](ASN-A-261128),
+              AN.value[ E352: Description](Source ASN A),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SS: Split Shipment Number),
+              AN.value[ E127: Reference Identification](G1109-SPLIT-1OF2),
+              AN.value[ E352: Description](Split 1 of 2),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SRC=A-OLD),
+              AN.value[ E352: Description](Source file asn-batch-a-old.856.edi),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/1),
+              AN.value[ E352: Description](Renumbered from source A HL 1),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C03),
+              AN.value[ E734: Hierarchical Parent ID Number](C02),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](PLT: Pallet),
+              Nn.value[  E80: Lading Quantity](1)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=PAL-A-01),
+              AN.value[ E352: Description](Pallet node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](08: Carrier Assigned Package Identification Number),
+              AN.value[ E127: Reference Identification](PAL-1109-A1),
+              AN.value[ E352: Description](Pallet code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](LVL=PALLET),
+              AN.value[ E352: Description](Layer),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-PAL-A01),
+              AN.value[ E352: Description](Verified pallet label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/2),
+              AN.value[ E352: Description](From A HL 2),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C04),
+              AN.value[ E734: Hierarchical Parent ID Number](C03),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BOX: Box),
+              Nn.value[  E80: Lading Quantity](10)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BOX-A-204),
+              AN.value[ E352: Description](Original box node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](08: Carrier Assigned Package Identification Number),
+              AN.value[ E127: Reference Identification](BX-A204-7710),
+              AN.value[ E352: Description](Box code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](LVL=BOX),
+              AN.value[ E352: Description](Layer),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BX-A204-7710),
+              AN.value[ E352: Description](Verified box label 10),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](BOTTOM-AS-RECV=10),
+              AN.value[ E352: Description](As-received bottom =10),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SN: Seal Number),
+              AN.value[ E127: Reference Identification](SEAL-A-9002),
+              AN.value[ E352: Description](Partial seal),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](COV=PIECE/PC-A204-0203),
+              AN.value[ E352: Description](Covers one piece only),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SQ=1),
+              AN.value[ E352: Description](Signed qty =1),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SIG=SIG-OLD-A),
+              AN.value[ E352: Description](Old sign-off),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](CF=CF-62800-01),
+              AN.value[ E352: Description](Conflict anchored at old segment),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/3),
+              AN.value[ E352: Description](From A HL 3),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C05),
+              AN.value[ E734: Hierarchical Parent ID Number](C04),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](6)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-A204-02),
+              AN.value[ E352: Description](Locked same-sub-number bag),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-A204-02),
+              AN.value[ E352: Description](Bag instance),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-A204-02),
+              AN.value[ E352: Description](Unverified label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-07),
+              AN.value[ E352: Description](Same display sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=0),
+              AN.value[ E352: Description](Not verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](PARENT-POLICY=LOCK-ORIGINAL),
+              AN.value[ E352: Description](Explicit deny move =C04),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](CF=CF-62800-01),
+              AN.value[ E352: Description](Conflict collision node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/5),
+              AN.value[ E352: Description](From A HL 5),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C06),
+              AN.value[ E734: Hierarchical Parent ID Number](C03),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BOX: Box),
+              Nn.value[  E80: Lading Quantity](8)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BOX-A-205),
+              AN.value[ E352: Description](Box node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](08: Carrier Assigned Package Identification Number),
+              AN.value[ E127: Reference Identification](BX-A205-7711),
+              AN.value[ E352: Description](Box code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](LVL=BOX),
+              AN.value[ E352: Description](Layer),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BX-A205-7711),
+              AN.value[ E352: Description](Verified label 8),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](BOTTOM=8),
+              AN.value[ E352: Description](Box bottom =8),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SN: Seal Number),
+              AN.value[ E127: Reference Identification](SEAL-A-9001),
+              AN.value[ E352: Description](Whole-box seal),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](COV=TOTAL),
+              AN.value[ E352: Description](Total coverage),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SQ=8),
+              AN.value[ E352: Description](Signed qty =8),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/6),
+              AN.value[ E352: Description](From A HL 6),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C07),
+              AN.value[ E734: Hierarchical Parent ID Number](C06),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](5)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-A205-01),
+              AN.value[ E352: Description](Bag node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-A205-01),
+              AN.value[ E352: Description](Bag code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-A205-01),
+              AN.value[ E352: Description](Verified label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-11),
+              AN.value[ E352: Description](Sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=1),
+              AN.value[ E352: Description](Verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/7),
+              AN.value[ E352: Description](From A HL 7),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C08),
+              AN.value[ E734: Hierarchical Parent ID Number](C06),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](3)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-A205-02),
+              AN.value[ E352: Description](Bag node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-A205-02),
+              AN.value[ E352: Description](Bag code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-A205-02),
+              AN.value[ E352: Description](Unverified label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-12),
+              AN.value[ E352: Description](Sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=0),
+              AN.value[ E352: Description](Not verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/8),
+              AN.value[ E352: Description](From A HL 8),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C09),
+              AN.value[ E734: Hierarchical Parent ID Number](C01),
+              ID.value[ E735: Hierarchical Level Code](O: Order),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=HB-B),
+              AN.value[ E352: Description](New batch branch),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](HB=HB-20261130-B),
+              AN.value[ E352: Description](Handover batch B C09),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SI: Shipper's Identifying Number for Shipment (SID)),
+              AN.value[ E127: Reference Identification](ASN-B-261130),
+              AN.value[ E352: Description](Source ASN B),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SS: Split Shipment Number),
+              AN.value[ E127: Reference Identification](G1109-SPLIT-2OF2),
+              AN.value[ E352: Description](Split 2 of 2),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SRC=B-NEW),
+              AN.value[ E352: Description](Source file asn-batch-b-new.856.edi),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=B/1),
+              AN.value[ E352: Description](Renumbered from source B HL 1),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C10),
+              AN.value[ E734: Hierarchical Parent ID Number](C09),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](PLT: Pallet),
+              Nn.value[  E80: Lading Quantity](1)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=PAL-B-02),
+              AN.value[ E352: Description](Pallet node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](08: Carrier Assigned Package Identification Number),
+              AN.value[ E127: Reference Identification](PAL-1109-B2),
+              AN.value[ E352: Description](Pallet code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](LVL=PALLET),
+              AN.value[ E352: Description](Layer),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-PAL-B02),
+              AN.value[ E352: Description](Verified pallet label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=B/2),
+              AN.value[ E352: Description](From B HL 2),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C11),
+              AN.value[ E734: Hierarchical Parent ID Number](C10),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](1: Additional Subordinate HL Data Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BOX: Box),
+              Nn.value[  E80: Lading Quantity](5)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BOX-B-310),
+              AN.value[ E352: Description](Extra formal parent),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](08: Carrier Assigned Package Identification Number),
+              AN.value[ E127: Reference Identification](BX-B310-8820),
+              AN.value[ E352: Description](Formal box code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](LVL=FORMAL-BOX),
+              AN.value[ E352: Description](New formal parent layer),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BX-B310-8820),
+              AN.value[ E352: Description](Verified label 5),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](BOTTOM-AS-RECV=5),
+              AN.value[ E352: Description](Native bottom =5),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SN: Seal Number),
+              AN.value[ E127: Reference Identification](SEAL-B-9101),
+              AN.value[ E352: Description](Whole-box seal),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](COV=TOTAL),
+              AN.value[ E352: Description](Total coverage),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SQ=5),
+              AN.value[ E352: Description](Signed qty =5),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SIG=SIG-NEW-B),
+              AN.value[ E352: Description](New sign-off),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](CF=CF-62800-01),
+              AN.value[ E352: Description](Conflict new side),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](ROLE=NEW-FORMAL-PARENT),
+              AN.value[ E352: Description](Designated move target),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=B/3),
+              AN.value[ E352: Description](From B HL 3),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C12),
+              AN.value[ E734: Hierarchical Parent ID Number](C11),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](3)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-B310-01),
+              AN.value[ E352: Description](Bag node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-B310-01),
+              AN.value[ E352: Description](Bag code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-B310-01),
+              AN.value[ E352: Description](Verified label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-21),
+              AN.value[ E352: Description](Sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=1),
+              AN.value[ E352: Description](Verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=B/4),
+              AN.value[ E352: Description](From B HL 4),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C13),
+              AN.value[ E734: Hierarchical Parent ID Number](C11),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](2)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-B310-02),
+              AN.value[ E352: Description](Bag node),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-B310-02),
+              AN.value[ E352: Description](Bag code),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-B310-02),
+              AN.value[ E352: Description](Verified label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-22),
+              AN.value[ E352: Description](Sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=1),
+              AN.value[ E352: Description](Verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=B/5),
+              AN.value[ E352: Description](From B HL 5),
+              CompositeElementVal[C040: Reference Identifier].empty)),
+          LoopVal[HL](
+            SegmentVal[HL: Hierarchical Level](
+              AN.value[ E628: Hierachical ID Number](C14),
+              AN.value[ E734: Hierarchical Parent ID Number](C11),
+              ID.value[ E735: Hierarchical Level Code](P: Pack),
+              ID.value[ E736: Hierarchical Child Code](0: No Subordinate HL Segment in This Hierarchical Structure)),
+            SegmentVal[TD1: Carrier Details (Quantity and Weight)](
+              ID.value[ E103: Packaging Code](BAG: Bag),
+              Nn.value[  E80: Lading Quantity](4)),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](NODE=BAG-A204-01),
+              AN.value[ E352: Description](Movable same-sub bag),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SE: Serial Number),
+              AN.value[ E127: Reference Identification](BAG-A204-01),
+              AN.value[ E352: Description](Bag instance),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](LS: Bar-Coded Serial Number),
+              AN.value[ E127: Reference Identification](LBL-BAG-A204-01),
+              AN.value[ E352: Description](Verified original label),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SUB=SUB-07),
+              AN.value[ E352: Description](Same display sub-number),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](VERIFIED=1),
+              AN.value[ E352: Description](Verified),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](SN: Seal Number),
+              AN.value[ E127: Reference Identification](SEAL-A-9003),
+              AN.value[ E352: Description](Bag-total seal follows bag),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](COV=TOTAL),
+              AN.value[ E352: Description](Total coverage),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](SQ=4),
+              AN.value[ E352: Description](Signed qty =4),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](PARENT-POLICY=MOVED-FORMAL),
+              AN.value[ E352: Description](Moved per config),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MOVE-FROM=C04),
+              AN.value[ E352: Description](Original combined parent =C04),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MOVE-REL=REL-XFER-01),
+              AN.value[ E352: Description](Explicit handover identity),
+              CompositeElementVal[C040: Reference Identifier].empty),
+            SegmentVal[REF: Reference Identification](
+              ID.value[ E128: Reference Identification Qualifier](ZZ: Mutually Defined),
+              AN.value[ E127: Reference Identification](MAP=A/4),
+              AN.value[ E352: Description](From A HL 4),
+              CompositeElementVal[C040: Reference Identifier].empty))),
+        TableVal[4 - Summary](
+          SegmentVal[CTT: Transaction Totals](
+            Nn.value[ E354: Number of Line Items](6),
+            AN.empty[ E347: Hash Total],
+             R.empty[  E81: Weight],
+            ID.empty[ E355: Unit or Basis for Measurement Code],
+             R.empty[ E183: Volume],
+            ID.empty[ E355: Unit or Basis for Measurement Code],
+            AN.empty[ E352: Description]),
+          SegmentVal[SE: Transaction Set Trailer](
+            Nn.value[  E96: Number of Included Segments](135),
+            ID.value[ E329: Transaction Set Control Number](000003)))), 
+      SegmentVal[GE: Functional Group Trailer](
+        Nn.value[  E97: Number of Transaction Sets Included](1),
+        Nn.value[  E28: Group Control Number](3))), 
+    SegmentVal[IEA: Interchange Control Trailer](
+      Nn.value[  I16: Number of Included Functional Groups](1),
+      Nn.value[  I12: Interchange Control Number](3))))

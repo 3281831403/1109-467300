@@ -1,0 +1,294 @@
+{
+  "generated_at": "2026-12-07T02:56:52+08:00",
+  "task": "GSB1109-PERSONAL-62800",
+  "tool": "Stupidedi 1.4.5 (Config.contrib default, X12 004010 SH856)",
+  "files": {
+    "old_batch_a": "edi/asn-batch-a-old.856.edi",
+    "new_batch_b": "edi/asn-batch-b-new.856.edi",
+    "combined": "edi/combined-month-end.856.edi"
+  },
+  "summary": {
+    "checks_total": 25,
+    "passed": 25,
+    "failed": 0,
+    "expected_conflicts": 1
+  },
+  "checks": [
+    {
+      "id": "P1",
+      "title": "三份 856 均被 Stupidedi 成功打开且无无效段",
+      "ok": true,
+      "detail": "invalid A=0 B=0 M=0"
+    },
+    {
+      "id": "P2",
+      "title": "HL 节点数符合计划 (旧批8/新批5/合档14)",
+      "ok": true,
+      "detail": "A=8 B=5 M=14"
+    },
+    {
+      "id": "P3",
+      "title": "SE01 段计数与 ST..SE 实际段数一致",
+      "ok": true,
+      "detail": "A:67/67 B:40/40 M:135/135"
+    },
+    {
+      "id": "P4",
+      "title": "两份单用各自独立 HL 序号(均从1起)，合档全局唯一 C01..C14",
+      "ok": true,
+      "detail": "A=1,2,3,4,5,6,7,8 | B=1,2,3,4,5 | M=C01..C14"
+    },
+    {
+      "id": "P5",
+      "title": "合档 HL02 真实父指针全部可解析且为单根无环树",
+      "ok": true,
+      "detail": "roots=C01 dangling="
+    },
+    {
+      "id": "T1",
+      "title": "三个箱码均进入合档 856",
+      "ok": true,
+      "detail": "missing="
+    },
+    {
+      "id": "T2",
+      "title": "六个袋实例码均进入合档 856",
+      "ok": true,
+      "detail": "missing="
+    },
+    {
+      "id": "T3",
+      "title": "合档每条 MAP 回溯到两份源单的原 HL 且共享托盘/箱/袋/标签/交接批权威码",
+      "ok": true,
+      "detail": "13 条 MAP 全部可回溯且身份码一致（显示子号不参与身份）"
+    },
+    {
+      "id": "T4",
+      "title": "现场明示同一关系均在合档中以 ZZ/REL 留痕",
+      "ok": true,
+      "detail": "relations=REL-TRAIN-G1109,REL-XFER-01 missing="
+    },
+    {
+      "id": "B1",
+      "title": "箱底数字三方同算：逐件卸车单=源856 TD1=原标签箱底数",
+      "ok": true,
+      "detail": "BOX-A-204 CSV10/TD110/标签10 ; BOX-A-205 CSV8/TD18/标签8 ; BOX-B-310 CSV5/TD15/标签5"
+    },
+    {
+      "id": "B2",
+      "title": "每个袋节点 TD1 袋量与逐件卸车单按袋汇总一致",
+      "ok": true,
+      "detail": "全部袋节点一致"
+    },
+    {
+      "id": "B3",
+      "title": "换父调整后原箱 C04(BOX-A-204) 到件箱底 = 合档子树6 + 授权移出4 = 卸车单10",
+      "ok": true,
+      "detail": "子树袋=BAG-A204-02=6 移出=BAG-A204-01(4) CSV=10"
+    },
+    {
+      "id": "B4",
+      "title": "未换父箱 C06(BOX-A-205) 子树 5+3=8 与箱底/卸车单一致",
+      "ok": true,
+      "detail": "子树袋=BAG-A205-01=5+BAG-A205-02=3"
+    },
+    {
+      "id": "B5",
+      "title": "新正式父 C11(BOX-B-310) 原生 3+2=5 与箱底/卸车单一致；另接纳授权换父袋4(合并视图9)",
+      "ok": true,
+      "detail": "当前子树=BAG-B310-01=3+BAG-B310-02=2+BAG-A204-01=4；原生箱底仍=5，换入=BAG-A204-01"
+    },
+    {
+      "id": "S1",
+      "title": "四条封签在合档中的 SQ/COV 与封签记录、逐件单复算完全一致",
+      "ok": true,
+      "detail": "9001=8(箱总量) 9002=1(箱内单件) 9003=4(袋总量/已换父) 9101=5(新正式箱总量)"
+    },
+    {
+      "id": "S2",
+      "title": "换父袋封签 SEAL-A-9003(4件) 沿真实父指针落在新正式父 C11(BOX-B-310) 链下",
+      "ok": true,
+      "detail": "C01[S] > C09[O]HB-B > C10[P]PAL-B-02(TD1PLT*1) > C11[P]BOX-B-310(TD1BOX*5) > C14[P]BAG-A204-01(TD1BAG*4)"
+    },
+    {
+      "id": "S3",
+      "title": "部分封签 SEAL-A-9002 只签 1 件，未被外推为箱底 10；覆盖件在锁定袋 C05 下且仍属原箱 C04",
+      "ok": true,
+      "detail": "封签块=C04(箱TD1=10) SQ=1；覆盖件 PC-A204-0203 ∈ C05(BAG-A204-02) → 父 C04"
+    },
+    {
+      "id": "M1",
+      "title": "能换父的袋 BAG-A204-01：合档 HL=C14 真实父指针→C11(BOX-B-310)，授权/标签/封签随袋齐备",
+      "ok": true,
+      "detail": "C14 parent=C11 policy=MOVED-FORMAL rel=REL-XFER-01"
+    },
+    {
+      "id": "M2",
+      "title": "同编号却明确不准挪的袋 BAG-A204-02：合档 HL=C05 父指针仍=C04(BOX-A-204)，不在 C11 链下",
+      "ok": true,
+      "detail": "C05 parent=C04 chain=C01>C02>C03>C04>C05 policy=LOCK-ORIGINAL"
+    },
+    {
+      "id": "M3",
+      "title": "同显示子号 SUB-07 的两袋按袋实例独立登记(4+6=10)，未因显示码相同合并为共用件",
+      "ok": true,
+      "detail": "EDI 两个独立 HL=C05:BAG-A204-02 , C14:BAG-A204-01；若按显示码粗暴合并只会得到一条 SUB-07=10 件的共用记录(已被本复核否决)"
+    },
+    {
+      "id": "M4",
+      "title": "跨批分支仅 C14(BAG-A204-01) 凭 REL-XFER-01 从旧批 A 进入新批 B 正式父，其余节点不串支",
+      "ok": true,
+      "detail": "跨支节点仅 C14"
+    },
+    {
+      "id": "C1",
+      "title": "冲突可复现：SIG-NEW-B 按显示码 SUB-07 要求移动两袋，与 SIG-OLD-A/配置锁定在 BAG-A204-02 上互斥",
+      "ok": true,
+      "detail": "新签认匹配实例=BAG-A204-01,BAG-A204-02；碰撞袋=BAG-A204-02"
+    },
+    {
+      "id": "C2",
+      "title": "冲突按旧批原段定位：asn-batch-a-old.856.edi:18 由 Stupidedi 解析位置与原文双重确认",
+      "ok": true,
+      "detail": "edi/asn-batch-a-old.856.edi:18 HL*3*2*P*1~（挂 SIG-OLD-A / CF-62800-01 / SEAL-A-9002）"
+    },
+    {
+      "id": "C3",
+      "title": "新批侧锚段同样定位：asn-batch-b-new.856.edi:18 HL*3*2*P*1~（挂 SIG-NEW-B）",
+      "ok": true,
+      "detail": "edi/asn-batch-b-new.856.edi:18 HL*3*2*P*1~"
+    },
+    {
+      "id": "C4",
+      "title": "合档以 CF=CF-62800-01 在 C04/C05/C11 标记冲突，且按配置执行 M1/M2 的分化父指针",
+      "ok": true,
+      "detail": "冲突标记 HL=C04,C05,C11"
+    }
+  ],
+  "seal_ledger": [
+    {
+      "seal_id": "SEAL-A-9001",
+      "node": "BOX-A-205",
+      "scope": "NODE_TOTAL",
+      "block_hl": "C06",
+      "line": 51,
+      "edi_sq": 8,
+      "signed": 8,
+      "recomputed": 8,
+      "chain": "C01[S] > C02[O]HB-A > C03[P]PAL-A-01(TD1PLT*1) > C06[P]BOX-A-205(TD1BOX*8)",
+      "qty_ok": true,
+      "note": "封签签在箱节点，签的是整箱总量 8 件（两袋 5+3）。"
+    },
+    {
+      "seal_id": "SEAL-A-9002",
+      "node": "BOX-A-204",
+      "scope": "PIECES",
+      "block_hl": "C04",
+      "line": 28,
+      "edi_sq": 1,
+      "signed": 1,
+      "recomputed": 1,
+      "chain": "C01[S] > C02[O]HB-A > C03[P]PAL-A-01(TD1PLT*1) > C04[P]BOX-A-204(TD1BOX*10)",
+      "qty_ok": true,
+      "note": "封签虽挂在箱 BOX-A-204 节点，但实际只签箱内 BAG-A204-02 中的 PC-A204-0203 一件；严禁按箱底 10 件计签量。该件属于明确不准挪父的 BAG-A204-02。"
+    },
+    {
+      "seal_id": "SEAL-A-9003",
+      "node": "BAG-A204-01",
+      "scope": "NODE_TOTAL",
+      "block_hl": "C14",
+      "line": 122,
+      "edi_sq": 4,
+      "signed": 4,
+      "recomputed": 4,
+      "chain": "C01[S] > C09[O]HB-B > C10[P]PAL-B-02(TD1PLT*1) > C11[P]BOX-B-310(TD1BOX*5) > C14[P]BAG-A204-01(TD1BAG*4)",
+      "qty_ok": true,
+      "note": "封签签在袋节点 BAG-A204-01，签该袋 4 件。该袋是同子号 SUB-07 中唯一经配置允许换父的袋；合档后其 HL 父指针指向新正式上级 BOX-B-310，封签覆盖的 4 件随袋走、不换箱。"
+    },
+    {
+      "seal_id": "SEAL-B-9101",
+      "node": "BOX-B-310",
+      "scope": "NODE_TOTAL",
+      "block_hl": "C11",
+      "line": 92,
+      "edi_sq": 5,
+      "signed": 5,
+      "recomputed": 5,
+      "chain": "C01[S] > C09[O]HB-B > C10[P]PAL-B-02(TD1PLT*1) > C11[P]BOX-B-310(TD1BOX*5)",
+      "qty_ok": true,
+      "note": "新批多出的正式上级箱 BOX-B-310，封签签整箱原生 5 件（SUB-21 三袋? 实为两袋 3+2）。"
+    }
+  ],
+  "box_rollups": [
+    {
+      "box_hl": "C04",
+      "node": "BOX-A-204",
+      "td1_bottom": 10,
+      "bottom_ref": 10,
+      "csv": 10,
+      "subtree_pieces": 6,
+      "subtree_bags": [
+        "BAG-A204-02=6"
+      ],
+      "moved_out_pieces": 4,
+      "moved_out": [
+        "BAG-A204-01"
+      ],
+      "moved_in_pieces": 0,
+      "moved_in": []
+    },
+    {
+      "box_hl": "C06",
+      "node": "BOX-A-205",
+      "td1_bottom": 8,
+      "bottom_ref": 8,
+      "csv": 8,
+      "subtree_pieces": 8,
+      "subtree_bags": [
+        "BAG-A205-01=5",
+        "BAG-A205-02=3"
+      ],
+      "moved_out_pieces": 0,
+      "moved_out": [],
+      "moved_in_pieces": 0,
+      "moved_in": []
+    },
+    {
+      "box_hl": "C11",
+      "node": "BOX-B-310",
+      "td1_bottom": 5,
+      "bottom_ref": 5,
+      "csv": 5,
+      "subtree_pieces": 9,
+      "subtree_bags": [
+        "BAG-B310-01=3",
+        "BAG-B310-02=2",
+        "BAG-A204-01=4"
+      ],
+      "moved_out_pieces": 0,
+      "moved_out": [],
+      "moved_in_pieces": 4,
+      "moved_in": [
+        "BAG-A204-01"
+      ]
+    }
+  ],
+  "conflict": {
+    "id": "CF-62800-01",
+    "title": "两张上层签认对同子号第二袋的父指针互斥",
+    "collision_node": "BAG-A204-02",
+    "old_segment": {
+      "file": "edi/asn-batch-a-old.856.edi",
+      "line": 18,
+      "segment": "HL*3*2*P*1~",
+      "hl_id": "3"
+    },
+    "new_segment": {
+      "file": "edi/asn-batch-b-new.856.edi",
+      "line": 18,
+      "segment": "HL*3*2*P*1~",
+      "hl_id": "3"
+    },
+    "resolution": "合档按出库配置执行：BAG-A204-01 凭 REL-XFER-01 与核验标签换父至 C11(BOX-B-310)；BAG-A204-02 锁定在 C04(BOX-A-204)；冲突 CF-62800-01 不静默消解，写入 conflict-report.md 并在合档中以 REF*ZZ*CF:CF-62800-01 标记。"
+  }
+}

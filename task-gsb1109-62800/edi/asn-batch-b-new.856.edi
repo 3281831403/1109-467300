@@ -1,0 +1,44 @@
+ISA*00*          *01*          *ZZ*GSB1109DCHD0001*ZZ*RAILGSB11090001*261130*1320*U*00401*000000002*0*T*:~
+GS*SH*GSB1109DCHD0001*RAILGSB11090001*20261130*1320*000000002*X*004010~
+ST*856*000002~
+BSN*00*SHP-B-261130*20261130*1320~
+DTM*011*20261130*1320~
+HL*1**S*1~
+REF*7W*G1109*Train G1109~
+REF*BM*WB-G1109-2611*Train waybill~
+REF*SS*G1109-SPLIT-2OF2*Split batch 2 of 2~
+REF*SI*ASN-B-261130*New batch ASN~
+REF*ZZ*HB=HB-20261130-B*Handover batch B C09~
+REF*ZZ*WH=DC-GSB-HD-01*Receiving warehouse~
+HL*2*1*P*1~
+TD1*PLT*1~
+REF*08*PAL-1109-B2*Pallet code~
+REF*ZZ*LVL=PALLET*Packaging layer~
+REF*LS*LBL-PAL-B02*Verified pallet label~
+HL*3*2*P*1~
+TD1*BOX*5~
+REF*08*BX-B310-8820*Formal parent box code~
+REF*ZZ*LVL=FORMAL-BOX*Extra formal parent~
+REF*LS*LBL-BX-B310-8820*Verified formal box label 5~
+REF*ZZ*BOTTOM=5*Native box bottom =5~
+REF*SN*SEAL-B-9101*Whole formal-box seal~
+REF*ZZ*COV=TOTAL*Covers whole box~
+REF*ZZ*SQ=5*Signed qty =5~
+REF*ZZ*SIG=SIG-NEW-B*New upper sign-off~
+REF*ZZ*CF=CF-62800-01*Conflict new-batch side~
+HL*4*3*P*0~
+TD1*BAG*3~
+REF*SE*BAG-B310-01*Bag instance code~
+REF*LS*LBL-BAG-B310-01*Verified bag label~
+REF*ZZ*SUB=SUB-21*Display sub-number~
+REF*ZZ*VERIFIED=1*Label verified~
+HL*5*3*P*0~
+TD1*BAG*2~
+REF*SE*BAG-B310-02*Bag instance code~
+REF*LS*LBL-BAG-B310-02*Verified bag label~
+REF*ZZ*SUB=SUB-22*Display sub-number~
+REF*ZZ*VERIFIED=1*Label verified~
+CTT*2~
+SE*40*000002~
+GE*1*000000002~
+IEA*1*000000002~
