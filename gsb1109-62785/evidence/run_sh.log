@@ -1,0 +1,134 @@
+== [1/2] 旧两层 vs 候选一层：忠实回放与等价门 ==
+GSB1109-PERSONAL-62785 replay summary
+ruby=4.0.7 fluentd=1.20.1 tz=+0800 Time.at(20).to_s="1970-01-01 08:00:20 +0800"
+evidence: /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62785/workspace/gsb1109-62785/evidence/replay_evidence.json
+paired two-stream records: /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62785/workspace/gsb1109-62785/evidence/local_two_streams.jsonl
+
+PASS  pristine_old_two_layer_shared_aux  delivered original graph unchanged with signature still present
+PASS  pristine_one_layer_shared_aux  delivered original graph unchanged with signature still present
+PASS  pristine_old_two_layer_independent_aux  delivered original graph unchanged with signature still present
+PASS  pristine_one_layer_independent_aux  delivered original graph unchanged with signature still present
+PASS  pristine_naive_merge_shared_aux  delivered original graph unchanged with signature still present
+PASS  run_ok_old_two_layer_shared_aux  chain replay completed without error
+PASS  run_ok_one_layer_shared_aux  chain replay completed without error
+PASS  run_ok_old_two_layer_independent_aux  chain replay completed without error
+PASS  run_ok_one_layer_independent_aux  chain replay completed without error
+PASS  run_ok_naive_merge_shared_aux  chain replay completed without error
+PASS  old_time_source_shared_aux_r1  old layer2 consumes layer1 emitted event time=20 and report_time epoch=20
+PASS  old_time_source_shared_aux_r2  old layer2 consumes layer1 emitted event time=20 and report_time epoch=20
+PASS  one_time_source_shared_aux_r1  one-layer output inject stamps report_time from post-renew event time epoch=20
+PASS  one_time_source_shared_aux_r2  one-layer output inject stamps report_time from post-renew event time epoch=20
+PASS  decoy_same_text_shared_aux_r1  original decoy column renders the same time wording as the reset report time (provenance still event time)
+PASS  decoy_same_text_shared_aux_r2  original decoy column renders the same time wording as the reset report time (provenance still event time)
+PASS  relay_old_two_layer_shared_aux_r1  relay equals last tag segment
+PASS  relay_old_two_layer_shared_aux_r2  relay equals last tag segment
+PASS  relay_one_layer_shared_aux_r1  relay equals last tag segment
+PASS  relay_one_layer_shared_aux_r2  relay equals last tag segment
+PASS  seconds_removed_old_two_layer_shared_aux_r1  original seconds field removed after time renew
+PASS  seconds_removed_old_two_layer_shared_aux_r2  original seconds field removed after time renew
+PASS  seconds_removed_one_layer_shared_aux_r1  original seconds field removed after time renew
+PASS  seconds_removed_one_layer_shared_aux_r2  original seconds field removed after time renew
+PASS  out_alias_aux_old_two_layer_shared_aux_r1  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_old_two_layer_shared_aux_r2  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_one_layer_shared_aux_r1  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_one_layer_shared_aux_r2  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  timing_shared_arrival_sig_r1  r1 provided signature at arrival
+PASS  timing_shared_arrival_sig_r2  r2 provided signature at arrival (same shared aux)
+PASS  timing_shared_after_r1_r2_already_lost  shared topology: after r1 layer1 delete, r2 aux has NO signature before r2 enters layer1
+PASS  timing_shared_one_layer_parity  one-layer reproduces the same cross-record deletion timing
+PASS  layer1_parity_emitted_event_time_shared_aux  layer1 observation parity emitted_event_time
+PASS  layer1_parity_relay_shared_aux  layer1 observation parity relay
+PASS  layer1_parity_seconds_present_shared_aux  layer1 observation parity seconds_present
+PASS  layer1_parity_out_is_aux_same_object_shared_aux  layer1 observation parity out_is_aux_same_object
+PASS  layer1_parity_aux_signature_present_shared_aux  layer1 observation parity aux_signature_present
+PASS  layer1_parity_out_signature_present_shared_aux  layer1 observation parity out_signature_present
+PASS  layer1_parity_aux_keys_shared_aux  layer1 observation parity aux_keys
+PASS  layer1_parity_out_keys_shared_aux  layer1 observation parity out_keys
+PASS  final_report_deep_equal_shared_aux  final report records identical between old two-layer and candidate one-layer
+PASS  landing_signature_deleted_old_two_layer_shared_aux_r1  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_old_two_layer_shared_aux_r2  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_one_layer_shared_aux_r1  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_one_layer_shared_aux_r2  signature absent from both aux and out in landed report
+PASS  old_time_source_independent_aux_r1  old layer2 consumes layer1 emitted event time=20 and report_time epoch=20
+PASS  old_time_source_independent_aux_r2  old layer2 consumes layer1 emitted event time=20 and report_time epoch=20
+PASS  one_time_source_independent_aux_r1  one-layer output inject stamps report_time from post-renew event time epoch=20
+PASS  one_time_source_independent_aux_r2  one-layer output inject stamps report_time from post-renew event time epoch=20
+PASS  decoy_same_text_independent_aux_r1  original decoy column renders the same time wording as the reset report time (provenance still event time)
+PASS  decoy_same_text_independent_aux_r2  original decoy column renders the same time wording as the reset report time (provenance still event time)
+PASS  relay_old_two_layer_independent_aux_r1  relay equals last tag segment
+PASS  relay_old_two_layer_independent_aux_r2  relay equals last tag segment
+PASS  relay_one_layer_independent_aux_r1  relay equals last tag segment
+PASS  relay_one_layer_independent_aux_r2  relay equals last tag segment
+PASS  seconds_removed_old_two_layer_independent_aux_r1  original seconds field removed after time renew
+PASS  seconds_removed_old_two_layer_independent_aux_r2  original seconds field removed after time renew
+PASS  seconds_removed_one_layer_independent_aux_r1  original seconds field removed after time renew
+PASS  seconds_removed_one_layer_independent_aux_r2  original seconds field removed after time renew
+PASS  out_alias_aux_old_two_layer_independent_aux_r1  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_old_two_layer_independent_aux_r2  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_one_layer_independent_aux_r1  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  out_alias_aux_one_layer_independent_aux_r2  out is the same object reference as aux (full placeholder, auto typecast)
+PASS  timing_independent_r1_delete_only_own  independent topology: r1 signature deleted from its own aux after r1 layer1
+PASS  timing_independent_r2_keeps_signature_before_entry  independent topology: r2 still has original signature before entering layer1
+PASS  timing_independent_one_layer_parity  one-layer reproduces the independent-hash timing contrast
+PASS  layer1_parity_emitted_event_time_independent_aux  layer1 observation parity emitted_event_time
+PASS  layer1_parity_relay_independent_aux  layer1 observation parity relay
+PASS  layer1_parity_seconds_present_independent_aux  layer1 observation parity seconds_present
+PASS  layer1_parity_out_is_aux_same_object_independent_aux  layer1 observation parity out_is_aux_same_object
+PASS  layer1_parity_aux_signature_present_independent_aux  layer1 observation parity aux_signature_present
+PASS  layer1_parity_out_signature_present_independent_aux  layer1 observation parity out_signature_present
+PASS  layer1_parity_aux_keys_independent_aux  layer1 observation parity aux_keys
+PASS  layer1_parity_out_keys_independent_aux  layer1 observation parity out_keys
+PASS  final_report_deep_equal_independent_aux  final report records identical between old two-layer and candidate one-layer
+PASS  landing_signature_deleted_old_two_layer_independent_aux_r1  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_old_two_layer_independent_aux_r2  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_one_layer_independent_aux_r1  signature absent from both aux and out in landed report
+PASS  landing_signature_deleted_one_layer_independent_aux_r2  signature absent from both aux and out in landed report
+PASS  naive_merge_exhibits_pre_renew_time  naive same-transformer ${time} yields pre-renew event time 10 (negative control behaves as diagnosed)
+PASS  naive_merge_landing_wrong_source  naive landed report_time epoch is 10, not the reset 20
+
+VERDICT: ONE_LAYER_PROVEN_EQUIVALENT (81/81 checks passed)
+
+== [2/2] 本机两条流配对记录（真实配置/插件驱动，shared 与 independent 两种 aux 拓扑） ==
+GSB1109-PERSONAL-62785 two-stream paired records
+evidence: /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62785/workspace/gsb1109-62785/evidence/live_streams.json
+
+[topology=shared_aux] shared_aux_invariant=true
+  r1 hist.relay.stream-a: original.seconds=20 original.aux.signature="SIG-62785-original-signature" -> event_time=20 relay=stream-a report_time_epoch=20 out.signature=nil
+  r2 hist.relay.stream-b: original.seconds=20 original.aux.signature="SIG-62785-original-signature" -> event_time=20 relay=stream-b report_time_epoch=20 out.signature=nil
+
+[topology=independent_aux] shared_aux_invariant=false
+  r1 hist.relay.stream-a: original.seconds=20 original.aux.signature="SIG-62785-original-signature" -> event_time=20 relay=stream-a report_time_epoch=20 out.signature=nil
+  r2 hist.relay.stream-b: original.seconds=20 original.aux.signature="SIG-62785-original-signature" -> event_time=20 relay=stream-b report_time_epoch=20 out.signature=nil
+
+PASS  stream_r1_relay_shared_aux
+PASS  stream_r1_time_reset_20_shared_aux
+PASS  stream_r1_seconds_deleted_shared_aux
+PASS  stream_r1_alias_shared_aux
+PASS  stream_r1_signature_gone_in_report_shared_aux
+PASS  stream_r1_signature_provided_at_arrival_shared_aux
+PASS  stream_r2_relay_shared_aux
+PASS  stream_r2_time_reset_20_shared_aux
+PASS  stream_r2_seconds_deleted_shared_aux
+PASS  stream_r2_alias_shared_aux
+PASS  stream_r2_signature_gone_in_report_shared_aux
+PASS  stream_r2_signature_provided_at_arrival_shared_aux
+PASS  two_streams_shared_r2_lost_signature_before_entry
+PASS  pristine_originals_unchanged_shared_aux
+PASS  stream_r1_relay_independent_aux
+PASS  stream_r1_time_reset_20_independent_aux
+PASS  stream_r1_seconds_deleted_independent_aux
+PASS  stream_r1_alias_independent_aux
+PASS  stream_r1_signature_gone_in_report_independent_aux
+PASS  stream_r1_signature_provided_at_arrival_independent_aux
+PASS  stream_r2_relay_independent_aux
+PASS  stream_r2_time_reset_20_independent_aux
+PASS  stream_r2_seconds_deleted_independent_aux
+PASS  stream_r2_alias_independent_aux
+PASS  stream_r2_signature_gone_in_report_independent_aux
+PASS  stream_r2_signature_provided_at_arrival_independent_aux
+PASS  two_streams_independent_r2_keeps_signature_before_entry
+PASS  pristine_originals_unchanged_independent_aux
+
+TWO-STREAM VERDICT: TWO_STREAM_RECORDS_VERIFIED (28/28)
+
+全部复验通过。证据见 gsb1109-62785/evidence/

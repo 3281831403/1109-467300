@@ -1,0 +1,427 @@
+{
+  "task": "GSB1109-PERSONAL-62785",
+  "generated_at": "2026-12-07T00:57:51+08:00",
+  "method": "Fluent::Test drivers driving the real config/plugins from this repository (socket creation blocked by environment sandbox)",
+  "config_under_test": "gsb1109-62785/config/one_layer.conf",
+  "streams": [
+    {
+      "key": "r1",
+      "tag": "hist.relay.stream-a"
+    },
+    {
+      "key": "r2",
+      "tag": "hist.relay.stream-b"
+    }
+  ],
+  "exports": [
+    {
+      "topology": "shared_aux",
+      "setup_invariant": {
+        "replay_aux_shared_between_r1_r2": true,
+        "expected_shared": true
+      },
+      "pairs": [
+        {
+          "stream": "r1",
+          "tag": "hist.relay.stream-a",
+          "topology": "shared_aux",
+          "original_fields": {
+            "seconds": 20,
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "signature": "SIG-62785-original-signature",
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          },
+          "arrival_signature_present": true,
+          "aux_shared_between_streams": true,
+          "checkpoint_after_r1_before_r2_entry": {
+            "r1_aux_signature_present": false,
+            "r2_aux_signature_present": false
+          },
+          "rewritten_event": {
+            "input_envelope_event_time": 10,
+            "renewed_event_time": 20,
+            "relay": "stream-a",
+            "seconds_removed": true,
+            "out_same_aux_reference": true,
+            "aux_signature_present_after_layer1": false,
+            "out_signature_present_after_layer1": false
+          },
+          "final_report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_epoch": 20
+        },
+        {
+          "stream": "r2",
+          "tag": "hist.relay.stream-b",
+          "topology": "shared_aux",
+          "original_fields": {
+            "seconds": 20,
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "signature": "SIG-62785-original-signature",
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          },
+          "arrival_signature_present": true,
+          "aux_shared_between_streams": true,
+          "checkpoint_after_r1_before_r2_entry": {
+            "r1_aux_signature_present": false,
+            "r2_aux_signature_present": false
+          },
+          "rewritten_event": {
+            "input_envelope_event_time": 10,
+            "renewed_event_time": 20,
+            "relay": "stream-b",
+            "seconds_removed": true,
+            "out_same_aux_reference": true,
+            "aux_signature_present_after_layer1": false,
+            "out_signature_present_after_layer1": false
+          },
+          "final_report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_pristine": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": true
+      }
+    },
+    {
+      "topology": "independent_aux",
+      "setup_invariant": {
+        "replay_aux_shared_between_r1_r2": false,
+        "expected_shared": false
+      },
+      "pairs": [
+        {
+          "stream": "r1",
+          "tag": "hist.relay.stream-a",
+          "topology": "independent_aux",
+          "original_fields": {
+            "seconds": 20,
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "signature": "SIG-62785-original-signature",
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            }
+          },
+          "arrival_signature_present": true,
+          "aux_shared_between_streams": false,
+          "checkpoint_after_r1_before_r2_entry": {
+            "r1_aux_signature_present": false,
+            "r2_aux_signature_present": true
+          },
+          "rewritten_event": {
+            "input_envelope_event_time": 10,
+            "renewed_event_time": 20,
+            "relay": "stream-a",
+            "seconds_removed": true,
+            "out_same_aux_reference": true,
+            "aux_signature_present_after_layer1": false,
+            "out_signature_present_after_layer1": false
+          },
+          "final_report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_epoch": 20
+        },
+        {
+          "stream": "r2",
+          "tag": "hist.relay.stream-b",
+          "topology": "independent_aux",
+          "original_fields": {
+            "seconds": 20,
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "signature": "SIG-62785-original-signature",
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            }
+          },
+          "arrival_signature_present": true,
+          "aux_shared_between_streams": false,
+          "checkpoint_after_r1_before_r2_entry": {
+            "r1_aux_signature_present": false,
+            "r2_aux_signature_present": true
+          },
+          "rewritten_event": {
+            "input_envelope_event_time": 10,
+            "renewed_event_time": 20,
+            "relay": "stream-b",
+            "seconds_removed": true,
+            "out_same_aux_reference": true,
+            "aux_signature_present_after_layer1": false,
+            "out_signature_present_after_layer1": false
+          },
+          "final_report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_pristine": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": false
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "stream_r1_relay_shared_aux",
+      "description": "relay from tag last segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "stream_r1_time_reset_20_shared_aux",
+      "description": "report time source is the renewed event time 20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_seconds_deleted_shared_aux",
+      "description": "original seconds deleted",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_alias_shared_aux",
+      "description": "out is the same aux reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_signature_gone_in_report_shared_aux",
+      "description": "signature deleted in landed report",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_signature_provided_at_arrival_shared_aux",
+      "description": "the incoming original object provided the signature (must not be reported missing pre-ingest)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_relay_shared_aux",
+      "description": "relay from tag last segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "stream_r2_time_reset_20_shared_aux",
+      "description": "report time source is the renewed event time 20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_seconds_deleted_shared_aux",
+      "description": "original seconds deleted",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_alias_shared_aux",
+      "description": "out is the same aux reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_signature_gone_in_report_shared_aux",
+      "description": "signature deleted in landed report",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_signature_provided_at_arrival_shared_aux",
+      "description": "the incoming original object provided the signature (must not be reported missing pre-ingest)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "two_streams_shared_r2_lost_signature_before_entry",
+      "description": "shared aux: stream-b lost signature via stream-a deletion before entering layer1",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "pristine_originals_unchanged_shared_aux",
+      "description": "handed-in original objects are not mutated after replay and still carry signatures",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_relay_independent_aux",
+      "description": "relay from tag last segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "stream_r1_time_reset_20_independent_aux",
+      "description": "report time source is the renewed event time 20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_seconds_deleted_independent_aux",
+      "description": "original seconds deleted",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_alias_independent_aux",
+      "description": "out is the same aux reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_signature_gone_in_report_independent_aux",
+      "description": "signature deleted in landed report",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "id": "stream_r1_signature_provided_at_arrival_independent_aux",
+      "description": "the incoming original object provided the signature (must not be reported missing pre-ingest)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_relay_independent_aux",
+      "description": "relay from tag last segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "stream_r2_time_reset_20_independent_aux",
+      "description": "report time source is the renewed event time 20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_seconds_deleted_independent_aux",
+      "description": "original seconds deleted",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_alias_independent_aux",
+      "description": "out is the same aux reference",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_signature_gone_in_report_independent_aux",
+      "description": "signature deleted in landed report",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "id": "stream_r2_signature_provided_at_arrival_independent_aux",
+      "description": "the incoming original object provided the signature (must not be reported missing pre-ingest)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "two_streams_independent_r2_keeps_signature_before_entry",
+      "description": "independent Hash: stream-b still has original signature before entering layer1",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "pristine_originals_unchanged_independent_aux",
+      "description": "handed-in original objects are not mutated after replay and still carry signatures",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    }
+  ],
+  "verdict": "TWO_STREAM_RECORDS_VERIFIED"
+}

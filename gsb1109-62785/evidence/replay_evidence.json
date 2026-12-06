@@ -1,0 +1,2045 @@
+{
+  "task": "GSB1109-PERSONAL-62785",
+  "generated_at": "2026-12-07T00:57:51+08:00",
+  "environment": {
+    "ruby": "4.0.7",
+    "fluentd": "1.20.1",
+    "tz_offset": "+0800",
+    "tz_env": null,
+    "time_at_reset_seconds_to_s": "1970-01-01 08:00:20 +0800",
+    "input_event_time": 10,
+    "reset_seconds": 20,
+    "signature": "SIG-62785-original-signature",
+    "socket_note": "sandbox denies AF_INET/AF_UNIX socket creation; verification uses Fluent::Test drivers against the real plugins/config parser instead of a long-running OS process."
+  },
+  "fixture": {
+    "tags": [
+      {
+        "record": "r1",
+        "tag": "hist.relay.stream-a",
+        "relay_last_segment": "stream-a"
+      },
+      {
+        "record": "r2",
+        "tag": "hist.relay.stream-b",
+        "relay_last_segment": "stream-b"
+      }
+    ],
+    "input_event_time": 10,
+    "original_seconds_field": "seconds",
+    "reset_seconds": 20,
+    "decoy_field": "clock_note",
+    "decoy_value_text": "1970-01-01 08:00:20 +0800",
+    "note": "clock_note is an original input column rendering the same time wording as Time.at(20); it is not the provenance of the report time."
+  },
+  "chain_runs": [
+    {
+      "chain": "old_two_layer",
+      "config": "gsb1109-62785/config/old_two_layer.conf",
+      "topology": "shared_aux",
+      "setup_topology_invariant": {
+        "replay_aux_shared_between_r1_r2": true,
+        "expected_shared": true
+      },
+      "arrival": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 992,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 992,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        }
+      ],
+      "checkpoints": [
+        {
+          "point": "after_r1_layer1__before_r2_enters_layer1",
+          "r1_aux": {
+            "object_id": 992,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "r2_aux_before_entry": {
+            "object_id": 992,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "shared_aux_signature_present": false,
+          "r1_aux_signature_present": false,
+          "r2_aux_signature_present_before_layer1": false
+        }
+      ],
+      "layer1": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "emitted_event_time": 20,
+          "relay": "stream-a",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 992,
+          "out_object_id": 992,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "emitted_event_time": 20,
+          "relay": "stream-b",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 992,
+          "out_object_id": 992,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        }
+      ],
+      "layer2": [
+        {
+          "record": "r1",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20,
+          "relay": "stream-a",
+          "report_time_equals_decoy_text": true,
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          }
+        },
+        {
+          "record": "r2",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20,
+          "relay": "stream-b",
+          "report_time_equals_decoy_text": true,
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          }
+        }
+      ],
+      "landing": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r1\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-a\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r2\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-b\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_original_after_replay": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": true
+      }
+    },
+    {
+      "chain": "one_layer",
+      "config": "gsb1109-62785/config/one_layer.conf",
+      "topology": "shared_aux",
+      "setup_topology_invariant": {
+        "replay_aux_shared_between_r1_r2": true,
+        "expected_shared": true
+      },
+      "arrival": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1216,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1216,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        }
+      ],
+      "checkpoints": [
+        {
+          "point": "after_r1_layer1__before_r2_enters_layer1",
+          "r1_aux": {
+            "object_id": 1216,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "r2_aux_before_entry": {
+            "object_id": 1216,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "shared_aux_signature_present": false,
+          "r1_aux_signature_present": false,
+          "r2_aux_signature_present_before_layer1": false
+        }
+      ],
+      "layer1": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "emitted_event_time": 20,
+          "relay": "stream-a",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1216,
+          "out_object_id": 1216,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "emitted_event_time": 20,
+          "relay": "stream-b",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1216,
+          "out_object_id": 1216,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        }
+      ],
+      "layer2": null,
+      "landing": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r1\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-a\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r2\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-b\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_original_after_replay": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": true
+      }
+    },
+    {
+      "chain": "old_two_layer",
+      "config": "gsb1109-62785/config/old_two_layer.conf",
+      "topology": "independent_aux",
+      "setup_topology_invariant": {
+        "replay_aux_shared_between_r1_r2": false,
+        "expected_shared": false
+      },
+      "arrival": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1408,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": false,
+          "signature_provided_at_arrival": true
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1416,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": false,
+          "signature_provided_at_arrival": true
+        }
+      ],
+      "checkpoints": [
+        {
+          "point": "after_r1_layer1__before_r2_enters_layer1",
+          "r1_aux": {
+            "object_id": 1408,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "r2_aux_before_entry": {
+            "object_id": 1416,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "shared_aux_signature_present": null,
+          "r1_aux_signature_present": false,
+          "r2_aux_signature_present_before_layer1": true
+        }
+      ],
+      "layer1": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "emitted_event_time": 20,
+          "relay": "stream-a",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1408,
+          "out_object_id": 1408,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "emitted_event_time": 20,
+          "relay": "stream-b",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1416,
+          "out_object_id": 1416,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            }
+          }
+        }
+      ],
+      "layer2": [
+        {
+          "record": "r1",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20,
+          "relay": "stream-a",
+          "report_time_equals_decoy_text": true,
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          }
+        },
+        {
+          "record": "r2",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20,
+          "relay": "stream-b",
+          "report_time_equals_decoy_text": true,
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          }
+        }
+      ],
+      "landing": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r1\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r1\"},\"relay\":\"stream-a\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r1\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r2\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r2\"},\"relay\":\"stream-b\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r2\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_original_after_replay": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": false
+      }
+    },
+    {
+      "chain": "one_layer",
+      "config": "gsb1109-62785/config/one_layer.conf",
+      "topology": "independent_aux",
+      "setup_topology_invariant": {
+        "replay_aux_shared_between_r1_r2": false,
+        "expected_shared": false
+      },
+      "arrival": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1632,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": false,
+          "signature_provided_at_arrival": true
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1640,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": false,
+          "signature_provided_at_arrival": true
+        }
+      ],
+      "checkpoints": [
+        {
+          "point": "after_r1_layer1__before_r2_enters_layer1",
+          "r1_aux": {
+            "object_id": 1632,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "r2_aux_before_entry": {
+            "object_id": 1640,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "shared_aux_signature_present": null,
+          "r1_aux_signature_present": false,
+          "r2_aux_signature_present_before_layer1": true
+        }
+      ],
+      "layer1": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "emitted_event_time": 20,
+          "relay": "stream-a",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1632,
+          "out_object_id": 1632,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "emitted_event_time": 20,
+          "relay": "stream-b",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1640,
+          "out_object_id": 1640,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            }
+          }
+        }
+      ],
+      "layer2": null,
+      "landing": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r1\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r1\"},\"relay\":\"stream-a\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r1\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "relay": "stream-a",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r1"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r2\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r2\"},\"relay\":\"stream-b\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-independent-r2\"},\"report_time\":\"1970-01-01 08:00:20 +0800\"}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "relay": "stream-b",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-independent-r2"
+            },
+            "report_time": "1970-01-01 08:00:20 +0800"
+          },
+          "report_time_text": "1970-01-01 08:00:20 +0800",
+          "report_time_epoch": 20
+        }
+      ],
+      "delivered_original_after_replay": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": false
+      }
+    },
+    {
+      "chain": "naive_merge",
+      "config": "gsb1109-62785/config/naive_merge.conf",
+      "topology": "shared_aux",
+      "setup_topology_invariant": {
+        "replay_aux_shared_between_r1_r2": true,
+        "expected_shared": true
+      },
+      "arrival": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1832,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "input_event_time": 10,
+          "aux": {
+            "object_id": 1832,
+            "signature_present": true,
+            "signature_value": "SIG-62785-original-signature",
+            "keys": [
+              "signature",
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "aux_shared_with_other_record": true,
+          "signature_provided_at_arrival": true
+        }
+      ],
+      "checkpoints": [
+        {
+          "point": "after_r1_layer1__before_r2_enters_layer1",
+          "r1_aux": {
+            "object_id": 1832,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "r2_aux_before_entry": {
+            "object_id": 1832,
+            "signature_present": false,
+            "signature_value": null,
+            "keys": [
+              "tenant",
+              "trace_id"
+            ]
+          },
+          "shared_aux_signature_present": false,
+          "r1_aux_signature_present": false,
+          "r2_aux_signature_present_before_layer1": false
+        }
+      ],
+      "layer1": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "emitted_event_time": 20,
+          "relay": "stream-a",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1832,
+          "out_object_id": 1832,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "emitted_event_time": 20,
+          "relay": "stream-b",
+          "seconds_present": false,
+          "decoy_field_still_present": true,
+          "decoy_value": "1970-01-01 08:00:20 +0800",
+          "out_present": true,
+          "aux_present": true,
+          "out_is_aux_same_object": true,
+          "aux_object_id": 1832,
+          "out_object_id": 1832,
+          "aux_signature_present": false,
+          "out_signature_present": false,
+          "aux_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "out_keys": [
+            "tenant",
+            "trace_id"
+          ],
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        }
+      ],
+      "layer2": [
+        {
+          "record": "r1",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:10 +0800",
+          "report_time_epoch": 10,
+          "relay": "stream-a",
+          "report_time_equals_decoy_text": false,
+          "note": "report_time expanded in the SAME transformer map, before renew_time_key",
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        },
+        {
+          "record": "r2",
+          "consumed_event_time_from_layer1": 20,
+          "emitted_event_time": 20,
+          "report_time_text": "1970-01-01 08:00:10 +0800",
+          "report_time_epoch": 10,
+          "relay": "stream-b",
+          "report_time_equals_decoy_text": false,
+          "note": "report_time expanded in the SAME transformer map, before renew_time_key",
+          "record_snapshot": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          }
+        }
+      ],
+      "landing": [
+        {
+          "record": "r1",
+          "tag": "hist.relay.stream-a",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r1\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-a\",\"report_time\":\"1970-01-01 08:00:10 +0800\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"}}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r1",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-a",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          },
+          "report_time_text": "1970-01-01 08:00:10 +0800",
+          "report_time_epoch": 10
+        },
+        {
+          "record": "r2",
+          "tag": "hist.relay.stream-b",
+          "formatted_line": "{\"clock_note\":\"1970-01-01 08:00:20 +0800\",\"stream_note\":\"original-field-r2\",\"aux\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"},\"relay\":\"stream-b\",\"report_time\":\"1970-01-01 08:00:10 +0800\",\"out\":{\"tenant\":\"tenant-7\",\"trace_id\":\"trace-shared-single-aux\"}}",
+          "report": {
+            "clock_note": "1970-01-01 08:00:20 +0800",
+            "stream_note": "original-field-r2",
+            "aux": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            },
+            "relay": "stream-b",
+            "report_time": "1970-01-01 08:00:10 +0800",
+            "out": {
+              "tenant": "tenant-7",
+              "trace_id": "trace-shared-single-aux"
+            }
+          },
+          "report_time_text": "1970-01-01 08:00:10 +0800",
+          "report_time_epoch": 10
+        }
+      ],
+      "delivered_original_after_replay": {
+        "fingerprint_unchanged": true,
+        "r1_signature_present": true,
+        "r2_signature_present": true,
+        "r1_aux_shared_with_r2": true
+      }
+    }
+  ],
+  "gate_checks": [
+    {
+      "id": "pristine_old_two_layer_shared_aux",
+      "description": "delivered original graph unchanged with signature still present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "pristine_one_layer_shared_aux",
+      "description": "delivered original graph unchanged with signature still present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "pristine_old_two_layer_independent_aux",
+      "description": "delivered original graph unchanged with signature still present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "pristine_one_layer_independent_aux",
+      "description": "delivered original graph unchanged with signature still present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "pristine_naive_merge_shared_aux",
+      "description": "delivered original graph unchanged with signature still present",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "run_ok_old_two_layer_shared_aux",
+      "description": "chain replay completed without error",
+      "expected": null,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "run_ok_one_layer_shared_aux",
+      "description": "chain replay completed without error",
+      "expected": null,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "run_ok_old_two_layer_independent_aux",
+      "description": "chain replay completed without error",
+      "expected": null,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "run_ok_one_layer_independent_aux",
+      "description": "chain replay completed without error",
+      "expected": null,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "run_ok_naive_merge_shared_aux",
+      "description": "chain replay completed without error",
+      "expected": null,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "old_time_source_shared_aux_r1",
+      "description": "old layer2 consumes layer1 emitted event time=20 and report_time epoch=20",
+      "expected": [
+        20,
+        20
+      ],
+      "actual": [
+        20,
+        20
+      ],
+      "pass": true
+    },
+    {
+      "id": "old_time_source_shared_aux_r2",
+      "description": "old layer2 consumes layer1 emitted event time=20 and report_time epoch=20",
+      "expected": [
+        20,
+        20
+      ],
+      "actual": [
+        20,
+        20
+      ],
+      "pass": true
+    },
+    {
+      "id": "one_time_source_shared_aux_r1",
+      "description": "one-layer output inject stamps report_time from post-renew event time epoch=20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "one_time_source_shared_aux_r2",
+      "description": "one-layer output inject stamps report_time from post-renew event time epoch=20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "decoy_same_text_shared_aux_r1",
+      "description": "original decoy column renders the same time wording as the reset report time (provenance still event time)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "decoy_same_text_shared_aux_r2",
+      "description": "original decoy column renders the same time wording as the reset report time (provenance still event time)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "relay_old_two_layer_shared_aux_r1",
+      "description": "relay equals last tag segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "relay_old_two_layer_shared_aux_r2",
+      "description": "relay equals last tag segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "relay_one_layer_shared_aux_r1",
+      "description": "relay equals last tag segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "relay_one_layer_shared_aux_r2",
+      "description": "relay equals last tag segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_old_two_layer_shared_aux_r1",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_old_two_layer_shared_aux_r2",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_one_layer_shared_aux_r1",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_one_layer_shared_aux_r2",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_old_two_layer_shared_aux_r1",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_old_two_layer_shared_aux_r2",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_one_layer_shared_aux_r1",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_one_layer_shared_aux_r2",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "timing_shared_arrival_sig_r1",
+      "description": "r1 provided signature at arrival",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "timing_shared_arrival_sig_r2",
+      "description": "r2 provided signature at arrival (same shared aux)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "timing_shared_after_r1_r2_already_lost",
+      "description": "shared topology: after r1 layer1 delete, r2 aux has NO signature before r2 enters layer1",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "timing_shared_one_layer_parity",
+      "description": "one-layer reproduces the same cross-record deletion timing",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_emitted_event_time_shared_aux",
+      "description": "layer1 observation parity emitted_event_time",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_relay_shared_aux",
+      "description": "layer1 observation parity relay",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_seconds_present_shared_aux",
+      "description": "layer1 observation parity seconds_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_is_aux_same_object_shared_aux",
+      "description": "layer1 observation parity out_is_aux_same_object",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_aux_signature_present_shared_aux",
+      "description": "layer1 observation parity aux_signature_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_signature_present_shared_aux",
+      "description": "layer1 observation parity out_signature_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_aux_keys_shared_aux",
+      "description": "layer1 observation parity aux_keys",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_keys_shared_aux",
+      "description": "layer1 observation parity out_keys",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "final_report_deep_equal_shared_aux",
+      "description": "final report records identical between old two-layer and candidate one-layer",
+      "expected": [
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r1",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "relay": "stream-a",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        },
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r2",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "relay": "stream-b",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        }
+      ],
+      "actual": [
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r1",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "relay": "stream-a",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        },
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r2",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "relay": "stream-b",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-shared-single-aux"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_old_two_layer_shared_aux_r1",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_old_two_layer_shared_aux_r2",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_one_layer_shared_aux_r1",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_one_layer_shared_aux_r2",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "old_time_source_independent_aux_r1",
+      "description": "old layer2 consumes layer1 emitted event time=20 and report_time epoch=20",
+      "expected": [
+        20,
+        20
+      ],
+      "actual": [
+        20,
+        20
+      ],
+      "pass": true
+    },
+    {
+      "id": "old_time_source_independent_aux_r2",
+      "description": "old layer2 consumes layer1 emitted event time=20 and report_time epoch=20",
+      "expected": [
+        20,
+        20
+      ],
+      "actual": [
+        20,
+        20
+      ],
+      "pass": true
+    },
+    {
+      "id": "one_time_source_independent_aux_r1",
+      "description": "one-layer output inject stamps report_time from post-renew event time epoch=20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "one_time_source_independent_aux_r2",
+      "description": "one-layer output inject stamps report_time from post-renew event time epoch=20",
+      "expected": 20,
+      "actual": 20,
+      "pass": true
+    },
+    {
+      "id": "decoy_same_text_independent_aux_r1",
+      "description": "original decoy column renders the same time wording as the reset report time (provenance still event time)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "decoy_same_text_independent_aux_r2",
+      "description": "original decoy column renders the same time wording as the reset report time (provenance still event time)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "relay_old_two_layer_independent_aux_r1",
+      "description": "relay equals last tag segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "relay_old_two_layer_independent_aux_r2",
+      "description": "relay equals last tag segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "relay_one_layer_independent_aux_r1",
+      "description": "relay equals last tag segment",
+      "expected": "stream-a",
+      "actual": "stream-a",
+      "pass": true
+    },
+    {
+      "id": "relay_one_layer_independent_aux_r2",
+      "description": "relay equals last tag segment",
+      "expected": "stream-b",
+      "actual": "stream-b",
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_old_two_layer_independent_aux_r1",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_old_two_layer_independent_aux_r2",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_one_layer_independent_aux_r1",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "seconds_removed_one_layer_independent_aux_r2",
+      "description": "original seconds field removed after time renew",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_old_two_layer_independent_aux_r1",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_old_two_layer_independent_aux_r2",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_one_layer_independent_aux_r1",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "out_alias_aux_one_layer_independent_aux_r2",
+      "description": "out is the same object reference as aux (full placeholder, auto typecast)",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "timing_independent_r1_delete_only_own",
+      "description": "independent topology: r1 signature deleted from its own aux after r1 layer1",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "id": "timing_independent_r2_keeps_signature_before_entry",
+      "description": "independent topology: r2 still has original signature before entering layer1",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "timing_independent_one_layer_parity",
+      "description": "one-layer reproduces the independent-hash timing contrast",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_emitted_event_time_independent_aux",
+      "description": "layer1 observation parity emitted_event_time",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_relay_independent_aux",
+      "description": "layer1 observation parity relay",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_seconds_present_independent_aux",
+      "description": "layer1 observation parity seconds_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_is_aux_same_object_independent_aux",
+      "description": "layer1 observation parity out_is_aux_same_object",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_aux_signature_present_independent_aux",
+      "description": "layer1 observation parity aux_signature_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_signature_present_independent_aux",
+      "description": "layer1 observation parity out_signature_present",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_aux_keys_independent_aux",
+      "description": "layer1 observation parity aux_keys",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "layer1_parity_out_keys_independent_aux",
+      "description": "layer1 observation parity out_keys",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "final_report_deep_equal_independent_aux",
+      "description": "final report records identical between old two-layer and candidate one-layer",
+      "expected": [
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r1",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r1"
+          },
+          "relay": "stream-a",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r1"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        },
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r2",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r2"
+          },
+          "relay": "stream-b",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r2"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        }
+      ],
+      "actual": [
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r1",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r1"
+          },
+          "relay": "stream-a",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r1"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        },
+        {
+          "clock_note": "1970-01-01 08:00:20 +0800",
+          "stream_note": "original-field-r2",
+          "aux": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r2"
+          },
+          "relay": "stream-b",
+          "out": {
+            "tenant": "tenant-7",
+            "trace_id": "trace-independent-r2"
+          },
+          "report_time": "1970-01-01 08:00:20 +0800"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_old_two_layer_independent_aux_r1",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_old_two_layer_independent_aux_r2",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_one_layer_independent_aux_r1",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "landing_signature_deleted_one_layer_independent_aux_r2",
+      "description": "signature absent from both aux and out in landed report",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "pass": true
+    },
+    {
+      "id": "naive_merge_exhibits_pre_renew_time",
+      "description": "naive same-transformer ${time} yields pre-renew event time 10 (negative control behaves as diagnosed)",
+      "expected": [
+        10,
+        10
+      ],
+      "actual": [
+        10,
+        10
+      ],
+      "pass": true
+    },
+    {
+      "id": "naive_merge_landing_wrong_source",
+      "description": "naive landed report_time epoch is 10, not the reset 20",
+      "expected": [
+        10,
+        10
+      ],
+      "actual": [
+        10,
+        10
+      ],
+      "pass": true
+    }
+  ],
+  "verdict": {
+    "one_layer_equivalent": true,
+    "total_checks": 81,
+    "passed_checks": 81,
+    "failed_checks": []
+  }
+}
