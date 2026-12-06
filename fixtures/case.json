@@ -1,0 +1,220 @@
+{
+  "id": "GSB1109-PERSONAL-62808-last-hour-spike",
+  "series": {
+    "aggregation": "max",
+    "x_files_factor": 0.5,
+    "archives": [
+      {
+        "step": 60,
+        "points": 20
+      },
+      {
+        "step": 300,
+        "points": 36
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "id": "fine-first-look",
+      "layer": "fine",
+      "stage": 1,
+      "now": 1795997100,
+      "role": "first look, fine layer only",
+      "path": "fixtures/fine-a.wsp"
+    },
+    {
+      "id": "fine-backfill",
+      "layer": "fine",
+      "stage": 1,
+      "now": 1795997100,
+      "role": "duplicate backup of the first look",
+      "path": "fixtures/fine-b.wsp"
+    },
+    {
+      "id": "coarse-before",
+      "layer": "coarse",
+      "stage": 1,
+      "now": 1795997100,
+      "role": "coarse layer before the backfill",
+      "path": "fixtures/coarse-a.wsp"
+    },
+    {
+      "id": "coarse-after",
+      "layer": "coarse",
+      "stage": 2,
+      "now": 1795997821,
+      "role": "coarse layer after the backfill",
+      "path": "fixtures/coarse-b.wsp"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "R1-first-look",
+      "stage": 1,
+      "now_range": [
+        1795996861,
+        1795997100
+      ],
+      "points": [
+        {
+          "timestamp": 1795996800,
+          "value": 10
+        },
+        {
+          "timestamp": 1795996860,
+          "value": 11
+        }
+      ]
+    },
+    {
+      "id": "R2-backfill",
+      "stage": 2,
+      "now_range": [
+        1795997041,
+        1795998480
+      ],
+      "points": [
+        {
+          "timestamp": 1795996980,
+          "value": 90
+        },
+        {
+          "timestamp": 1795997760,
+          "value": 7
+        }
+      ]
+    }
+  ],
+  "confirmed_raw": [
+    {
+      "timestamp": 1795996980,
+      "value": 90,
+      "source": "phys-sample"
+    },
+    {
+      "timestamp": 1795996980,
+      "value": 90,
+      "source": "backup-copy"
+    },
+    {
+      "timestamp": 1795996800,
+      "value": 10,
+      "source": "phys-sample"
+    },
+    {
+      "timestamp": 1795996800,
+      "value": 10,
+      "source": "backup-copy"
+    },
+    {
+      "timestamp": 1795997760,
+      "value_range": [
+        6,
+        8
+      ],
+      "source": "range-sample"
+    }
+  ],
+  "sealed_repeats": [
+    {
+      "source": "sealed-run-a",
+      "start": 1795936800,
+      "step": 60,
+      "count": 1000,
+      "value": 1
+    },
+    {
+      "source": "sealed-run-b",
+      "start": 1795937400,
+      "step": 60,
+      "count": 980,
+      "value": 1
+    }
+  ],
+  "recorded_valid_counts": [
+    {
+      "archive_index": 1,
+      "interval": 1795996800,
+      "known": 2,
+      "stage": 1
+    },
+    {
+      "archive_index": 1,
+      "interval": 1795996800,
+      "known": 3,
+      "stage": 2
+    }
+  ],
+  "source_types": [
+    "empty",
+    "direct_raw",
+    "propagated_aggregate",
+    "raw_sample_present",
+    "stale_preserved"
+  ],
+  "claims": [
+    {
+      "id": "propagated-from-two-known",
+      "archive_index": 1,
+      "interval": 1795996800,
+      "explanation": "propagated_aggregate",
+      "recorded_known": 2,
+      "observed": 90,
+      "note": "first look claims the coarse bucket was propagated although only 2 of 5 slots were known"
+    },
+    {
+      "id": "final-value-alone-confirms-raw",
+      "archive_index": 1,
+      "interval": 1795996800,
+      "explanation": "final_value_confirms_raw",
+      "recorded_known": 3,
+      "observed": 90,
+      "note": "the final coarse value 90 is identical under both histories, so it cannot by itself confirm the spike was captured raw"
+    }
+  ],
+  "checks": [
+    {
+      "snapshot": "fine-first-look",
+      "step": 60,
+      "interval": 1795996800
+    },
+    {
+      "snapshot": "fine-first-look",
+      "step": 60,
+      "interval": 1795996860
+    },
+    {
+      "snapshot": "fine-backfill",
+      "step": 60,
+      "interval": 1795996800
+    },
+    {
+      "snapshot": "coarse-before",
+      "step": 300,
+      "interval": 1795996800,
+      "records_only": true
+    },
+    {
+      "snapshot": "coarse-after",
+      "step": 300,
+      "interval": 1795996800,
+      "records_only": true
+    }
+  ],
+  "observation_windows": [
+    {
+      "archive_index": 1,
+      "windows": [
+        {
+          "from": 1795997100,
+          "until": 1796000100
+        },
+        {
+          "from": 1796007900,
+          "until": 1796010900
+        }
+      ]
+    }
+  ]
+}

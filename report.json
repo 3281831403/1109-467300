@@ -1,0 +1,783 @@
+{
+  "claims": [
+    {
+      "before": null,
+      "claim": {
+        "archive_index": 1,
+        "explanation": "propagated_aggregate",
+        "id": "propagated-from-two-known",
+        "interval": 1795996800,
+        "note": "first look claims the coarse bucket was propagated although only 2 of 5 slots were known",
+        "observed": 90,
+        "recorded_known": 2
+      },
+      "gate": {
+        "contradiction": true,
+        "effective_known": 3,
+        "passes": true,
+        "predicted_range": [
+          90.0,
+          90.0
+        ],
+        "recorded_known": 2,
+        "required_known": 3,
+        "visible_known": 3
+      },
+      "reason": "recorded valid count 2 is below the required 3",
+      "status": "refuted"
+    },
+    {
+      "before": null,
+      "claim": {
+        "archive_index": 1,
+        "explanation": "final_value_confirms_raw",
+        "id": "final-value-alone-confirms-raw",
+        "interval": 1795996800,
+        "note": "the final coarse value 90 is identical under both histories, so it cannot by itself confirm the spike was captured raw",
+        "observed": 90,
+        "recorded_known": 3
+      },
+      "gate": {
+        "contradiction": false,
+        "effective_known": 3,
+        "passes": true,
+        "predicted_range": [
+          90.0,
+          90.0
+        ],
+        "recorded_known": 3,
+        "required_known": 3,
+        "visible_known": 3
+      },
+      "reason": "the final coarse value is identical under a direct write and a propagation, so the value alone does not confirm a raw capture",
+      "status": "refuted"
+    }
+  ],
+  "confirmed_conflicts": [],
+  "confirmed_peak": {
+    "conflicts": [],
+    "duplicates_collapsed": 5,
+    "exact": true,
+    "rival_highs": 1,
+    "source": "phys-sample",
+    "timestamp": 1795996980,
+    "value_range": [
+      90.0,
+      90.0
+    ]
+  },
+  "consistent_history_count": 2,
+  "distinguishing_query": {
+    "discriminator": "stored value",
+    "history_predictions": [
+      {
+        "history": 0,
+        "timestamp": 1795996980,
+        "value": 90.0
+      },
+      {
+        "history": 1,
+        "timestamp": 0,
+        "value": null
+      }
+    ],
+    "interval": 1795996980,
+    "kind": "fetch_one_bucket",
+    "reason": "the surviving histories route the same receipt to different archives, so this one bucket differs even though the final coarse value is identical",
+    "step": 60
+  },
+  "gate_table": [
+    {
+      "after_known": 3,
+      "archive_index": 1,
+      "first_look_known": 2,
+      "interval": 1795996800,
+      "recorded": [
+        2,
+        3
+      ],
+      "required_known": 3,
+      "total_slots": 5
+    }
+  ],
+  "histories": [
+    {
+      "choices": [
+        {
+          "archive_index": 0,
+          "now": 1795996861,
+          "now_high": 1795997100,
+          "now_low": 1795996861,
+          "receipt_id": "R1-first-look",
+          "timestamp": 1795996800,
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "now": 1795996861,
+          "now_high": 1795997100,
+          "now_low": 1795996861,
+          "receipt_id": "R1-first-look",
+          "timestamp": 1795996860,
+          "value_range": [
+            11.0,
+            11.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "now": 1795997041,
+          "now_high": 1795998180,
+          "now_low": 1795997041,
+          "receipt_id": "R2-backfill",
+          "timestamp": 1795996980,
+          "value_range": [
+            90.0,
+            90.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "now": 1795997760,
+          "now_high": 1795998480,
+          "now_low": 1795997760,
+          "receipt_id": "R2-backfill",
+          "timestamp": 1795997760,
+          "value_range": [
+            7.0,
+            7.0
+          ]
+        }
+      ],
+      "consistent": true,
+      "contradictions": [],
+      "differences": [],
+      "reason": null,
+      "variant": 0
+    },
+    {
+      "choices": [
+        {
+          "archive_index": 0,
+          "now": 1795996861,
+          "now_high": 1795997100,
+          "now_low": 1795996861,
+          "receipt_id": "R1-first-look",
+          "timestamp": 1795996800,
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "now": 1795996861,
+          "now_high": 1795997100,
+          "now_low": 1795996861,
+          "receipt_id": "R1-first-look",
+          "timestamp": 1795996860,
+          "value_range": [
+            11.0,
+            11.0
+          ]
+        },
+        {
+          "archive_index": 1,
+          "now": 1795998181,
+          "now_high": 1795998480,
+          "now_low": 1795998181,
+          "receipt_id": "R2-backfill",
+          "timestamp": 1795996980,
+          "value_range": [
+            90.0,
+            90.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "now": 1795997760,
+          "now_high": 1795998480,
+          "now_low": 1795997760,
+          "receipt_id": "R2-backfill",
+          "timestamp": 1795997760,
+          "value_range": [
+            7.0,
+            7.0
+          ]
+        }
+      ],
+      "consistent": true,
+      "contradictions": [],
+      "differences": [],
+      "reason": null,
+      "variant": 1
+    }
+  ],
+  "point_provenance": [
+    {
+      "explanations": [
+        {
+          "archive_index": 0,
+          "detail": {
+            "now_options": [
+              [
+                1795996861,
+                1795997100
+              ]
+            ],
+            "receipt": "R1-first-look",
+            "timestamp": 1795996800
+          },
+          "interval": 1795996800,
+          "kind": "direct_raw",
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "detail": {
+            "confirmed": "phys-sample"
+          },
+          "interval": 1795996800,
+          "kind": "raw_sample_present",
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        }
+      ],
+      "layer": "fine",
+      "series_index": 0,
+      "slot": 0,
+      "small_range": null,
+      "snapshot": "fine-first-look",
+      "step": 60,
+      "timestamp": 1795996800,
+      "value": 10.0
+    },
+    {
+      "explanations": [
+        {
+          "archive_index": 0,
+          "detail": {
+            "now_options": [
+              [
+                1795996861,
+                1795997100
+              ]
+            ],
+            "receipt": "R1-first-look",
+            "timestamp": 1795996860
+          },
+          "interval": 1795996860,
+          "kind": "direct_raw",
+          "value_range": [
+            11.0,
+            11.0
+          ]
+        }
+      ],
+      "layer": "fine",
+      "series_index": 0,
+      "slot": 1,
+      "small_range": null,
+      "snapshot": "fine-first-look",
+      "step": 60,
+      "timestamp": 1795996860,
+      "value": 11.0
+    },
+    {
+      "explanations": [
+        {
+          "archive_index": 0,
+          "detail": {
+            "now_options": [
+              [
+                1795996861,
+                1795997100
+              ]
+            ],
+            "receipt": "R1-first-look",
+            "timestamp": 1795996800
+          },
+          "interval": 1795996800,
+          "kind": "direct_raw",
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        },
+        {
+          "archive_index": 0,
+          "detail": {
+            "confirmed": "phys-sample"
+          },
+          "interval": 1795996800,
+          "kind": "raw_sample_present",
+          "value_range": [
+            10.0,
+            10.0
+          ]
+        }
+      ],
+      "layer": "fine",
+      "series_index": 0,
+      "slot": 0,
+      "small_range": null,
+      "snapshot": "fine-backfill",
+      "step": 60,
+      "timestamp": 1795996800,
+      "value": 10.0
+    },
+    {
+      "explanations": [
+        {
+          "archive_index": 0,
+          "detail": {
+            "now_options": [
+              [
+                1795996861,
+                1795997100
+              ]
+            ],
+            "receipt": "R1-first-look",
+            "timestamp": 1795996860
+          },
+          "interval": 1795996860,
+          "kind": "direct_raw",
+          "value_range": [
+            11.0,
+            11.0
+          ]
+        }
+      ],
+      "layer": "fine",
+      "series_index": 0,
+      "slot": 1,
+      "small_range": null,
+      "snapshot": "fine-backfill",
+      "step": 60,
+      "timestamp": 1795996860,
+      "value": 11.0
+    },
+    {
+      "explanations": [
+        {
+          "archive_index": 1,
+          "detail": {
+            "now_options": [
+              [
+                1795998181,
+                1795998480
+              ]
+            ],
+            "receipt": "R2-backfill",
+            "timestamp": 1795996980
+          },
+          "interval": 1795996800,
+          "kind": "direct_raw",
+          "value_range": [
+            90.0,
+            90.0
+          ]
+        },
+        {
+          "archive_index": 1,
+          "detail": {
+            "confirmed": "phys-sample"
+          },
+          "interval": 1795996800,
+          "kind": "raw_sample_present",
+          "value_range": [
+            90.0,
+            90.0
+          ]
+        },
+        {
+          "archive_index": 1,
+          "detail": {
+            "known_count": 3,
+            "predicted_range": [
+              90.0,
+              90.0
+            ],
+            "recorded_known": 3,
+            "required_known": 3,
+            "supporting_intervals": [
+              1795996800,
+              1795996860,
+              1795996980
+            ],
+            "total_slots": 5
+          },
+          "interval": 1795996800,
+          "kind": "propagated_aggregate",
+          "value_range": [
+            90.0,
+            90.0
+          ]
+        }
+      ],
+      "layer": "coarse",
+      "series_index": 1,
+      "slot": 0,
+      "small_range": null,
+      "snapshot": "coarse-after",
+      "step": 300,
+      "timestamp": 1795996800,
+      "value": 90.0
+    }
+  ],
+  "sealed_repeat_summary": {
+    "distinct_intervals": 1000,
+    "segments": [
+      {
+        "count": 10,
+        "sources": [
+          0
+        ],
+        "start": 1795936800,
+        "step": 60,
+        "value_range": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "count": 980,
+        "sources": [
+          0,
+          1
+        ],
+        "start": 1795937400,
+        "step": 60,
+        "value_range": [
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "count": 10,
+        "sources": [
+          0
+        ],
+        "start": 1795996200,
+        "step": 60,
+        "value_range": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "sum_bounds": [
+      1000.0,
+      1000.0
+    ],
+    "value_bounds": [
+      1.0,
+      1.0
+    ]
+  },
+  "sealed_repeats": [
+    {
+      "count": 1000,
+      "end": 1795996740,
+      "source": "sealed-run-a",
+      "start": 1795936800,
+      "step": 60,
+      "value_range": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "count": 980,
+      "end": 1795996140,
+      "source": "sealed-run-b",
+      "start": 1795937400,
+      "step": 60,
+      "value_range": [
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "series": {
+    "aggregation": "max",
+    "archives": [
+      {
+        "index": 0,
+        "points": 20,
+        "retention": 1200,
+        "step": 60
+      },
+      {
+        "index": 1,
+        "points": 36,
+        "retention": 10800,
+        "step": 300
+      }
+    ],
+    "required_known": {
+      "coarse_1": 3
+    },
+    "x_files_factor": 0.5
+  },
+  "small_ranges": [
+    {
+      "interval": 1795997760,
+      "narrows_to": [
+        7.0,
+        7.0
+      ],
+      "observed": 7.0,
+      "recorded_range": [
+        6.0,
+        8.0
+      ],
+      "snapshot": "coarse-after",
+      "source": "range-sample",
+      "still_a_range": false,
+      "verdict": "inside_recorded_range"
+    }
+  ],
+  "snapshots": [
+    {
+      "archives": [
+        {
+          "base": 1795996800,
+          "live_points": 2,
+          "points": 20,
+          "step": 60
+        },
+        {
+          "base": 0,
+          "live_points": 0,
+          "points": 36,
+          "step": 300
+        }
+      ],
+      "id": "fine-first-look",
+      "layer": "fine",
+      "now": 1795997100,
+      "role": "first look, fine layer only",
+      "stage": 1
+    },
+    {
+      "archives": [
+        {
+          "base": 1795996800,
+          "live_points": 2,
+          "points": 20,
+          "step": 60
+        },
+        {
+          "base": 0,
+          "live_points": 0,
+          "points": 36,
+          "step": 300
+        }
+      ],
+      "id": "fine-backfill",
+      "layer": "fine",
+      "now": 1795997100,
+      "role": "duplicate backup of the first look",
+      "stage": 1
+    },
+    {
+      "archives": [
+        {
+          "base": 1795996800,
+          "live_points": 2,
+          "points": 20,
+          "step": 60
+        },
+        {
+          "base": 0,
+          "live_points": 0,
+          "points": 36,
+          "step": 300
+        }
+      ],
+      "id": "coarse-before",
+      "layer": "coarse",
+      "now": 1795997100,
+      "role": "coarse layer before the backfill",
+      "stage": 1
+    },
+    {
+      "archives": [
+        {
+          "base": 1795996800,
+          "live_points": 4,
+          "points": 20,
+          "step": 60
+        },
+        {
+          "base": 1795996800,
+          "live_points": 1,
+          "points": 36,
+          "step": 300
+        }
+      ],
+      "id": "coarse-after",
+      "layer": "coarse",
+      "now": 1795997821,
+      "role": "coarse layer after the backfill",
+      "stage": 2
+    }
+  ],
+  "source_type_counts": {
+    "direct_raw": 5,
+    "propagated_aggregate": 1,
+    "raw_sample_present": 3
+  },
+  "warnings": [
+    "several write histories fit the preserved receipts; the follow-up query separates them"
+  ],
+  "wrap_alias": [
+    {
+      "archive_index": 1,
+      "collisions": [
+        {
+          "example_intervals": [
+            1795997100,
+            1796007900
+          ],
+          "residue_high": 3300,
+          "residue_low": 300,
+          "slot": 1,
+          "slots": 10,
+          "windows": [
+            0,
+            1
+          ]
+        }
+      ],
+      "points": 36,
+      "retention": 10800,
+      "step": 300,
+      "windows": [
+        [
+          1795997100,
+          1796000100
+        ],
+        [
+          1796007900,
+          1796010900
+        ]
+      ]
+    }
+  ],
+  "written_cells": [
+    {
+      "entries": [
+        {
+          "after": {
+            "timestamp": 1795996980,
+            "value": 90.0
+          },
+          "before": {
+            "timestamp": 0,
+            "value": 0.0
+          },
+          "history": 0,
+          "receipts": [
+            "R2-backfill"
+          ],
+          "stage": 2
+        }
+      ],
+      "slot": 3,
+      "step": 60,
+      "written_by_histories": [
+        0
+      ]
+    },
+    {
+      "entries": [
+        {
+          "after": {
+            "timestamp": 1795997760,
+            "value": 7.0
+          },
+          "before": {
+            "timestamp": 0,
+            "value": 0.0
+          },
+          "history": 0,
+          "receipts": [
+            "R2-backfill"
+          ],
+          "stage": 2
+        },
+        {
+          "after": {
+            "timestamp": 1795997760,
+            "value": 7.0
+          },
+          "before": {
+            "timestamp": 0,
+            "value": 0.0
+          },
+          "history": 1,
+          "receipts": [
+            "R2-backfill"
+          ],
+          "stage": 2
+        }
+      ],
+      "slot": 16,
+      "step": 60,
+      "written_by_histories": [
+        0,
+        1
+      ]
+    },
+    {
+      "entries": [
+        {
+          "after": {
+            "timestamp": 1795996800,
+            "value": 90.0
+          },
+          "before": {
+            "timestamp": 0,
+            "value": 0.0
+          },
+          "history": 0,
+          "receipts": [
+            "R2-backfill"
+          ],
+          "stage": 2
+        },
+        {
+          "after": {
+            "timestamp": 1795996800,
+            "value": 90.0
+          },
+          "before": {
+            "timestamp": 0,
+            "value": 0.0
+          },
+          "history": 1,
+          "receipts": [
+            "R2-backfill"
+          ],
+          "stage": 2
+        }
+      ],
+      "slot": 0,
+      "step": 300,
+      "written_by_histories": [
+        0,
+        1
+      ]
+    }
+  ]
+}
