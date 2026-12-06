@@ -260,6 +260,77 @@ Parsing and validating with a schema (of either kind):
 
 This gem passes all the validation tests in the [official CSV on the Web test suite](http://w3c.github.io/csvw/tests/) (though there might still be errors or parts of the [CSV on the Web standard](http://www.w3.org/TR/tabular-metadata/) that aren't tested by that test suite).
 
+### Sharded CSVW Receipts (接收回单)
+
+When a CSVW table group is delivered as several local shards that arrive at different times, each table is closed by a per-table completion seal (收齐签条). `Csvlint::Csvw::ReceiptLedger` tracks every child row against the composite keys declared by the existing CSVW `foreignKeys`/`primaryKey` metadata (the same datatype and composite-key semantics as the batch validator) and emits a receipt (回单) for every pending or final foreign-key decision.
+
+Receipt statuses:
+
+* `pending` / `待核` -- the referenced parent table has no completion seal yet. Even a single current hit is **not** reported as unique; the receipt keeps the current candidates and coordinates.
+* `missing_parent` / `缺父` -- the parent is sealed and the composite key has no parent row (reports `unmatched_foreign_key_reference`). A header-only sealed parent therefore makes every child a confirmed missing parent.
+* `one_to_one` / `一对一` -- the parent is sealed and the key matches exactly one parent row.
+* `multiple_parents` / `多条父件` -- the parent is sealed and the key matches two or more parent rows; each child logical row gets its own receipt (reports `multiple_matched_rows`), and every parent piece stays individually queryable.
+
+Each receipt carries the original table (`table`), the logical row (`logical_row`, header is row 1) and the start/end physical lines (`start_line`/`end_line`, also `physical_lines`), including quoted fields that span several physical lines. Shard coordinates can be shifted into the original table with `physical_offset` and `logical_offset`. Re-delivering the same shard receipt (same `id`, or same table/position/content fingerprint) is idempotent: it increments the delivery count but never adds another set of rows or receipts. Each foreign-key edge is evaluated independently, so a final result for an already-sealed unrelated table is not held back by a table that is still being collected.
+
+Manifest format (JSON):
+
+```json
+{
+  "metadata": "csvw-metadata.json",
+  "shards": [
+    {
+      "id": "parents-001",
+      "table": "parents.csv",
+      "path": "shards/parents-001.csv",
+      "origin": "parents.csv"
+    },
+    {
+      "id": "parents-002",
+      "table": "parents.csv",
+      "path": "shards/parents-002.csv",
+      "has_header": false,
+      "physical_offset": 2,
+      "logical_offset": 2
+    },
+    { "id": "children-001", "table": "children.csv", "path": "shards/children-001.csv" }
+  ],
+  "seals": [
+    { "id": "parents-seal-1", "table": "parents.csv", "shard_ids": ["parents-001", "parents-002"] }
+  ]
+}
+```
+
+Shard descriptors also accept inline `content` instead of `path`, plus `encoding` and a per-shard `dialect`; seal slips can be loaded from JSON/text files via `seal_files` or a `seal_dir`. `ReceiptLedger.from_manifest` also accepts a bundle directory containing `receipt-manifest.json` (or `manifest.json`).
+
+Ruby API:
+
+```ruby
+ledger = Csvlint::Csvw::ReceiptLedger.new("csvw-metadata.json", base_dir: ".")
+ledger.add_shard(id: "parents-001", table: "parents.csv", path: "parents-001.csv")
+ledger.add_shard(id: "children-001", table: "children.csv", path: "children-001.csv")
+ledger.pending_receipts.map(&:status)          # => [:pending, :pending] (待核)
+ledger.add_shard(id: "parents-002", table: "parents.csv", path: "parents-002.csv",
+                 has_header: false, physical_offset: 2, logical_offset: 2)
+ledger.add_seal(id: "parents-seal-1", table: "parents.csv")
+ledger.receipts.map { |r| [r.logical_row, r.status, r.key_label] }
+# => [[2, :multiple_parents, "7/东"], [3, :multiple_parents, "7/东"]]
+ledger.parents_for("7/东").map { |p| [p.location.logical_row, p.location.start_line, p.location.end_line] }
+# => [[2, 2, 2], [3, 3, 3]]
+JSON.pretty_generate(ledger.report)            # full report: receipts, pending, final, parents, shards, seals, errors
+```
+
+Command line:
+
+```sh
+csvlint receipt manifest.json                 # prints the JSON receipt report
+csvlint receipt manifest.json --out report.json
+csvlint receipt manifest.json --strict         # exit 1 when finalized receipts/type checks have errors
+csvlint-receipt manifest.json                 # standalone wrapper
+```
+
+The exact `7/东` scenario (two child records with a multiline quoted remark, two parent shards, last-minute seal, header-only variant, replay and independent-edge cases) is covered by `test/csvw/receipt_ledger_test.rb` and `scripts/acceptance_receipt.rb` (run `ruby scripts/acceptance_receipt.rb`; fixtures live in `test/fixtures/receipts/`).
+
 ### JSON Table Schema Support
 
 Supported constraints:

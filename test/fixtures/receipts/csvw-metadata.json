@@ -1,0 +1,64 @@
+{
+  "@context": "http://www.w3.org/ns/csvw",
+  "tables": [
+    {
+      "url": "parents.csv",
+      "tableSchema": {
+        "columns": [
+          { "name": "code", "datatype": "integer", "titles": ["编号"] },
+          { "name": "dir", "titles": ["方位"] },
+          { "name": "label", "titles": ["名称"] }
+        ],
+        "primaryKey": ["code", "dir"]
+      }
+    },
+    {
+      "url": "children.csv",
+      "tableSchema": {
+        "columns": [
+          { "name": "child_id", "titles": ["子记录"] },
+          { "name": "parent_code", "datatype": "integer", "titles": ["父编号"] },
+          { "name": "parent_dir", "titles": ["父方位"] },
+          { "name": "remark", "titles": ["备注"] }
+        ],
+        "foreignKeys": [
+          {
+            "columnReference": ["parent_code", "parent_dir"],
+            "reference": {
+              "resource": "parents.csv",
+              "columnReference": ["code", "dir"]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "url": "regions.csv",
+      "tableSchema": {
+        "columns": [
+          { "name": "region_code", "titles": ["区域码"] },
+          { "name": "region_name", "titles": ["区域名"] }
+        ],
+        "primaryKey": ["region_code"]
+      }
+    },
+    {
+      "url": "sites.csv",
+      "tableSchema": {
+        "columns": [
+          { "name": "site_id", "titles": ["站点"] },
+          { "name": "region_code", "titles": ["区域码"] }
+        ],
+        "foreignKeys": [
+          {
+            "columnReference": "region_code",
+            "reference": {
+              "resource": "regions.csv",
+              "columnReference": "region_code"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

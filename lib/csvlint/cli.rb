@@ -27,6 +27,36 @@ module Csvlint
       exit 1 unless valid
     end
 
+    desc "receipt MANIFEST", "Ingest sharded CSVW deliveries with per-table completion seals and print row receipts"
+    map "receipts" => :receipt
+    map "intake" => :receipt
+    option :out, banner: "FILE", desc: "Write the JSON receipt report to FILE instead of stdout"
+    option :strict, desc: "Exit non-zero when finalized receipts or CSVW checks produce errors", type: :boolean
+
+    def receipt(manifest = nil)
+      manifest ||= options[:manifest]
+      if manifest.nil? || manifest.empty? || ["-h", "--help", "help"].include?(manifest)
+        puts self.class.command_help(shell, :receipt)
+        return
+      end
+
+      begin
+        ledger = Csvlint::Csvw::ReceiptLedger.from_manifest(manifest)
+      rescue Csvlint::Csvw::ReceiptError, JSON::ParserError, Errno::ENOENT => e
+        return_error("invalid receipt manifest: #{e.message}")
+      end
+
+      report_json = JSON.pretty_generate(ledger.report)
+      if options[:out]
+        File.write(options[:out], report_json)
+        puts "Receipt report written to #{options[:out]}"
+      else
+        puts report_json
+      end
+
+      exit 1 if options[:strict] && !ledger.valid?
+    end
+
     def help
       self.class.command_help(shell, :validate)
     end

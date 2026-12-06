@@ -1,0 +1,50 @@
+{
+  "metadata": "csvw-metadata.json",
+  "shards": [
+    {
+      "id": "parents-001",
+      "table": "parents.csv",
+      "path": "parents-001.csv",
+      "origin": "parents.csv"
+    },
+    {
+      "id": "parents-002",
+      "table": "parents.csv",
+      "path": "parents-002.csv",
+      "origin": "parents.csv",
+      "has_header": false,
+      "physical_offset": 2,
+      "logical_offset": 2
+    },
+    {
+      "id": "children-001",
+      "table": "children.csv",
+      "path": "children-001.csv",
+      "origin": "children.csv"
+    },
+    {
+      "id": "regions-001",
+      "table": "regions.csv",
+      "path": "regions.csv",
+      "origin": "regions.csv"
+    },
+    {
+      "id": "sites-001",
+      "table": "sites.csv",
+      "path": "sites.csv",
+      "origin": "sites.csv"
+    }
+  ],
+  "seals": [
+    {
+      "id": "parents-seal-1",
+      "table": "parents.csv",
+      "shard_ids": ["parents-001", "parents-002"]
+    },
+    {
+      "id": "regions-seal-1",
+      "table": "regions.csv",
+      "shard_ids": ["regions-001"]
+    }
+  ]
+}

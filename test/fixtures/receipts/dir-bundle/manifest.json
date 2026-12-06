@@ -1,0 +1,20 @@
+{
+  "metadata": "../csvw-metadata.json",
+  "shards": [
+    {
+      "id": "parents-header-only",
+      "table": "parents.csv",
+      "path": "../parents-header-only.csv",
+      "origin": "parents.csv"
+    },
+    {
+      "id": "children-001",
+      "table": "children.csv",
+      "path": "../children-001.csv",
+      "origin": "children.csv"
+    }
+  ],
+  "seals": [
+    { "id": "dir-bundle-header-seal", "table": "parents.csv", "header_only": true }
+  ]
+}

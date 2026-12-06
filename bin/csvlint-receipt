@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+$:.unshift File.join( File.dirname(__FILE__), "..", "lib")
+
+require 'json'
+require 'csvlint'
+
+manifest = ARGV.shift
+if manifest.nil? || ["-h", "--help", "help"].include?(manifest)
+  puts "Usage: csvlint-receipt MANIFEST.json [--strict] [--out REPORT.json]"
+  puts
+  puts "Ingests the shards and completion seals declared in MANIFEST and prints"
+  puts "the CSVW foreign-key receipt report as JSON (pending 待核 / 缺父 / 一对一 / 多条父件)."
+  exit(manifest.nil? ? 1 : 0)
+end
+
+strict = ARGV.include?("--strict")
+out_index = ARGV.index("--out")
+out_path = out_index ? ARGV[out_index + 1] : nil
+
+begin
+  ledger = Csvlint::Csvw::ReceiptLedger.from_manifest(manifest)
+  report_json = JSON.pretty_generate(ledger.report)
+  if out_path
+    File.write(out_path, report_json)
+    puts "Receipt report written to #{out_path}"
+  else
+    puts report_json
+  end
+  exit 1 if strict && !ledger.valid?
+rescue Csvlint::Csvw::ReceiptError, JSON::ParserError, Errno::ENOENT => e
+  warn "csvlint-receipt: #{e.message}"
+  exit 2
+end
