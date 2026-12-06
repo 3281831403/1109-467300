@@ -1,0 +1,84 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < p18_stage_c_catalog.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> 	 1: probe	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	 5: numeric_scale	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	----
+	 1: probe = "C_table_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "1"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "delivery_id"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type = "bigint"	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	 5: numeric_scale = "0"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	----
+	 1: probe = "C_table_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "2"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "contract_code"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type = "text"	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	----
+	 1: probe = "C_table_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "3"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "signed_qty_lots"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type = "numeric"	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	 5: numeric_scale = "4"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	----
+	 1: probe = "C_table_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "4"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "settled_amount_cny"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type = "numeric"	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	 5: numeric_scale = "2"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	----
+	 1: probe = "C_table_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "5"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "signed_qty_shares"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	 4: data_type = "numeric"	(typeid = 12792, len = -1, typmod = -1, byval = f)
+	 5: numeric_scale = "4"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	----
+	 1: probe	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	----
+	 1: probe = "C_view_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "1"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "delivery_id"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	----
+	 1: probe = "C_view_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "2"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "contract_code"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	----
+	 1: probe = "C_view_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "3"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "signed_qty"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	----
+	 1: probe = "C_view_columns"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: ordinal_position = "4"	(typeid = 12789, len = 4, typmod = -1, byval = t)
+	 3: column_name = "signed_qty_shares"	(typeid = 12794, len = 64, typmod = -1, byval = f)
+	----
+	 1: probe	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: relname	(typeid = 19, len = 64, typmod = -1, byval = f)
+	 3: relkind	(typeid = 18, len = 1, typmod = -1, byval = t)
+	 4: acl	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: probe = "C_remaining_objects"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: relname = "mv_signed_qty_old_unit"	(typeid = 19, len = 64, typmod = -1, byval = f)
+	 3: relkind = "m"	(typeid = 18, len = 1, typmod = -1, byval = t)
+	 4: acl = "{settle_owner=arwdDxt/settle_owner,rd_old=r/settle_owner}"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: probe = "C_remaining_objects"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: relname = "delivery_order"	(typeid = 19, len = 64, typmod = -1, byval = f)
+	 3: relkind = "r"	(typeid = 18, len = 1, typmod = -1, byval = t)
+	----
+	 1: probe = "C_remaining_objects"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: relname = "v_delivery_signed_qty_transition"	(typeid = 19, len = 64, typmod = -1, byval = f)
+	 3: relkind = "v"	(typeid = 18, len = 1, typmod = -1, byval = t)
+	 4: acl = "{settle_owner=arwdDxt/settle_owner}"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+backend> 
+---- STDERR ----
+2026-12-07 00:46:24.777 CST [17620] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.778 CST [17620] LOG:  checkpoint complete: wrote 6 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=7 kB, estimate=7 kB; lsn=0/152E5E0, redo lsn=0/152E5E0
+

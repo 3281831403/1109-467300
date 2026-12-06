@@ -1,0 +1,15 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < p05_diag_naive_drop_blocked.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> backend> 
+---- STDERR ----
+2026-12-07 00:46:24.639 CST [17580] ERROR:  cannot drop view settle.v_signed_qty__old_unit_tmp because other objects depend on it
+2026-12-07 00:46:24.639 CST [17580] DETAIL:  materialized view settle.mv_signed_qty_old_unit depends on view settle.v_signed_qty__old_unit_tmp
+2026-12-07 00:46:24.639 CST [17580] HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+2026-12-07 00:46:24.639 CST [17580] STATEMENT:  SET ROLE settle_owner; BEGIN; DROP VIEW settle.v_signed_qty__old_unit_tmp; ROLLBACK;
+	
+2026-12-07 00:46:24.639 CST [17580] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.640 CST [17580] LOG:  checkpoint complete: wrote 10 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=8, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/14F6898, redo lsn=0/14F6898
+

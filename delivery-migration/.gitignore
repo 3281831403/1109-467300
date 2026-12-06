@@ -1,0 +1,4 @@
+.pgdemo/
+.pgdemo-target/
+__pycache__/
+*.pyc

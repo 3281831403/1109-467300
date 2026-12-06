@@ -1,0 +1,10 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < round1_transition_enable_new_reader.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> backend> 
+---- STDERR ----
+2026-12-07 00:46:24.658 CST [17584] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.661 CST [17584] LOG:  checkpoint complete: wrote 45 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.002 s, total=0.003 s; sync files=33, longest=0.001 s, average=0.001 s; distance=196 kB, estimate=196 kB; lsn=0/1527C80, redo lsn=0/1527C80
+

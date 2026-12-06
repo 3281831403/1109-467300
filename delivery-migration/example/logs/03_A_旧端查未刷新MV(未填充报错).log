@@ -1,0 +1,14 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < p02_stage_a_old_mv_empty.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> backend> 
+---- STDERR ----
+2026-12-07 00:46:24.599 CST [17573] ERROR:  materialized view "mv_signed_qty_old_unit" has not been populated
+2026-12-07 00:46:24.599 CST [17573] HINT:  Use the REFRESH MATERIALIZED VIEW command.
+2026-12-07 00:46:24.599 CST [17573] STATEMENT:  SET ROLE rd_old; SELECT 'A_old_mv_no_refresh' AS probe, contract_code, signed_qty_old_lots, delivery_lines FROM settle.mv_signed_qty_old_unit ORDER BY contract_code;
+	
+2026-12-07 00:46:24.599 CST [17573] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.600 CST [17573] LOG:  checkpoint complete: wrote 5 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=4, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/14DD6C8, redo lsn=0/14DD6C8
+

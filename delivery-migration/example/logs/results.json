@@ -1,0 +1,207 @@
+[
+  {
+    "idx": "00",
+    "label": "基线-角色与schema",
+    "file": "catalog/old/00_roles_and_schema.sql",
+    "log": "example/logs/00_基线-角色与schema.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "01",
+    "label": "基线-第一版目录(MV空)",
+    "file": "catalog/old/01_settle_first_version.sql",
+    "log": "example/logs/01_基线-第一版目录(MV空).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "02",
+    "label": "A 旧端查临时旧名视图",
+    "file": "example/probes/p01_stage_a_old_view.sql",
+    "log": "example/logs/02_A_旧端查临时旧名视图.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "03",
+    "label": "A 旧端查未刷新MV(未填充报错)",
+    "file": "example/probes/p02_stage_a_old_mv_empty.sql",
+    "log": "example/logs/03_A_旧端查未刷新MV(未填充报错).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "04",
+    "label": "A 新端未启用被拒",
+    "file": "example/probes/p03_stage_a_new_denied.sql",
+    "log": "example/logs/04_A_新端未启用被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "05",
+    "label": "诊断 改名保权(回滚)",
+    "file": "example/probes/p04_diag_rename_survival.sql",
+    "log": "example/logs/05_诊断_改名保权(回滚).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "06",
+    "label": "诊断 朴素DROP被依赖阻止",
+    "file": "example/probes/p05_diag_naive_drop_blocked.sql",
+    "log": "example/logs/06_诊断_朴素DROP被依赖阻止.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "07",
+    "label": "发布一 R1 事务",
+    "file": "rounds/round1_transition_enable_new_reader.sql",
+    "log": "example/logs/07_发布一_R1_事务.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "08",
+    "label": "B 旧端旧列(3行)",
+    "file": "example/probes/p06_stage_b_old_line.sql",
+    "log": "example/logs/08_B_旧端旧列(3行).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "09",
+    "label": "B 旧端试新列被拒(列级收口)",
+    "file": "example/probes/p07_stage_b_old_newcol_deny.sql",
+    "log": "example/logs/09_B_旧端试新列被拒(列级收口).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "10",
+    "label": "B 旧端MV已刷新(聚合完整)",
+    "file": "example/probes/p08_stage_b_old_mv.sql",
+    "log": "example/logs/10_B_旧端MV已刷新(聚合完整).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "11",
+    "label": "B 新端自有新列(3行)",
+    "file": "example/probes/p09_stage_b_new_own.sql",
+    "log": "example/logs/11_B_新端自有新列(3行).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "12",
+    "label": "B 新端试旧列被拒",
+    "file": "example/probes/p10_stage_b_new_oldcol_deny.sql",
+    "log": "example/logs/12_B_新端试旧列被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "13",
+    "label": "B 新端试金额列被拒",
+    "file": "example/probes/p11_stage_b_new_amount_deny.sql",
+    "log": "example/logs/13_B_新端试金额列被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "14",
+    "label": "B 新端SELECT *被拒",
+    "file": "example/probes/p12_stage_b_new_star_deny.sql",
+    "log": "example/logs/14_B_新端SELECT_*被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "15",
+    "label": "B 新端试旧MV被拒",
+    "file": "example/probes/p13_stage_b_new_mv_deny.sql",
+    "log": "example/logs/15_B_新端试旧MV被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "16",
+    "label": "目录/ACL/依赖核对(R1后)",
+    "file": "example/probes/p18_stage_c_catalog.sql",
+    "log": "example/logs/16_目录_ACL_依赖核对(R1后).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "17",
+    "label": "发布二 R2 事务",
+    "file": "rounds/round2_retire_old_interface.sql",
+    "log": "example/logs/17_发布二_R2_事务.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "18",
+    "label": "C 旧端旧列已撤(列不存在)",
+    "file": "example/probes/p14_stage_c_old_denied.sql",
+    "log": "example/logs/18_C_旧端旧列已撤(列不存在).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "18b",
+    "label": "C 旧端查新视图现存列被拒(默认授权已撤)",
+    "file": "example/probes/p14b_stage_c_old_existing_col_deny.sql",
+    "log": "example/logs/18b_C_旧端查新视图现存列被拒(默认授权已撤).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "19",
+    "label": "C 旧MV已删除",
+    "file": "example/probes/p15_stage_c_old_mv_gone.sql",
+    "log": "example/logs/19_C_旧MV已删除.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "20",
+    "label": "C 新端仍可取新列(3行)",
+    "file": "example/probes/p16_stage_c_new_works.sql",
+    "log": "example/logs/20_C_新端仍可取新列(3行).log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "21",
+    "label": "C 新端金额列仍被拒",
+    "file": "example/probes/p17_stage_c_new_amount_deny.sql",
+    "log": "example/logs/21_C_新端金额列仍被拒.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "22",
+    "label": "C 目录终态核对",
+    "file": "example/probes/p18_stage_c_catalog.sql",
+    "log": "example/logs/22_C_目录终态核对.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "23",
+    "label": "诊断 默认权限向前生效",
+    "file": "example/probes/p19_diag_default_priv.sql",
+    "log": "example/logs/23_诊断_默认权限向前生效.log",
+    "status": "PASS",
+    "problems": []
+  },
+  {
+    "idx": "90",
+    "label": "新目录独立装载",
+    "status": "PASS"
+  }
+]

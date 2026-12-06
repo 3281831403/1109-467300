@@ -1,0 +1,26 @@
+# migra 安全分类实测（使用本仓库 .venv 中安装的 migra 3.0）
+
+命令：
+  .venv/bin/python - <<'PY'
+  from migra.statements import Statements, UnsafeMigrationException
+  ...
+  PY
+  .venv/bin/python -m pytest tests/test_migra.py::test_statements -q
+  .venv/bin/migra --help
+
+实测输出（2026-12-07，PostgreSQL 16.2 语义验证环境）：
+
+  raw migra-style diff -> UnsafeMigrationException (migra CLI exits 3 unless --unsafe)
+  round1 curated statements safety: OK (no drop)
+  round2 drops -> flagged unsafe by default; wrapped in explicit transaction + ordered, released as Round 2
+
+  tests/test_migra.py::test_statements PASSED (1 passed)
+  migra CLI 可用：usage: migra [-h] [--unsafe] [--schema SCHEMA] ...
+
+含义：
+  * 直接把 migra 对“旧临时名视图 -> 新审批名视图”的原始差异拿去执行，
+    其中的 DROP VIEW/DROP MATERIALIZED VIEW 会被 migra 自身的安全闸拦下
+    （CLI 退出码 3，提示加 --unsafe）；即使加 --unsafe，DROP VIEW 仍会被
+    旧单位物化视图的依赖阻止（见 example/logs/06_诊断_朴素DROP被依赖阻止.log）。
+  * 发布一脚本 round1 不含任何 DROP，migra Statements 判定安全；
+    发布二的 DROP 属于最后撤旧轮，按依赖顺序显式编排并包在单事务中。

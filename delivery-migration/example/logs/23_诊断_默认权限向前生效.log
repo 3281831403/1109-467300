@@ -1,0 +1,18 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < p19_diag_default_priv.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> 	 1: probe	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: delivery_id	(typeid = 20, len = 8, typmod = -1, byval = t)
+	 3: note	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: probe = "diag_default_priv"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	 2: delivery_id = "99"	(typeid = 20, len = 8, typmod = -1, byval = t)
+	 3: note = "default-priv-forward-effect"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+backend> 
+---- STDERR ----
+2026-12-07 00:46:24.880 CST [17640] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.882 CST [17640] LOG:  checkpoint complete: wrote 26 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=24, longest=0.001 s, average=0.001 s; distance=118 kB, estimate=118 kB; lsn=0/1577660, redo lsn=0/1577660
+

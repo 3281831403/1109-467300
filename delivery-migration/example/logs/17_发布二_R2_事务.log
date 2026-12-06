@@ -1,0 +1,10 @@
+$ postgres --single -D /Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62772/workspace/delivery-migration/example/.pgdemo postgres < round2_retire_old_interface.sql
+$ PG_BIN=/Users/guo/.cache/uv/archive-v0/5o-I0kflhtnG2Hdi/pgserver/pginstall/bin
+---- STDOUT ----
+
+PostgreSQL stand-alone backend 16.2
+backend> backend> 
+---- STDERR ----
+2026-12-07 00:46:24.792 CST [17622] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 00:46:24.794 CST [17622] LOG:  checkpoint complete: wrote 32 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=24, longest=0.001 s, average=0.001 s; distance=149 kB, estimate=149 kB; lsn=0/1553B48, redo lsn=0/1553B48
+
