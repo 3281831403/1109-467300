@@ -297,6 +297,41 @@ Now that we have extra meta-data on our rows, we can easily filter our :class:`D
 
 It's that simple. The original :class:`Dataset` is untouched.
 
+.. _transfer-table:
+
+------------------------------------
+Reversible Approvals on a Hot Table
+------------------------------------
+
+A :class:`TransferTable` keeps the original physical rows of a table together
+with the approvals that changed them.  Approvals are staged first and are not
+visible through :meth:`TransferTable.export` until committed.  Committed values
+take effect in registration order.  Revoking an approval gives back only the
+cells and tags for which that approval is still the last signature. ::
+
+    table = tablib.TransferTable(
+        [
+            (['8'], ['甲']),
+            (['8'], ['乙']),
+            (['9'], ['甲', '乙']),
+        ],
+        columns=['price'],
+        exports=['甲', '乙'],
+    )
+
+    approval = table.register('A', conflicts=['B'])
+    approval.set(3, 'price', '8')
+    approval.clear_tag(1, '甲')
+    table.commit('A')
+
+    table.first('甲')   # ('8',)
+    table.first_row('甲')  # 3
+
+An approval that signs the same value after an earlier one keeps it in place
+when the earlier approval is revoked.  :meth:`TransferTable.audit` reports the
+visible rows, their signed history, the minimal essential rows and the first
+physical row of each tag export.
+
 Open an Excel Workbook and read first sheet
 -------------------------------------------
 
