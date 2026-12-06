@@ -310,7 +310,9 @@ def _str_internal(  # noqa: PLR0912, C901
             if obj.info.reference in used_references
             else _str_internal(
                 obj.referenced_object,
-                indent + 4, used_references.copy())
+                indent + 4,
+                used_references | {obj.info.reference},
+            )
         )
         string += (
             f"{small_indent_spaces}reference: "

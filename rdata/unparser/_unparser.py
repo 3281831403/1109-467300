@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import abc
-from typing import TYPE_CHECKING, Any, Protocol, Self
+from typing import TYPE_CHECKING, Any, Final, Protocol, Self
 
 import numpy as np
 
@@ -21,6 +21,8 @@ if TYPE_CHECKING:
     from types import TracebackType
 
     import numpy.typing as npt
+
+    from rdata.parser import EnvironmentValue
 
 
 class WriteableBinaryFile(Protocol):
@@ -61,8 +63,44 @@ def pack_r_object_info(info: RObjectInfo) -> int:
     return int(f"0b{bits}", base=2)
 
 
+# Types that are registered in the reference table when serialized
+REFERENCEABLE_TYPES: Final = frozenset({
+    RObjectType.ENV,
+    RObjectType.SYM,
+})
+
+
+def _reference_info(reference: int) -> RObjectInfo:
+    """Create the RObjectInfo of a reference to an object."""
+    return RObjectInfo(
+        type=RObjectType.REF,
+        object=False,
+        attributes=False,
+        tag=False,
+        gp=0,
+        reference=reference,
+    )
+
+
 class Unparser(abc.ABC):
     """Unparser interface for a R file."""
+
+    reference_list: list[RObject]
+    _reference_indices: dict[int, int]
+
+    def _reset_references(self) -> None:
+        """Reset the reference table."""
+        self.reference_list = []
+        self._reference_indices = {}
+
+    def _register_reference(self, obj: RObject) -> None:
+        """Add an object to the reference table."""
+        self.reference_list.append(obj)
+        self._reference_indices[id(obj)] = len(self.reference_list)
+
+    def _unparse_reference(self, reference: int) -> None:
+        """Unparse a reference to an object already serialized."""
+        self.unparse_int(pack_r_object_info(_reference_info(reference)))
 
     @abc.abstractmethod
     def unparse_magic(self) -> None:
@@ -133,20 +171,52 @@ class Unparser(abc.ABC):
 
     def unparse_r_data(self, r_data: RData) -> None:
         """Unparse an RData object."""
+        self._reset_references()
         self.unparse_magic()
         self.unparse_header(r_data.versions, r_data.extra)
         self.unparse_r_object(r_data.object)
 
-    def unparse_r_object(self, obj: RObject) -> None:  # noqa: C901, PLR0912
+    def unparse_r_object(self, obj: RObject) -> None:  # noqa: C901, PLR0912, PLR0915
         """Unparse an RObject object."""
+        info = obj.info
+
+        # References to objects already serialized
+        if info.type is RObjectType.REF:
+            target = obj.referenced_object
+            assert target is not None
+            reference = self._reference_indices.get(id(target))
+            if reference is None:
+                msg = "Referenced object not yet serialized"
+                raise ValueError(msg)
+            self._unparse_reference(reference)
+            return
+
+        # If a referenceable object was already serialized, emit a
+        # reference to it instead of serializing it again
+        if info.type in REFERENCEABLE_TYPES:
+            reference = self._reference_indices.get(id(obj))
+            if reference is not None:
+                self._unparse_reference(reference)
+                return
+
         # Some types include attributes and tag with data while some add them
         # later. These booleans keep track of whether attributes or tag
         # has been done already
         attributes_done = False
         tag_done = False
 
+        # Environments are serialized with no flags, as in R
+        if info.type is RObjectType.ENV:
+            info = RObjectInfo(
+                type=info.type,
+                object=False,
+                attributes=False,
+                tag=False,
+                gp=0,
+                reference=0,
+            )
+
         # Unparse info bytes
-        info = obj.info
         self.unparse_int(pack_r_object_info(info))
 
         # Unparse data
@@ -154,13 +224,46 @@ class Unparser(abc.ABC):
         if info.type in {
             RObjectType.NIL,
             RObjectType.NILVALUE,
-            RObjectType.REF,
+            RObjectType.GLOBALENV,
+            RObjectType.EMPTYENV,
+            RObjectType.BASEENV,
         }:
             # These types don't have any data
             assert value is None
 
         elif info.type == RObjectType.SYM:
             self.unparse_r_object(value)
+            # Symbols can be referenced
+            self._register_reference(obj)
+
+        elif info.type == RObjectType.ENV:
+            # Environments can be referenced, and are added to the
+            # reference table before their contents, as they can
+            # contain references to themselves
+            self._register_reference(obj)
+
+            env_value: EnvironmentValue = value
+            self.unparse_int(int(env_value.locked))
+            self.unparse_r_object(env_value.enclosure)
+            self.unparse_r_object(env_value.frame)
+            self.unparse_r_object(env_value.hash_table)
+
+            attributes = obj.attributes
+            if attributes is None:
+                attributes = RObject(
+                    info=RObjectInfo(
+                        type=RObjectType.NILVALUE,
+                        object=False,
+                        attributes=False,
+                        tag=False,
+                        gp=0,
+                        reference=0,
+                    ),
+                    value=None,
+                    attributes=None,
+                )
+            self.unparse_r_object(attributes)
+            attributes_done = True
 
         elif info.type in {
             RObjectType.LIST,

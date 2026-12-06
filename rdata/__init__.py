@@ -7,6 +7,12 @@ from typing import TYPE_CHECKING, Final
 from . import conversion as conversion, parser as parser, testing as testing
 from ._read import read_rda as read_rda, read_rds as read_rds
 from ._write import write_rda as write_rda, write_rds as write_rds
+from .merge import (
+    EnvironmentReference as EnvironmentReference,
+    MergeError as MergeError,
+    merge_rdata as merge_rdata,
+    merge_rds as merge_rds,
+)
 
 if TYPE_CHECKING:
     from .parser._parser import Traversable

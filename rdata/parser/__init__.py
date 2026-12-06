@@ -3,6 +3,7 @@
 from ._parser import (
     DEFAULT_ALTREP_MAP as DEFAULT_ALTREP_MAP,
     CharFlags as CharFlags,
+    EnvironmentValue as EnvironmentValue,
     RData as RData,
     RExtraInfo as RExtraInfo,
     RObject as RObject,

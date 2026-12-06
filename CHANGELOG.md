@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
+### Added
+
+- ![R parsing] Merging of several RDS files into a single XDR RDS file,
+  preserving shared references and self-referencing environments, with
+  optional certificate-based merging of environments across files.
+- ![R parsing] Unparsing of environments and references is now supported.
+
+### Fixed
+
+- ![R parsing] The string representation of objects with cyclic references
+  (such as environments pointing to themselves) no longer recurses forever.
+
 
 ## [1.1.0] - 2026-06-11
 

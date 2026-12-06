@@ -43,6 +43,20 @@ the rdata's structure representing the contents of the file, and write it to a f
    rdata.unparser.unparse_file
    rdata.unparser.unparse_data
 
+Merging files
+^^^^^^^^^^^^^
+Functions for merging several :code:`.rds` files into a single XDR :code:`.rds` file,
+preserving the references shared within each file and merging the environments
+that a same-source certificate declares to be the same original environment.
+
+.. autosummary::
+   :toctree: modules
+
+   rdata.merge_rds
+   rdata.merge_rdata
+   rdata.EnvironmentReference
+   rdata.MergeError
+
 Conversion between R and Python objects
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 These objects and functions convert the parsed R objects to appropriate Python objects and vice versa.
