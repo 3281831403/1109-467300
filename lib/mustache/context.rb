@@ -1,9 +1,16 @@
 require 'mustache/context_miss'
+require 'mustache/data_pin'
 
 class Mustache
 
   # A Context represents the context which a Mustache template is
   # executed within. All Mustache tags reference keys in the Context.
+  #
+  # When a FragmentStream is bound, each first-time lookup claims the
+  # next fragment from the stream exactly once. The claim, including the
+  # stack depth it was hit at, is pinned in a journal. A retry of the
+  # same row replays that journal position by position; only lookups at
+  # positions never reached before may claim further fragments.
   #
   class Context
 
@@ -14,6 +21,11 @@ class Mustache
     def initialize(mustache)
       @stack = [mustache]
       @partial_template_cache = {}
+      @fragment_stream = nil
+      @journal = []
+      @replay_cursor = 0
+      @replaying = false
+      @row_base_depth = @stack.length
     end
 
     # A {{>partial}} tag translates into a call to the context's
@@ -109,13 +121,35 @@ class Mustache
     # If no second parameter is passed (or raise_on_context_miss is
     # set to true), will raise a ContextMiss exception on miss.
     def fetch(name, default = :__raise)
-      @stack.each do |frame|
+      entry = replay_entry(name)
+
+      if entry
+        push(entry[:fragment]) if entry[:fragment]
+
+        if entry.key?(:value)
+          return entry[:value]
+        elsif default == :__raise || mustache_in_stack.raise_on_context_miss?
+          raise ContextMiss.new("Can't find #{name} in #{@stack.inspect}")
+        else
+          return entry[:default]
+        end
+      end
+
+      fetch_depth = @stack.length
+      claimed_frame = claim_fragment_frame
+
+      @stack.each_with_index do |frame, depth|
         # Prevent infinite recursion.
         next if frame == self
 
         value = find(frame, name, :__missing)
-        return value if :__missing != value
+        next if :__missing == value
+
+        pin_hit(name, fetch_depth, depth, value, claimed_frame)
+        return value
       end
+
+      pin_miss(name, fetch_depth, default, claimed_frame)
 
       if default == :__raise || mustache_in_stack.raise_on_context_miss?
         raise ContextMiss.new("Can't find #{name} in #{@stack.inspect}")
@@ -152,8 +186,156 @@ class Mustache
       @stack.first
     end
 
+    # Binds a read-once FragmentStream to this context and opens the
+    # first row. The same context (and its compiled partial cache) can
+    # then be reused across every row of the batch. Frames pushed before
+    # the binding are treated as outer frames and stay in place.
+    def bind_fragment_stream(stream)
+      @fragment_stream = stream
+      @row_base_depth = @stack.length
+      @journal = []
+      @replay_cursor = 0
+      @replaying = false
+      self
+    end
+
+    def fragment_stream
+      @fragment_stream
+    end
+
+    # The pinned lookup journal for the row currently being rendered.
+    attr_reader :journal
+
+    # Opens a new row. Claims from previous rows stay consumed on the
+    # stream, but the pinning journal starts empty.
+    def begin_row
+      restore_row_stack
+      @row_base_depth = @stack.length
+      @journal = []
+      @replay_cursor = 0
+      @replaying = false
+      self
+    end
+
+    # Re-attempts the current row after a failure. Every lookup already
+    # visited is replayed from the journal with its original value and
+    # hit depth; the stream is only touched by genuinely new positions.
+    def retry_row
+      restore_row_stack
+      @replay_cursor = 0
+      @replaying = true
+      self
+    end
+
+    # Gives the current row back to the caller. Its claimed fragments
+    # stay consumed on the stream, but their pins are discarded so the
+    # next row claims fresh fragments. Frames leaked by the failed
+    # inner render are removed and can't take part in later lookups.
+    def return_row
+      restore_row_stack
+      @journal = []
+      @replay_cursor = 0
+      @replaying = false
+      self
+    end
+
+    # Finishes a successful row. Retries must consume the whole pinned
+    # journal; a changed branch that skips a visited lookup position is
+    # a ReplayConflict.
+    def complete_row
+      if @replaying && @replay_cursor < @journal.length
+        entry = @journal[@replay_cursor]
+        raise ReplayConflict.new(
+          @replay_cursor, entry[:key], entry[:fetch_depth],
+          :__row_completed, @stack.length
+        )
+      end
+      restore_row_stack
+      @replaying = false
+      self
+    end
+
+    # Unbinds the stream and drops every pin, leaving the ordinary
+    # context behavior in place.
+    def unbind_fragment_stream
+      restore_row_stack
+      @fragment_stream = nil
+      @journal = []
+      @replay_cursor = 0
+      @replaying = false
+      @row_base_depth = @stack.length
+      self
+    end
 
     private
+
+    # While a row is being replayed, returns the pinned journal entry
+    # for the next lookup position, or nil when the position has never
+    # been visited before. A mismatched key or stack depth means the
+    # retry walked a different lookup position or branch, which is a
+    # locatable ReplayConflict.
+    def replay_entry(name)
+      return nil unless @replaying
+      return nil if @replay_cursor >= @journal.length
+
+      entry = @journal[@replay_cursor]
+      if entry[:key] != name.to_sym || entry[:fetch_depth] != @stack.length
+        raise ReplayConflict.new(
+          @replay_cursor, entry[:key], entry[:fetch_depth],
+          name.to_sym, @stack.length
+        )
+      end
+
+      @replay_cursor += 1
+      entry
+    end
+
+    # First touch of a new lookup position: claim the next stream
+    # fragment, if any, and push it as the top frame. A fragment whose
+    # hash does not register the key simply fails through to the outer
+    # frames, exactly like any other frame. When the stream is
+    # exhausted nothing is claimed and the lookup uses the outer frames.
+    def claim_fragment_frame
+      return nil if @fragment_stream.nil?
+
+      fragment = @fragment_stream.next_fragment
+      push(fragment)
+      fragment
+    rescue FragmentExhausted
+      nil
+    end
+
+    def pin_hit(name, fetch_depth, hit_depth, value, fragment)
+      return if @fragment_stream.nil?
+
+      @journal << {
+        key: name.to_sym,
+        fetch_depth: fetch_depth,
+        hit_depth: hit_depth,
+        value: value,
+        fragment: fragment
+      }
+      @replay_cursor += 1
+    end
+
+    def pin_miss(name, fetch_depth, default, fragment)
+      return if @fragment_stream.nil?
+
+      @journal << {
+        key: name.to_sym,
+        fetch_depth: fetch_depth,
+        hit_depth: nil,
+        default: default,
+        fragment: fragment
+      }
+      @replay_cursor += 1
+    end
+
+    def restore_row_stack
+      while @stack.length > @row_base_depth
+        pop
+      end
+    end
 
     # Fetches a hash key if it exists, or returns the given default.
     def find_in_hash(obj, key, default)
