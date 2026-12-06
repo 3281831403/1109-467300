@@ -705,6 +705,100 @@ Fugit.parse('2017-12-12 12:00:00 America/New_York').to_s
 ```
 
 
+## `Fugit::Downtime`
+
+A downtime (or stop order) is a printed local interval. On a DST fall-back
+day, the same printed interval can correspond to two different real
+intervals:
+
+```ruby
+d = Fugit::Downtime.new(
+  '02:15', '02:45',
+  zone: 'Europe/Berlin', date: '2025-10-26', seconds: 30 * 60)
+
+p d.candidates
+  # ==> [ [ 00:15 UTC, 00:45 UTC ], [ 01:15 UTC, 01:45 UTC ] ]
+
+p d.resolve
+  # ==> nil (still ambiguous)
+
+p d.resolve(:first).map { |t| t.utc.strftime('%F %T') }
+  # ==> [ '2025-10-26 00:15:00', '2025-10-26 00:45:00' ]
+```
+
+When `seconds:` (the signed actual length) is given, only candidates whose
+real length matches it are kept. A window entirely in a skipped hour has no
+candidate at all (`d.missing? # ==> true`).
+
+
+## `Fugit::WorkOrder`
+
+A work order has a calendar column and a walk-time column.
+
+```ruby
+w = Fugit::WorkOrder.new(
+  id: 'T1',
+  zone: 'Europe/Berlin',
+  start: '2025-02-28 12:00',
+  calendar: '1M2d',         # 1 month, then 2 days
+  walk_seconds: 3600,       # 1 hour of walk time
+  downtimes: [ [ '12:30', '13:30' ] ])
+
+p w.intermediate_times.first.strftime('%F %T')
+  # ==> "2025-03-30 12:00:00"
+
+p w.candidates.first.strftime('%F %T')
+  # ==> "2025-03-30 14:00:00"
+```
+
+The calendar part is applied first, on the local calendar of the zone.
+Months are added first; if the target month has no such day, the end of the
+month is used. Days are added next, and the local hour/minute/second are
+preserved. Walk seconds then start from that intermediate point.
+
+If the intermediate local time is repeated (DST fall-back), both instants
+are candidates. If it falls into a skipped hour, `w.landing_missing?` is
+true. A signed `expected_due:` (old pre-audit expiry) restricts the
+candidates; when one remains, `w.deterministic_due` is that instant.
+
+Walk time skips the actual downtime intervals. Overlapping intervals are
+deducted once, and if the walk reaches another downtime, that one is
+skipped as well.
+
+
+## `Fugit::Batch`
+
+A batch re-checks several work orders sharing a downtime registry.
+
+```ruby
+d = Fugit::Downtime.new(
+  '02:15', '02:45',
+  zone: 'Europe/Berlin', date: '2025-10-26', seconds: 1800, id: 'D1')
+
+t1 = Fugit::WorkOrder.new(
+  id: 'T1', zone: 'Europe/Berlin',
+  start: '2025-10-26 00:00 UTC', walk_seconds: 3600, downtimes: [ 'D1' ])
+
+t2 = Fugit::WorkOrder.new(
+  id: 'T2', zone: 'Europe/Berlin',
+  start: '2025-10-26 00:00 UTC', walk_seconds: 3600, downtimes: [ 'D1' ],
+  expected_due: '2025-10-26 02:30')
+
+b = Fugit::Batch.new(
+  zone: 'Europe/Berlin', downtimes: [ d ], tickets: [ t1, t2 ])
+
+p b.consistent?  # ==> true, both tickets can use the same interpretation
+puts b.report
+  # ==> per-ticket candidates, expected due, deterministic UTC due,
+  #     supported occurrences, and conflicts
+```
+
+The same downtime always points to the same real interval across the batch.
+When no single interpretation satisfies a signed expiry, `b.consistent?`
+returns false and `b.conflicts` names the tickets that make the shared
+interpretation impossible.
+
+
 ## KNOWN ISSUES
 
 The gem [nice_hash](https://github.com/MarioRuiz/nice_hash) gets in the way of `fugit`, as seen in [issue 108](https://github.com/floraison/fugit/issues/108). It prevents `fugit` from correctly parsing cron strings.

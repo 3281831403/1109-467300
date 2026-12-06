@@ -239,36 +239,73 @@ module Fugit
       self.class.allocate.init(nil, {}, params)
     end
 
+    # Adds this duration to the given time.
+    #
+    # Calendar components (years, months, weeks, and days) are applied on the
+    # local calendar of the time's zone. Months are applied first, clamping
+    # to the end of the target month when needed, then days. The local
+    # hour/minute/second are preserved. The sub-day components are then
+    # applied as elapsed seconds.
+    #
+    # #add_to_time returns the first candidate. When the local intermediate
+    # point is repeated (DST fall-back), #add_to_times returns all of them.
+    # A skipped intermediate point yields no candidate (and nil from
+    # #add_to_time).
+    #
     def add_to_time(t)
+
+      add_to_times(t).first
+    end
+
+    def add_to_times(t)
 
       t = ::EtOrbi.make_time(t)
 
-      INFLA_KEYS.each do |k, a|
+      h = @h
 
-        v = @h[k]; next unless v
-
-        t = t + v * a[:s]
-      end
-
-      NON_INFLA_KEYS.each do |k, a|
-
-        v = @h[k]; next unless v
-        at = [ t.year, t.month, t.day, t.hour, t.min, t.sec ]
-
-        at[a[:x]] += v
-
-        if at[1] > 12
-          n, m = at[1] / 12, at[1] % 12
-          at[0], at[1] = at[0] + n, m
-        elsif at[1] < 1
-          n, m = (-at[1]) / 12 + 1, (11+at[1]) % 12 + 1
-          at[0], at[1] = at[0] - n, m
+      times =
+        if h[:yea] || h[:mon] || h[:wee] || h[:day]
+          date = calendar_date(t, h)
+          ::Fugit::ZoneTime.local_candidates(
+            t.zone,
+            date.year, date.month, date.day,
+            t.hour, t.min, t.sec, t.usec)
+        else
+          [ t ]
         end
 
-        t = ::EtOrbi.make_time(at, t.zone)
+      seconds =
+        (h[:hou] || 0) * 3600 +
+        (h[:min] || 0) * 60 +
+        (h[:sec] || 0)
+
+      times.map { |tt| tt + seconds }
+    end
+
+    def calendar_date(t, h)
+
+      date = ::Date.new(t.year, t.month, t.day)
+
+      months = (h[:yea] || 0) * 12 + (h[:mon] || 0)
+      days = (h[:wee] || 0) * 7 + (h[:day] || 0)
+
+      if months > 0
+
+        target = date >> months
+        date = date.day > target.day ? ::Date.new(target.year, target.month, -1) : target
+
+      elsif months < 0
+
+        y, m = date.year, date.month + months
+        y, m = y + (m / 12), m % 12
+        y, m = y - 1, m + 12 if m < 1
+
+        date = ::Date.new(y, m, 1) + (date.day - 1)
       end
 
-      t
+      date = date + days if days != 0
+
+      date
     end
 
     def add(a)

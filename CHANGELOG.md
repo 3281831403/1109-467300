@@ -5,6 +5,10 @@
 ## fugit 1.14.1 not yet released
 
 * Fix impossible monthdays vs weekdays, gh-139
+* Introduce Fugit::ZoneTime, Fugit::Downtime, Fugit::WorkOrder, and Fugit::Batch
+  for DST-safe downtime, calendar, and walk-time calculations
+* Make Duration#add_to_time apply calendar components before elapsed seconds
+  and expose Duration#add_to_times for ambiguous local intermediate times
 
 
 ## fugit 1.14.0 released 2026-09-14
