@@ -19,6 +19,8 @@ require 'ice_nine/freezer/struct'
 require 'ice_nine/freezer/symbol'
 require 'ice_nine/freezer/true_class'
 
+require 'ice_nine/graph'
+
 require 'ice_nine/version'
 
 # Base IceNine module
@@ -57,6 +59,24 @@ module IceNine
   # @api public
   def self.deep_freeze!(object)
     Freezer.deep_freeze!(object)
+  end
+
+  # Publish one or more object graphs as deeply frozen, read-only
+  # publications while keeping the supplied roots and every instance
+  # they reach writable
+  #
+  # @example
+  #   frozen_a, frozen_b = IceNine.publish(config_a, config_b)
+  #
+  # @param [Array<Object>] roots
+  #
+  # @return [Array<Object>] frozen publications aligned with roots
+  #
+  # @raise [GraphError] if a graph cannot be sealed
+  #
+  # @api public
+  def self.publish(*roots)
+    Graph.publish(*roots)
   end
 
 end # IceNine
