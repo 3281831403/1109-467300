@@ -265,6 +265,28 @@ class _ResourceManager():
         return device[self._active_cfg_index]
 
     @synchronized
+    def managed_refresh_state(self, device, configuration, altsettings):
+        r"""Sync the cache with the device-reported state.
+
+        This records the active configuration and alternate settings after
+        an out-of-band command.
+
+        Confirming a command by reading the device back does not update
+        PyUSB's cache.  Without this hook a later read() could resolve an
+        endpoint against the configuration/alt PyUSB merely *asked* for
+        instead of the one the device actually reports.
+        """
+        cfg = util.find_descriptor(device, bConfigurationValue=configuration)
+        if cfg is None:
+            raise USBError('Configuration not set')
+        self._active_cfg_index = cfg.index
+        self._intf_setting.clear()
+        self._intf_setting.update(
+            (int(i), int(a)) for i, a in altsettings
+        )
+        self._ep_info.clear()
+
+    @synchronized
     def release_all_interfaces(self, device):
         claimed = copy.copy(self._claimed_intf)
         for i in claimed:

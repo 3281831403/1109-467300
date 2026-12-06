@@ -492,6 +492,61 @@ As in ``ctrl_transfer``, the ``timeout`` parameter is optional. When the
 ``timeout`` is omitted, it is used the ``Device.default_timeout`` property
 as the operation timeout.
 
+Bench calibration: readers, rounds and route review
+---------------------------------------------------
+
+When several sampling groups share one device, an endpoint address is not a
+reader.  The same address may be reused in two configurations, so
+``usb.benchcal`` identifies a reader by the real ``bConfigurationValue``,
+the interface number, the alternate setting and the endpoint address.
+
+.. code-block:: python
+
+    import usb.benchcal as benchcal
+
+    topo = benchcal.DeviceTopology([
+        benchcal.ConfigurationDef(1, [
+            benchcal.InterfaceAlt(0, 0, [benchcal.EndpointDef(0x81)]),
+            benchcal.InterfaceAlt(1, 0, [benchcal.EndpointDef(0x01)]),
+        ]),
+        benchcal.ConfigurationDef(2, [
+            benchcal.InterfaceAlt(0, 0, [benchcal.EndpointDef(0x81)]),
+        ]),
+    ])
+
+    group = benchcal.SamplingGroup(
+        "G1",
+        benchcal.ReaderKey(1, 0, 0, 0x81),
+        benchcal.ReaderKey(2, 0, 0, 0x81),
+        policy="sequential",
+    )
+
+    plan = benchcal.schedule(
+        topo,
+        groups=[group],
+        duty_log={"current_state": {"configuration": 1},
+                  "costs": {"configuration": 2, "alternate_setting": 1}},
+    )
+
+``schedule`` keeps started, non-splittable groups first, never changes a
+configuration while a baseline is open, and breaks equal-cost routes by the
+original work-order number.  Groups that cannot share one round are reported
+in ``plan.evidence``.
+
+For live work, execute the plan through a ``PyUsbTransport``.  ``BenchSession``
+re-reads the active configuration and every alternate setting after each
+device command, reconciles PyUSB's own cache with that read-back, and refuses
+to reuse a baseline from another configuration or from before a command error:
+
+.. code-block:: python
+
+    transport = benchcal.PyUsbTransport(dev, topo)
+    session = benchcal.BenchSession(topo, transport, duty_log=duty)
+    session.run(plan)
+
+    # Or run the full acceptance drill without hardware:
+    # python -m usb.benchcal demo
+
 Control yourself
 ----------------
 
