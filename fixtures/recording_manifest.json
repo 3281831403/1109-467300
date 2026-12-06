@@ -1,0 +1,101 @@
+{
+  "schema": "recording-manifest/v1",
+  "description": "录制台账与封存段绑定。时间一律用半开区间 [start,end) 按实际时间段登记；停录缺口是原子未知段，不铺成逐格。seals 遵守一个封存段只装一版工单。",
+  "time_unit": "tick（与 VCD timescale 1s 对应，1 tick = 1 拍）",
+  "segments": [
+    {
+      "segment_id": "STABLE-B0",
+      "kind": "receipt_stable_segment",
+      "vcd": "waveforms/stable_b0.vcd",
+      "window": [0, 24],
+      "recorded": [[0, 24]],
+      "gaps": [],
+      "note": "B[3:0]=b1010 全段稳定；工单视图原位 bit0（LSB）稳定为 0，其余位为活动位但不被该视图引用。ZERO 恒 0。"
+    },
+    {
+      "segment_id": "CASE-SWITCH-12",
+      "kind": "duration_threshold_case",
+      "vcd": "waveforms/case_switch.vcd",
+      "window": [0, 16],
+      "recorded": [[0, 16]],
+      "gaps": [],
+      "meter": "M1",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "driver_sources": ["bench.DRV_A", "bench.DRV_B"],
+      "annotated_events": [
+        {"t": 10, "event": "collision_starts", "interval": "[10,12)", "detail": "X 原位 bit0=1 顶住 ZERO=0，DRV_A 驱动"},
+        {"t": 12, "event": "driver_handoff_A_to_B", "interval": "boundary at 12", "detail": "DRV_A 转 z、DRV_B 驱动 1；X 原位仍为 1，总线未解开，连续不重计"},
+        {"t": 14, "event": "genuine_release", "interval": "[14,16)", "detail": "DRV_B 转 z、X 原位回 0，碰撞解除"}
+      ],
+      "note": "实测碰撞 [10,12) 与 [12,14) 在 12 换实际驱动但总线没解开；3 拍门槛应在 13 报一次。"
+    },
+    {
+      "segment_id": "CASE-HIGHZ-12",
+      "kind": "explicit_highz_reset_case",
+      "vcd": "waveforms/case_highz.vcd",
+      "window": [0, 16],
+      "recorded": [[0, 16]],
+      "gaps": [],
+      "meter": "M1",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "driver_sources": ["bench.DRV_A", "bench.DRV_B"],
+      "annotated_events": [
+        {"t": 10, "event": "collision_starts", "interval": "[10,12)"},
+        {"t": 12, "event": "explicit_highz_release", "interval": "[12,13)", "detail": "X[1:0]=b0z，被引用原位 bit0 明确高阻；DRV_A 转 z，碰撞条件不成立，真实恢复并清零"},
+        {"t": 13, "event": "collision_resumes", "interval": "[13,14)", "detail": "X=b01、DRV_B=1，新短段仅 1 拍"},
+        {"t": 14, "event": "genuine_release", "interval": "[14,16)"}
+      ],
+      "note": "[12,13) 明确高阻并解除后，[10,12) 两拍与 [13,14) 一拍都不足三拍，两个短段都不报。"
+    },
+    {
+      "segment_id": "CASE-GAP-12",
+      "kind": "missing_recording_gap_case",
+      "vcd": "waveforms/case_gap.vcd",
+      "window": [0, 16],
+      "recorded": [[0, 12], [13, 16]],
+      "gaps": [[12, 13]],
+      "meter": "M1",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "driver_sources": ["bench.DRV_A", "bench.DRV_B"],
+      "supplement": {
+        "vcd": "waveforms/case_gap_supplement_highz.vcd",
+        "covers": [[12, 13]],
+        "kind": "later_supplemented_explicit_highz",
+        "note": "后续补录的 [12,13) 波形：X 原位明确高阻，证明该拍真实解除"
+      },
+      "annotated_events": [
+        {"t": 10, "event": "collision_starts", "interval": "[10,12)", "detail": "已证前段连续碰撞 2 拍"},
+        {"t": 12, "event": "recording_gap_begins", "interval": "[12,13)", "detail": "这一拍缺录：不能证实连续，也不能证实恢复"},
+        {"t": 13, "event": "recording_resumes_collision", "interval": "[13,15)", "detail": "同一总线仍撞，已证后段连续 2 拍；DRV_B 为当前实际驱动"},
+        {"t": 15, "event": "genuine_release", "interval": "[15,16)"}
+      ],
+      "note": "把 [12,13) 换成缺录、后续 [13,15) 仍撞：不能确认首报在 13，也不能宣布肯定未报；保留一条待复核连续性证据，补高阻后核销。"
+    }
+  ],
+  "seals": [
+    {
+      "seal_id": "SEAL-RCV-A",
+      "segment_id": "STABLE-B0",
+      "wiring_version": "WO-V1",
+      "receipt_ids": ["RCV-A-001"],
+      "note": "封存段只装第一版工单；回执 RCV-A-001 与之一致，可签。"
+    },
+    {
+      "seal_id": "SEAL-RCV-B",
+      "segment_id": "STABLE-B0",
+      "wiring_version": "WO-V2",
+      "receipt_ids": ["RCV-B-002"],
+      "note": "同一稳定波形段的另一份封存，只装第二版工单；回执 RCV-B-002 与之一致，可签。"
+    },
+    {
+      "seal_id": "SEAL-BAD-COMBINED",
+      "segment_id": "STABLE-B0",
+      "wiring_versions": ["WO-V1", "WO-V2"],
+      "receipt_ids": ["RCV-A-001", "RCV-B-002"],
+      "note": "反例：试图把两版工单与两张回执同装一个封存段；违反一段一版，拒绝同签。"
+    }
+  ]
+}

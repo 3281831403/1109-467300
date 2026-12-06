@@ -1,0 +1,28 @@
+{
+  "schema": "collision-receipts/v1",
+  "description": "台架回执：对同一稳定活动段 STABLE-B0（B 稳定在原位 0）的签认。回执只陈述表计结论，版本归因由波形+工单核查得出。",
+  "receipts": [
+    {
+      "receipt_id": "RCV-A-001",
+      "segment_id": "STABLE-B0",
+      "signed_at_tick": 20,
+      "signer": "台架碰撞签认台",
+      "claims": {
+        "S": "no_collision",
+        "T": "no_collision"
+      },
+      "note": "第一张回执：签 S、T 都无碰撞；题面指定其对应第一版接线（T 直连 B）。"
+    },
+    {
+      "receipt_id": "RCV-B-002",
+      "segment_id": "STABLE-B0",
+      "signed_at_tick": 20,
+      "signer": "台架碰撞签认台",
+      "claims": {
+        "S": "no_collision",
+        "T": "collision"
+      },
+      "note": "第二张回执：同一稳定段签 S 无、T 有；题面指定其对应第二版接线（T 取反 B）。"
+    }
+  ]
+}

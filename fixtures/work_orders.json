@@ -1,0 +1,169 @@
+{
+  "schema": "collision-work-order/v1",
+  "description": "台架碰撞核查接线工单。每个版本逐条写明视图引用的 VCD 原位、位段方向与取反；整个封存段只装其中一版。",
+  "versions": {
+    "WO-V1": {
+      "version_id": "WO-V1",
+      "issued_for": "回执 RCV-A-001 / 封存段 SEAL-RCV-A（第一版接线）",
+      "meters": {
+        "S": {
+          "meter_id": "S",
+          "bus_id": "BUS-STABLE-S",
+          "threshold_ticks": null,
+          "paths": [
+            {
+              "path_id": "S.active_B",
+              "role": "active_x_from_B",
+              "view_ref": "B",
+              "vcd_reference": "bench.B[3:0]",
+              "in_place_bit": 0,
+              "segment": "[3:0]",
+              "direction": "desc",
+              "invert": false,
+              "note": "S 两版都直连稳定活动 B；视图落在 B[3:0] 的原位 bit0（LSB，dump 串最右字符）"
+            },
+            {
+              "path_id": "S.const0",
+              "role": "constant_zero_path",
+              "view_ref": "CONST0",
+              "vcd_reference": "bench.ZERO",
+              "in_place_bit": null,
+              "segment": null,
+              "direction": null,
+              "invert": false,
+              "note": "S 另有一路固定 0 驱动"
+            }
+          ]
+        },
+        "T": {
+          "meter_id": "T",
+          "bus_id": "BUS-STABLE-T",
+          "threshold_ticks": null,
+          "paths": [
+            {
+              "path_id": "T.active_B",
+              "role": "active_x_from_B",
+              "view_ref": "B",
+              "vcd_reference": "bench.B[3:0]",
+              "in_place_bit": 0,
+              "segment": "[3:0]",
+              "direction": "desc",
+              "invert": false,
+              "note": "T 第一版直连 B（与 S 同映射）"
+            },
+            {
+              "path_id": "T.const0",
+              "role": "constant_zero_path",
+              "view_ref": "CONST0",
+              "vcd_reference": "bench.ZERO",
+              "in_place_bit": null,
+              "segment": null,
+              "direction": null,
+              "invert": false,
+              "note": "T 另有一路固定 0 驱动"
+            }
+          ]
+        }
+      }
+    },
+    "WO-V2": {
+      "version_id": "WO-V2",
+      "issued_for": "回执 RCV-B-002 / 封存段 SEAL-RCV-B（第二版接线，T 取反）",
+      "meters": {
+        "S": {
+          "meter_id": "S",
+          "bus_id": "BUS-STABLE-S",
+          "threshold_ticks": null,
+          "paths": [
+            {
+              "path_id": "S.active_B",
+              "role": "active_x_from_B",
+              "view_ref": "B",
+              "vcd_reference": "bench.B[3:0]",
+              "in_place_bit": 0,
+              "segment": "[3:0]",
+              "direction": "desc",
+              "invert": false,
+              "note": "S 第二版仍直连 B"
+            },
+            {
+              "path_id": "S.const0",
+              "role": "constant_zero_path",
+              "view_ref": "CONST0",
+              "vcd_reference": "bench.ZERO",
+              "in_place_bit": null,
+              "segment": null,
+              "direction": null,
+              "invert": false,
+              "note": "S 另有一路固定 0 驱动"
+            }
+          ]
+        },
+        "T": {
+          "meter_id": "T",
+          "bus_id": "BUS-STABLE-T",
+          "threshold_ticks": null,
+          "paths": [
+            {
+              "path_id": "T.active_B",
+              "role": "active_x_from_B_inverted",
+              "view_ref": "B",
+              "vcd_reference": "bench.B[3:0]",
+              "in_place_bit": 0,
+              "segment": "[3:0]",
+              "direction": "desc",
+              "invert": true,
+              "note": "T 第二版对 B 原位取反：B 稳定为 0 时该路径有效驱动为 1，与固定 0 顶住"
+            },
+            {
+              "path_id": "T.const0",
+              "role": "constant_zero_path",
+              "view_ref": "CONST0",
+              "vcd_reference": "bench.ZERO",
+              "in_place_bit": null,
+              "segment": null,
+              "direction": null,
+              "invert": false,
+              "note": "T 另有一路固定 0 驱动"
+            }
+          ]
+        }
+      }
+    },
+    "WO-DIRECT": {
+      "version_id": "WO-DIRECT",
+      "issued_for": "时长门槛判例 M1（[10,14) 换线 / 高阻 / 缺录三组波形共用直连工单）",
+      "meters": {
+        "M1": {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "threshold_ticks": 3,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "in_place_bit": null,
+              "segment": null,
+              "direction": null,
+              "invert": false,
+              "note": "同一总线的固定 0 路"
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "in_place_bit": 0,
+              "segment": "[1:0]",
+              "direction": "desc",
+              "invert": false,
+              "note": "活动 x 的视图原位 bit0；[12,13) 该位明确 z 即非有效驱动、碰撞解除"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

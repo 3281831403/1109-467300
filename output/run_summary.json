@@ -1,0 +1,17 @@
+{
+  "all_self_checks_passed": true,
+  "checks_total": 9,
+  "checks_failed": [],
+  "confirmed_alarms": {
+    "CASE-SWITCH-12": [
+      13
+    ],
+    "CASE-HIGHZ-12": [],
+    "CASE-GAP-12-PENDING": [],
+    "CASE-GAP-12-SUPPLEMENTED": []
+  },
+  "pending_evidence": [],
+  "report": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62807/retry-2/workspace/output/audit_report.md",
+  "result_json": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62807/retry-2/workspace/output/audit_result.json",
+  "ledger_json": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62807/retry-2/workspace/output/continuity_ledger.json"
+}

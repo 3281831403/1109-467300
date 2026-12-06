@@ -1,0 +1,1829 @@
+{
+  "schema": "collision-audit-result/v1",
+  "generated_at": "2026-12-07T05:50:48+08:00",
+  "fixtures_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62807/retry-2/workspace/fixtures",
+  "output_dir": "/Users/guo/Documents/GSB/1109/batches/personal-116-20261207/control/questions/GSB1109-PERSONAL-62807/retry-2/workspace/output",
+  "inputs": {
+    "work_order_versions": [
+      "WO-V1",
+      "WO-V2",
+      "WO-DIRECT"
+    ],
+    "receipt_ids": [
+      "RCV-A-001",
+      "RCV-B-002"
+    ],
+    "segments": [
+      "STABLE-B0",
+      "CASE-SWITCH-12",
+      "CASE-HIGHZ-12",
+      "CASE-GAP-12"
+    ],
+    "seals": [
+      "SEAL-RCV-A",
+      "SEAL-RCV-B",
+      "SEAL-BAD-COMBINED"
+    ]
+  },
+  "receipt_audit": {
+    "stable_tick": 10,
+    "verdicts": [
+      {
+        "receipt_id": "RCV-A-001",
+        "segment_id": "STABLE-B0",
+        "claims": {
+          "S": "no_collision",
+          "T": "no_collision"
+        },
+        "signed_at_tick": 20,
+        "seal_id": "SEAL-RCV-A",
+        "seal_wiring_version": "WO-V1",
+        "evaluated_tick": 10,
+        "actual_by_version": {
+          "WO-V1": {
+            "S": {
+              "meter_id": "S",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "S.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "S.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            },
+            "T": {
+              "meter_id": "T",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "T.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "T.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            }
+          },
+          "WO-V2": {
+            "S": {
+              "meter_id": "S",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "S.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "S.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            },
+            "T": {
+              "meter_id": "T",
+              "actual": "collision",
+              "path_values": [
+                {
+                  "path_id": "T.active_B",
+                  "role": "active_x_from_B_inverted",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "1",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": true,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "T.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            }
+          }
+        },
+        "matches_under_seal_version": true,
+        "required_wiring_version": "WO-V1",
+        "required_versions": [
+          "WO-V1"
+        ],
+        "findings": [
+          "回执 RCV-A-001 的签认在同一稳定波形下唯一匹配工单版本 WO-V1",
+          "回执与封存 SEAL-RCV-A 绑定版本 WO-V1、原波形三方一致，可签"
+        ]
+      },
+      {
+        "receipt_id": "RCV-B-002",
+        "segment_id": "STABLE-B0",
+        "claims": {
+          "S": "no_collision",
+          "T": "collision"
+        },
+        "signed_at_tick": 20,
+        "seal_id": "SEAL-RCV-B",
+        "seal_wiring_version": "WO-V2",
+        "evaluated_tick": 10,
+        "actual_by_version": {
+          "WO-V1": {
+            "S": {
+              "meter_id": "S",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "S.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "S.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            },
+            "T": {
+              "meter_id": "T",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "T.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "T.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            }
+          },
+          "WO-V2": {
+            "S": {
+              "meter_id": "S",
+              "actual": "no_collision",
+              "path_values": [
+                {
+                  "path_id": "S.active_B",
+                  "role": "active_x_from_B",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "S.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            },
+            "T": {
+              "meter_id": "T",
+              "actual": "collision",
+              "path_values": [
+                {
+                  "path_id": "T.active_B",
+                  "role": "active_x_from_B_inverted",
+                  "view_ref": "B",
+                  "vcd_reference": "bench.B[3:0]",
+                  "raw_value": "1010",
+                  "mapped_value": "1",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": true,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[3:0]"
+                },
+                {
+                  "path_id": "T.const0",
+                  "role": "constant_zero_path",
+                  "view_ref": "CONST0",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "stable_b0.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                }
+              ]
+            }
+          }
+        },
+        "matches_under_seal_version": true,
+        "required_wiring_version": "WO-V2",
+        "required_versions": [
+          "WO-V2"
+        ],
+        "findings": [
+          "回执 RCV-B-002 的签认在同一稳定波形下唯一匹配工单版本 WO-V2",
+          "回执与封存 SEAL-RCV-B 绑定版本 WO-V2、原波形三方一致，可签"
+        ]
+      }
+    ],
+    "rejections": [
+      {
+        "seal_id": "SEAL-BAD-COMBINED",
+        "segment_id": "STABLE-B0",
+        "attempted_wiring_versions": [
+          "WO-V1",
+          "WO-V2"
+        ],
+        "receipt_ids": [
+          "RCV-A-001",
+          "RCV-B-002"
+        ],
+        "reason_code": "ONE_WORK_ORDER_VERSION_PER_SEAL",
+        "reason": "封存段只能装一版接线工单；该封存尝试同时装入 ['WO-V1', 'WO-V2']，且两张回执分别要求不同版本，不存在能同时满足两份签认的单一版本",
+        "version_satisfaction": {
+          "RCV-A-001": {
+            "WO-V1": true,
+            "WO-V2": false
+          },
+          "RCV-B-002": {
+            "WO-V1": false,
+            "WO-V2": true
+          }
+        },
+        "verdict": "rejected: 一个封存段只能装一版工单，两份回执要求不同版本，不能同装同签"
+      }
+    ]
+  },
+  "cases": {
+    "CASE-SWITCH-12": {
+      "segment_id": "CASE-SWITCH-12",
+      "meter_id": "M1",
+      "bus_id": "BUS-X",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "window": {
+        "start": 0,
+        "end": 16,
+        "length": 16
+      },
+      "applied_supplement": false,
+      "supplement_vcd": null,
+      "bundle_files": [
+        "waveforms/case_switch.vcd"
+      ],
+      "timeline": [
+        {
+          "interval": "[0, 10)",
+          "start": 0,
+          "end": 10,
+          "length_ticks": 10,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 0,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[10, 14)",
+          "start": 10,
+          "end": 14,
+          "length_ticks": 4,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 10,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[14, 16)",
+          "start": 14,
+          "end": 16,
+          "length_ticks": 2,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 14,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        }
+      ],
+      "confirmed_alarms": [
+        {
+          "alarm_id": "ALM-SW-CASE-SWITCH-12-M1-001",
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "threshold_ticks": 3,
+          "alarm_time": 13,
+          "alarm_interval_text": "tick 13（连续碰撞满 3 拍）",
+          "first_report_at": 13,
+          "true_continuity_start": 10,
+          "continuity_interval": "[10, 14)",
+          "run_end": 14,
+          "run_length_ticks": 4,
+          "threshold_completing_beat": "[12, 13)",
+          "wiring_version": "WO-DIRECT",
+          "primary_vcd": "waveforms/case_switch.vcd",
+          "start_evidence": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ],
+          "threshold_evidence": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_switch.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ],
+          "driver_handoffs": [
+            {
+              "t": 12,
+              "interval": "[12, 13)",
+              "from_driver_sources": [
+                "bench.DRV_A"
+              ],
+              "to_driver_sources": [
+                "bench.DRV_B"
+              ],
+              "raw_values": {
+                "bench.DRV_A": "z",
+                "bench.DRV_B": "1"
+              },
+              "resets_continuity": false,
+              "note": "实际驱动线在 t 时刻切换，碰撞谓词未解除，连续计数不重计"
+            }
+          ],
+          "trace": {
+            "alarm_time": 13,
+            "vcd": "waveforms/case_switch.vcd",
+            "continuity_start_tick": 10,
+            "wiring_version": "WO-DIRECT",
+            "can_trace_to_waveform": true
+          }
+        }
+      ],
+      "subthreshold_runs": [],
+      "gap_candidates": [],
+      "driver_handoffs": [
+        {
+          "t": 12,
+          "interval": "[12, 13)",
+          "from_driver_sources": [
+            "bench.DRV_A"
+          ],
+          "to_driver_sources": [
+            "bench.DRV_B"
+          ],
+          "raw_values": {
+            "bench.DRV_A": "z",
+            "bench.DRV_B": "1"
+          },
+          "resets_continuity": false,
+          "note": "实际驱动线在 t 时刻切换，碰撞谓词未解除，连续计数不重计"
+        }
+      ],
+      "summary": "确认首报时刻 13"
+    },
+    "CASE-HIGHZ-12": {
+      "segment_id": "CASE-HIGHZ-12",
+      "meter_id": "M1",
+      "bus_id": "BUS-X",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "window": {
+        "start": 0,
+        "end": 16,
+        "length": 16
+      },
+      "applied_supplement": false,
+      "supplement_vcd": null,
+      "bundle_files": [
+        "waveforms/case_highz.vcd"
+      ],
+      "timeline": [
+        {
+          "interval": "[0, 10)",
+          "start": 0,
+          "end": 10,
+          "length_ticks": 10,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 0,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 10,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[12, 13)",
+          "start": 12,
+          "end": 13,
+          "length_ticks": 1,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "invalid_drive",
+          "reason_text": "存在高阻/未知，非有效驱动",
+          "coverage": "known",
+          "sample_tick": 12,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "0z",
+              "mapped_value": "z",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[13, 14)",
+          "start": 13,
+          "end": 14,
+          "length_ticks": 1,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 13,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[14, 16)",
+          "start": 14,
+          "end": 16,
+          "length_ticks": 2,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 14,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        }
+      ],
+      "confirmed_alarms": [],
+      "subthreshold_runs": [
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "threshold_ticks": 3,
+          "would_need_ticks": 1,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 2 拍，不足门槛 3 拍，不报警"
+        },
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[13, 14)",
+          "start": 13,
+          "end": 14,
+          "length_ticks": 1,
+          "threshold_ticks": 3,
+          "would_need_ticks": 2,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 1 拍，不足门槛 3 拍，不报警"
+        }
+      ],
+      "gap_candidates": [],
+      "driver_handoffs": [],
+      "summary": "无达到门槛的已证连续碰撞"
+    },
+    "CASE-GAP-12-PENDING": {
+      "segment_id": "CASE-GAP-12",
+      "meter_id": "M1",
+      "bus_id": "BUS-X",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "window": {
+        "start": 0,
+        "end": 16,
+        "length": 16
+      },
+      "applied_supplement": false,
+      "supplement_vcd": null,
+      "bundle_files": [
+        "waveforms/case_gap.vcd"
+      ],
+      "timeline": [
+        {
+          "interval": "[0, 10)",
+          "start": 0,
+          "end": 10,
+          "length_ticks": 10,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 0,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 10,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[12, 13)",
+          "start": 12,
+          "end": 13,
+          "length_ticks": 1,
+          "state": "unknown_gap",
+          "state_text": "缺录未知",
+          "reason": "gap_unrecorded",
+          "reason_text": "停录缺口，无记录可证",
+          "coverage": "gap",
+          "sample_tick": 12,
+          "paths": []
+        },
+        {
+          "interval": "[13, 15)",
+          "start": 13,
+          "end": 15,
+          "length_ticks": 2,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 13,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[15, 16)",
+          "start": 15,
+          "end": 16,
+          "length_ticks": 1,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 15,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        }
+      ],
+      "confirmed_alarms": [],
+      "subthreshold_runs": [
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "threshold_ticks": 3,
+          "would_need_ticks": 1,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 2 拍，不足门槛 3 拍，不报警"
+        },
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[13, 15)",
+          "start": 13,
+          "end": 15,
+          "length_ticks": 2,
+          "threshold_ticks": 3,
+          "would_need_ticks": 1,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 2 拍，不足门槛 3 拍，不报警"
+        }
+      ],
+      "gap_candidates": [
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "gap_interval": "[12, 13)",
+          "gap_start": 12,
+          "gap_end": 13,
+          "gap_length_ticks": 1,
+          "proven_prefix": "[10, 12)",
+          "proven_suffix": "[13, 15)",
+          "prefix_length_ticks": 2,
+          "suffix_length_ticks": 2,
+          "threshold_ticks": 3,
+          "bridge_reachable": true,
+          "earliest_possible_first_report": 13,
+          "possible_first_report_range": {
+            "start": 13,
+            "end": 13
+          },
+          "possible_first_report_instances": [
+            13
+          ],
+          "condition": "若缺口 [12, 13) 内碰撞持续（t=12 的换线不解除），则前段 [10, 12) 的 2 拍 + 缺口 1 拍达到 3 拍门槛，首报时刻为 13",
+          "cannot_confirm_first_report_at_13": true,
+          "cannot_declare_definitely_no_report": true,
+          "rule": "缺口不能用于补已证连续时长；仅单列假设性可能首报"
+        }
+      ],
+      "driver_handoffs": [],
+      "summary": "无达到门槛的已证连续碰撞；缺录候选可能首报范围 [13, 13]（待复核）"
+    },
+    "CASE-GAP-12-SUPPLEMENTED": {
+      "segment_id": "CASE-GAP-12",
+      "meter_id": "M1",
+      "bus_id": "BUS-X",
+      "wiring_version": "WO-DIRECT",
+      "threshold_ticks": 3,
+      "window": {
+        "start": 0,
+        "end": 16,
+        "length": 16
+      },
+      "applied_supplement": true,
+      "supplement_vcd": "waveforms/case_gap_supplement_highz.vcd",
+      "bundle_files": [
+        "waveforms/case_gap.vcd",
+        "waveforms/case_gap_supplement_highz.vcd"
+      ],
+      "timeline": [
+        {
+          "interval": "[0, 10)",
+          "start": 0,
+          "end": 10,
+          "length_ticks": 10,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 0,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 10,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[12, 13)",
+          "start": 12,
+          "end": 13,
+          "length_ticks": 1,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "supplemented_highz",
+          "reason_text": "补片明确高阻，碰撞解除",
+          "coverage": "supplemented_gap",
+          "sample_tick": 12,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "supplement:case_gap_supplement_highz.vcd",
+              "vcd_file": "case_gap_supplement_highz.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "0z",
+              "mapped_value": "z",
+              "source": "supplement:case_gap_supplement_highz.vcd",
+              "vcd_file": "case_gap_supplement_highz.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[13, 15)",
+          "start": 13,
+          "end": 15,
+          "length_ticks": 2,
+          "state": "collision",
+          "state_text": "碰撞",
+          "reason": "opposing_valid",
+          "reason_text": "两路有效 0/1 顶住",
+          "coverage": "known",
+          "sample_tick": 13,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "01",
+              "mapped_value": "1",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        },
+        {
+          "interval": "[15, 16)",
+          "start": 15,
+          "end": 16,
+          "length_ticks": 1,
+          "state": "released",
+          "state_text": "已解除",
+          "reason": "same_level",
+          "reason_text": "两路有效电平一致",
+          "coverage": "known",
+          "sample_tick": 15,
+          "paths": [
+            {
+              "path_id": "M1.zero",
+              "role": "constant_zero_path",
+              "view_ref": "ZERO",
+              "vcd_reference": "bench.ZERO",
+              "raw_value": "0",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": null,
+              "direction": null,
+              "segment": null
+            },
+            {
+              "path_id": "M1.x",
+              "role": "active_x_view",
+              "view_ref": "X",
+              "vcd_reference": "bench.X[1:0]",
+              "raw_value": "00",
+              "mapped_value": "0",
+              "source": "primary",
+              "vcd_file": "case_gap.vcd",
+              "invert": false,
+              "in_place_bit": 0,
+              "direction": "desc",
+              "segment": "[1:0]"
+            }
+          ]
+        }
+      ],
+      "confirmed_alarms": [],
+      "subthreshold_runs": [
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[10, 12)",
+          "start": 10,
+          "end": 12,
+          "length_ticks": 2,
+          "threshold_ticks": 3,
+          "would_need_ticks": 1,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 2 拍，不足门槛 3 拍，不报警"
+        },
+        {
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "interval": "[13, 15)",
+          "start": 13,
+          "end": 15,
+          "length_ticks": 2,
+          "threshold_ticks": 3,
+          "would_need_ticks": 1,
+          "alarm": false,
+          "reason": "已证连续碰撞仅 2 拍，不足门槛 3 拍，不报警"
+        }
+      ],
+      "gap_candidates": [],
+      "driver_handoffs": [],
+      "summary": "无达到门槛的已证连续碰撞"
+    }
+  },
+  "ledger": {
+    "schema": "collision-continuity-ledger/v1",
+    "record_count": 1,
+    "pending_count": 0,
+    "possible_alarms": [],
+    "records": [
+      {
+        "evidence_id": "PE-001",
+        "ledger_key": "CASE-GAP-12|12-13",
+        "segment_id": "CASE-GAP-12",
+        "meter_id": "M1",
+        "bus_id": "BUS-X",
+        "gap": {
+          "start": 12,
+          "end": 13,
+          "length": 1
+        },
+        "status": "cleared_supplemented_highz",
+        "opened_at": "2026-12-07T05:50:48+08:00",
+        "opened_by_run": "phase1-gap-baseline（主记录缺录，未补片）",
+        "basis": {
+          "proven_prefix": "[10, 12)",
+          "proven_suffix": "[13, 15)",
+          "prefix_length_ticks": 2,
+          "suffix_length_ticks": 2,
+          "threshold_ticks": 3,
+          "earliest_possible_first_report": 13,
+          "possible_first_report_range": {
+            "start": 13,
+            "end": 13
+          },
+          "condition": "若缺口 [12, 13) 内碰撞持续（t=12 的换线不解除），则前段 [10, 12) 的 2 拍 + 缺口 1 拍达到 3 拍门槛，首报时刻为 13",
+          "fixture_prompt_case": "把 [12,13) 这一拍换成缺录"
+        },
+        "history": [
+          {
+            "event": "opened_due_to_missing_recording",
+            "at": "2026-12-07T05:50:48+08:00",
+            "run": "phase1-gap-baseline（主记录缺录，未补片）",
+            "detail": "缺口无法证实连续或恢复；按规则单列可能首报，保留待复核证据"
+          },
+          {
+            "event": "cleared_after_supplement_highz",
+            "at": "2026-12-07T05:50:48+08:00",
+            "run": "phase2-supplement-highz（后续补上高阻）",
+            "detail": "补片 fixtures/waveforms/case_gap_supplement_highz.vcd 显示缺口拍 [12,13) 的 bench.X[1:0]=b0z，工单原位 bit0 为高阻 z，碰撞条件不成立（真实恢复）；后段 [13,15) 仍为 2 拍，不足门槛。"
+          }
+        ],
+        "resolution": {
+          "kind": "supplemented_explicit_highz",
+          "at": "2026-12-07T05:50:48+08:00",
+          "run": "phase2-supplement-highz（后续补上高阻）",
+          "detail": "补片 fixtures/waveforms/case_gap_supplement_highz.vcd 显示缺口拍 [12,13) 的 bench.X[1:0]=b0z，工单原位 bit0 为高阻 z，碰撞条件不成立（真实恢复）；后段 [13,15) 仍为 2 拍，不足门槛。",
+          "resolved_timeline": [
+            {
+              "interval": "[0, 10)",
+              "start": 0,
+              "end": 10,
+              "length_ticks": 10,
+              "state": "released",
+              "state_text": "已解除",
+              "reason": "same_level",
+              "reason_text": "两路有效电平一致",
+              "coverage": "known",
+              "sample_tick": 0,
+              "paths": [
+                {
+                  "path_id": "M1.zero",
+                  "role": "constant_zero_path",
+                  "view_ref": "ZERO",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                },
+                {
+                  "path_id": "M1.x",
+                  "role": "active_x_view",
+                  "view_ref": "X",
+                  "vcd_reference": "bench.X[1:0]",
+                  "raw_value": "00",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[1:0]"
+                }
+              ]
+            },
+            {
+              "interval": "[10, 12)",
+              "start": 10,
+              "end": 12,
+              "length_ticks": 2,
+              "state": "collision",
+              "state_text": "碰撞",
+              "reason": "opposing_valid",
+              "reason_text": "两路有效 0/1 顶住",
+              "coverage": "known",
+              "sample_tick": 10,
+              "paths": [
+                {
+                  "path_id": "M1.zero",
+                  "role": "constant_zero_path",
+                  "view_ref": "ZERO",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                },
+                {
+                  "path_id": "M1.x",
+                  "role": "active_x_view",
+                  "view_ref": "X",
+                  "vcd_reference": "bench.X[1:0]",
+                  "raw_value": "01",
+                  "mapped_value": "1",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[1:0]"
+                }
+              ]
+            },
+            {
+              "interval": "[12, 13)",
+              "start": 12,
+              "end": 13,
+              "length_ticks": 1,
+              "state": "released",
+              "state_text": "已解除",
+              "reason": "supplemented_highz",
+              "reason_text": "补片明确高阻，碰撞解除",
+              "coverage": "supplemented_gap",
+              "sample_tick": 12,
+              "paths": [
+                {
+                  "path_id": "M1.zero",
+                  "role": "constant_zero_path",
+                  "view_ref": "ZERO",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "supplement:case_gap_supplement_highz.vcd",
+                  "vcd_file": "case_gap_supplement_highz.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                },
+                {
+                  "path_id": "M1.x",
+                  "role": "active_x_view",
+                  "view_ref": "X",
+                  "vcd_reference": "bench.X[1:0]",
+                  "raw_value": "0z",
+                  "mapped_value": "z",
+                  "source": "supplement:case_gap_supplement_highz.vcd",
+                  "vcd_file": "case_gap_supplement_highz.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[1:0]"
+                }
+              ]
+            },
+            {
+              "interval": "[13, 15)",
+              "start": 13,
+              "end": 15,
+              "length_ticks": 2,
+              "state": "collision",
+              "state_text": "碰撞",
+              "reason": "opposing_valid",
+              "reason_text": "两路有效 0/1 顶住",
+              "coverage": "known",
+              "sample_tick": 13,
+              "paths": [
+                {
+                  "path_id": "M1.zero",
+                  "role": "constant_zero_path",
+                  "view_ref": "ZERO",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                },
+                {
+                  "path_id": "M1.x",
+                  "role": "active_x_view",
+                  "view_ref": "X",
+                  "vcd_reference": "bench.X[1:0]",
+                  "raw_value": "01",
+                  "mapped_value": "1",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[1:0]"
+                }
+              ]
+            },
+            {
+              "interval": "[15, 16)",
+              "start": 15,
+              "end": 16,
+              "length_ticks": 1,
+              "state": "released",
+              "state_text": "已解除",
+              "reason": "same_level",
+              "reason_text": "两路有效电平一致",
+              "coverage": "known",
+              "sample_tick": 15,
+              "paths": [
+                {
+                  "path_id": "M1.zero",
+                  "role": "constant_zero_path",
+                  "view_ref": "ZERO",
+                  "vcd_reference": "bench.ZERO",
+                  "raw_value": "0",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": null,
+                  "direction": null,
+                  "segment": null
+                },
+                {
+                  "path_id": "M1.x",
+                  "role": "active_x_view",
+                  "view_ref": "X",
+                  "vcd_reference": "bench.X[1:0]",
+                  "raw_value": "00",
+                  "mapped_value": "0",
+                  "source": "primary",
+                  "vcd_file": "case_gap.vcd",
+                  "invert": false,
+                  "in_place_bit": 0,
+                  "direction": "desc",
+                  "segment": "[1:0]"
+                }
+              ]
+            }
+          ],
+          "effect": "缺口拍被补片证明为明确高阻、碰撞解除；桥接假设不成立，不再作为可能告警"
+        },
+        "resolved_at": "2026-12-07T05:50:48+08:00"
+      }
+    ]
+  },
+  "ledger_phase_snapshots": {
+    "after_open_pending": {
+      "schema": "collision-continuity-ledger/v1",
+      "record_count": 1,
+      "pending_count": 1,
+      "possible_alarms": [
+        {
+          "evidence_id": "PE-001",
+          "segment_id": "CASE-GAP-12",
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "gap": {
+            "start": 12,
+            "end": 13,
+            "length": 1
+          },
+          "possible_first_report_range": {
+            "start": 13,
+            "end": 13
+          },
+          "earliest_possible_first_report": 13
+        }
+      ],
+      "records": [
+        {
+          "evidence_id": "PE-001",
+          "ledger_key": "CASE-GAP-12|12-13",
+          "segment_id": "CASE-GAP-12",
+          "meter_id": "M1",
+          "bus_id": "BUS-X",
+          "gap": {
+            "start": 12,
+            "end": 13,
+            "length": 1
+          },
+          "status": "pending_review",
+          "opened_at": "2026-12-07T05:50:48+08:00",
+          "opened_by_run": "phase1-gap-baseline（主记录缺录，未补片）",
+          "basis": {
+            "proven_prefix": "[10, 12)",
+            "proven_suffix": "[13, 15)",
+            "prefix_length_ticks": 2,
+            "suffix_length_ticks": 2,
+            "threshold_ticks": 3,
+            "earliest_possible_first_report": 13,
+            "possible_first_report_range": {
+              "start": 13,
+              "end": 13
+            },
+            "condition": "若缺口 [12, 13) 内碰撞持续（t=12 的换线不解除），则前段 [10, 12) 的 2 拍 + 缺口 1 拍达到 3 拍门槛，首报时刻为 13",
+            "fixture_prompt_case": "把 [12,13) 这一拍换成缺录"
+          },
+          "history": [
+            {
+              "event": "opened_due_to_missing_recording",
+              "at": "2026-12-07T05:50:48+08:00",
+              "run": "phase1-gap-baseline（主记录缺录，未补片）",
+              "detail": "缺口无法证实连续或恢复；按规则单列可能首报，保留待复核证据"
+            }
+          ],
+          "resolution": null
+        }
+      ]
+    }
+  },
+  "self_check": {
+    "checks": [
+      {
+        "id": "C1",
+        "description": "回执 RCV-A-001（S、T 均无碰撞）唯一匹配第一版 WO-V1，且与封存 SEAL-RCV-A 一致",
+        "passed": true,
+        "detail": "required=WO-V1; seal_match=True; V1 S=no_collision,T=no_collision; V2 T=collision"
+      },
+      {
+        "id": "C2",
+        "description": "回执 RCV-B-002（S 无、T 有）唯一匹配第二版 WO-V2，且与封存 SEAL-RCV-B 一致",
+        "passed": true,
+        "detail": "required=WO-V2; seal_match=True; V2 S=no_collision,T=collision; V1 T=no_collision"
+      },
+      {
+        "id": "C3",
+        "description": "两回执同装两版被拒绝：不存在同时满足两者的单一版本",
+        "passed": true,
+        "detail": "rejection=ONE_WORK_ORDER_VERSION_PER_SEAL; satisfaction={'RCV-A-001': {'WO-V1': True, 'WO-V2': False}, 'RCV-B-002': {'WO-V1': False, 'WO-V2': True}}"
+      },
+      {
+        "id": "C4",
+        "description": "换线判例：[10,14) 连续 4 拍、12 换线不重计，三拍门槛在 13 报一次，起点 10",
+        "passed": true,
+        "detail": "alarms=[(13, '[10, 14)')]; handoffs=[(12, ['bench.DRV_A'], ['bench.DRV_B'])]"
+      },
+      {
+        "id": "C5",
+        "description": "高阻判例：[12,13) 明确高阻解除，[10,12)=2 拍与 [13,14)=1 拍均不报",
+        "passed": true,
+        "detail": "alarms=0; subthreshold=[(10, 12, 2), (13, 14, 1)]; span12=released/invalid_drive; x=0z->z"
+      },
+      {
+        "id": "C6",
+        "description": "缺录基线：无确认告警；前段 [10,12)、后段 [13,15) 各 2 拍；可能首报范围 [13,13] 待复核",
+        "passed": true,
+        "detail": "runs=[(10, 12, 2), (13, 15, 2)]; candidate={'meter_id': 'M1', 'bus_id': 'BUS-X', 'gap_interval': '[12, 13)', 'gap_start': 12, 'gap_end': 13, 'gap_length_ticks': 1, 'proven_prefix': '[10, 12)', 'proven_suffix': '[13, 15)', 'prefix_length_ticks': 2, 'suffix_length_ticks': 2, 'threshold_ticks': 3, 'bridge_reachable': True, 'earliest_possible_first_report': 13, 'possible_first_report_range': {'start': 13, 'end': 13}, 'possible_first_report_instances': [13], 'condition': '若缺口 [12, 13) 内碰撞持续（t=12 的换线不解除），则前段 [10, 12) 的 2 拍 + 缺口 1 拍达到 3 拍门槛，首报时刻为 13', 'cannot_confirm_first_report_at_13': True, 'cannot_declare_definitely_no_report': True, 'rule': '缺口不能用于补已证连续时长；仅单列假设性可能首报'}; ledger_pending=1"
+      },
+      {
+        "id": "C7",
+        "description": "补高阻后：[12,13) 落为补片高阻解除，无候选、无告警；PE-001 核销且不再列为可能告警",
+        "passed": true,
+        "detail": "supp_span12=released/supplemented_highz coverage=supplemented_gap; pe_status=cleared_supplemented_highz; possible=[]"
+      },
+      {
+        "id": "C8",
+        "description": "告警可回溯到原波形、真实连续开始点与实际接线",
+        "passed": true,
+        "detail": "trace={'alarm_time': 13, 'vcd': 'waveforms/case_switch.vcd', 'continuity_start_tick': 10, 'wiring_version': 'WO-DIRECT', 'can_trace_to_waveform': True}"
+      },
+      {
+        "id": "C9",
+        "description": "全部工单 VCD 引用均能在波形中解析（vcdvcd）",
+        "passed": true,
+        "detail": "所有 path.vcd_reference 均命中 references_to_ids"
+      }
+    ],
+    "all_passed": true
+  },
+  "pe_record_opened": "PE-001"
+}

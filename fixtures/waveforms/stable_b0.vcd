@@ -1,0 +1,20 @@
+$date
+	2026-12-07 GSB1109-PERSONAL-62807 fixture generator
+$end
+$version
+	collision-audit-fixtures 1.0
+$end
+$timescale
+	1s
+$end
+$scope module bench $end
+$var wire 4 ! B [3:0] $end
+$var wire 1 " ZERO $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+b1010 !
+0"
+$end
+#24
