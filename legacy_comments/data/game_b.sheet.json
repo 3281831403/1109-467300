@@ -1,0 +1,104 @@
+{
+  "file": "game_b.sgf",
+  "registered_encoding": "shift_jis",
+  "allowed_patterns": [
+    "whole-file-unescaped",
+    "midway-switch"
+  ],
+  "affected_trail_bytes": [
+    "5c",
+    "5d"
+  ],
+  "signed": {
+    "nodes": [
+      {
+        "path": [],
+        "properties": [
+          "FF",
+          "GM",
+          "SZ",
+          "CA"
+        ]
+      },
+      {
+        "path": [
+          0
+        ],
+        "move": [
+          "B",
+          "pd"
+        ],
+        "properties": [
+          "B"
+        ]
+      },
+      {
+        "path": [
+          0,
+          0
+        ],
+        "move": [
+          "W",
+          "dd"
+        ],
+        "properties": [
+          "W"
+        ]
+      },
+      {
+        "path": [
+          0,
+          0,
+          0
+        ],
+        "move": [
+          "B",
+          "pp"
+        ],
+        "properties": [
+          "B",
+          "C"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "child_of",
+        "parent": [],
+        "child": [
+          0
+        ]
+      },
+      {
+        "type": "child_of",
+        "parent": [
+          0
+        ],
+        "child": [
+          0,
+          0
+        ]
+      },
+      {
+        "type": "child_of",
+        "parent": [
+          0,
+          0
+        ],
+        "child": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "type": "child_count",
+        "path": [
+          0,
+          0
+        ],
+        "count": 1
+      }
+    ]
+  }
+}

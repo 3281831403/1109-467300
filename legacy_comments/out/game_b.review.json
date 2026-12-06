@@ -1,0 +1,410 @@
+{
+  "file": "game_b.sgf",
+  "status": "ambiguous",
+  "note": "两种读法在已签部分相同、在未签注释处分歧；不补字，属性和值界均报原字节位置。",
+  "interpretations": [
+    {
+      "switch_point": 0,
+      "pattern": "whole-file-unescaped（全件尾字节不转义）",
+      "node_count": 5,
+      "properties": [
+        {
+          "path": [],
+          "ident": "FF",
+          "ident_span": [
+            2,
+            4
+          ],
+          "values": [
+            {
+              "span": [
+                4,
+                7
+              ],
+              "content_span": [
+                5,
+                6
+              ],
+              "hex": "5b 34 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "GM",
+          "ident_span": [
+            7,
+            9
+          ],
+          "values": [
+            {
+              "span": [
+                9,
+                12
+              ],
+              "content_span": [
+                10,
+                11
+              ],
+              "hex": "5b 31 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "SZ",
+          "ident_span": [
+            12,
+            14
+          ],
+          "values": [
+            {
+              "span": [
+                14,
+                18
+              ],
+              "content_span": [
+                15,
+                17
+              ],
+              "hex": "5b 31 39 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "CA",
+          "ident_span": [
+            18,
+            20
+          ],
+          "values": [
+            {
+              "span": [
+                20,
+                31
+              ],
+              "content_span": [
+                21,
+                30
+              ],
+              "hex": "5b 53 48 49 46 54 5f 4a 49 53 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0
+          ],
+          "ident": "B",
+          "ident_span": [
+            32,
+            33
+          ],
+          "values": [
+            {
+              "span": [
+                33,
+                37
+              ],
+              "content_span": [
+                34,
+                36
+              ],
+              "hex": "5b 70 64 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0
+          ],
+          "ident": "W",
+          "ident_span": [
+            38,
+            39
+          ],
+          "values": [
+            {
+              "span": [
+                39,
+                43
+              ],
+              "content_span": [
+                40,
+                42
+              ],
+              "hex": "5b 64 64 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0,
+            0
+          ],
+          "ident": "B",
+          "ident_span": [
+            44,
+            45
+          ],
+          "values": [
+            {
+              "span": [
+                45,
+                49
+              ],
+              "content_span": [
+                46,
+                48
+              ],
+              "hex": "5b 70 70 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0,
+            0
+          ],
+          "ident": "C",
+          "ident_span": [
+            49,
+            50
+          ],
+          "values": [
+            {
+              "span": [
+                50,
+                64
+              ],
+              "content_span": [
+                51,
+                63
+              ],
+              "hex": "5b 8a 6d 82 a9 82 c9 82 b1 82 cc 83 5c 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "ident": "C",
+          "ident_span": [
+            65,
+            66
+          ],
+          "values": [
+            {
+              "span": [
+                66,
+                78
+              ],
+              "content_span": [
+                67,
+                77
+              ],
+              "hex": "5b 91 b1 82 ab 82 cc 83 81 83 82 5d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "switch_point": 62,
+      "pattern": "midway-switch @ byte 62（62 起尾字节不转义）",
+      "node_count": 4,
+      "properties": [
+        {
+          "path": [],
+          "ident": "FF",
+          "ident_span": [
+            2,
+            4
+          ],
+          "values": [
+            {
+              "span": [
+                4,
+                7
+              ],
+              "content_span": [
+                5,
+                6
+              ],
+              "hex": "5b 34 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "GM",
+          "ident_span": [
+            7,
+            9
+          ],
+          "values": [
+            {
+              "span": [
+                9,
+                12
+              ],
+              "content_span": [
+                10,
+                11
+              ],
+              "hex": "5b 31 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "SZ",
+          "ident_span": [
+            12,
+            14
+          ],
+          "values": [
+            {
+              "span": [
+                14,
+                18
+              ],
+              "content_span": [
+                15,
+                17
+              ],
+              "hex": "5b 31 39 5d"
+            }
+          ]
+        },
+        {
+          "path": [],
+          "ident": "CA",
+          "ident_span": [
+            18,
+            20
+          ],
+          "values": [
+            {
+              "span": [
+                20,
+                31
+              ],
+              "content_span": [
+                21,
+                30
+              ],
+              "hex": "5b 53 48 49 46 54 5f 4a 49 53 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0
+          ],
+          "ident": "B",
+          "ident_span": [
+            32,
+            33
+          ],
+          "values": [
+            {
+              "span": [
+                33,
+                37
+              ],
+              "content_span": [
+                34,
+                36
+              ],
+              "hex": "5b 70 64 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0
+          ],
+          "ident": "W",
+          "ident_span": [
+            38,
+            39
+          ],
+          "values": [
+            {
+              "span": [
+                39,
+                43
+              ],
+              "content_span": [
+                40,
+                42
+              ],
+              "hex": "5b 64 64 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0,
+            0
+          ],
+          "ident": "B",
+          "ident_span": [
+            44,
+            45
+          ],
+          "values": [
+            {
+              "span": [
+                45,
+                49
+              ],
+              "content_span": [
+                46,
+                48
+              ],
+              "hex": "5b 70 70 5d"
+            }
+          ]
+        },
+        {
+          "path": [
+            0,
+            0,
+            0
+          ],
+          "ident": "C",
+          "ident_span": [
+            49,
+            50
+          ],
+          "values": [
+            {
+              "span": [
+                50,
+                78
+              ],
+              "content_span": [
+                51,
+                77
+              ],
+              "hex": "5b 8a 6d 82 a9 82 c9 82 b1 82 cc 83 5c 5d 3b 43 5b 91 b1 82 ab 82 cc 83 81 83 82 5d"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rejected_candidates": []
+}

@@ -1,0 +1,465 @@
+{
+  "file": "game_a.sgf",
+  "status": "unique",
+  "switch_point": 62,
+  "output": "game_a.utf8.sgf",
+  "candidates": [
+    {
+      "switch_point": 0,
+      "pattern": "whole-file-unescaped（全件尾字节不转义）",
+      "status": "lex-error",
+      "problems": [
+        "unexpected byte 0x8c at offset 64"
+      ]
+    },
+    {
+      "switch_point": 62,
+      "pattern": "midway-switch @ byte 62（62 起尾字节不转义）",
+      "status": "ok",
+      "problems": []
+    },
+    {
+      "switch_point": 92,
+      "pattern": "midway-switch @ byte 92（92 起尾字节不转义）",
+      "status": "signed-mismatch",
+      "problems": [
+        "节点 [0, 0] 的属性清单不符：签署 ['C', 'W']，实际 ['C', 'C', 'W']",
+        "节点 [0, 0, 0] 的属性清单不符：签署 ['B', 'C']，实际 ['W']",
+        "节点 [0, 0, 0] 的落子属性不符：签署 ('B', 'pp')，实际 ('W', 'qq')",
+        "节点 [0, 0, 0, 0] 的属性清单不符：签署 ['W']，实际 ['B', 'C']",
+        "节点 [0, 0, 0, 0] 的落子属性不符：签署 ('W', 'qq')，实际 ('B', 'rr')",
+        "节点 [0, 0, 0, 0, 0] 的属性清单不符：签署 ['B', 'C']，实际 ['C', 'W']",
+        "节点 [0, 0, 0, 0, 0] 的落子属性不符：签署 ('B', 'rr')，实际 ('W', 'ss')",
+        "节点 [0, 0, 0, 0, 0, 0] 的属性清单不符：签署 ['C', 'W']，实际 ['B']",
+        "节点 [0, 0, 0, 0, 0, 0] 的落子属性不符：签署 ('W', 'ss')，实际 ('B', 'sr')",
+        "签署的节点 [0, 0, 0, 0, 0, 0, 0] 不存在",
+        "签署的节点 [0, 0, 0, 0, 0, 1] 不存在",
+        "节点 [0, 0, 0, 0, 1] 的属性清单不符：签署 ['B']，实际 ['W']",
+        "节点 [0, 0, 0, 0, 1] 的落子属性不符：签署 ('B', 'qn')，实际 ('W', 'rs')",
+        "签署的节点关系不成立：[0, 0, 0, 0, 0, 1] 是 [0, 0, 0, 0, 0] 的子节点",
+        "签署的节点关系不成立：[0, 0, 0, 0, 0, 0, 0] 是 [0, 0, 0, 0, 0, 0] 的子节点",
+        "签署的节点关系不成立：节点 [0, 0, 0, 0, 0] 应有 2 个子节点，实际 1",
+        "签署的节点关系不成立：节点 [0, 0, 0, 0, 0, 0] 应有 1 个子节点，实际 0"
+      ]
+    },
+    {
+      "switch_point": 107,
+      "pattern": "midway-switch @ byte 107（107 起尾字节不转义）",
+      "status": "undecodable",
+      "problems": [
+        "节点 [0, 0] 属性 C 的值（原字节段 [101, 108)）不能按 shift_jis 解码：'shift_jis' codec can't decode byte 0x83 in position 4: incomplete multibyte sequence"
+      ]
+    },
+    {
+      "switch_point": 133,
+      "pattern": "midway-switch @ byte 133（133 起尾字节不转义）",
+      "status": "undecodable",
+      "problems": [
+        "节点 [0, 0] 属性 C 的值（原字节段 [101, 108)）不能按 shift_jis 解码：'shift_jis' codec can't decode byte 0x83 in position 4: incomplete multibyte sequence"
+      ]
+    },
+    {
+      "switch_point": 149,
+      "pattern": "midway-switch @ byte 149（149 起尾字节不转义）",
+      "status": "lex-error",
+      "problems": [
+        "unexpected byte 0x5d at offset 150"
+      ]
+    },
+    {
+      "switch_point": 176,
+      "pattern": "midway-switch（切换点越过文件尾，等同全程转义）",
+      "status": "lex-error",
+      "problems": [
+        "unexpected byte 0x5d at offset 150"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "path": [],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 1 / 输出 1"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 None / 输出 None"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释",
+          "ok": true,
+          "detail": "双方均无注释"
+        }
+      ],
+      "move": null
+    },
+    {
+      "path": [
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 1 / 输出 1"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('B', 'pd') / 输出 ('B', 'pd')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释所附节点",
+          "ok": true,
+          "detail": "节点 [0] 的注释一致"
+        },
+        {
+          "name": "注释原字节段 [54, 79)",
+          "ok": true,
+          "detail": "由原字节段重新烹煮并解码，与输出一致"
+        }
+      ],
+      "comment_segment": [
+        54,
+        79
+      ],
+      "comment": "序盤のゾ形[図3]を参照",
+      "move": [
+        "B",
+        "pd"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 1 / 输出 1"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('W', 'dd') / 输出 ('W', 'dd')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释所附节点",
+          "ok": true,
+          "detail": "节点 [0, 0] 的注释一致"
+        },
+        {
+          "name": "注释原字节段 [86, 94)",
+          "ok": true,
+          "detail": "由原字节段重新烹煮并解码，与输出一致"
+        }
+      ],
+      "comment_segment": [
+        86,
+        94
+      ],
+      "comment": "このソ",
+      "move": [
+        "W",
+        "dd"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 1 / 输出 1"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('B', 'pp') / 输出 ('B', 'pp')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释所附节点",
+          "ok": true,
+          "detail": "节点 [0, 0, 0] 的注释一致"
+        },
+        {
+          "name": "注释原字节段 [101, 113)",
+          "ok": true,
+          "detail": "由原字节段重新烹煮并解码，与输出一致"
+        }
+      ],
+      "comment_segment": [
+        101,
+        113
+      ],
+      "comment": "形はゾB[手",
+      "move": [
+        "B",
+        "pp"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 2 / 输出 2"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('W', 'qq') / 输出 ('W', 'qq')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释",
+          "ok": true,
+          "detail": "双方均无注释"
+        }
+      ],
+      "move": [
+        "W",
+        "qq"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 2 / 输出 2"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('B', 'rr') / 输出 ('B', 'rr')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释所附节点",
+          "ok": true,
+          "detail": "节点 [0, 0, 0, 0, 0] 的注释一致"
+        },
+        {
+          "name": "注释原字节段 [127, 135)",
+          "ok": true,
+          "detail": "由原字节段重新烹煮并解码，与输出一致"
+        }
+      ],
+      "comment_segment": [
+        127,
+        135
+      ],
+      "comment": "分岐ソ",
+      "move": [
+        "B",
+        "rr"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 1 / 输出 1"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('W', 'ss') / 输出 ('W', 'ss')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释所附节点",
+          "ok": true,
+          "detail": "节点 [0, 0, 0, 0, 0, 0] 的注释一致"
+        },
+        {
+          "name": "注释原字节段 [143, 151)",
+          "ok": true,
+          "detail": "由原字节段重新烹煮并解码，与输出一致"
+        }
+      ],
+      "comment_segment": [
+        143,
+        151
+      ],
+      "comment": "深いゾ",
+      "move": [
+        "W",
+        "ss"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 0 / 输出 0"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('B', 'sr') / 输出 ('B', 'sr')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释",
+          "ok": true,
+          "detail": "双方均无注释"
+        }
+      ],
+      "move": [
+        "B",
+        "sr"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 0 / 输出 0"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('W', 'rs') / 输出 ('W', 'rs')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释",
+          "ok": true,
+          "detail": "双方均无注释"
+        }
+      ],
+      "move": [
+        "W",
+        "rs"
+      ]
+    },
+    {
+      "path": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "checks": [
+        {
+          "name": "子节点数",
+          "ok": true,
+          "detail": "解释 0 / 输出 0"
+        },
+        {
+          "name": "落子",
+          "ok": true,
+          "detail": "解释 ('B', 'qn') / 输出 ('B', 'qn')"
+        },
+        {
+          "name": "属性原值",
+          "ok": true,
+          "detail": "全部一致"
+        },
+        {
+          "name": "注释",
+          "ok": true,
+          "detail": "双方均无注释"
+        }
+      ],
+      "move": [
+        "B",
+        "qn"
+      ]
+    }
+  ]
+}
