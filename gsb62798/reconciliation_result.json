@@ -1,0 +1,815 @@
+{
+  "question_id": "GSB1109-PERSONAL-62798",
+  "wavelength_angstrom": [
+    4000.0,
+    4100.0,
+    4200.0,
+    4300.0
+  ],
+  "spacing_angstrom": 100.0,
+  "responses": {
+    "A": [
+      0.0,
+      0.0,
+      0.5,
+      0.0
+    ],
+    "B": [
+      0.0,
+      0.5,
+      1.0,
+      0.0
+    ]
+  },
+  "tickets": [
+    {
+      "id": "T1",
+      "spectrum": "S1",
+      "interior_sum": 4,
+      "signed_ratio": "3/7",
+      "target": 0.42857142857142855,
+      "required_x": 1,
+      "convention": "original-convolution (photon_off, trapz)",
+      "enumeration": [
+        {
+          "x": 1,
+          "flux": [
+            0.0,
+            1.0,
+            3.0,
+            0.0
+          ],
+          "I_A": 150.0,
+          "I_B": 350.0,
+          "ratio": 0.42857142857142855,
+          "abs_diff": 0.0,
+          "hit": true
+        },
+        {
+          "x": 2,
+          "flux": [
+            0.0,
+            2.0,
+            2.0,
+            0.0
+          ],
+          "I_A": 100.0,
+          "I_B": 300.0,
+          "ratio": 0.3333333333333333,
+          "abs_diff": 0.09523809523809523,
+          "hit": false
+        },
+        {
+          "x": 3,
+          "flux": [
+            0.0,
+            3.0,
+            1.0,
+            0.0
+          ],
+          "I_A": 50.0,
+          "I_B": 250.0,
+          "ratio": 0.2,
+          "abs_diff": 0.22857142857142854,
+          "hit": false
+        }
+      ],
+      "required_x_analytic": 1.0000000000000004,
+      "required_x_speclite": 1.0,
+      "match_at_required": {
+        "x": 1,
+        "flux": [
+          0.0,
+          1.0,
+          3.0,
+          0.0
+        ],
+        "I_A": 150.0,
+        "I_B": 350.0,
+        "ratio": 0.42857142857142855
+      }
+    },
+    {
+      "id": "T2",
+      "spectrum": "S2",
+      "interior_sum": 5,
+      "signed_ratio": "2/7",
+      "target": 0.2857142857142857,
+      "required_x": 3,
+      "convention": "original-convolution (photon_off, trapz)",
+      "enumeration": [
+        {
+          "x": 1,
+          "flux": [
+            0.0,
+            1.0,
+            4.0,
+            0.0
+          ],
+          "I_A": 200.0,
+          "I_B": 450.0,
+          "ratio": 0.4444444444444444,
+          "abs_diff": 0.15873015873015872,
+          "hit": false
+        },
+        {
+          "x": 2,
+          "flux": [
+            0.0,
+            2.0,
+            3.0,
+            0.0
+          ],
+          "I_A": 150.0,
+          "I_B": 400.0,
+          "ratio": 0.375,
+          "abs_diff": 0.0892857142857143,
+          "hit": false
+        },
+        {
+          "x": 3,
+          "flux": [
+            0.0,
+            3.0,
+            2.0,
+            0.0
+          ],
+          "I_A": 100.0,
+          "I_B": 350.0,
+          "ratio": 0.2857142857142857,
+          "abs_diff": 0.0,
+          "hit": true
+        }
+      ],
+      "required_x_analytic": 3.0000000000000004,
+      "required_x_speclite": 2.999999999992724,
+      "match_at_required": {
+        "x": 3,
+        "flux": [
+          0.0,
+          3.0,
+          2.0,
+          0.0
+        ],
+        "I_A": 100.0,
+        "I_B": 350.0,
+        "ratio": 0.2857142857142857
+      }
+    }
+  ],
+  "shift_matrix": [
+    {
+      "delta_band_shift": -0.01,
+      "cells": [
+        {
+          "convention": "raw",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.26477600945974855,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.2242525735113047,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.15368776371308096,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "raw",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.27089500066935496,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.24283530081069643,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.2011619943888493,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.8025123792451997,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.681954860512448,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.4700947426700787,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.8206468545358994,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.7373382220775997,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.6129001153335117,
+              "hit": false,
+              "error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "delta_band_shift": 0.0,
+      "cells": [
+        {
+          "convention": "raw",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [
+            1
+          ],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.42857142857142855,
+              "hit": true,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.3333333333333333,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.2,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "raw",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [
+            3
+          ],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.4444444444444444,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.375,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.2857142857142857,
+              "hit": true,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 1.3005910263880796,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 1.0161951219512195,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.6136443973135384,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 1.3477388885294688,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 1.1409376369212796,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.8730198642192607,
+              "hit": false,
+              "error": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "delta_band_shift": 0.01,
+      "cells": [
+        {
+          "convention": "raw",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.39955138759634407,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.3205898648936623,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.25688709211666194,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "raw",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 0.4176690332296738,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.3500569922348078,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.2935406346559419,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T1",
+          "interior_sum": 4,
+          "target": 0.42857142857142855,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 1.2132134780212898,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 0.9747411343790804,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.780096870786055,
+              "hit": false,
+              "error": null
+            }
+          ]
+        },
+        {
+          "convention": "AB",
+          "ticket": "T2",
+          "interior_sum": 5,
+          "target": 0.2857142857142857,
+          "hit_x_in_1_3": [],
+          "per_x": [
+            {
+              "x": 1,
+              "ratio": 1.2675000028870262,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 2,
+              "ratio": 1.0640941799552668,
+              "hit": false,
+              "error": null
+            },
+            {
+              "x": 3,
+              "ratio": 0.8923401646244514,
+              "hit": false,
+              "error": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ab_pair": {
+    "filters": {
+      "C": {
+        "wavelength": [
+          5000.0,
+          5100.0,
+          5200.0,
+          5300.0
+        ],
+        "response": [
+          0.0,
+          0.0,
+          0.5,
+          0.0
+        ],
+        "ab_zeropoint_value": 52691.05329116013
+      },
+      "D": {
+        "wavelength": [
+          6100.0,
+          6200.0,
+          6300.0,
+          6400.0
+        ],
+        "response": [
+          0.0,
+          0.5,
+          1.0,
+          0.0
+        ],
+        "ab_zeropoint_value": 131174.55253539197
+      }
+    },
+    "spectra": [
+      {
+        "ticket": "T1",
+        "x": 1,
+        "shape": [
+          0.0,
+          1.0,
+          3.0,
+          0.0
+        ],
+        "maggies_C": 7.45213974179953e-09,
+        "maggies_D": 8.442991597479108e-09,
+        "magnitude_C": 20.319297524628897,
+        "magnitude_D": 20.183759107348237,
+        "readback_ok": true
+      },
+      {
+        "ticket": "T2",
+        "x": 3,
+        "shape": [
+          0.0,
+          3.0,
+          2.0,
+          0.0
+        ],
+        "maggies_C": 4.968093161199687e-09,
+        "maggies_D": 8.404614362945114e-09,
+        "magnitude_C": 20.7595256722681,
+        "magnitude_D": 20.18870552230346,
+        "readback_ok": true
+      }
+    ]
+  },
+  "zero_denominator": [
+    {
+      "case": "all-zero 谱",
+      "flux": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "I_A": 0.0,
+      "I_B": 0.0,
+      "raw_A_over_B": null,
+      "maggies_A": 0.0,
+      "maggies_B": 0.0,
+      "ab_A_over_B": null,
+      "denominator_zero": true
+    },
+    {
+      "case": "仅两端点有通量（两端点响应皆 0）",
+      "flux": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "I_A": 0.0,
+      "I_B": 0.0,
+      "raw_A_over_B": null,
+      "maggies_A": 0.0,
+      "maggies_B": 0.0,
+      "ab_A_over_B": null,
+      "denominator_zero": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "A 修剪为 [4100,4200,4300] 且响应 [0,0.5,0]",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 四点原样保留",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 解析根等于题面要求 x=1",
+      "passed": true,
+      "detail": "root=1.000000"
+    },
+    {
+      "name": "T1 speclite 读口反解与解析根一致",
+      "passed": true,
+      "detail": "speclite_root=1.0"
+    },
+    {
+      "name": "T1 在 x=1 时 speclite 读出 3/7",
+      "passed": true,
+      "detail": "I_A=150, I_B=350, A/B=0.4285714286"
+    },
+    {
+      "name": "T2 解析根等于题面要求 x=3",
+      "passed": true,
+      "detail": "root=3.000000"
+    },
+    {
+      "name": "T2 speclite 读口反解与解析根一致",
+      "passed": true,
+      "detail": "speclite_root=2.999999999992724"
+    },
+    {
+      "name": "T2 在 x=3 时 speclite 读出 2/7",
+      "passed": true,
+      "detail": "I_A=100, I_B=350, A/B=0.2857142857"
+    },
+    {
+      "name": "连续区间 [1,3] 下两根仍不重合（根分别为 1 与 3）",
+      "passed": true,
+      "detail": "root_T1=1, root_T2=3"
+    },
+    {
+      "name": "不存在单一共同补样（整数域交集为空）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 A 滤镜 get_ab_maggies 与原生卷积/ab_zeropoint 单归一复算一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 B 滤镜 get_ab_maggies 与原生卷积/ab_zeropoint 单归一复算一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 get_ab_magnitude = -2.5log10(maggies)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 AB 原生比不等于其原卷积签票（不得单换口径）",
+      "passed": true,
+      "detail": "ab_ratio=1.3006 vs signed=0.4286"
+    },
+    {
+      "name": "T2 A 滤镜 get_ab_maggies 与原生卷积/ab_zeropoint 单归一复算一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T2 B 滤镜 get_ab_maggies 与原生卷积/ab_zeropoint 单归一复算一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T2 get_ab_magnitude = -2.5log10(maggies)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T2 AB 原生比不等于其原卷积签票（不得单换口径）",
+      "passed": true,
+      "detail": "ab_ratio=0.8730 vs signed=0.2857"
+    },
+    {
+      "name": "T1 AB 换口径根不在许可补值域 [1,3]",
+      "passed": true,
+      "detail": "ab_root=3.352777"
+    },
+    {
+      "name": "T2 AB 换口径根不在许可补值域 [1,3]",
+      "passed": true,
+      "detail": "ab_root=4.489523"
+    },
+    {
+      "name": "C/D 两只滤镜 AB 零点确实不同",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "AB 对 T1 两份谱均能按本版原生归一化读回（C/D）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "AB 对 T2 两份谱均能按本版原生归一化读回（C/D）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "delta=0 原口径档：T1 仅命中 x=1、T2 仅命中 x=3",
+      "passed": true,
+      "detail": "raw_hits={'T1': [1], 'T2': [3]}"
+    },
+    {
+      "name": "零分母分支被识别并单列：all-zero 谱",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "零分母分支被识别并单列：仅两端点有通量（两端点响应皆 0）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T1 指定补样 B 卷积分母非零（350）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "T2 指定补样 B 卷积分母非零（350）",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "verdict": {
+    "joint_supplement_exists": false,
+    "shared_origin": "四个等距波长点的第一个中间点 lambda1（题面 x；本实现 4100 Angstrom，间距 100 Angstrom；绝对位置/间距不影响原卷积比结论）",
+    "conflict_tickets": [
+      {
+        "ticket": "T1",
+        "spectrum": "S1",
+        "interior_sum": 4,
+        "signed_ratio": "A/B=3/7",
+        "required_shared_x": 1,
+        "reopened_supplement_flux": [
+          0.0,
+          1.0,
+          3.0,
+          0.0
+        ]
+      },
+      {
+        "ticket": "T2",
+        "spectrum": "S2",
+        "interior_sum": 5,
+        "signed_ratio": "A/B=2/7",
+        "required_shared_x": 3,
+        "reopened_supplement_flux": [
+          0.0,
+          3.0,
+          2.0,
+          0.0
+        ]
+      }
+    ],
+    "explanation": "同一原探测点只能补一个数 x；原卷积梯形读口下两张签票分别把 x 钉在 1 与 3，许可域 {1,2,3}（连续 [1,3] 亦然）无交集。两份可分别重开（各自补样成立），但不能合在同一份补样里同时解释回单。AB 原生口径是另一套出数口径（光子加权 + 各自 AB 零点归一），其反解根 x≈3.35 与 x≈4.49 均不在许可域，且不得对单份谱换用口径。"
+  },
+  "joint_x_integer": [],
+  "required_x_by_ticket": {
+    "T1": 1.0000000000000004,
+    "T2": 3.0000000000000004
+  },
+  "ab_main": [
+    {
+      "ticket": "T1",
+      "x": 1,
+      "maggies_A": 486152903.27420014,
+      "maggies_B": 373793831.7353409,
+      "ab_ratio": 1.3005910263880796,
+      "signed_target_raw": 0.42857142857142855
+    },
+    {
+      "ticket": "T2",
+      "x": 3,
+      "maggies_A": 324101935.5161334,
+      "maggies_B": 371242338.0033591,
+      "ab_ratio": 0.8730198642192607,
+      "signed_target_raw": 0.2857142857142857
+    }
+  ],
+  "ab_required_x": [
+    {
+      "ticket": "T1",
+      "root": 3.35277697564743,
+      "within_1_3": false
+    },
+    {
+      "ticket": "T2",
+      "root": 4.489523231095518,
+      "within_1_3": false
+    }
+  ]
+}
