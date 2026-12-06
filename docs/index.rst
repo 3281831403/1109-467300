@@ -19,3 +19,10 @@ Indices and tables
 
 * :ref:`genindex`
 * :ref:`search`
+
+Calibration
+-----------
+
+.. toctree::
+
+   calibration

@@ -1,0 +1,247 @@
+#!/usr/bin/env python
+
+"""Find calibration offsets that satisfy playback receipts at once."""
+
+import codecs
+import json
+import logging
+import os
+import sys
+
+sys.path.insert(
+    0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+
+import srt  # noqa: E402
+import srt_calibration as calibration  # noqa: E402
+import srt_playback as playback  # noqa: E402
+import srt_tools.utils  # noqa: E402
+
+log = logging.getLogger(__name__)
+
+
+def read_text(path, encoding):
+    if path == "-" or path == srt_tools.utils.STDIN_BYTESTREAM or path == srt_tools.utils.STDIN_BYTESTREAM.buffer:
+        return codecs.getreader(encoding or "utf-8-sig")(
+            srt_tools.utils.STDIN_BYTESTREAM
+        ).read()
+    with codecs.open(path, "r", encoding=encoding or "utf-8-sig") as input_f:
+        return input_f.read()
+
+
+def read_json(path, encoding):
+    return json.loads(read_text(path, encoding))
+
+
+def parse_time(value):
+    """Accept integer microseconds or an SRT timestamp."""
+    if isinstance(value, int):
+        return value
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return playback.timedelta_to_us(srt.srt_timestamp_to_timedelta(value))
+
+
+def load_package(data):
+    entries = []
+    for line in data.get("lines", []):
+        start = line.get("start_us")
+        end = line.get("end_us")
+        if start is None or end is None:
+            raise calibration.CalibrationError(
+                "line %r needs integer start_us and end_us"
+                % (line.get("cue"),)
+            )
+        if line.get("base"):
+            entries.append(
+                playback.base(
+                    line["cue"],
+                    line.get("content", ""),
+                    start,
+                    end,
+                    line.get("reel_order", 0),
+                )
+            )
+        else:
+            entries.append(
+                playback.supplement(
+                    line["cue"],
+                    line.get("content", ""),
+                    start,
+                    end,
+                    line.get("supplier"),
+                    line.get("reel_order", 0),
+                )
+            )
+    if not entries:
+        raise calibration.CalibrationError("package has no lines")
+    return playback.Package(entries)
+
+
+def load_receipts(data):
+    receipts = []
+    for item in data.get("receipts", data):
+        if "start_us" in item:
+            receipts.append(
+                calibration.Receipt(item["index"], item["start_us"], item["end_us"])
+            )
+        else:
+            receipts.append(
+                calibration.Receipt(
+                    item["index"],
+                    parse_time(item["start"]),
+                    parse_time(item["end"]),
+                )
+            )
+    return receipts
+
+
+def package_from_srt_files(data, base_path, fill_paths, encoding):
+    """Build a package from an SRT base plus supplement SRT files."""
+    entries = []
+    cue = 0
+    base_subs = list(srt.parse(read_text(base_path, encoding)))
+    for position, subtitle in enumerate(base_subs, start=1):
+        cue += 1
+        entries.append(
+            playback.base(
+                cue,
+                subtitle.content,
+                playback.timedelta_to_us(subtitle.start),
+                playback.timedelta_to_us(subtitle.end),
+                position,
+            )
+        )
+
+    reel = data.get("suppliers", [])
+    for reel_number, path in enumerate(fill_paths):
+        supplier = reel[reel_number] if reel_number < len(reel) else reel_number + 1
+        for position, subtitle in enumerate(
+            srt.parse(read_text(path, encoding)), start=1
+        ):
+            cue += 1
+            entries.append(
+                playback.supplement(
+                    cue,
+                    subtitle.content,
+                    playback.timedelta_to_us(subtitle.start),
+                    playback.timedelta_to_us(subtitle.end),
+                    supplier,
+                    position,
+                )
+            )
+    return playback.Package(entries)
+
+
+def parse_args():
+    examples = {
+        "Solve a JSON package against its receipts":
+            "srt calibrate -i package.json",
+        "Use a base SRT and supplement reels, keeping the signed order":
+            "srt calibrate --base base.srt --fill fill-a.srt --fill fill-b.srt "
+            "-i receipts.json",
+        "Allow a wide offset range":
+            "srt calibrate -i package.json --min-offset -60000000 "
+            "--max-offset 60000000",
+        "Emit JSON including the actual SRT for every offset class":
+            "srt calibrate -i package.json --json",
+    }
+    parser = srt_tools.utils.basic_parser(
+        description=__doc__, examples=examples, hide_no_strict=True
+    )
+    parser.add_argument(
+        "--base",
+        metavar="FILE",
+        help="base transcript SRT (does not move with the offset)",
+    )
+    parser.add_argument(
+        "--fill",
+        metavar="FILE",
+        action="append",
+        default=[],
+        help="supplement reel SRT; repeat for each signed supplier reel",
+    )
+    parser.add_argument(
+        "--receipts",
+        metavar="FILE",
+        help="JSON receipts file when --base/--fill are used",
+    )
+    parser.add_argument(
+        "--timeline",
+        metavar="FILE",
+        help="JSON package definition when --base/--fill are not used",
+    )
+    parser.add_argument(
+        "--min-offset",
+        type=int,
+        default=-calibration.DEFAULT_MAX_OFFSET,
+        help="lowest offset in microseconds (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--max-offset",
+        type=int,
+        default=calibration.DEFAULT_MAX_OFFSET,
+        help="highest offset in microseconds (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="write the full machine-readable result as JSON",
+    )
+    parser.add_argument(
+        "--srt-dir",
+        metavar="DIR",
+        help="write one representative SRT per offset class into DIR",
+    )
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
+    logging.basicConfig(level=args.log_level)
+    if args.log_level != logging.DEBUG:
+        # Negative-start skips are expected while offsets are being probed.
+        logging.getLogger("srt").setLevel(logging.ERROR)
+
+    if args.base:
+        if not args.fill:
+            raise SystemExit("--base needs at least one --fill reel")
+        package_data = read_json(args.receipts, args.encoding) if args.receipts else {}
+        package = package_from_srt_files(
+            package_data, args.base, args.fill, args.encoding
+        )
+        receipts = load_receipts(package_data)
+    else:
+        data = read_json(args.timeline or args.input, args.encoding)
+        package = load_package(data)
+        receipts = load_receipts(data)
+
+    report = calibration.analyse(
+        package, receipts, args.min_offset, args.max_offset
+    )
+
+    if args.json:
+        output = calibration.to_json(report) + "\n"
+    else:
+        output = calibration.format_text_report(report)
+
+    if args.srt_dir:
+        if not os.path.isdir(args.srt_dir):
+            os.makedirs(args.srt_dir)
+        for number, item in enumerate(report["ranges"], start=1):
+            path = os.path.join(args.srt_dir, "class-%04d.srt" % number)
+            with codecs.open(path, "w", encoding="utf-8") as out_f:
+                out_f.write(item["srt"])
+
+    if args.output == srt_tools.utils.STDOUT_BYTESTREAM:
+        args.output.write(output.encode("utf-8"))
+    elif hasattr(args.output, "write"):
+        args.output.write(output)
+    else:
+        with codecs.open(args.output, "w", encoding="utf-8") as out_f:
+            out_f.write(output)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()

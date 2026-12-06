@@ -20,9 +20,10 @@ setup(
     author="Chris Down",
     author_email="chris@chrisdown.name",
     url="https://github.com/cdown/srt",
-    py_modules=["srt", "srt_tools.utils"],
+    py_modules=["srt", "srt_tools.utils", "srt_playback", "srt_calibration"],
     scripts=[
         "srt_tools/srt",
+        "srt_tools/srt-calibrate",
         "srt_tools/srt-deduplicate",
         "srt_tools/srt-normalise",
         "srt_tools/srt-fixed-timeshift",
