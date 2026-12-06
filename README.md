@@ -452,6 +452,48 @@ BatchLoader.for(id).batch(replace_methods: false) do |ids, loader|
 end
 ```
 
+### Receipt-reconciled outbound tables
+
+`BatchLoader::OutboundTable` adds receipt reconciliation to a lazy, column-oriented outbound table built on top of `BatchLoader`. At construction the table is fixed to one superior ledger page (`page`, for example `"Q"`, together with its `version`) and to the fetch permission each declared column may use:
+
+```ruby
+book = BatchLoader::Outbound::Registry.new(upstream: ->(query) { # ask the upstream once per coalesced query })
+
+table_a = BatchLoader::OutboundTable.new(
+  name: "A", page: "Q", version: 4,
+  columns: { warehouse: :zone_read },
+  registry: book
+)
+table_b = BatchLoader::OutboundTable.new(
+  name: "B", page: "Q", version: 4,
+  columns: { warehouse: :zone_read, route: :route_read },
+  registry: book
+)
+```
+
+Every incoming receipt is registered per actual column as one of `:provided` (a real value), `:empty` (explicitly empty), `:absent` (the column does not exist in that ledger version) or `:pending` (temporarily unanswered):
+
+```ruby
+book.apply(BatchLoader::Outbound::Receipt.new(
+  id: "receipt-401", page: "Q", version: 4,
+  columns: { warehouse: BatchLoader::Outbound::EMPTY }
+))
+
+table_a.settled?              # => true, its only permitted column is explicitly empty
+signed_a = table_a.settle     # frozen SignedTable snapshot of values and actually-read columns
+signed_a[:warehouse].status   # => :empty
+signed_a[:warehouse].provenance.receipt.id # => "receipt-401"
+```
+
+The reconciliation rules:
+
+- Requests are coalesced by `[page, version, column, permission]`; tables pointing at the same signed ledger version, column and fetch permission share one upstream question.
+- Each table only sees the columns its declared permissions allow; reading an undeclared column raises `BatchLoader::Outbound::PermissionDenied`, so table A can settle on an empty `warehouse` without waiting for (or reading) table B's `route`.
+- Unanswered columns keep their original request; the next flush re-asks only the pending columns.
+- Receipt delivery is idempotent by receipt id (and by object): redelivering the same receipt never records the fetch twice.
+- State is version-scoped: a version 5 receipt settles version 5 requests only, and a late version 4 correction cannot replace an already signed version 5 snapshot.
+- `#settle` returns a frozen `BatchLoader::Outbound::SignedTable` that keeps the outbound values and read columns as they were at signing time; every cell exposes `#version`, `#receipt` and `#provenance`, tracing the outbound cell back to the exact ledger version and receipt that supplied the column.
+
 ## Installation
 
 Add this line to your application's Gemfile:

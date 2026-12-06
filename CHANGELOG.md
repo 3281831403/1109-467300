@@ -11,6 +11,7 @@ that you can set version constraints properly.
 #### [Unreleased](https://github.com/exAspArk/batch-loader/compare/v2.0.6...HEAD)
 
 * WIP
+* `Added`: `BatchLoader::OutboundTable` — lazy permission-scoped outbound tables with receipt reconciliation: per-column empty/absent/pending registration, coalesced `[page, version, column, permission]` queries, unanswered-column re-asking, idempotent receipts, version-isolated signing snapshots and cell-level version/receipt provenance.
 
 #### [v2.0.6](https://github.com/exAspArk/batch-loader/compare/v2.0.5...v2.0.6) - 2025-12-09
 

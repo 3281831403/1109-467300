@@ -34,5 +34,6 @@ RSpec.configure do |config|
 
   config.after do
     BatchLoader::Executor.clear_current
+    BatchLoader::Outbound::Registry.clear_current if defined?(BatchLoader::Outbound::Registry)
   end
 end
