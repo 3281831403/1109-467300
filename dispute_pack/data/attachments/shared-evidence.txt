@@ -1,0 +1,16 @@
+# Datatest 争议包 / 共享附件 (shared evidence attachment)
+# case: DSP-DT-2026-0712
+# attachment_id: ATT-SHARED-0001
+# reused_by_records: REC-DT-0001, REC-DT-0002
+# note: 本文件是两条真实验收记录共同引用的唯一物理附件；两条记录引用同一相对路径，
+#       解析到同一 inode 与同一 SHA-256。任何候选组都不得为每条记录各复制一份。
+evidence_kind: acceptance-export
+source_entry: datatest-normal-acceptance
+exported_at: 2026-12-01T09:18:05Z
+checks:
+  - uniqueness_requirement: validate.unique(attachment_ref)
+  - expected_target_alert: "Extra('attachments/shared-evidence.txt')"
+  - expected_alert_count: 1
+retention: retain-metadata-and-this-authorized-attachment
+disclosure_scope: minimal
+--- end of shared evidence attachment ---

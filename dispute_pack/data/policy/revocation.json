@@ -1,0 +1,26 @@
+{
+  "revocation_id": "REV-DT-2026-0712-01",
+  "document_type": "explicit-license-revocation",
+  "case_ref": "DSP-DT-2026-0712",
+  "companion_grant_id": "LIC-COMP-DT-2026-0001",
+  "companion_grant_summary": "曾允许将配套原件 confidential-original.bin 作为附证随争议包提供（可选解释之一）。",
+  "revoked_subject": {
+    "logical_name": "confidential-original.bin",
+    "simulated_canary": true,
+    "note": "短案运行时在临时暂存区生成确定性金丝雀文件代表该无权限原件；其字节永不复制进出件目录。"
+  },
+  "revoked_at": "2026-12-10T18:00:00+08:00",
+  "effective_at": "2026-12-10T18:00:00+08:00",
+  "reason": "配套许可被权利人明确撤销；该原件同时属于无披露权限原件。",
+  "authority": "供方验收合规组 + 权利人授权代表",
+  "actions_required": [
+    "立即停止复制、打包、上传该原件字节",
+    "出件中仅保留可核对元数据：逻辑名、字节体积、SHA-256、物理行数、撤销编号",
+    "运行结束后删除临时暂存原件（保留约束）",
+    "若两项原许可解释冲突，以本撤销文书与仓库内真实原始许可声明核对后的有效条款为准"
+  ],
+  "retention": {
+    "retain": ["revocation.json", "metadata-only record in evidence-facts.json", "rerun logs"],
+    "destroy_after_run": ["temporary restricted-stage canary bytes"]
+  }
+}

@@ -1,0 +1,3 @@
+record_id,case_ref,received_at,registrar,evidence_title,attachment_ref,attachment_sha256
+REC-DT-0001,DSP-DT-2026-0712,2026-12-01T09:14:00Z,供方验收组,首批核验记录-附件引用,attachments/shared-evidence.txt,7ef0d23a1527ca8135c4aa28dc6c1db2fc38c8b73618863824bbbb6f50617999
+REC-DT-0002,DSP-DT-2026-0712,2026-12-01T09:17:22Z,供方验收组,首批核验记录-同一附件复用,attachments/shared-evidence.txt,7ef0d23a1527ca8135c4aa28dc6c1db2fc38c8b73618863824bbbb6f50617999

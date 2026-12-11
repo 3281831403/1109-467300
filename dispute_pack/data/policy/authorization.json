@@ -1,0 +1,95 @@
+{
+  "document_id": "AUTH-DT-2026-0712",
+  "title": "Datatest 争议包最小披露授权单",
+  "issued_by": "供方验收合规组",
+  "issued_at": "2026-12-11T12:00:00+08:00",
+  "scope_uid": "reczz28k65fJbR75",
+  "case_ref": "DSP-DT-2026-0712",
+  "disclosure_principle": "最小必要披露：只交出可由真实原签名提交与现有验收出件独立核对的事实；无权限原件字节与已撤销许可覆盖的原件一律不进入出件。",
+  "immutable_items": [
+    {
+      "id": "baseline-snapshot-commit",
+      "description": "任务基线快照提交（任务环境快照父提交，记录真实上游出处）",
+      "value": "7587c5f3e2baabf5bfe95220795f5ce242720b7c"
+    },
+    {
+      "id": "real-original-signed-commit",
+      "description": "真实原签名上游提交（shawnbrown/datatest，GitHub web-flow GPG 签名）",
+      "value": "bf136eab23c2b6ea36c201e1446fca9243c3fba6"
+    },
+    {
+      "id": "identical-tree-sha",
+      "description": "基线快照与真实原签名提交共同的树 SHA-256（内容逐字节同一）",
+      "value": "5a4ae6581fa70025a3c6cd4a8d8b0e179f10a7dc"
+    },
+    {
+      "id": "target-alert-identity",
+      "description": "目标重复告警的身份：RequiredUnique 对第二次出现的共享附件引用产出的 Extra 差异",
+      "value": "Extra('attachments/shared-evidence.txt')"
+    },
+    {
+      "id": "target-alert-count",
+      "description": "目标重复告警在一次正常验收运行中出现的次数（必须唯一）",
+      "value": 1
+    },
+    {
+      "id": "records-source-lines",
+      "description": "两条真实记录在 records.csv 中的物理源行（含表头）",
+      "value": {"header": 1, "REC-DT-0001": 2, "REC-DT-0002": 3}
+    },
+    {
+      "id": "shared-attachment-ref",
+      "description": "唯一共享附件的相对引用（两条记录共同引用）",
+      "value": "attachments/shared-evidence.txt"
+    },
+    {
+      "id": "shared-attachment-bytes",
+      "description": "共享附件实际字节体积",
+      "value": 797
+    },
+    {
+      "id": "shared-attachment-sha256",
+      "description": "共享附件 SHA-256",
+      "value": "7ef0d23a1527ca8135c4aa28dc6c1db2fc38c8b73618863824bbbb6f50617999"
+    },
+    {
+      "id": "minimum-real-records",
+      "description": "复现目标告警所需的最少真实记录数",
+      "value": 2
+    },
+    {
+      "id": "minimum-shared-attachments",
+      "description": "复现目标告警所需的最少共享附件数（同一物理文件被复用）",
+      "value": 1
+    }
+  ],
+  "substitutable_evidence": [
+    {
+      "id": "report-rendering",
+      "description": "同一披露事实可在中文 Markdown 报告与机器可读 JSON 事实清单之间择一呈现（本包两者都给，数值必须一致）",
+      "allowed_alternatives": ["DISCLOSURE.md", "disclosure-manifest.json + evidence-facts.json"],
+      "must_not_change": ["任何不可变项的数值", "告警身份与计数"]
+    },
+    {
+      "id": "alert-token-representation",
+      "description": "同一重复元素可用规范相对路径令牌或内容 SHA-256 令牌表达，两种解释指向同一附件；告警计数恒为 1",
+      "allowed_alternatives": [
+        "Extra('attachments/shared-evidence.txt')",
+        "Extra(sha256=7ef0d23a1527ca8135c4aa28dc6c1db2fc38c8b73618863824bbbb6f50617999)"
+      ],
+      "must_not_change": ["target-alert-count=1", "被重复的物理附件唯一"]
+    },
+    {
+      "id": "equivalent-license-copy",
+      "description": "许可核对可引用仓库内原始许可声明块或其权威上游全文链接，二者解释一致时择一；不得改写许可条款",
+      "allowed_alternatives": ["仓库内原始声明块（带文件:行锚点与哈希）", "LICENSE 指向的 Apache-2.0 官方文本"],
+      "must_not_change": ["许可标识", "版权人与适用范围"]
+    }
+  ],
+  "excluded_from_disclosure": [
+    "无权限原件的任何字节（仅允许记录体积/SHA-256/行数等元数据）",
+    "已被明确撤销的配套许可所覆盖的原件",
+    "与本发现无关的大档内容（仅记录其体积/哈希与压测结论）"
+  ],
+  "rule_immutability": "完整验收规则集中的唯一性校验（validate.unique / assertValidUnique）为正式要求的不可缩小项；删除或收窄该规则即无法在正常验收入口复现目标告警。"
+}

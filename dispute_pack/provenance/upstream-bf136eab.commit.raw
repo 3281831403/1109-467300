@@ -1,0 +1,28 @@
+tree 5a4ae6581fa70025a3c6cd4a8d8b0e179f10a7dc
+parent 78742e98de992807286655f5685a2dc33a7b452e
+parent 59720fd99b25735cb4fbb9a3d11b8a7db0551247
+author shawnbrown <shawnbrown@users.noreply.github.com> 1638726273 -0500
+committer GitHub <noreply@github.com> 1638726273 -0500
+gpgsig -----BEGIN PGP SIGNATURE-----
+ 
+ wsBcBAABCAAQBQJhrPqBCRBK7hj4Ov3rIwAAjGoIAIxzlWrii5b51GCpxJL5i9vx
+ V+0WNbKdOZageWg1S779JtFR/BWkxubaJZAzO/NwUsHjFfQbOJhXtQhAwTXSywlE
+ eCF6lTCb0SUqOUbfH69OdO9OGLEuu2TjrKLfYlUp11S4tmxRzu+otisxd/LramDa
+ fgA34/JbOU1EZbvi96JTA/udHGzepc/zDhP0guptZVk45BCQ+BTCtmt2Ecy0t+T+
+ A2WCiPlIDj4xQ71p2O0FERY1JN9sUIhJd5xlUxbpSpNlU2f/ZJFCEHp8W74rvJdQ
+ GFl1w8cN+U5sCPTzuFOD4ZtLoEMlDrwQ8KeCBK/DQWrowe9OnGKQ4CsAcGeBU6g=
+ =UPDy
+ -----END PGP SIGNATURE-----
+ 
+
+Merge pull request #57 from ajhynes7/patch-1
+
+Fix syntax of `python_requires` value.
+
+From @ajhynes7:
+
+  >=2.6.* isn't valid syntax for python_requires(see PEP 440).
+
+  This was causing an alpha release of Poetry to fail to install this
+  package. I think they're going to fix it in future releases, but
+  regardless it'd be helpful if this syntax was fixed.
