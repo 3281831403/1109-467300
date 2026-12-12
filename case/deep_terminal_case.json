@@ -1,0 +1,26 @@
+{
+  "games": [
+    {
+      "game_id": "D",
+      "note": "当前题面验收要求的深层注解案：结果样式/终局字样位于第 2 活动层（一层变着内再嵌套 RAV）的批注中，必须原样保留在注释内，不得提前终止棋局。锚点 FEN 由实际 pgn-read 逐着重放计算，与 canonical_archive.json 中 after-e4 锚点一致。",
+      "fragments": [
+        {
+          "id": "D1",
+          "text": "e4 e5 Nf3 Nc6",
+          "start_depth": 0,
+          "game_id": "D",
+          "source": "supplementary deep-layer scan sheet (current prompt acceptance)"
+        },
+        {
+          "id": "DV1",
+          "text": "e5 Nf3 ( Bc4 {深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记} )",
+          "start_depth": 1,
+          "start_fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+          "game_id": "D",
+          "source": "supplementary deep-layer scan sheet (current prompt acceptance)"
+        }
+      ],
+      "overlap_claims": []
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "generated_at": "2026-12-12T07:02:16.809653+00:00",
+  "design": "有序交付前缀 + 棋局文本 sha256 内容寻址缓存 + 续查游标；稳定前缀续查只命中缓存，新增无关棋谱只解析新单元。",
+  "rounds": [
+    {
+      "round": "1-deliver-confirmed-case-prefix",
+      "prefix_units": 3,
+      "pgn_read_parse_invocations_total": 3,
+      "cache_hits_total": 0,
+      "cursor": 3,
+      "units": [
+        {
+          "label": "case-A",
+          "source": "deliverables/confirmed/game_A_main_with_variations.pgn",
+          "sha256_16": "1255666d94294eca",
+          "game_ok": true
+        },
+        {
+          "label": "case-C",
+          "source": "deliverables/confirmed/game_C_overlap_merged.pgn",
+          "sha256_16": "985e29cbd683ba7a",
+          "game_ok": true
+        },
+        {
+          "label": "case-D",
+          "source": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+          "sha256_16": "c9763047a60ac37e",
+          "game_ok": true
+        }
+      ]
+    },
+    {
+      "round": "2-continuation-query-on-stable-prefix",
+      "prefix_units": 3,
+      "pgn_read_parse_invocations_total": 3,
+      "cache_hits_total": 3,
+      "cursor": 3,
+      "units": [
+        {
+          "label": "case-A",
+          "sha256_16": "1255666d94294eca",
+          "cache_hit": true
+        },
+        {
+          "label": "case-C",
+          "sha256_16": "985e29cbd683ba7a",
+          "cache_hit": true
+        },
+        {
+          "label": "case-D",
+          "sha256_16": "c9763047a60ac37e",
+          "cache_hit": true
+        }
+      ]
+    },
+    {
+      "round": "3-expand-with-confirmed-unrelated-scores",
+      "prefix_units": 11,
+      "pgn_read_parse_invocations_total": 11,
+      "cache_hits_total": 3,
+      "cursor": 11,
+      "units": [
+        {
+          "label": "case-A",
+          "source": "deliverables/confirmed/game_A_main_with_variations.pgn",
+          "sha256_16": "1255666d94294eca",
+          "game_ok": true
+        },
+        {
+          "label": "case-C",
+          "source": "deliverables/confirmed/game_C_overlap_merged.pgn",
+          "sha256_16": "985e29cbd683ba7a",
+          "game_ok": true
+        },
+        {
+          "label": "case-D",
+          "source": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+          "sha256_16": "c9763047a60ac37e",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-calgames_01.pgn",
+          "source": "pgn_read/core/tests/pgn_files/calgames_01.pgn",
+          "sha256_16": "666b40d9d33fb4ed",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_01.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_01.pgn",
+          "sha256_16": "fd27896e85471314",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_02.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_02.pgn",
+          "sha256_16": "787e08dff8643573",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_03.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_03.pgn",
+          "sha256_16": "aadf906bb20d245e",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_04.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_04.pgn",
+          "sha256_16": "70f18ab622d76bbb",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_05.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_05.pgn",
+          "sha256_16": "0bd7fd4bf11f3e69",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_96-97_06.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_06.pgn",
+          "sha256_16": "5bc721cfaded9a3c",
+          "game_ok": true
+        },
+        {
+          "label": "unrelated-4ncl_97-98_07.pgn",
+          "source": "pgn_read/core/tests/pgn_files/4ncl_97-98_07.pgn",
+          "sha256_16": "a02572296f05bbca",
+          "game_ok": true
+        }
+      ]
+    }
+  ],
+  "metrics": {
+    "round1_new_parses": 3,
+    "round2_parse_delta": 0,
+    "round3_new_parses": 8,
+    "old_case_prefix_reparsed_during_expansion": 0,
+    "cache_hits_total": 3,
+    "final_cursor": 11,
+    "naive_reread_all_prefix_parses_at_expansion": 11,
+    "cached_approach_parses_at_expansion_only_new": 8,
+    "all_cached_units_pgn_read_ok": true
+  },
+  "cache_query": {
+    "prefix_games": 11,
+    "parse_invocations": 11,
+    "cache_hits": 3,
+    "games": [
+      {
+        "index": 0,
+        "source": "deliverables/confirmed/game_A_main_with_variations.pgn",
+        "game_id_tag": "A",
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 22,
+        "sha256_16": "1255666d94294eca"
+      },
+      {
+        "index": 1,
+        "source": "deliverables/confirmed/game_C_overlap_merged.pgn",
+        "game_id_tag": "C",
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 8,
+        "sha256_16": "985e29cbd683ba7a"
+      },
+      {
+        "index": 2,
+        "source": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+        "game_id_tag": "D",
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 15,
+        "sha256_16": "c9763047a60ac37e"
+      },
+      {
+        "index": 3,
+        "source": "pgn_read/core/tests/pgn_files/calgames_01.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 44,
+        "sha256_16": "666b40d9d33fb4ed"
+      },
+      {
+        "index": 4,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_01.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 93,
+        "sha256_16": "fd27896e85471314"
+      },
+      {
+        "index": 5,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_02.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 98,
+        "sha256_16": "787e08dff8643573"
+      },
+      {
+        "index": 6,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_03.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 140,
+        "sha256_16": "aadf906bb20d245e"
+      },
+      {
+        "index": 7,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_04.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 94,
+        "sha256_16": "70f18ab622d76bbb"
+      },
+      {
+        "index": 8,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_05.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 112,
+        "sha256_16": "0bd7fd4bf11f3e69"
+      },
+      {
+        "index": 9,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_06.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 74,
+        "sha256_16": "5bc721cfaded9a3c"
+      },
+      {
+        "index": 10,
+        "source": "pgn_read/core/tests/pgn_files/4ncl_97-98_07.pgn",
+        "game_id_tag": null,
+        "game_ok": true,
+        "error_count": 0,
+        "position_deltas": 100,
+        "sha256_16": "a02572296f05bbca"
+      }
+    ]
+  },
+  "pass": true
+}

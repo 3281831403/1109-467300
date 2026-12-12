@@ -1,0 +1,12 @@
+[Event "Scanned fragment recovery - ambiguous assembly 1"]
+[Site "pgn-read task archive"]
+[Date "2026.12.12"]
+[Round "B"]
+[White "Scan reconstruction"]
+[Black "Scan reconstruction"]
+[Result "*"]
+[GameId "B"]
+[DeliveryStatus "pending-verification"]
+[Reconstruction "alternative 1"]
+[Attachment "layer1-B2-e4-on-B1#0-Nf3-prefen-standard-start"]
+Nf3 ( {active layer 1 sources B2} e4 ) Nc6 Ng1 Nb8 Nf3 {PROVENANCE segment replay | L0 Nf3 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - -> rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - occurrences=B1#0 || L1 e4 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - -> rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 occurrences=B2#0 || L0 Nc6 rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - -> r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - occurrences=B1#1 || L0 Ng1 r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - -> r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - occurrences=B1#2 || L0 Nb8 r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - -> rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - occurrences=B1#3 || L0 Nf3 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - -> rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - occurrences=B1#4} *

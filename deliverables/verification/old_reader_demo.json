@@ -1,0 +1,22 @@
+{
+  "naive_old_reader": {
+    "reader": "naive-scan-without-comment-awareness",
+    "fragment_text": "e4 e5 Nf3 Nc6 Bc4 {scan note [Event \"x\"] 1-0} Bc5",
+    "first_result_like_token": "1-0",
+    "inside_braced_comment": true,
+    "moves_read_before_early_end": 5,
+    "conclusion": "旧读取把注释中的结果样式文字当作棋局终止，提前结束"
+  },
+  "pgn_read_recovery": {
+    "delivered_file": "deliverables/confirmed/game_A_main_with_variations.pgn",
+    "segments_total": 14,
+    "segment_replay_ok": 14,
+    "pgn_read_game_count": 1,
+    "pgn_read_game_ok": true,
+    "error_list": [],
+    "termination_in_body": " *",
+    "comment_preserved": true
+  },
+  "demonstrates": "同一结果样式文字在朴素读取下导致提前终止（5 着），在 pgn-read 的注释规则下只是注释内容，恢复局完整读到 14 段",
+  "pass": true
+}

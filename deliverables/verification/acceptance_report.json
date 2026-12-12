@@ -1,0 +1,301 @@
+{
+  "generated_at": "2026-12-12T07:02:16.952702+00:00",
+  "started_at": "2026-12-12T07:02:16.611180+00:00",
+  "pgn_read_file": "/home/zq/feedback/uidreczz28kWSsB1Jip/pgn_read/__init__.py",
+  "all_pass": true,
+  "checks": [
+    {
+      "id": "CHK-01",
+      "title": "重读使用的是本仓实际 pgn-read",
+      "pass": true,
+      "evidence": {
+        "pgn_read_file": "/home/zq/feedback/uidreczz28kWSsB1Jip/pgn_read/__init__.py",
+        "python": "3.12.3"
+      }
+    },
+    {
+      "id": "CHK-02",
+      "title": "已确认 A/C/D 三局均被实际 pgn-read 完整重读且无错误",
+      "pass": true,
+      "evidence": {
+        "A": {
+          "file": "deliverables/confirmed/game_A_main_with_variations.pgn",
+          "game_count": 1,
+          "game_ok": true,
+          "error_list": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - A 主线与一/二层变着、重叠否认、注释结果文字",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "A",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "A",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        },
+        "C": {
+          "file": "deliverables/confirmed/game_C_overlap_merged.pgn",
+          "game_count": 1,
+          "game_ok": true,
+          "error_list": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - C 正重叠认领合并同一物理着 Nc6",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "C",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "C",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        },
+        "D": {
+          "file": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+          "game_count": 1,
+          "game_ok": true,
+          "error_list": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - D 第2活动层深层批注含终局/结果字样",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "D",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "D",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        }
+      }
+    },
+    {
+      "id": "CHK-03",
+      "title": "B 局两种等价拼法各出一份 PGN，均可重读且结构不同",
+      "pass": true,
+      "evidence": {
+        "files": [
+          {
+            "file": "deliverables/pending/game_B_alternative_1_attach_B1-0.pgn",
+            "game_ok": true,
+            "game_id_tag": "B",
+            "alternative": "alternative 1",
+            "attachment_tag": "layer1-B2-e4-on-B1#0-Nf3-prefen-standard-start"
+          },
+          {
+            "file": "deliverables/pending/game_B_alternative_2_attach_B1-4.pgn",
+            "game_ok": true,
+            "game_id_tag": "B",
+            "alternative": "alternative 2",
+            "attachment_tag": "layer1-B2-e4-on-B1#4-Nf3-prefen-standard-start"
+          }
+        ],
+        "distinct_assemblies": 2
+      }
+    },
+    {
+      "id": "CHK-04",
+      "title": "reconstructed_all.pgn 含 5 个完整可读棋局（A/C/D + B×2）",
+      "pass": true,
+      "evidence": {
+        "game_count": 5,
+        "tags": [
+          "A/confirmed",
+          "C/confirmed",
+          "D/confirmed",
+          "B/alternative 1",
+          "B/alternative 2"
+        ],
+        "all_ok": true
+      }
+    },
+    {
+      "id": "CHK-05",
+      "title": "扩大的 8 局无关已确认棋谱全部可重读且清单哈希一致",
+      "pass": true,
+      "evidence": {
+        "game_count": 8,
+        "sha256": "f3ea240f7c6adb2fbb44ad2c7bdb275f4681b41f7c1e2255779b3201542261ff",
+        "sources": [
+          "pgn_read/core/tests/pgn_files/calgames_01.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_01.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_02.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_03.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_04.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_05.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_96-97_06.pgn",
+          "pgn_read/core/tests/pgn_files/4ncl_97-98_07.pgn"
+        ]
+      }
+    },
+    {
+      "id": "CHK-06",
+      "title": "五份逐段清单的每个落子都用 pgn-read 从锚点 FEN 独立重放一致",
+      "pass": true,
+      "evidence": {
+        "segments_A.json": {
+          "game_id": "A",
+          "segments": 14,
+          "replayed_ok": 14,
+          "total": 14,
+          "failures": []
+        },
+        "segments_B_alternative_1.json": {
+          "game_id": "B#alternative-1",
+          "segments": 6,
+          "replayed_ok": 6,
+          "total": 6,
+          "failures": []
+        },
+        "segments_B_alternative_2.json": {
+          "game_id": "B#alternative-2",
+          "segments": 6,
+          "replayed_ok": 6,
+          "total": 6,
+          "failures": []
+        },
+        "segments_C.json": {
+          "game_id": "C",
+          "segments": 6,
+          "replayed_ok": 6,
+          "total": 6,
+          "failures": []
+        },
+        "segments_D.json": {
+          "game_id": "D",
+          "segments": 7,
+          "replayed_ok": 7,
+          "total": 7,
+          "failures": []
+        }
+      }
+    },
+    {
+      "id": "CHK-07",
+      "title": "验收1：相同棋步记号在 KQkq/KQ 两个易位权锚点下均合法且被区分，错误锚点 A_DECOY 被拒",
+      "pass": true,
+      "evidence": {
+        "identical_movetext": "c3 Nf6 d4",
+        "pgn_read_castling_after_parse": {
+          "KQkq": "KQkq",
+          "KQ": "KQ"
+        },
+        "replay_castling_after_line": {
+          "KQkq": "KQkq",
+          "KQ": "KQ"
+        },
+        "decoy_rejected": true,
+        "twin_files": [
+          "deliverables/verification/castling_twin_KQkq.pgn",
+          "deliverables/verification/castling_twin_KQ.pgn"
+        ]
+      }
+    },
+    {
+      "id": "CHK-08",
+      "title": "验收2：A_DECOY 单步合法但锚点不可接合；无视 same_move=false 的错误合并被证据校验否决",
+      "pass": true,
+      "evidence": {
+        "decoy_alone_legal": true,
+        "decoy_reason": "起始锚点局面在本棋任何已验证着法的终点中都不存在（完整 FEN 含易位权/过路兵字段），属于无法接合的错误分支片段",
+        "naive_denied_merge_passes_final_check": false,
+        "correct_A_passes_claim_check": true
+      }
+    },
+    {
+      "id": "CHK-09",
+      "title": "验收3：第2活动层深层批注含“终局/1-0”字样且保留在注释内，D 局完整重读",
+      "pass": true,
+      "evidence": {
+        "deep_comment_count": 1,
+        "deep_text": "{深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记}",
+        "pgn_game_ok": true,
+        "ends_with_terminator": true
+      }
+    },
+    {
+      "id": "CHK-10",
+      "title": "旧读取把注释内 1-0 当终局提前到 5 着；pgn-read 恢复完整 14 段",
+      "pass": true,
+      "evidence": {
+        "returncode": 0,
+        "naive_moves": 5,
+        "naive_token": "1-0",
+        "pgn_segments": 14,
+        "pgn_ok": true
+      }
+    },
+    {
+      "id": "CHK-11",
+      "title": "扩大 8 局无关棋谱时续查零重解析已交前缀（3 命中，新增 8 解析，游标 11）",
+      "pass": true,
+      "evidence": {
+        "round1_new_parses": 3,
+        "round2_parse_delta": 0,
+        "round3_new_parses": 8,
+        "old_case_prefix_reparsed_during_expansion": 0,
+        "cache_hits_total": 3,
+        "final_cursor": 11,
+        "naive_reread_all_prefix_parses_at_expansion": 11,
+        "cached_approach_parses_at_expansion_only_new": 8,
+        "all_cached_units_pgn_read_ok": true
+      }
+    },
+    {
+      "id": "CHK-12",
+      "title": "签收台账完整：A/C/D 已签，B 两份待核，文件哈希与逐段复核一致",
+      "pass": true,
+      "evidence": {
+        "problems": [],
+        "statuses": {
+          "A": "signed-confirmed",
+          "C": "signed-confirmed",
+          "D": "signed-confirmed",
+          "B": "pending-verification"
+        },
+        "ledger_entries": 6
+      }
+    },
+    {
+      "id": "CHK-13",
+      "title": "证据查询面可查局号/缺片前局面/重叠认领/活动层四通道",
+      "pass": true,
+      "evidence": {
+        "game_ids": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "claim_count": 3
+      }
+    },
+    {
+      "id": "CHK-14",
+      "title": "recovery 单元测试全部通过（11 项）",
+      "pass": true,
+      "evidence": {
+        "returncode": 0,
+        "tail": [
+          "Ran 11 tests in 0.015s",
+          "",
+          "OK"
+        ]
+      }
+    },
+    {
+      "id": "CHK-15",
+      "title": "独立参照实现（题族归档 pgn_reconstructor，37 测试通过）的 A/B/C 正文被本实现逐字复现",
+      "pass": true,
+      "evidence": {
+        "all_oracle_bodies_reproduced": true,
+        "A_exact": true,
+        "C_exact": true,
+        "B_set_equal": true,
+        "reference_oracle_37_tests": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "oracle_bodies": [
+    "e4 e5 ( e5 d4 ( Nf3 Nc6 ) Nf6 ) Nf3 Nc6 Bc4 {scan note [Event \"x\"] 1-0} Bc5 c3 Nf6 d4 *",
+    "Nf3 ( e4 ) Nc6 Ng1 Nb8 Nf3 *",
+    "Nf3 Nc6 Ng1 Nb8 Nf3 ( e4 ) *",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 *"
+  ],
+  "my_bodies": [
+    "e4 e5 ( e5 d4 ( Nf3 Nc6 ) Nf6 ) Nf3 Nc6 Bc4 {scan note [Event \"x\"] 1-0} Bc5 c3 Nf6 d4 *",
+    "Nf3 Nc6 Ng1 Nb8 Nf3 ( e4 ) *",
+    "Nf3 ( e4 ) Nc6 Ng1 Nb8 Nf3 *",
+    "e4 e5 Nf3 Nc6 Bc4 Bc5 *"
+  ],
+  "all_oracle_bodies_reproduced": true,
+  "A_exact": true,
+  "C_exact": true,
+  "B_set_equal": true
+}

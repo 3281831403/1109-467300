@@ -1,0 +1,223 @@
+{
+  "game_id": "D",
+  "termination": "*",
+  "segment_count": 7,
+  "verification": {
+    "total": 7,
+    "replayed_ok": 7,
+    "failures": []
+  },
+  "claim_index_table": {
+    "D1": {
+      "0": {
+        "kind": "move",
+        "text": "e4",
+        "depth": 0
+      },
+      "1": {
+        "kind": "move",
+        "text": "e5",
+        "depth": 0
+      },
+      "2": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 0
+      },
+      "3": {
+        "kind": "move",
+        "text": "Nc6",
+        "depth": 0
+      }
+    },
+    "DV1": {
+      "0": {
+        "kind": "move",
+        "text": "e5",
+        "depth": 1
+      },
+      "1": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 1
+      },
+      "2": {
+        "kind": "start_rav",
+        "text": "(",
+        "depth": 1
+      },
+      "3": {
+        "kind": "move",
+        "text": "Bc4",
+        "depth": 2
+      },
+      "4": {
+        "kind": "comment",
+        "text": "{深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记}",
+        "depth": 2
+      },
+      "5": {
+        "kind": "end_rav",
+        "text": ")",
+        "depth": 1
+      }
+    }
+  },
+  "segments": [
+    {
+      "seq": 0,
+      "layer": 0,
+      "san": "e4",
+      "occurrences": [
+        "D1#0"
+      ],
+      "source_fragments": [
+        "D1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "replay_error": null
+    },
+    {
+      "seq": 1,
+      "layer": 0,
+      "san": "e5",
+      "occurrences": [
+        "D1#1"
+      ],
+      "source_fragments": [
+        "D1"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "replay_error": null
+    },
+    {
+      "seq": 2,
+      "layer": 1,
+      "san": "e5",
+      "occurrences": [
+        "DV1#0"
+      ],
+      "source_fragments": [
+        "DV1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "replay_error": null
+    },
+    {
+      "seq": 3,
+      "layer": 1,
+      "san": "Nf3",
+      "occurrences": [
+        "DV1#1"
+      ],
+      "source_fragments": [
+        "DV1"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "replay_error": null
+    },
+    {
+      "seq": 4,
+      "layer": 2,
+      "san": "Bc4",
+      "occurrences": [
+        "DV1#3"
+      ],
+      "source_fragments": [
+        "DV1"
+      ],
+      "token_indices": [
+        3
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+      "comments": [
+        {
+          "fragment": "DV1",
+          "token_index": 4,
+          "kind": "comment",
+          "text": "{深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记}",
+          "depth": 2
+        }
+      ],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+      "replay_error": null
+    },
+    {
+      "seq": 5,
+      "layer": 0,
+      "san": "Nf3",
+      "occurrences": [
+        "D1#2"
+      ],
+      "source_fragments": [
+        "D1"
+      ],
+      "token_indices": [
+        2
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "replay_error": null
+    },
+    {
+      "seq": 6,
+      "layer": 0,
+      "san": "Nc6",
+      "occurrences": [
+        "D1#3"
+      ],
+      "source_fragments": [
+        "D1"
+      ],
+      "token_indices": [
+        3
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "replay_error": null
+    }
+  ]
+}

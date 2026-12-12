@@ -1,0 +1,10 @@
+[Event "Scanned fragment recovery - D 第2活动层深层批注含终局/结果字样"]
+[Site "pgn-read task archive"]
+[Date "2026.12.12"]
+[Round "D"]
+[White "Scan reconstruction"]
+[Black "Scan reconstruction"]
+[Result "*"]
+[GameId "D"]
+[DeliveryStatus "signed-confirmed"]
+e4 e5 ( {active layer 1 sources DV1} e5 Nf3 ( {active layer 2 sources DV1} Bc4 {深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记} ) ) Nf3 Nc6 {PROVENANCE segment replay | L0 e4 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - -> rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 occurrences=D1#0 || L0 e5 rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 -> rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 occurrences=D1#1 || L1 e5 rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 -> rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 occurrences=DV1#0 || L1 Nf3 rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 -> rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - occurrences=DV1#1 || L2 Bc4 rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 -> rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - occurrences=DV1#3 comments=[DV1#4:{深层扫描批注·第2活动层：原页此处印有终局字样“将死 1-0”，系结果样式文字与批注来源，不是本局终止标记)] || L0 Nf3 rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 -> rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - occurrences=D1#2 || L0 Nc6 rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - -> r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - occurrences=D1#3} *

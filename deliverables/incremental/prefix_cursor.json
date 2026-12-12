@@ -1,0 +1,72 @@
+{
+  "cursor": 11,
+  "updated_at": "2026-12-12T07:02:16.809653+00:00",
+  "prefix_index": [
+    {
+      "index": 0,
+      "source": "deliverables/confirmed/game_A_main_with_variations.pgn",
+      "sha256_16": "1255666d94294eca",
+      "game_ok": true
+    },
+    {
+      "index": 1,
+      "source": "deliverables/confirmed/game_C_overlap_merged.pgn",
+      "sha256_16": "985e29cbd683ba7a",
+      "game_ok": true
+    },
+    {
+      "index": 2,
+      "source": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+      "sha256_16": "c9763047a60ac37e",
+      "game_ok": true
+    },
+    {
+      "index": 3,
+      "source": "pgn_read/core/tests/pgn_files/calgames_01.pgn",
+      "sha256_16": "666b40d9d33fb4ed",
+      "game_ok": true
+    },
+    {
+      "index": 4,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_01.pgn",
+      "sha256_16": "fd27896e85471314",
+      "game_ok": true
+    },
+    {
+      "index": 5,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_02.pgn",
+      "sha256_16": "787e08dff8643573",
+      "game_ok": true
+    },
+    {
+      "index": 6,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_03.pgn",
+      "sha256_16": "aadf906bb20d245e",
+      "game_ok": true
+    },
+    {
+      "index": 7,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_04.pgn",
+      "sha256_16": "70f18ab622d76bbb",
+      "game_ok": true
+    },
+    {
+      "index": 8,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_05.pgn",
+      "sha256_16": "0bd7fd4bf11f3e69",
+      "game_ok": true
+    },
+    {
+      "index": 9,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_06.pgn",
+      "sha256_16": "5bc721cfaded9a3c",
+      "game_ok": true
+    },
+    {
+      "index": 10,
+      "source": "pgn_read/core/tests/pgn_files/4ncl_97-98_07.pgn",
+      "sha256_16": "a02572296f05bbca",
+      "game_ok": true
+    }
+  ]
+}

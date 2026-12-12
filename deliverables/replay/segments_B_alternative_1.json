@@ -1,0 +1,174 @@
+{
+  "game_id": "B#alternative-1",
+  "termination": "*",
+  "segment_count": 6,
+  "verification": {
+    "total": 6,
+    "replayed_ok": 6,
+    "failures": []
+  },
+  "claim_index_table": {
+    "B1": {
+      "0": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 0
+      },
+      "1": {
+        "kind": "move",
+        "text": "Nc6",
+        "depth": 0
+      },
+      "2": {
+        "kind": "move",
+        "text": "Ng1",
+        "depth": 0
+      },
+      "3": {
+        "kind": "move",
+        "text": "Nb8",
+        "depth": 0
+      },
+      "4": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 0
+      }
+    },
+    "B2": {
+      "0": {
+        "kind": "move",
+        "text": "e4",
+        "depth": 1
+      }
+    }
+  },
+  "segments": [
+    {
+      "seq": 0,
+      "layer": 0,
+      "san": "Nf3",
+      "occurrences": [
+        "B1#0"
+      ],
+      "source_fragments": [
+        "B1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+      "replay_error": null
+    },
+    {
+      "seq": 1,
+      "layer": 1,
+      "san": "e4",
+      "occurrences": [
+        "B2#0"
+      ],
+      "source_fragments": [
+        "B2"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "replay_error": null
+    },
+    {
+      "seq": 2,
+      "layer": 0,
+      "san": "Nc6",
+      "occurrences": [
+        "B1#1"
+      ],
+      "source_fragments": [
+        "B1"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+      "fen_after": "r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2",
+      "replay_error": null
+    },
+    {
+      "seq": 3,
+      "layer": 0,
+      "san": "Ng1",
+      "occurrences": [
+        "B1#2"
+      ],
+      "source_fragments": [
+        "B1"
+      ],
+      "token_indices": [
+        2
+      ],
+      "fen_before": "r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2",
+      "fen_after": "r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 3 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 3 2",
+      "replay_error": null
+    },
+    {
+      "seq": 4,
+      "layer": 0,
+      "san": "Nb8",
+      "occurrences": [
+        "B1#3"
+      ],
+      "source_fragments": [
+        "B1"
+      ],
+      "token_indices": [
+        3
+      ],
+      "fen_before": "r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 3 2",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3",
+      "replay_error": null
+    },
+    {
+      "seq": 5,
+      "layer": 0,
+      "san": "Nf3",
+      "occurrences": [
+        "B1#4"
+      ],
+      "source_fragments": [
+        "B1"
+      ],
+      "token_indices": [
+        4
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 5 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 5 3",
+      "replay_error": null
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "task": "reczz28kWSsB1Jip pgn fragment recovery",
+  "generated_at": "2026-12-12T07:02:16.145259+00:00",
+  "pgn_read": {
+    "package_file": "/home/zq/feedback/uidreczz28kWSsB1Jip/pgn_read/__init__.py"
+  },
+  "sign_off_order": [
+    "A confirmed（锚点/层/认领唯一确定）",
+    "C confirmed（正重叠合并）",
+    "D confirmed（深层终局批注）",
+    "B alternatives 1/2 pending（证据等价，两份可核验结果）"
+  ],
+  "deliverables": [
+    {
+      "deliverable": "deliverables/confirmed/game_A_main_with_variations.pgn",
+      "replay_manifest": "deliverables/replay/segments_A.json",
+      "kind": "confirmed-game",
+      "game_id": "A",
+      "title": "A 主线与一/二层变着、重叠否认、注释结果文字",
+      "status": "signed-confirmed",
+      "sign_condition": "完整 FEN 锚点与活动层接合一致、认领成立、实际 pgn-read 整局重读无错误、逐段重放全部复算一致",
+      "sha256": "1255666d94294eca411e24009566558b519b092505046356199f9345e526befa",
+      "segment_count": 14,
+      "segment_replay_ok": true,
+      "rejected_fragments": [
+        [
+          "A_DECOY",
+          "起始锚点局面在本棋任何已验证着法的终点中都不存在（完整 FEN 含易位权/过路兵字段），属于无法接合的错误分支片段"
+        ]
+      ]
+    },
+    {
+      "deliverable": "deliverables/confirmed/game_C_overlap_merged.pgn",
+      "replay_manifest": "deliverables/replay/segments_C.json",
+      "kind": "confirmed-game",
+      "game_id": "C",
+      "title": "C 正重叠认领合并同一物理着 Nc6",
+      "status": "signed-confirmed",
+      "sign_condition": "完整 FEN 锚点与活动层接合一致、认领成立、实际 pgn-read 整局重读无错误、逐段重放全部复算一致",
+      "sha256": "985e29cbd683ba7ae3c8440879fa40edec7c3a9983302a06afb07e11b153a203",
+      "segment_count": 6,
+      "segment_replay_ok": true,
+      "rejected_fragments": []
+    },
+    {
+      "deliverable": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+      "replay_manifest": "deliverables/replay/segments_D.json",
+      "kind": "confirmed-game",
+      "game_id": "D",
+      "title": "D 第2活动层深层批注含终局/结果字样",
+      "status": "signed-confirmed",
+      "sign_condition": "完整 FEN 锚点与活动层接合一致、认领成立、实际 pgn-read 整局重读无错误、逐段重放全部复算一致",
+      "sha256": "c9763047a60ac37e228592da0b9b92490cb68afbc58c88b448ee11ecd5b633cd",
+      "segment_count": 7,
+      "segment_replay_ok": true,
+      "rejected_fragments": []
+    },
+    {
+      "deliverable": "deliverables/pending/game_B_alternative_1_attach_B1-0.pgn",
+      "replay_manifest": "deliverables/replay/segments_B_alternative_1.json",
+      "kind": "pending-alternative",
+      "game_id": "B",
+      "alternative": 1,
+      "attachment": {
+        "host_occurrences": [
+          "B1#0"
+        ],
+        "host_san": "Nf3",
+        "host_layer": 0,
+        "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+      },
+      "status": "pending-verification",
+      "pending_reason": "B2 锚点（标准开局四字段身份）同时等于 B1 首着 Nf3 与行程回到开局后末着 Nf3 的前置局面；档案未提供能区分两个挂接点的活动层/重叠证据，两种拼法都满足全部原证据",
+      "sha256": "da6c6204d3a185164788c2f5e3709378c6c5ad755b1c930eb6dcaab78e73834e",
+      "segment_count": 6,
+      "segment_replay_ok": true
+    },
+    {
+      "deliverable": "deliverables/pending/game_B_alternative_2_attach_B1-4.pgn",
+      "replay_manifest": "deliverables/replay/segments_B_alternative_2.json",
+      "kind": "pending-alternative",
+      "game_id": "B",
+      "alternative": 2,
+      "attachment": {
+        "host_occurrences": [
+          "B1#4"
+        ],
+        "host_san": "Nf3",
+        "host_layer": 0,
+        "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+      },
+      "status": "pending-verification",
+      "pending_reason": "B2 锚点（标准开局四字段身份）同时等于 B1 首着 Nf3 与行程回到开局后末着 Nf3 的前置局面；档案未提供能区分两个挂接点的活动层/重叠证据，两种拼法都满足全部原证据",
+      "sha256": "327971e3a6c0bc4ef17022d6f3cad90dff57584d8b22f60939de67b49cd15d20",
+      "segment_count": 6,
+      "segment_replay_ok": true
+    },
+    {
+      "deliverable": "deliverables/unrelated/unrelated_confirmed.pgn",
+      "kind": "unrelated-confirmed-corpus",
+      "status": "signed-confirmed",
+      "sha256": "f3ea240f7c6adb2fbb44ad2c7bdb275f4681b41f7c1e2255779b3201542261ff",
+      "game_count": 8,
+      "readback_ok": true
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "description": "与扫描恢复案件无关、来自 pgn-read 自带测试语料的已确认棋谱；用于验证扩大已确认前缀时的增量查询。",
+  "generated_at": "2026-12-12T07:02:16.176264+00:00",
+  "game_count": 8,
+  "files": [
+    {
+      "source": "pgn_read/core/tests/pgn_files/calgames_01.pgn",
+      "sha256": "c01cee2869b1b5704f864467afcd22f526caf687c21892d834fce520291cb6a5",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "California"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_01.pgn",
+      "sha256": "c698cba935d32cff357cffc771ea96c1bbf51ffc912d407ec1f682334602ce84",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 BCM-Richmond"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_02.pgn",
+      "sha256": "9e522f473f9153e9ecae21014f6eeff21b1e122a4d123e15f0b23689cd4c9400",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 Na Fianna-Celtic Kts"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_03.pgn",
+      "sha256": "16c4e758b0cc4dba75429d56875c0b851a9e8fb24bebce3a755be0a2321dd6c0",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 Witney-Barbican"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_04.pgn",
+      "sha256": "d0c56a71d329e9bc5b4221fd0c31f506965a7f9fbdf1e8902042777d9d42109f",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 SW Dragons-Midland Mons"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_05.pgn",
+      "sha256": "1dd7f6469015d26345215aebb4c08c3982a1be2ca98315eb4bf2af5aeedf3daa",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 Bristol-Northumbria"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_96-97_06.pgn",
+      "sha256": "65d0faaf5635ee1851c87170b896952e75fe22df2fe3a0a82e4ac3cf7fea5dcf",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL967 Wood Green-Richmond"
+      ]
+    },
+    {
+      "source": "pgn_read/core/tests/pgn_files/4ncl_97-98_07.pgn",
+      "sha256": "249bd59817306d381eb41ac7b50e19ea0219f2fa73732a754598859e09218501",
+      "source_game_count": 1,
+      "source_game_ids": [
+        "NCL978b Guildford2-Kings Head"
+      ]
+    }
+  ],
+  "bundle_sha256": "f3ea240f7c6adb2fbb44ad2c7bdb275f4681b41f7c1e2255779b3201542261ff"
+}

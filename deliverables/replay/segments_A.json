@@ -1,0 +1,413 @@
+{
+  "game_id": "A",
+  "termination": "*",
+  "segment_count": 14,
+  "verification": {
+    "total": 14,
+    "replayed_ok": 14,
+    "failures": []
+  },
+  "claim_index_table": {
+    "A1": {
+      "0": {
+        "kind": "move",
+        "text": "e4",
+        "depth": 0
+      },
+      "1": {
+        "kind": "move",
+        "text": "e5",
+        "depth": 0
+      },
+      "2": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 0
+      },
+      "3": {
+        "kind": "move",
+        "text": "Nc6",
+        "depth": 0
+      },
+      "4": {
+        "kind": "move",
+        "text": "Bc4",
+        "depth": 0
+      },
+      "5": {
+        "kind": "comment",
+        "text": "{scan note [Event \"x\"] 1-0}",
+        "depth": 0
+      },
+      "6": {
+        "kind": "move",
+        "text": "Bc5",
+        "depth": 0
+      }
+    },
+    "V1": {
+      "0": {
+        "kind": "move",
+        "text": "e5",
+        "depth": 1
+      },
+      "1": {
+        "kind": "move",
+        "text": "d4",
+        "depth": 1
+      },
+      "2": {
+        "kind": "start_rav",
+        "text": "(",
+        "depth": 1
+      },
+      "3": {
+        "kind": "move",
+        "text": "Nf3",
+        "depth": 2
+      }
+    },
+    "V2": {
+      "0": {
+        "kind": "move",
+        "text": "Nc6",
+        "depth": 2
+      }
+    },
+    "T1": {
+      "0": {
+        "kind": "move",
+        "text": "Nf6",
+        "depth": 1
+      }
+    },
+    "A2": {
+      "0": {
+        "kind": "move",
+        "text": "c3",
+        "depth": 0
+      },
+      "1": {
+        "kind": "move",
+        "text": "Nf6",
+        "depth": 0
+      },
+      "2": {
+        "kind": "move",
+        "text": "d4",
+        "depth": 0
+      }
+    },
+    "A_DECOY": {
+      "0": {
+        "kind": "move",
+        "text": "c3",
+        "depth": 0
+      }
+    }
+  },
+  "segments": [
+    {
+      "seq": 0,
+      "layer": 0,
+      "san": "e4",
+      "occurrences": [
+        "A1#0"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "replay_error": null
+    },
+    {
+      "seq": 1,
+      "layer": 0,
+      "san": "e5",
+      "occurrences": [
+        "A1#1"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "replay_error": null
+    },
+    {
+      "seq": 2,
+      "layer": 1,
+      "san": "e5",
+      "occurrences": [
+        "V1#0"
+      ],
+      "source_fragments": [
+        "V1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "replay_error": null
+    },
+    {
+      "seq": 3,
+      "layer": 1,
+      "san": "d4",
+      "occurrences": [
+        "V1#1"
+      ],
+      "source_fragments": [
+        "V1"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq d3 0 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq d3 0 2",
+      "replay_error": null
+    },
+    {
+      "seq": 4,
+      "layer": 2,
+      "san": "Nf3",
+      "occurrences": [
+        "V1#3"
+      ],
+      "source_fragments": [
+        "V1"
+      ],
+      "token_indices": [
+        3
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "replay_error": null
+    },
+    {
+      "seq": 5,
+      "layer": 2,
+      "san": "Nc6",
+      "occurrences": [
+        "V2#0"
+      ],
+      "source_fragments": [
+        "V2"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "replay_error": null
+    },
+    {
+      "seq": 6,
+      "layer": 1,
+      "san": "Nf6",
+      "occurrences": [
+        "T1#0"
+      ],
+      "source_fragments": [
+        "T1"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq d3 0 2",
+      "fen_after": "rnbqkb1r/pppp1ppp/5n2/4p3/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 1 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkb1r/pppp1ppp/5n2/4p3/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 1 3",
+      "replay_error": null
+    },
+    {
+      "seq": 7,
+      "layer": 0,
+      "san": "Nf3",
+      "occurrences": [
+        "A1#2"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        2
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+      "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "replay_error": null
+    },
+    {
+      "seq": 8,
+      "layer": 0,
+      "san": "Nc6",
+      "occurrences": [
+        "A1#3"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        3
+      ],
+      "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "replay_error": null
+    },
+    {
+      "seq": 9,
+      "layer": 0,
+      "san": "Bc4",
+      "occurrences": [
+        "A1#4"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        4
+      ],
+      "fen_before": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "comments": [
+        {
+          "fragment": "A1",
+          "token_index": 5,
+          "kind": "comment",
+          "text": "{scan note [Event \"x\"] 1-0}",
+          "depth": 0
+        }
+      ],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "replay_error": null
+    },
+    {
+      "seq": 10,
+      "layer": 0,
+      "san": "Bc5",
+      "occurrences": [
+        "A1#6"
+      ],
+      "source_fragments": [
+        "A1"
+      ],
+      "token_indices": [
+        6
+      ],
+      "fen_before": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "fen_after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "replay_error": null
+    },
+    {
+      "seq": 11,
+      "layer": 0,
+      "san": "c3",
+      "occurrences": [
+        "A2#0"
+      ],
+      "source_fragments": [
+        "A2"
+      ],
+      "token_indices": [
+        0
+      ],
+      "fen_before": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "fen_after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+      "replay_error": null
+    },
+    {
+      "seq": 12,
+      "layer": 0,
+      "san": "Nf6",
+      "occurrences": [
+        "A2#1"
+      ],
+      "source_fragments": [
+        "A2"
+      ],
+      "token_indices": [
+        1
+      ],
+      "fen_before": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+      "fen_after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+      "replay_error": null
+    },
+    {
+      "seq": 13,
+      "layer": 0,
+      "san": "d4",
+      "occurrences": [
+        "A2#2"
+      ],
+      "source_fragments": [
+        "A2"
+      ],
+      "token_indices": [
+        2
+      ],
+      "fen_before": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+      "fen_after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R b KQkq d3 0 5",
+      "comments": [],
+      "merged": false,
+      "replay_ok": true,
+      "replay_fen_after": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R b KQkq d3 0 5",
+      "replay_error": null
+    }
+  ]
+}

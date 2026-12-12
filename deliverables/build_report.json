@@ -1,0 +1,500 @@
+{
+  "generated_at": "2026-12-12T07:02:16.145259+00:00",
+  "games": {
+    "A": {
+      "assemblies": 1,
+      "segments": 14,
+      "segment_replay": {
+        "total": 14,
+        "replayed_ok": 14,
+        "failures": []
+      },
+      "rejected": [
+        [
+          "A_DECOY",
+          "起始锚点局面在本棋任何已验证着法的终点中都不存在（完整 FEN 含易位权/过路兵字段），属于无法接合的错误分支片段"
+        ]
+      ],
+      "pgn_sha256": "1255666d94294eca411e24009566558b519b092505046356199f9345e526befa"
+    },
+    "C": {
+      "assemblies": 1,
+      "segments": 6,
+      "segment_replay": {
+        "total": 6,
+        "replayed_ok": 6,
+        "failures": []
+      },
+      "rejected": [],
+      "pgn_sha256": "985e29cbd683ba7ae3c8440879fa40edec7c3a9983302a06afb07e11b153a203"
+    },
+    "D": {
+      "assemblies": 1,
+      "segments": 7,
+      "segment_replay": {
+        "total": 7,
+        "replayed_ok": 7,
+        "failures": []
+      },
+      "rejected": [],
+      "pgn_sha256": "c9763047a60ac37e228592da0b9b92490cb68afbc58c88b448ee11ecd5b633cd"
+    },
+    "B-alt1": {
+      "segments": 6,
+      "segment_replay": {
+        "total": 6,
+        "replayed_ok": 6,
+        "failures": []
+      },
+      "attachment": {
+        "host_occurrences": [
+          "B1#0"
+        ],
+        "host_san": "Nf3",
+        "host_layer": 0,
+        "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+      },
+      "pgn_sha256": "da6c6204d3a185164788c2f5e3709378c6c5ad755b1c930eb6dcaab78e73834e"
+    },
+    "B-alt2": {
+      "segments": 6,
+      "segment_replay": {
+        "total": 6,
+        "replayed_ok": 6,
+        "failures": []
+      },
+      "attachment": {
+        "host_occurrences": [
+          "B1#4"
+        ],
+        "host_san": "Nf3",
+        "host_layer": 0,
+        "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+      },
+      "pgn_sha256": "327971e3a6c0bc4ef17022d6f3cad90dff57584d8b22f60939de67b49cd15d20"
+    },
+    "B": {
+      "assembly_count": 2,
+      "alternatives": [
+        {
+          "deliverable": "deliverables/pending/game_B_alternative_1_attach_B1-0.pgn",
+          "replay_manifest": "deliverables/replay/segments_B_alternative_1.json",
+          "kind": "pending-alternative",
+          "game_id": "B",
+          "alternative": 1,
+          "attachment": {
+            "host_occurrences": [
+              "B1#0"
+            ],
+            "host_san": "Nf3",
+            "host_layer": 0,
+            "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+          },
+          "status": "pending-verification",
+          "pending_reason": "B2 锚点（标准开局四字段身份）同时等于 B1 首着 Nf3 与行程回到开局后末着 Nf3 的前置局面；档案未提供能区分两个挂接点的活动层/重叠证据，两种拼法都满足全部原证据",
+          "sha256": "da6c6204d3a185164788c2f5e3709378c6c5ad755b1c930eb6dcaab78e73834e",
+          "segment_count": 6,
+          "segment_replay_ok": true
+        },
+        {
+          "deliverable": "deliverables/pending/game_B_alternative_2_attach_B1-4.pgn",
+          "replay_manifest": "deliverables/replay/segments_B_alternative_2.json",
+          "kind": "pending-alternative",
+          "game_id": "B",
+          "alternative": 2,
+          "attachment": {
+            "host_occurrences": [
+              "B1#4"
+            ],
+            "host_san": "Nf3",
+            "host_layer": 0,
+            "note": "B2 的 layer-1 e4 作为该宿主着法的变着挂接；宿主着法之前的完整 FEN 与 B2 锚点（标准开局）同一"
+          },
+          "status": "pending-verification",
+          "pending_reason": "B2 锚点（标准开局四字段身份）同时等于 B1 首着 Nf3 与行程回到开局后末着 Nf3 的前置局面；档案未提供能区分两个挂接点的活动层/重叠证据，两种拼法都满足全部原证据",
+          "sha256": "327971e3a6c0bc4ef17022d6f3cad90dff57584d8b22f60939de67b49cd15d20",
+          "segment_count": 6,
+          "segment_replay_ok": true
+        }
+      ]
+    }
+  },
+  "readback_checks": [
+    {
+      "path": "deliverables/confirmed/game_A_main_with_variations.pgn",
+      "game_count": 1,
+      "games": [
+        {
+          "game_id_tag": "A",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - A 主线与一/二层变着、重叠否认、注释结果文字",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "A",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "A",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/confirmed/game_C_overlap_merged.pgn",
+      "game_count": 1,
+      "games": [
+        {
+          "game_id_tag": "C",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - C 正重叠认领合并同一物理着 Nc6",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "C",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "C",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/confirmed/game_D_deep_terminal_annotation.pgn",
+      "game_count": 1,
+      "games": [
+        {
+          "game_id_tag": "D",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - D 第2活动层深层批注含终局/结果字样",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "D",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "D",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/pending/game_B_alternative_1_attach_B1-0.pgn",
+      "game_count": 1,
+      "games": [
+        {
+          "game_id_tag": "B",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - ambiguous assembly 1",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "B",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "B",
+            "DeliveryStatus": "pending-verification",
+            "Reconstruction": "alternative 1",
+            "Attachment": "layer1-B2-e4-on-B1#0-Nf3-prefen-standard-start"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/pending/game_B_alternative_2_attach_B1-4.pgn",
+      "game_count": 1,
+      "games": [
+        {
+          "game_id_tag": "B",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - ambiguous assembly 2",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "B",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "B",
+            "DeliveryStatus": "pending-verification",
+            "Reconstruction": "alternative 2",
+            "Attachment": "layer1-B2-e4-on-B1#4-Nf3-prefen-standard-start"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/unrelated/unrelated_confirmed.pgn",
+      "game_count": 8,
+      "games": [
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "California",
+            "Site": "USA",
+            "Date": "1930.??.??",
+            "Round": "?",
+            "White": "Sherwood, Clif",
+            "Black": "NN",
+            "Result": "1-0",
+            "ECO": "C30",
+            "Annotator": "1930.08.10 p E3",
+            "PlyCount": "34",
+            "SourceDate": "2005.09.23"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 BCM-Richmond",
+            "Site": "Rd1",
+            "Date": "1996.10.19",
+            "Round": "1.6",
+            "White": "Franklin, Michael",
+            "Black": "Bellin, Jana",
+            "Result": "1/2-1/2",
+            "ECO": "A25",
+            "WhiteElo": "2255",
+            "BlackElo": "2215",
+            "PlyCount": "93",
+            "EventDate": "1996.10.19",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 Na Fianna-Celtic Kts",
+            "Site": "Rd1",
+            "Date": "1996.10.19",
+            "Round": "1.8",
+            "White": "Wilson, Julie",
+            "Black": "O'Siochru, Mairead",
+            "Result": "0-1",
+            "ECO": "D43",
+            "WhiteElo": "1656",
+            "BlackElo": "1880",
+            "PlyCount": "98",
+            "EventDate": "1996.10.19",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 Witney-Barbican",
+            "Site": "Rd1",
+            "Date": "1996.10.19",
+            "Round": "1.3",
+            "White": "Haydon, Richard",
+            "Black": "Rogers, Jonathan",
+            "Result": "1/2-1/2",
+            "ECO": "E68",
+            "WhiteElo": "2220",
+            "BlackElo": "2300",
+            "PlyCount": "140",
+            "EventDate": "1996.10.19",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 SW Dragons-Midland Mons",
+            "Site": "Rd1",
+            "Date": "1996.10.19",
+            "Round": "1.6",
+            "White": "Cooper, Lawrence",
+            "Black": "Spice, Alan",
+            "Result": "1/2-1/2",
+            "ECO": "C04",
+            "WhiteElo": "2335",
+            "BlackElo": "2210",
+            "PlyCount": "94",
+            "EventDate": "1996.10.19",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 Bristol-Northumbria",
+            "Site": "Rd1",
+            "Date": "1996.10.19",
+            "Round": "1.7",
+            "White": "Alston, Joanne",
+            "Black": "King, Jonathan",
+            "Result": "0-1",
+            "ECO": "C36",
+            "BlackElo": "2115",
+            "PlyCount": "112",
+            "EventDate": "1996.10.19",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL967 Wood Green-Richmond",
+            "Site": "Rd3",
+            "Date": "1996.11.23",
+            "Round": "3.2",
+            "White": "Williams, Simon",
+            "Black": "Pein, Malcolm",
+            "Result": "1-0",
+            "ECO": "D36",
+            "WhiteElo": "2350",
+            "BlackElo": "2425",
+            "PlyCount": "39",
+            "EventDate": "1996.11.23",
+            "Source": "J.Saunders",
+            "SourceDate": "1998.06.06"
+          }
+        },
+        {
+          "game_id_tag": null,
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "NCL978b Guildford2-Kings Head",
+            "Site": "Rd9",
+            "Date": "1998.05.23",
+            "Round": "9.5",
+            "White": "Tuddenham, David",
+            "Black": "Gilfillan, Andrew",
+            "Result": "1/2-1/2",
+            "ECO": "B01",
+            "WhiteElo": "1832",
+            "BlackElo": "2096",
+            "PlyCount": "95",
+            "EventDate": "1998.05.23"
+          }
+        }
+      ]
+    },
+    {
+      "path": "deliverables/reconstructed_all.pgn",
+      "game_count": 5,
+      "games": [
+        {
+          "game_id_tag": "A",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - A 主线与一/二层变着、重叠否认、注释结果文字",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "A",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "A",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        },
+        {
+          "game_id_tag": "C",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - C 正重叠认领合并同一物理着 Nc6",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "C",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "C",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        },
+        {
+          "game_id_tag": "D",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - D 第2活动层深层批注含终局/结果字样",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "D",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "D",
+            "DeliveryStatus": "signed-confirmed"
+          }
+        },
+        {
+          "game_id_tag": "B",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - ambiguous assembly 1",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "B",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "B",
+            "DeliveryStatus": "pending-verification",
+            "Reconstruction": "alternative 1",
+            "Attachment": "layer1-B2-e4-on-B1#0-Nf3-prefen-standard-start"
+          }
+        },
+        {
+          "game_id_tag": "B",
+          "ok": true,
+          "errors": [],
+          "tags": {
+            "Event": "Scanned fragment recovery - ambiguous assembly 2",
+            "Site": "pgn-read task archive",
+            "Date": "2026.12.12",
+            "Round": "B",
+            "White": "Scan reconstruction",
+            "Black": "Scan reconstruction",
+            "Result": "*",
+            "GameId": "B",
+            "DeliveryStatus": "pending-verification",
+            "Reconstruction": "alternative 2",
+            "Attachment": "layer1-B2-e4-on-B1#4-Nf3-prefen-standard-start"
+          }
+        }
+      ]
+    }
+  ],
+  "unrelated": {
+    "game_count": 8,
+    "bundle_sha256": "f3ea240f7c6adb2fbb44ad2c7bdb275f4681b41f7c1e2255779b3201542261ff"
+  }
+}

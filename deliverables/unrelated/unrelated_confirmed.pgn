@@ -1,0 +1,185 @@
+[Event "California"]
+[Site "USA"]
+[Date "1930.??.??"]
+[Round "?"]
+[White "Sherwood, Clif"]
+[Black "NN"]
+[Result "1-0"]
+[ECO "C30"]
+[Annotator "1930.08.10 p E3"]
+[PlyCount "34"]
+[SourceDate "2005.09.23"]
+
+1. e4 e5 2. f4 Bc5 3. Nc3 d6 4. Nf3 Nc6 5. Bc4 exf4 6. d4 Bb6 7. Qd3 Nf6 8.
+Bxf4 O-O 9. O-O-O Bd7 10. e5 Nh5 11. g3 Nxf4 12. gxf4 Qe7 13. exd6 cxd6 14.
+Rdg1 g6 15. h4 Kg7 16. h5 Rh8 17. hxg6 fxg6 (17... fxg6 18. Rxh7+ Rxh7 19.
+Qxg6+ Kh8 20. Qg8+ Rxg8 21. Rxg8#) 1-0
+
+[Event "NCL967 BCM-Richmond"]
+[Site "Rd1"]
+[Date "1996.10.19"]
+[Round "1.6"]
+[White "Franklin, Michael"]
+[Black "Bellin, Jana"]
+[Result "1/2-1/2"]
+[ECO "A25"]
+[WhiteElo "2255"]
+[BlackElo "2215"]
+[PlyCount "93"]
+[EventDate "1996.10.19"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. c4 e5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. e3 d6 6. Nge2 f5 7. d3 Nf6 8. O-O
+O-O 9. f4 Be6 10. Nd5 Qd7 11. Nec3 Nd8 12. Qa4 Qxa4 13. Nxa4 Bxd5 14. cxd5 exf4
+15. gxf4 Re8 16. h3 c5 17. dxc6 Nxc6 18. Bd2 d5 19. Rfe1 Rad8 20. Rac1 Bf8 21.
+a3 h6 22. Nc5 Bxc5 23. Rxc5 Kf7 24. Kf2 g5 25. Bc3 gxf4 26. exf4 Rxe1 27. Kxe1
+Ne7 28. Bxf6 Kxf6 29. Rc7 Rb8 30. Kf2 Ke6 31. Kf3 Kd6 32. Rc2 Rg8 33. Bf1 h5
+34. Re2 Nc6 35. Kf2 h4 36. Re3 Nd4 37. Re5 Rg3 38. Bg2 Rxd3 39. Rxd5+ Ke6 40.
+Re5+ Kf6 41. Bxb7 Rxh3 42. Ra5 Rh2+ 43. Ke3 Rxb2 44. Ra6+ Ne6 45. Bd5 Rb6 46.
+Rxa7 Rd6 47. Bxe6 1/2-1/2
+
+[Event "NCL967 Na Fianna-Celtic Kts"]
+[Site "Rd1"]
+[Date "1996.10.19"]
+[Round "1.8"]
+[White "Wilson, Julie"]
+[Black "O'Siochru, Mairead"]
+[Result "0-1"]
+[ECO "D43"]
+[WhiteElo "1656"]
+[BlackElo "1880"]
+[PlyCount "98"]
+[EventDate "1996.10.19"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. d4 d5 2. c4 c6 3. Nc3 Nf6 4. Nf3 e6 5. Bg5 h6 6. Bh4 Bd6 7. e3 Nbd7 8. Bd3
+dxc4 9. Bxc4 Qc7 10. Rc1 O-O 11. O-O Ng4 12. h3 Ngf6 13. e4 Bf4 14. Rc2 g5 15.
+e5 gxh4 16. exf6 Nxf6 17. Nxh4 Kh8 18. Bd3 Rg8 19. Ne4 Nxe4 20. Bxe4 f5 21. Bd3
+Qg7 22. Qh5 Bd7 23. Kh1 Be8 24. Qe2 Bf7 25. Rg1 Qxd4 26. Rc4 Qe5 27. Qc2 Qd6
+28. Rc5 Rad8 29. Qc3+ Qd4 30. Qxd4+ Rxd4 31. Bc4 Bd6 32. Rxf5 exf5 33. Bxf7
+Rxh4 34. Bxg8 Kxg8 35. Rd1 Bc5 36. Rd8+ Kf7 37. f3 Rd4 38. Rh8 Rd1+ 39. Kh2 f4
+40. h4 Kg7 41. Rb8 h5 42. Rxb7+ Kg6 43. Rc7 Bf2 44. Rxc6+ Kf5 45. g4+ fxg3+ 46.
+Kg2 Rg1+ 47. Kh3 Rh1+ 48. Kg2 Rh2+ 49. Kf1 Bb6 0-1
+
+[Event "NCL967 Witney-Barbican"]
+[Site "Rd1"]
+[Date "1996.10.19"]
+[Round "1.3"]
+[White "Haydon, Richard"]
+[Black "Rogers, Jonathan"]
+[Result "1/2-1/2"]
+[ECO "E68"]
+[WhiteElo "2220"]
+[BlackElo "2300"]
+[PlyCount "140"]
+[EventDate "1996.10.19"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. Nf3 Nf6 2. g3 g6 3. Bg2 Bg7 4. O-O O-O 5. c4 d6 6. Nc3 e5 7. d4 Nbd7 8. e4
+a6 9. Rb1 exd4 10. Nxd4 Rb8 11. b3 Re8 12. h3 c5 13. Nc2 b5 14. cxb5 axb5 15.
+b4 Qc7 16. Bb2 Ne5 17. Ne3 Be6 18. Ncd5 Bxd5 19. Nxd5 Nxd5 20. Qxd5 Nc4 21.
+Bxg7 Kxg7 22. Rfc1 Qa7 23. a4 Na3 24. Rb3 cxb4 25. axb5 Rxb5 26. Qxd6 Qa4 27.
+Rf3 Rb7 28. e5 b3 29. Qf6+ Kg8 30. e6 Rxe6 31. Rc8+ Re8 32. Rxe8+ Qxe8 33. Re3
+Qxe3 34. fxe3 b2 35. Qd8+ Kg7 36. Qd4+ Kg8 37. Qd8+ Kg7 38. Qd4+ Kg8 39. Be4
+b1=Q+ 40. Bxb1 Rxb1+ 41. Kf2 h5 42. Qd8+ Kg7 43. Qd3 Rb2+ 44. Kf3 Nb5 45. Qd5
+Rb1 46. Qe5+ Kg8 47. Ke4 Na7 48. Qe8+ Kg7 49. Qa4 Rb7 50. Qa1+ Kg8 51. Kf4 Re7
+52. Kg5 Rd7 53. Kh6 Kf8 54. Qa3+ Ke8 55. Kg7 Kd8 56. Qa5+ Ke7 57. Qe5+ Kd8 58.
+Qf6+ Kc7 59. Qe5+ Kb7 60. Qe8 Kc7 61. Qxf7 Nc6 62. Qxd7+ Kxd7 63. Kxg6 Ne5+ 64.
+Kxh5 Nc4 65. Kg6 Nxe3 66. h4 Ke8 67. h5 Kf8 68. Kg5 Kg7 69. Kf4 Nd5+ 70. Ke5
+Nf6 1/2-1/2
+
+[Event "NCL967 SW Dragons-Midland Mons"]
+[Site "Rd1"]
+[Date "1996.10.19"]
+[Round "1.6"]
+[White "Cooper, Lawrence"]
+[Black "Spice, Alan"]
+[Result "1/2-1/2"]
+[ECO "C04"]
+[WhiteElo "2335"]
+[BlackElo "2210"]
+[PlyCount "94"]
+[EventDate "1996.10.19"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. e4 e6 2. d4 d5 3. Nd2 Nc6 4. Ngf3 Nf6 5. e5 Nd7 6. c4 dxc4 7. Nxc4 Nb6 8.
+Nxb6 axb6 9. Bc4 Nb4 10. h4 h6 11. h5 Bd7 12. a3 Ba4 13. b3 Bc6 14. O-O b5 15.
+Be2 Nd5 16. Qd3 b4 17. a4 Nc3 18. Bd2 Nxe2+ 19. Qxe2 Bd5 20. Qd3 c6 21. Ne1 Qh4
+22. f4 Qxh5 23. Nc2 Qg6 24. Qxg6 fxg6 25. Rab1 Be4 26. Rbc1 Rd8 27. Bxb4 Bxc2
+28. Bxf8 Rxf8 29. Rxc2 Rxd4 30. Rc4 Rxc4 31. bxc4 Rf7 32. Rb1 Kd8 33. Rd1+ Rd7
+34. Rxd7+ Kxd7 35. Kf2 c5 36. Ke3 Kc7 37. Kd3 Kc6 38. Kc3 b6 39. Kd2 Kd7 40.
+Ke3 Ke7 41. Kf3 Ke8 42. Kg4 Kf7 43. Kh4 g5+ 44. fxg5 Kg6 45. g4 Kh7 46. gxh6
+Kxh6 47. g5+ Kh7 1/2-1/2
+
+[Event "NCL967 Bristol-Northumbria"]
+[Site "Rd1"]
+[Date "1996.10.19"]
+[Round "1.7"]
+[White "Alston, Joanne"]
+[Black "King, Jonathan"]
+[Result "0-1"]
+[ECO "C36"]
+[BlackElo "2115"]
+[PlyCount "112"]
+[EventDate "1996.10.19"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. e4 e5 2. f4 exf4 3. Nf3 Nf6 4. Nc3 d5 5. exd5 Nxd5 6. Nxd5 Qxd5 7. d4 Be7 8.
+Be2 O-O 9. O-O c5 10. Kh1 cxd4 11. Nxd4 g5 12. Bd3 f5 13. Nb5 Qc6 14. Bd2 Bf6
+15. Bb4 Nd7 16. Bxf8 Nxf8 17. Qf3 Bd7 18. c3 Ng6 19. Qxc6 Bxc6 20. Nd4 Be4 21.
+Bxe4 fxe4 22. Rfe1 e3 23. Rad1 Ne5 24. Re2 Rd8 25. Rde1 Nd3 26. Rf1 Bxd4 27.
+cxd4 Rxd4 28. h3 Nf2+ 29. Rfxf2 exf2 30. Rxf2 Kg7 31. Kh2 Rd3 32. Kg1 Kg6 33.
+Kf1 Rd1+ 34. Ke2 Rd7 35. Ke1 Kf5 36. Re2 Rd6 37. Kf2 h5 38. Rc2 b6 39. a3 Rd3
+40. Re2 g4 41. hxg4+ hxg4 42. Rc2 Rb3 43. Ke2 a5 44. Rd2 Kg5 45. Kf2 Kh4 46.
+Rc2 Kg5 47. Ke2 Kf5 48. Rd2 Ke4 49. Ke1 Re3+ 50. Kf1 a4 51. Kg1 b5 52. Kf1 g3
+53. Rd7 f3 54. Re7+ Kd3 55. Rc7 f2 56. Rc1 Kd2 0-1
+
+[Event "NCL967 Wood Green-Richmond"]
+[Site "Rd3"]
+[Date "1996.11.23"]
+[Round "3.2"]
+[White "Williams, Simon"]
+[Black "Pein, Malcolm"]
+[Result "1-0"]
+[ECO "D36"]
+[WhiteElo "2350"]
+[BlackElo "2425"]
+[PlyCount "39"]
+[EventDate "1996.11.23"]
+[Source "J.Saunders"]
+[SourceDate "1998.06.06"]
+
+1. c4 e6 2. Nc3 d5 3. d4 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 Nbd7 8.
+Qc2 O-O 9. Nge2 Re8 10. O-O Nf8 11. f3 Be6 12. Rad1 Qd7 $5 $146 13. Nf4 Ng6 $2
+(13... Ng4 14. Bxe7 Nxe3 15. Qc1 Nxd1 16. Bxf8 Nxc3 17. Bxg7 $1 Kxg7 18. Nh5+
+Kh8 19. Nf6 $1 {Qh6+-}) 14. Nxe6 Qxe6 15. Bf5 Qd6 16. e4 Qd8 (16... dxe4 {
+is the continuation quoted in the press:} 17. fxe4 Qd8 18. Bxf6 Bxf6 19. e5 Be7
+20. e6 Rf8 $2 21. exf7+ {1-0 Williams,S-Pein,M/4*NCL 1996}) 17. Bxf6 Bxf6 18.
+e5 Be7 19. e6 Rf8 20. exf7+ 1-0
+
+[Event "NCL978b Guildford2-Kings Head"]
+[Site "Rd9"]
+[Date "1998.05.23"]
+[Round "9.5"]
+[White "Tuddenham, David"]
+[Black "Gilfillan, Andrew"]
+[Result "1/2-1/2"]
+[ECO "B01"]
+[WhiteElo "1832"]
+[BlackElo "2096"]
+[PlyCount "95"]
+[EventDate "1998.05.23"]
+
+1. e4 d5 2. exd5 Nf6 3. c4 e6 4. Nf3 exd5 5. d4 Bb4+ 6. Bd2 Qe7+ 7. Be2 Nc6 8.
+O-O O-O 9. Nc3 Be6 10. Re1 Rad8 11. a3 Bxc3 12. Bxc3 Ne4 13. Qb3 Nxc3 14. Qxc3
+dxc4 15. Bxc4 Qf6 16. Bxe6 fxe6 17. Rad1 Qf5 18. Qe3 Rd6 19. Ne5 Rfd8 20. Nxc6
+Rxc6 21. Rc1 {(Draw offer)} 21... Rxc1 22. Rxc1 c6 23. g3 Qf6 24. Rc4 Rd5 25.
+Qb3 Rb5 26. Rb4 Qf5 27. Rxb5 cxb5 28. Qc3 Qb1+ 29. Kg2 Qe4+ 30. f3 Qe2+ 31. Kh3
+Qc4 32. Qe3 Qd5 33. Qe4 Qd7 34. Qe5 a6 35. b4 h6 36. g4 Qc6 37. Qe4 Qc7 38. f4
+Qc3+ 39. Kh4 Qc6 40. Qxc6 bxc6 41. g5 Kh7 42. gxh6 (42. Kh5 $18) 42... Kxh6 43.
+Kg4 Kg6 44. h4 Kf7 45. f5 exf5+ 46. Kxf5 g6+ 47. Kf4 Kf6 48. Kg4 1/2-1/2

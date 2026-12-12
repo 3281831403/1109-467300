@@ -1,0 +1,17 @@
+
+test_castling_rights_change_position_identity (tests.test_recovery.AnchorReplayTests.test_castling_rights_change_position_identity) ... ok
+test_known_anchor_fens (tests.test_recovery.AnchorReplayTests.test_known_anchor_fens) ... ok
+test_denied_merge_is_invalid (tests.test_recovery.AssemblyTests.test_denied_merge_is_invalid) ... ok
+test_game_a_unique_and_decoy_rejected (tests.test_recovery.AssemblyTests.test_game_a_unique_and_decoy_rejected) ... ok
+test_game_b_has_two_equally_valid_assemblies (tests.test_recovery.AssemblyTests.test_game_b_has_two_equally_valid_assemblies) ... ok
+test_game_c_merges_positive_overlap (tests.test_recovery.AssemblyTests.test_game_c_merges_positive_overlap) ... ok
+test_game_d_deep_terminal_comment (tests.test_recovery.AssemblyTests.test_game_d_deep_terminal_comment) ... ok
+test_evidence_query_channels (tests.test_recovery.QueryCacheTests.test_evidence_query_channels) ... ok
+test_prefix_cache_does_not_reparse_stable_prefix (tests.test_recovery.QueryCacheTests.test_prefix_cache_does_not_reparse_stable_prefix) ... ok
+test_claim_indices_match_token_stream (tests.test_recovery.TokenIndexTests.test_claim_indices_match_token_stream) ... ok
+test_comment_result_text_is_one_comment_token (tests.test_recovery.TokenIndexTests.test_comment_result_text_is_one_comment_token) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.015s
+
+OK
